@@ -1,0 +1,58 @@
+{
+  "name": "tim-ngach-youtube",
+  "productName": "Tìm Ngách",
+  "version": "1.0.0",
+  "description": "Tìm và chọn ngách video dài",
+  "author": "Tim Ngach",
+  "private": true,
+  "type": "module",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "test": "node --test \"tests/*.test.ts\"",
+    "check": "tsc --noEmit",
+    "build": "node build.mjs",
+    "start": "npm run build && electron .",
+    "dist": "npm run build && electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "vn.timngach.app",
+    "electronLanguages": [
+      "vi",
+      "en-US"
+    ],
+    "files": [
+      "dist/**",
+      "package.json",
+      "!node_modules/**"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "icon": "assets/icon.png",
+      "artifactName": "TimNgach-Setup-${version}.${ext}",
+      "executableName": "TimNgach"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "electronDist": "node_modules/electron/dist"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@fontsource/be-vietnam-pro": "^6.0.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "exceljs": "^4.4.0",
+    "playwright-core": "^1.66.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2"
+  }
+}
