@@ -1,0 +1,65 @@
+import { COUNTRIES } from './places.ts'
+import type { Duration, Order, Unseen } from './types.ts'
+
+export const PAGES = ['danhcho', 'tim', 'hangcho', 'tukhoa', 'doben', 'nuoc', 'kenh', 'theodoi', 'kho', 'luu', 'ytuong', 'thuanh', 'khoa', 'caidat'] as const
+export type Page = typeof PAGES[number]
+export interface ScanOptions { countries: string[]; days: number; durations: Duration[]; order: Order }
+/** Thế nào là kênh mới, nhỏ, view cao. null là không đặt mốc đó. */
+export interface NewChannel { subs: number | null; views: number | null; months: number }
+/** Báo của Windows. Trong giờ yên tĩnh thì giữ lại, hết giờ mới hiện. from, to là giờ trong ngày, có thể vắt qua nửa đêm. */
+export interface Tell { goal: boolean; follow: boolean; niche: boolean; quiet: boolean; from: number; to: number }
+/** Lựa chọn cá nhân trong Cài đặt. */
+export interface Prefs { scan: ScanOptions; fresh: NewChannel; start: Page; hidden: Page[]; tell: Tell }
+
+export const DAYS: [number, string][] = [[7, '7 ngày'], [30, '30 ngày'], [90, '3 tháng'], [180, '6 tháng'], [365, '1 năm'], [1095, '3 năm']]
+export const HOURS = Array.from({ length: 24 }, (_, i) => i)
+export const MONTHS = [1, 3, 6, 12, 24, 36]
+export const DEFAULTS: Prefs = {
+  scan: { countries: ['US'], days: 30, durations: ['medium', 'long'], order: 'viewCount' }, fresh: { subs: 10_000, views: 50_000, months: 12 },
+  start: 'danhcho', hidden: [], tell: { goal: true, follow: true, niche: true, quiet: false, from: 22, to: 7 },
+}
+/** Đọc lựa chọn đã lưu, chỗ nào thiếu hoặc sai thì dùng mặc định. */
+export function cleanPrefs(x: any): Prefs {
+  const d = DEFAULTS, one = <T,>(v: unknown, list: readonly T[], or: T): T => list.includes(v as T) ? v as T : or, yes = (v: unknown, or: boolean) => typeof v === 'boolean' ? v : or
+  const num = (v: unknown, or: number | null) => v === null ? null : typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(Math.round(v), 1e12) : or
+  const some = <T,>(v: unknown, list: readonly T[], or: T[]): T[] => Array.isArray(v) ? list.filter(i => v.includes(i)) : or
+  const start = one(x?.start, PAGES, d.start), durations = some(x?.scan?.durations, ['medium', 'long'] as Duration[], d.scan.durations), codes = COUNTRIES.map(c => c.code)
+  const from = one(x?.tell?.from, HOURS, d.tell.from), to = one(x?.tell?.to, HOURS, d.tell.to)
+  return {
+    scan: { countries: Array.isArray(x?.scan?.countries) ? [...new Set<string>(x.scan.countries.filter((c: string) => codes.includes(c)))] : d.scan.countries, days: one(x?.scan?.days, DAYS.map(([n]) => n), d.scan.days),
+      durations: durations.length ? durations : d.scan.durations, order: one(x?.scan?.order, ['viewCount', 'relevance', 'date'] as Order[], d.scan.order) },
+    fresh: { subs: num(x?.fresh?.subs, d.fresh.subs), views: num(x?.fresh?.views, d.fresh.views), months: one(x?.fresh?.months, MONTHS, d.fresh.months) },
+    // Trang mở đầu và Cài đặt luôn có trong menu, để không bao giờ mất đường quay lại.
+    start, hidden: some(x?.hidden, PAGES, []).filter(p => p !== start && p !== 'caidat'),
+    tell: { goal: yes(x?.tell?.goal, d.tell.goal), follow: yes(x?.tell?.follow, d.tell.follow), niche: yes(x?.tell?.niche, d.tell.niche), quiet: yes(x?.tell?.quiet, d.tell.quiet), from, to: to === from ? (from + 1) % 24 : to },
+  }
+}
+
+const vn = (n: number) => n.toLocaleString('vi-VN')
+export function freshText(f: NewChannel, views: boolean): string {
+  const s = [f.subs !== null && `sub đến ${vn(f.subs)}`, views && f.views !== null && `view từ ${vn(f.views)}`, `kênh tạo trong ${f.months} tháng qua`].filter(Boolean).join(', ')
+  return s[0]!.toUpperCase() + s.slice(1)
+}
+/** Ngày cách đây n tháng, dạng YYYY-MM-DD. Tháng đó ngắn hơn thì lấy ngày cuối tháng. */
+export function monthsAgo(n: number, now = Date.now()): string {
+  const d = new Date(now), day = d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - n)
+  d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate())); return d.toISOString().slice(0, 10)
+}
+
+export const isQuiet = (t: Tell, hour: number) => t.quiet && (t.from < t.to ? hour >= t.from && hour < t.to : hour >= t.from || hour < t.to)
+const total = (u: Unseen) => Object.values(u.niches).reduce((a, b) => a + b, 0)
+/** Số video mới chưa xem ở những chỗ người dùng muốn được báo. null khi không có gì. */
+export function newsText(u: Unseen, t: Pick<Tell, 'follow' | 'niche'> = { follow: true, niche: true }): string | null {
+  const n = total(u), l = [t.follow && u.follow > 0 && `${vn(u.follow)} ở Kênh theo dõi`, t.niche && n > 0 && `${vn(n)} ở Ngách đã lưu`].filter(Boolean); return l.length ? l.join(', ') : null
+}
+/** Lần quét vừa rồi có thêm video mới không, để không báo lại mỗi ngày những video đã báo. */
+export const hasNews = (old: Unseen, now: Unseen, t: Tell) => (t.follow && now.follow > old.follow) || (t.niche && total(now) > total(old))
+
+export interface Box { x: number; y: number; width: number; height: number }
+/** Chỗ đặt cửa sổ lần trước. Màn hình cũ không còn thì chỉ giữ kích thước, để cửa sổ không nằm ngoài tầm nhìn. */
+export function place(b: Partial<Box> | null, areas: Box[]): Partial<Box> & { width: number; height: number } {
+  const ok = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v), size = (a: Box, w: number, h: number) => ({ width: Math.max(900, Math.min(Math.round(w), a.width)), height: Math.max(600, Math.min(Math.round(h), a.height)) })
+  if (!b || !ok(b.width) || !ok(b.height)) return { width: 1320, height: 860 }
+  const { x, y, width, height } = b, home = ok(x) && ok(y) ? areas.find(a => Math.min(x + width, a.x + a.width) - Math.max(x, a.x) >= 200 && y >= a.y - 10 && y <= a.y + a.height - 80) : undefined
+  return home ? { x: Math.round(x!), y: Math.round(y!), ...size(home, width, height) } : areas[0] ? size(areas[0], width, height) : { width: 1320, height: 860 }
+}

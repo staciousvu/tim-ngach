@@ -8,7 +8,21 @@ export interface Channel {
   subs: number | null; totalViews: number | null; videoCount: number | null
   uploads: string; thumb: string; fetchedAt: number
 }
-export interface Row { country: string; video: Video; channel: Channel | null }
+export interface Row { country: string; video: Video; channel: Channel | null
+  /** Chỉ có khi một dòng đại diện cho video tìm thấy ở nhiều nước. */
+  countries?: string[]
+  /** Video mới từ lần xem trước, và lúc app thấy nó lần đầu. */
+  fresh?: boolean; spottedAt?: number }
+/** Video mới xuất hiện ở lần quét tự động của một ngách. fetchedAt: giờ của số cũ nhất. */
+export interface News { rows: Row[]; fetchedAt: number | null }
+/** Số video mới chưa xem: ở Kênh theo dõi và ở từng ngách. */
+export interface Unseen { follow: number; niches: Record<number, number> }
+export interface Comment { id: string; author: string; text: string; likes: number; replies: number; at: string }
+export interface CommentPage { list: Comment[]; next: string | null }
+/** Video mới của các kênh đang theo dõi. gone: kênh YouTube không còn trả về. */
+export interface Feed { rows: Row[]; channels: Channel[]; gone: string[]; fetchedAt: number | null; error: string | null
+  /** Lần xem trước. 0 nếu chưa xem lần nào. */
+  since: number }
 export type Duration = 'medium' | 'long'
 export type Order = 'viewCount' | 'relevance' | 'date'
 export interface Query {
@@ -17,8 +31,21 @@ export interface Query {
 }
 export interface ScanResult {
   rows: Row[]; done: string[]; failed: { country: string; message: string }[]; fetchedAt: number | null
+  /** YouTube còn trang kết quả tiếp theo cho lần quét này. */
+  more: boolean
+  /** Lời báo khi YouTube không cho lấy số mới và app đang hiện số đã lưu trong máy. */
+  stale?: string
 }
-export interface Quota { searches: number; searchLimit: number; units: number; unitLimit: number; resetsAt: number }
+/** Mục trong danh sách chờ quét. count: số video khác nhau tìm được. */
+export interface QueueItem { id: number; query: Query; state: 'cho' | 'xong' | 'loi'; note: string; count: number | null; at: number; doneAt: number | null }
+export interface QueueStatus { items: QueueItem[]; running: number | null; paused: boolean; wait: { until: number; message: string } | null }
+export type Stage = 'ytuong' | 'kichban' | 'dung' | 'dang'
+/** Ý tưởng do người dùng tự viết. refs là mã video mẫu; số liệu của video mẫu nằm riêng và tự xóa sau 30 ngày. */
+export interface Idea { id: number; title: string; stage: Stage; notes: string; niche: number | null; refs: string[]; createdAt: number; updatedAt: number
+  /** Link và ngày đăng (YYYY-MM-DD) của video đã làm xong. */
+  link?: string; posted?: string }
+/** Lựa chọn của trang Dành cho bạn. country là ANY khi không chọn nước; topics rỗng là không chọn thể loại. */
+export interface ForYouPrefs { country: string; topics: string[]; days: number }
 export type Status = 'xem' | 'thu' | 'lam' | 'bo'
 export type RatingKey = 'nhucau' | 'doben' | 'canhtranh' | 'bkt' | 'khonglomat' | 'antoan'
 export type Ratings = Partial<Record<RatingKey, number>>
@@ -36,7 +63,7 @@ export interface NicheItem {
   kind: ItemKind; ref: string; video: Video | null; channel: Channel | null
   previous: { value: number | null; at: number } | null; alerts: Alert[]
 }
-export type ErrorCode = 'key' | 'quota' | 'network' | 'notfound' | 'input' | 'other'
+export type ErrorCode = 'key' | 'quota' | 'slow' | 'network' | 'notfound' | 'input' | 'other'
 export class AppError extends Error {
   code: ErrorCode
   constructor(code: ErrorCode, message: string) { super(message); this.code = code }

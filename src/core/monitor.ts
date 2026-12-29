@@ -1,5 +1,5 @@
 import type { Store } from './db.ts'
-import type { Service } from './service.ts'
+import { HOUR, type Gate, type Service } from './service.ts'
 import type { Alert, ItemKind } from './types.ts'
 import type { YouTube } from './youtube.ts'
 
@@ -7,11 +7,14 @@ export interface Fired { alert: Alert; title: string; value: number }
 export interface MonitorResult { ran: boolean; refreshed: number; fired: Fired[]; scanned: string[]; scanErrors: string[] }
 const localDay = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}` }
 
+/** Số để so phải cách đây khoảng một ngày. Bấm cập nhật liên tiếp thì giữ số cũ hơn, không thay bằng số của vài phút trước. */
+export const worthKeeping = (old: number, kept: number | null, now: number) => now - old >= 20 * HOUR || (now - old >= 6 * HOUR && (kept === null || now - kept >= 44 * HOUR))
+
 export async function refresh(store: Store, yt: YouTube, now: number): Promise<{ refreshed: number; fired: Fired[] }> {
   const fired: Fired[] = []; let refreshed = 0
   const done = (kind: ItemKind, ref: string, title: string, value: number | null, old: { value: number | null; at: number } | null) => {
     refreshed++
-    if (old) store.setPrev(kind, ref, old.value, old.at)
+    if (old && worthKeeping(old.at, store.prevAt(kind, ref), now)) store.setPrev(kind, ref, old.value, old.at)
     for (const alert of store.alerts(kind, ref))
       if (!alert.firedAt && value !== null && value >= alert.target) { store.fireAlert(alert.id, now); fired.push({ alert, title, value }) }
   }
@@ -42,12 +45,16 @@ export async function runDaily(store: Store, yt: YouTube, service: Service, now:
   if (store.setting('lastDaily') === localDay(now)) return out
   Object.assign(out, await refresh(store, yt, now), { ran: true })
   store.setSetting('lastDaily', localDay(now)) // chỉ ghi khi đã làm mới xong, lỗi mạng thì lần sau thử lại
-  for (const n of store.niches().filter(n => n.autoScan && n.query && n.status !== 'bo')) {
+  const gate: Gate = { stop: null }
+  if (store.follows().length) try { const f = await service.feed(HOUR); if (f.error) out.scanErrors.push(`Kênh theo dõi: ${f.error}`) } catch (e) { out.scanErrors.push(`Kênh theo dõi: ${(e as Error).message}`) }
+  const auto = store.niches().filter(n => n.autoScan && n.query && n.status !== 'bo')
+  for (const n of auto) {
     try {
-      const r = await service.scan(n.query!, true)
+      const r = await service.watch(n, gate)
       if (r.failed.length) out.scanErrors.push(`${n.name}: ${r.failed[0]!.message}`)
       if (r.done.length) { const cur = store.niche(n.id); if (cur) store.saveNiche({ ...cur, lastAutoScan: now }); out.scanned.push(n.name) }
     } catch (e) { out.scanErrors.push(`${n.name}: ${(e as Error).message}`) }
   }
+  if (!gate.stop) try { await service.renew(auto) } catch { /* giữ số cũ, ngày mai lấy lại */ }
   return out
 }

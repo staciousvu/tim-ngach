@@ -1,9 +1,16 @@
 import { DatabaseSync } from 'node:sqlite'
-import type { Alert, Channel, ItemKind, Metric, Niche, NicheItem, Video } from './types.ts'
+import { ANY } from './places.ts'
+import type { Alert, Channel, Idea, ItemKind, Metric, Niche, NicheItem, Query, QueueItem, Row, Unseen, Video } from './types.ts'
+import type { Own, Shared } from './backup.ts'
+import type { Imported, Source, Table } from './csv.ts'
 import { PRESETS } from './review.ts'
+import type { Keyword } from './words.ts'
 
 export const DAY = 86_400_000
 export const KEEP_DAYS = 30
+const SITTING = 3_600_000
+/** Tên các chỗ app nhớ video đã thấy và lần xem. */
+export const FOLLOWS = 'theodoi', channelScope = (id: string) => 'kenh:' + id, nicheScope = (id: number) => 'ngach:' + id
 
 const SCHEMA = `
 create table if not exists video(id text primary key, json text not null, at integer not null);
@@ -13,8 +20,15 @@ create table if not exists search(key text primary key, ids text not null, at in
 create table if not exists niche(id integer primary key autoincrement, json text not null);
 create table if not exists item(niche integer not null references niche(id) on delete cascade, kind text, ref text, primary key(niche, kind, ref));
 create table if not exists alert(id integer primary key autoincrement, kind text, ref text, metric text, target integer, fired integer);
-create table if not exists quota(day text primary key, searches integer not null, units integer not null);
+create table if not exists keyword(id integer primary key autoincrement, text text not null, country text not null, at integer not null);
+create table if not exists imported(id integer primary key autoincrement, name text not null, source text not null, at integer not null, json text not null);
+create table if not exists follow(channel text primary key, at integer not null);
+create table if not exists queue(id integer primary key autoincrement, json text not null);
+create table if not exists idea(id integer primary key autoincrement, json text not null);
 create table if not exists setting(k text primary key, v text not null);
+create table if not exists spotted(scope text not null, video text not null, first integer not null, last integer not null, primary key(scope, video));
+create table if not exists looked(scope text primary key, cut integer not null, at integer not null);
+create table if not exists wiki(key text primary key, month text not null, json text not null);
 `
 type Raw = Record<string, any>
 
@@ -33,6 +47,7 @@ export class Store {
   purge(now: number) {
     const min = now - KEEP_DAYS * DAY
     for (const t of ['video', 'channel', 'search', 'prev']) this.run(`delete from ${t} where at <= ?`, min)
+    this.run('delete from spotted where last <= ?', min)
   }
 
   putVideo(v: Video) { this.run('insert or replace into video values(?,?,?)', v.id, JSON.stringify(v), v.fetchedAt) }
@@ -47,10 +62,12 @@ export class Store {
     this.run('insert or replace into prev values(?,?,?,?)', kind, ref, value, at)
   }
 
-  putSearch(key: string, ids: string[], at: number) { this.run('insert or replace into search values(?,?,?)', key, JSON.stringify(ids), at) }
-  search(key: string, newerThan: number): { ids: string[]; at: number } | null {
-    const r = this.get('select ids, at from search where key=? and at > ?', key, newerThan)
-    return r ? { ids: JSON.parse(r.ids), at: r.at } : null
+  prevAt(kind: ItemKind, ref: string): number | null { return (this.get('select at from prev where kind=? and ref=?', kind, ref)?.at as number) ?? null }
+
+  putSearch(key: string, ids: string[], next: string | null, at: number) { this.run('insert or replace into search values(?,?,?)', key, JSON.stringify({ ids, next }), at) }
+  search(key: string, newerThan: number): { ids: string[]; next: string | null; at: number } | null {
+    const r = this.get('select ids, at from search where key=? and at > ?', key, newerThan), v = r && JSON.parse(r.ids)
+    return r && !Array.isArray(v) ? { ...v, at: r.at } : null // bản cũ lưu mảng, không có dấu trang: coi như chưa quét
   }
 
   niches(): Niche[] {
@@ -68,7 +85,32 @@ export class Store {
     return { ...n, id }
   }
   saveNiche(n: Niche) { const { id, ...rest } = n; this.run('update niche set json=? where id=?', JSON.stringify(rest), id) }
-  deleteNiche(id: number) { this.run('delete from niche where id=?', id); this.dropOrphans() }
+  deleteNiche(id: number) { this.run('delete from niche where id=?', id); this.dropOrphans(); this.forget(nicheScope(id)) }
+
+  // Video mới: app nhớ mã video đã từng thấy ở mỗi kênh, mỗi ngách. first = 0 là video có sẵn từ đầu, không tính là mới.
+  known(scope: string): Set<string> { return new Set(this.all('select video from spotted where scope=?', scope).map(r => r.video as string)) }
+  spot(list: { scope: string; id: string; first: number }[], now: number) {
+    if (!list.length) return
+    const add = this.db.prepare('insert into spotted values(?,?,?,?) on conflict(scope, video) do update set last=excluded.last')
+    this.whole(() => { for (const x of list) add.run(x.scope, x.id, x.first, now) })
+  }
+  /** Các video thấy lần đầu sau mốc này, mới thấy đứng trước. */
+  spots(scope: string, after: number): { id: string; first: number }[] { return this.all('select video, first from spotted where scope=? and first > ? order by first desc', scope, Math.max(after, 0)).map(r => ({ id: r.video, first: r.first })) }
+  /** Quên một kênh hay một ngách, để lần sau bắt đầu lại từ đầu. */
+  forget(scope: string) { this.run('delete from spotted where scope=?', scope); this.run('delete from looked where scope=?', scope) }
+  lookedAt(scope: string): number { return (this.get('select at from looked where scope=?', scope)?.at as number) ?? 0 }
+  cut(scope: string): number { return (this.get('select cut from looked where scope=?', scope)?.cut as number) ?? 0 }
+  /** Người dùng đang xem. Quay lại trong vòng một giờ vẫn tính là một lần xem, để nhãn Mới không mất khi đang xem dở. Trả về lần xem trước. */
+  look(scope: string, now: number): number {
+    const r = this.get('select cut, at from looked where scope=?', scope), cut = !r ? 0 : now - r.at > SITTING ? r.at : r.cut
+    this.run('insert or replace into looked values(?,?,?)', scope, cut, now); return cut
+  }
+  unseen(): Unseen {
+    const out: Unseen = { follow: 0, niches: {} }
+    for (const r of this.all(`select s.scope, count(*) n from spotted s join video v on v.id=s.video left join looked l on l.scope = case when s.scope like 'kenh:%' then '${FOLLOWS}' else s.scope end where s.first > coalesce(l.at, 0) group by s.scope`))
+      if (r.scope.startsWith('kenh:')) out.follow += r.n; else out.niches[+r.scope.slice(6)] = r.n
+    return out
+  }
 
   addItem(niche: number, kind: ItemKind, ref: string) { this.run('insert or ignore into item values(?,?,?)', niche, kind, ref) }
   removeItem(niche: number, kind: ItemKind, ref: string) {
@@ -89,10 +131,11 @@ export class Store {
       }
     })
   }
-  /** Mục đang theo dõi: thuộc ít nhất một ngách chưa bỏ. */
+  /** Mục cần cập nhật hằng ngày: thuộc một ngách chưa bỏ, hoặc là video mẫu của ý tưởng chưa đăng. */
   watched(kind: ItemKind): string[] {
     const live = new Set(this.niches().filter(n => n.status !== 'bo').map(n => n.id))
-    return [...new Set(this.all('select niche, ref from item where kind=?', kind).filter(r => live.has(r.niche)).map(r => r.ref as string))]
+    const ideas = kind === 'video' ? this.ideas().filter(i => i.stage !== 'dang').flatMap(i => i.refs) : []
+    return [...new Set([...this.all('select niche, ref from item where kind=?', kind).filter(r => live.has(r.niche)).map(r => r.ref as string), ...ideas])]
   }
 
   alerts(kind: ItemKind, ref: string): Alert[] {
@@ -105,8 +148,83 @@ export class Store {
   fireAlert(id: number, at: number) { this.run('update alert set fired=? where id=?', at, id) }
   deleteAlert(id: number) { this.run('delete from alert where id=?', id) }
 
-  quota(day: string) { const r = this.get('select searches, units from quota where day=?', day); return { searches: (r?.searches ?? 0) as number, units: (r?.units ?? 0) as number } }
-  setQuota(day: string, searches: number, units: number) { this.run('insert or replace into quota values(?,?,?)', day, searches, units) }
+  keywords(): Keyword[] { return this.all('select id, text, country, at from keyword order by id desc') as Keyword[] }
+  /** Trả về false nếu từ khóa này đã có ở cùng nước. */
+  addKeyword(text: string, country: string, at: number): boolean {
+    const k = text.toLowerCase()
+    if (this.keywords().some(x => x.country === country && x.text.toLowerCase() === k)) return false
+    this.run('insert into keyword(text,country,at) values(?,?,?)', text, country, at); return true
+  }
+  deleteKeyword(id: number) { this.run('delete from keyword where id=?', id) }
+
+  follows(): string[] { return this.all('select channel from follow order by at desc, rowid desc').map(r => r.channel as string) }
+  follow(channel: string, at: number) { this.run('insert or ignore into follow values(?,?)', channel, at) }
+  followedAt(channel: string): number { return (this.get('select at from follow where channel=?', channel)?.at as number) ?? 0 }
+  unfollow(channel: string) { this.run('delete from follow where channel=?', channel); this.forget(channelScope(channel)) }
+
+  private rows<T extends { id: number }>(table: 'queue' | 'idea'): T[] { return this.all(`select id, json from ${table} order by id`).map(r => ({ ...JSON.parse(r.json), id: r.id }) as T) }
+  private write<T extends { id: number }>(table: 'queue' | 'idea', x: T) { const { id, ...rest } = x; this.run(`update ${table} set json=? where id=?`, JSON.stringify(rest), id) }
+  queue(): QueueItem[] { return this.rows('queue') }
+  addQueue(query: Query, at: number) { const x: Omit<QueueItem, 'id'> = { query, state: 'cho', note: '', count: null, at, doneAt: null }; this.run('insert into queue(json) values(?)', JSON.stringify(x)) }
+  setQueue(id: number, p: Partial<QueueItem>) { const x = this.queue().find(i => i.id === id); if (x) this.write('queue', { ...x, ...p, id }) }
+  deleteQueue(id: number) { this.run('delete from queue where id=?', id) }
+
+  ideas(): Idea[] { return this.rows<Idea>('idea').sort((a, b) => b.updatedAt - a.updatedAt) }
+  addIdea(x: Omit<Idea, 'id'>): Idea { return { ...x, id: Number(this.run('insert into idea(json) values(?)', JSON.stringify(x)).lastInsertRowid) } }
+  saveIdea(x: Idea) { this.write('idea', x) }
+  deleteIdea(id: number) { this.run('delete from idea where id=?', id) }
+
+  /** Mọi video dài còn trong máy, mỗi video một dòng, kèm các nước đã tìm thấy nó. Không gọi YouTube. */
+  stock(minSeconds: number): Row[] {
+    const where = new Map<string, string[]>()
+    for (const r of this.all('select key, ids from search')) {
+      let k: unknown; try { k = JSON.parse(r.key) } catch { continue }
+      if (!Array.isArray(k)) continue
+      const v = JSON.parse(r.ids), c = String(k[1])
+      for (const id of (Array.isArray(v) ? v : v.ids) as string[]) { const l = where.get(id); if (!l) where.set(id, [c]); else if (!l.includes(c)) l.push(c) }
+    }
+    const channels = new Map(this.all('select id, json from channel').map(r => [r.id as string, JSON.parse(r.json) as Channel]))
+    return this.all('select json from video').map(r => JSON.parse(r.json) as Video).filter(v => v.durationSec >= minSeconds)
+      .map(video => { const countries = (where.get(video.id) ?? []).filter(c => c !== ANY); return { country: countries[0] ?? '', countries, video, channel: channels.get(video.channelId) ?? null } })
+  }
+
+  imports(): Imported[] { return this.all('select * from imported order by id desc').map(r => ({ ...JSON.parse(r.json), id: r.id, name: r.name, source: r.source, at: r.at }) as Imported) }
+  addImport(name: string, source: Source, t: Table, at: number): number { return Number(this.run('insert into imported(name,source,at,json) values(?,?,?,?)', name, source, at, JSON.stringify(t)).lastInsertRowid) }
+  setImportSource(id: number, source: Source) { this.run('update imported set source=? where id=?', source, id) }
+  deleteImport(id: number) { this.run('delete from imported where id=?', id) }
+
+  /** Phần dùng cho sao lưu. */
+  links(): [number, string, string][] { return this.all('select niche, kind, ref from item order by rowid').map(r => [r.niche, r.kind, r.ref]) }
+  allAlerts(): Alert[] { return this.all('select * from alert order by id').map(r => ({ id: r.id, kind: r.kind, ref: r.ref, metric: r.metric, target: r.target, firedAt: r.fired })) }
+  rawImports(): Shared['files'] { return this.all('select name, source, at, json from imported order by id').map(r => ({ name: r.name, source: r.source, at: r.at, json: r.json })) }
+  /** Làm trọn vẹn hoặc không làm gì: hỏng giữa chừng thì dữ liệu cũ còn nguyên. */
+  private whole(f: () => void) { this.db.exec('begin immediate'); try { f(); this.db.exec('commit') } catch (e) { this.db.exec('rollback'); throw e } }
+  /** Thay toàn bộ nội dung người dùng tự làm. Dữ liệu YouTube đang có không bị đụng tới, trừ số cũ để so. */
+  replaceOwn(o: Own, now: number) {
+    this.whole(() => {
+      for (const t of ['item', 'niche', 'alert', 'prev', 'keyword', 'follow', 'queue', 'idea', 'spotted', 'looked']) this.run(`delete from ${t}`)
+      for (const { id, ...n } of o.niches) this.run('insert or ignore into niche(id, json) values(?,?)', id, JSON.stringify(n))
+      for (const i of o.items) this.addItem(i[0], i[1] as ItemKind, i[2])
+      for (const a of o.alerts) this.run('insert into alert(kind,ref,metric,target,fired) values(?,?,?,?,?)', a.kind, a.ref, a.metric, a.target, a.firedAt)
+      this.dropOrphans()
+      for (const k of o.keywords) this.addKeyword(k.text, k.country, k.at)
+      o.follows.forEach((c, i) => this.follow(c, now - o.follows.length + i)) // tính như vừa theo dõi, để video cũ không thành video mới
+      for (const q of o.queue) this.addQueue(q as Query, now)
+      for (const { id, ...x } of o.ideas) this.run('insert or ignore into idea(id, json) values(?,?)', id, JSON.stringify(x))
+    })
+  }
+  replaceShared(s: Shared) {
+    this.whole(() => {
+      this.run('delete from imported'); for (const f of s.files) this.run('insert into imported(name,source,at,json) values(?,?,?,?)', f.name, f.source, f.at, f.json)
+      // Bản sao lưu cũ chưa có lựa chọn cá nhân (canhan) thì giữ lựa chọn đang dùng.
+      for (const k of ['filters', 'danhcho', 'dich', 'theme']) this.run('delete from setting where k=?', k)
+      for (const [k, v] of Object.entries(s.settings)) this.setSetting(k, v)
+    })
+  }
+
+  /** Lượt đọc Wikipedia là số mở, chỉ đổi mỗi tháng một lần nên giữ lại để đỡ phải hỏi lại. */
+  wiki<T>(key: string, month: string): T | null { const r = this.get('select json from wiki where key=? and month=?', key, month); return r ? JSON.parse(r.json) : null }
+  putWiki(key: string, month: string, v: unknown) { this.run('delete from wiki where month<>?', month); this.run('insert or replace into wiki values(?,?,?)', key, month, JSON.stringify(v)) }
 
   setting(k: string): string | null { return (this.get('select v from setting where k=?', k)?.v as string) ?? null }
   setSetting(k: string, v: string) { this.run('insert or replace into setting values(?,?)', k, v) }

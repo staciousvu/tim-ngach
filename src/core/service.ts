@@ -1,8 +1,17 @@
-import { DAY, type Store } from './db.ts'
-import { COUNTRIES } from './places.ts'
-import { AppError, type Channel, type Duration, type Query, type Row, type ScanResult, type Video } from './types.ts'
+import { channelScope, DAY, FOLLOWS, nicheScope, type Store } from './db.ts'
+import { category, catTerm } from './categories.ts'
+import { ANY, COUNTRIES } from './places.ts'
+import { AppError, type Channel, type CommentPage, type Duration, type ErrorCode, type Feed, type ForYouPrefs, type News, type Niche, type Query, type Row, type ScanResult, type Video } from './types.ts'
 import type { YouTube } from './youtube.ts'
 
+export const HOUR = 3_600_000
+/** Video từ 3 phút trở xuống không phải video dài. */
+export const LONG = 181
+/** Kênh đăng nhiều Shorts thì 50 video gần nhất có rất ít video dài, nên app đọc thêm trang, tối đa 4 trang 50 video. */
+const ENOUGH = 50, PAGES = 4
+/** Khi YouTube đã chặn, mọi lượt gọi sau đều gặp đúng lỗi này nên không gọi nữa. Dùng chung cho nhiều lần quét liền nhau. */
+export type Gate = { stop: AppError | null }
+export const STOP: ErrorCode[] = ['key', 'quota', 'slow', 'network']
 type Job = { country: string; q: string; duration: Duration; key: string }
 
 export function parseChannelLink(input: string): { id: string } | { handle: string } | { username: string } | { video: string } {
@@ -26,93 +35,232 @@ export function parseChannelLink(input: string): { id: string } | { handle: stri
   throw bad()
 }
 
+const asError = (e: unknown) => e instanceof AppError ? e : new AppError('other', 'Có lỗi khi quét. Thử lại.')
+
 export class Service {
   private store: Store; private yt: YouTube; private clock: () => number
   constructor(store: Store, yt: YouTube, clock: () => number = Date.now) { this.store = store; this.yt = yt; this.clock = clock }
 
-  private jobs(q: Query): Job[] {
-    return Object.entries(q.terms).filter(([c, t]) => t.trim() && COUNTRIES.some(x => x.code === c)).flatMap(([country, t]) =>
+  /** open: cho phép để trống từ khóa, YouTube trả về video của mọi chủ đề. Chỉ trang Dành cho bạn dùng. */
+  private jobs(q: Query, open = false): Job[] {
+    return Object.entries(q.terms).filter(([c, t]) => (open || t.trim()) && (c === ANY || COUNTRIES.some(x => x.code === c))).flatMap(([country, t]) =>
       q.durations.map(duration => {
         const term = t.trim().replace(/\s+/g, ' ')
         return { country, q: term, duration, key: JSON.stringify([term.toLowerCase(), country, duration, q.days, q.order]) }
       }))
   }
-  private cached(j: Job) { return this.store.search(j.key, this.clock() - DAY) }
-  cost(q: Query): number { return this.jobs(q).filter(j => !this.cached(j)).length }
+  private cached(j: Job, maxAge: number) { return this.store.search(j.key, this.clock() - Math.max(maxAge, DAY)) }
 
-  async scan(q: Query, force = false): Promise<ScanResult> {
-    const jobs = this.jobs(q)
-    if (!jobs.length) throw new AppError('input', 'Nhập từ khóa, chọn ít nhất một nước và một độ dài video.')
+  /** Kết quả mới hơn maxAge thì dùng lại, không gọi YouTube. Gọi hỏng thì vẫn giữ kết quả của 24 giờ qua nếu có. */
+  async scan(q: Query, maxAge = DAY, gate: Gate = { stop: null }, open = false): Promise<ScanResult> {
+    const jobs = this.jobs(q, open)
+    if (!jobs.length) throw new AppError('input', 'Nhập từ khóa và chọn ít nhất một độ dài video.')
     const ids = new Map<string, Set<string>>(), failed: ScanResult['failed'] = []
-    let oldest: number | null = null
-    let stop: AppError | null = null
+    let oldest: number | null = null, more = false, fresh = maxAge < DAY
     for (const j of jobs) {
-      if (failed.some(f => f.country === j.country)) continue
-      try {
-        let hit = force ? null : this.cached(j)
-        if (!hit) {
-          if (stop) throw stop
-          const lang = COUNTRIES.find(c => c.code === j.country)!.lang
-          hit = { ids: await this.yt.search({ q: j.q, region: j.country, lang, days: q.days, duration: j.duration, order: q.order }), at: this.clock() }
-          this.store.putSearch(j.key, hit.ids, hit.at)
-        }
-        oldest = Math.min(oldest ?? hit.at, hit.at)
-        const set = ids.get(j.country) ?? new Set(); hit.ids.forEach(i => set.add(i)); ids.set(j.country, set)
+      let hit = this.cached(j, maxAge)
+      if ((!hit || hit.at <= this.clock() - maxAge) && !failed.some(f => f.country === j.country)) try {
+        if (gate.stop) throw gate.stop
+        hit = { ...await this.page(q, j, null), at: this.clock() }
+        this.store.putSearch(j.key, hit.ids, hit.next, hit.at); fresh = true
       } catch (e) {
-        const err = e instanceof AppError ? e : new AppError('other', 'Có lỗi khi quét. Thử lại.')
-        if (['key', 'quota', 'network'].includes(err.code)) stop = err // các nước sau sẽ gặp đúng lỗi này
+        const err = asError(e)
+        if (STOP.includes(err.code)) gate.stop = err
         failed.push({ country: j.country, message: err.message })
       }
+      if (!hit) continue
+      oldest = Math.min(oldest ?? hit.at, hit.at); more ||= !!hit.next
+      const set = ids.get(j.country) ?? new Set(); hit.ids.forEach(i => set.add(i)); ids.set(j.country, set)
     }
-    if (!ids.size && stop) throw stop
-    const videos = await this.loadVideos([...new Set([...ids.values()].flatMap(s => [...s]))])
-    const channels = await this.loadChannels([...new Set([...videos.values()].map(v => v.channelId))])
+    if (!ids.size && gate.stop) throw gate.stop
+    return this.collect(ids, failed, oldest, more, fresh ? HOUR : DAY, gate)
+  }
+  private page(q: Query, j: Job, cursor: string | null) {
+    const place = COUNTRIES.find(c => c.code === j.country)
+    return this.yt.search({ q: j.q, region: place?.code ?? '', lang: place?.lang ?? '', days: q.days, duration: j.duration, order: q.order, cursor })
+  }
+  /** Lấy trang tiếp theo cho mỗi nước và độ dài, giữ nguyên những gì đã có. */
+  async more(q: Query): Promise<ScanResult> {
+    const ids = new Map<string, Set<string>>(), failed: ScanResult['failed'] = []
+    let oldest: number | null = null, more = false, got = 0, stop: AppError | null = null
+    for (const j of this.jobs(q)) {
+      let hit = this.store.search(j.key, 0)
+      if (!hit) continue
+      if (hit.next && !failed.some(f => f.country === j.country)) try {
+        if (stop) throw stop
+        const p = await this.page(q, j, hit.next)
+        hit = { ids: [...new Set([...hit.ids, ...p.ids])], next: p.next, at: hit.at }; got++
+        this.store.putSearch(j.key, hit.ids, hit.next, hit.at)
+      } catch (e) {
+        const err = asError(e)
+        if (STOP.includes(err.code)) stop = err
+        failed.push({ country: j.country, message: err.message })
+      }
+      oldest = Math.min(oldest ?? hit.at, hit.at); more ||= !!hit.next
+      const set = ids.get(j.country) ?? new Set(); hit.ids.forEach(i => set.add(i)); ids.set(j.country, set)
+    }
+    if (!ids.size) throw new AppError('other', 'Kết quả này đã quá cũ. Bấm Quét để lấy lại.')
+    if (!got && failed[0]) throw stop ?? new AppError('other', failed[0].message)
+    return this.collect(ids, failed, oldest, more)
+  }
+  /** maxAge: số view, sub cũ hơn mức này thì lấy lại, để số đang hiện đúng với giờ ghi cạnh nó. YouTube chặn thì dùng số còn trong máy. */
+  private async collect(ids: Map<string, Set<string>>, failed: ScanResult['failed'], fetchedAt: number | null, more: boolean, maxAge = DAY, gate: Gate = { stop: null }): Promise<ScanResult> {
+    let stale: string | undefined
+    const soft = async <T,>(want: string[], load: () => Promise<Map<string, T>>, kept: (id: string) => T | null) => {
+      try { return await load() } catch (e) {
+        const err = asError(e), have = new Map(want.flatMap(i => { const x = kept(i); return x ? [[i, x] as const] : [] }))
+        if (!STOP.includes(err.code) || !have.size) throw err
+        gate.stop ??= err; stale ??= err.message; return have
+      }
+    }
+    const all = [...new Set([...ids.values()].flatMap(s => [...s]))], videos = await soft(all, () => this.loadVideos(all, maxAge), i => this.store.video(i))
+    const owners = [...new Set([...videos.values()].map(v => v.channelId))], channels = await soft(owners, () => this.loadChannels(owners, maxAge), i => this.store.channel(i))
+    if (fetchedAt !== null) for (const x of [...videos.values(), ...channels.values()]) fetchedAt = Math.min(fetchedAt, x.fetchedAt)
     const rows: Row[] = []
     for (const [country, set] of ids) for (const id of set) {
       const video = videos.get(id)
-      if (video) rows.push({ country, video, channel: channels.get(video.channelId) ?? null })
+      if (video) rows.push({ country: country === ANY ? '' : country, video, channel: channels.get(video.channelId) ?? null })
     }
     const bad = new Set(failed.map(f => f.country))
-    return { rows, done: [...ids.keys()].filter(c => !bad.has(c)), failed, fetchedAt: oldest }
+    return { rows, done: [...ids.keys()].filter(c => !bad.has(c)), failed, fetchedAt, more, ...(stale && { stale }) }
   }
 
-  private async loadVideos(ids: string[]) {
+  private async loadVideos(ids: string[], maxAge = DAY) {
     const out = new Map<string, Video>(), need: string[] = []
-    for (const id of ids) { const v = this.store.video(id); if (v && v.fetchedAt > this.clock() - DAY) out.set(id, v); else need.push(id) }
+    for (const id of ids) { const v = this.store.video(id); if (v && v.fetchedAt > this.clock() - maxAge) out.set(id, v); else need.push(id) }
     if (need.length) {
       const got = await this.yt.videos(need); got.forEach(v => { this.store.putVideo(v); out.set(v.id, v) })
       const ok = new Set(got.map(v => v.id)); need.filter(i => !ok.has(i)).forEach(i => this.store.dropData('video', i))
     }
     return out
   }
-  private async loadChannels(ids: string[]) {
+  private async loadChannels(ids: string[], maxAge = DAY) {
     const out = new Map<string, Channel>(), need: string[] = []
-    for (const id of ids.filter(Boolean)) { const c = this.store.channel(id); if (c && c.fetchedAt > this.clock() - DAY) out.set(id, c); else need.push(id) }
+    for (const id of ids.filter(Boolean)) { const c = this.store.channel(id); if (c && c.fetchedAt > this.clock() - maxAge) out.set(id, c); else need.push(id) }
     if (need.length) (await this.yt.channels(need)).forEach(c => { this.store.putChannel(c); out.set(c.id, c) })
     return out
   }
 
-  async profile(link: string): Promise<{ channel: Channel; videos: Video[] }> {
+  /** Kênh của một link kênh hoặc link video. */
+  async channel(link: string, maxAge = DAY): Promise<Channel> {
     let ref = parseChannelLink(link), channel: Channel | null = null
     if ('video' in ref) {
       const v = (await this.loadVideos([ref.video])).get(ref.video)
       if (!v) throw new AppError('notfound', 'Video này không còn trên YouTube.')
       ref = { id: v.channelId }
     }
-    if ('id' in ref) channel = (await this.loadChannels([ref.id])).get(ref.id) ?? null
+    if ('id' in ref) channel = (await this.loadChannels([ref.id], maxAge)).get(ref.id) ?? null
     else { channel = await this.yt.findChannel(ref); if (channel) this.store.putChannel(channel) }
     if (!channel) throw new AppError('notfound', 'Không tìm thấy kênh này trên YouTube.')
-    let ids: string[] = []
-    if (channel.uploads) try { ids = await this.yt.uploads(channel.uploads) } catch (e) { if (!(e instanceof AppError && e.code === 'notfound')) throw e }
-    const map = await this.loadVideos(ids)
+    return channel
+  }
+  /** Các video gần nhất của kênh, đọc tới khi đủ video dài. Kênh chưa đăng gì thì YouTube báo không tìm thấy danh sách. */
+  private async uploads(c: Channel, maxAge: number): Promise<string[]> {
+    const ids: string[] = []; if (!c.uploads) return ids
+    let cursor: string | null = null, long = 0
+    try {
+      for (let page = 0; page < PAGES && long < ENOUGH; page++) {
+        const r = await this.yt.uploads(c.uploads, cursor); ids.push(...r.ids)
+        long += [...(await this.loadVideos(r.ids, maxAge)).values()].filter(v => v.durationSec >= LONG).length
+        if (!r.next) break; cursor = r.next
+      }
+    } catch (e) { if (!(e instanceof AppError && e.code === 'notfound')) throw e }
+    return [...new Set(ids)]
+  }
+  /** Soi kênh luôn dùng số mới trong vòng một giờ. */
+  async profile(link: string): Promise<{ channel: Channel; videos: Video[] }> {
+    const channel = await this.channel(link, HOUR), ids = await this.uploads(channel, HOUR), map = await this.loadVideos(ids, HOUR)
     return { channel, videos: ids.map(i => map.get(i)).filter(v => !!v).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)) }
+  }
+
+  /** Video mới của các kênh đang theo dõi. Không dùng lượt tìm. Gọi hỏng thì dùng số đã có trong máy. */
+  async feed(maxAge = DAY, look = false): Promise<Feed> {
+    const follows = this.store.follows(), gate: Gate = { stop: null }; let error: string | null = null
+    const bad = (e: unknown) => { const err = asError(e); error ??= err.message; if (STOP.includes(err.code)) gate.stop = err }
+    const kept = <T,>(ids: string[], get: (id: string) => T | null) => new Map(ids.flatMap(i => { const x = get(i); return x ? [[i, x] as const] : [] }))
+    let channels: Map<string, Channel>, whole = true
+    try { channels = await this.loadChannels(follows, maxAge) } catch (e) { bad(e); whole = false; channels = kept(follows, i => this.store.channel(i)) }
+    const before = new Map(follows.map(i => [i, this.store.search('uploads:' + i, 0)?.at ?? null]))
+    const lists = new Map<string, string[]>(), queue = [...channels.values()]; let oldest: number | null = null
+    const work = async () => {
+      for (let c = queue.shift(); c; c = queue.shift()) {
+        const key = 'uploads:' + c.id; let hit = this.store.search(key, 0)
+        if (!hit || hit.at <= this.clock() - maxAge) try {
+          if (gate.stop) throw gate.stop
+          hit = { ids: await this.uploads(c, maxAge), next: null, at: this.clock() }; this.store.putSearch(key, hit.ids, null, hit.at)
+        } catch (e) { bad(e) }
+        if (hit) { lists.set(c.id, hit.ids); oldest = Math.min(oldest ?? hit.at, hit.at) }
+      }
+    }
+    await Promise.all([1, 2, 3, 4].map(work))
+    const ids = [...new Set([...lists.values()].flat())]; let videos: Map<string, Video>
+    try { if (gate.stop) throw gate.stop; videos = await this.loadVideos(ids, maxAge) } catch (e) { bad(e); videos = kept(ids, i => this.store.video(i)) }
+    const rows = [...lists].flatMap(([id, l]) => l.flatMap((i): Row[] => { const video = videos.get(i); return video && video.durationSec >= LONG ? [{ country: '', video, channel: channels.get(id)! }] : [] }))
+    this.spotUploads(rows, before)
+    const since = look ? this.store.look(FOLLOWS, this.clock()) : this.store.cut(FOLLOWS), first = new Map(follows.flatMap(i => this.store.spots(channelScope(i), since).map(s => [s.id, s.first] as const)))
+    for (const r of rows) { const at = first.get(r.video.id); if (at) { r.fresh = true; r.spottedAt = at } }
+    return { rows, channels: follows.flatMap(i => channels.get(i) ?? []), gone: whole ? follows.filter(i => !channels.has(i)) : [], fetchedAt: oldest, error, since }
+  }
+  /** Ghi nhớ video của từng kênh. Video chưa từng thấy là mới, trừ video cũ lọt vào danh sách vì một video khác bị gỡ. */
+  private spotUploads(rows: Row[], before: Map<string, number | null>) {
+    const now = this.clock(), by = new Map<string, Video[]>(), out: { scope: string; id: string; first: number }[] = []
+    for (const r of rows) { const l = by.get(r.channel!.id); if (l) l.push(r.video); else by.set(r.channel!.id, [r.video]) }
+    for (const [id, videos] of by) {
+      const scope = channelScope(id), known = this.store.known(scope), had = videos.filter(v => known.has(v.id)).map(v => v.publishedAt).sort()
+      // Chưa từng ghi nhớ kênh này: chỉ tính video đăng sau lần đọc trước, hoặc sau khi bắt đầu theo dõi.
+      const from = had[0] ?? new Date(Math.max(this.store.followedAt(id), before.get(id) ?? this.store.lookedAt(FOLLOWS))).toISOString()
+      for (const v of videos) out.push({ scope, id: v.id, first: !known.has(v.id) && v.publishedAt > from ? now : 0 })
+    }
+    this.store.spot(out, now)
+  }
+
+  /** Kết quả còn trong máy của một lần quét, theo từng nước và độ dài. Không gọi YouTube. */
+  private lists(q: Query): Map<string, { country: string; ids: string[] }> { return new Map(this.jobs(q).flatMap(j => { const hit = this.store.search(j.key, 0); return hit ? [[j.key, { country: j.country, ids: hit.ids }] as const] : [] })) }
+  /** Quét tự động cho một ngách và ghi nhớ video nào chưa từng có trong kết quả. Phần quét được lần đầu thì chỉ ghi nhớ, chưa tính là mới. */
+  async watch(n: Niche, gate: Gate): Promise<ScanResult> {
+    const q = n.query!, before = this.lists(q), r = await this.scan(q, HOUR, gate), cur = this.store.niche(n.id)
+    if (cur && JSON.stringify(cur.query) === JSON.stringify(q)) {
+      const scope = nicheScope(n.id), now = this.clock(), mark = (ids: string[], first: number) => ids.map(id => ({ scope, id, first }))
+      this.store.spot([...before.values()].flatMap(l => mark(l.ids, 0)), now)
+      this.store.spot([...this.lists(q)].flatMap(([key, l]) => mark(l.ids, before.has(key) ? now : 0)), now)
+    }
+    return r
+  }
+  /** Video mới xuất hiện ở một ngách: trong 7 ngày qua và mọi video chưa xem. */
+  news(n: Niche, look: boolean): News {
+    const scope = nicheScope(n.id), now = this.clock(), cut = look ? this.store.look(scope, now) : this.store.cut(scope), at = n.query ? [...this.lists(n.query).values()] : []
+    const rows = this.store.spots(scope, Math.min(cut, now - 7 * DAY)).flatMap((s): Row[] => {
+      const video = this.store.video(s.id), countries = [...new Set(at.filter(l => l.country !== ANY && l.ids.includes(s.id)).map(l => l.country))]
+      return video ? [{ country: countries[0] ?? '', countries, video, channel: this.store.channel(video.channelId), fresh: s.first > cut, spottedAt: s.first }] : []
+    })
+    return { rows, fetchedAt: rows.length ? Math.min(...rows.map(r => r.video.fetchedAt)) : null }
+  }
+  /** Lấy lại số của các video mới đã rơi khỏi kết quả, để số đang hiện không cũ dần. */
+  async renew(niches: Niche[]) { const now = this.clock(); await this.loadVideos([...new Set(niches.flatMap(n => this.store.spots(nicheScope(n.id), Math.min(this.store.cut(nicheScope(n.id)), now - 7 * DAY)).map(s => s.id)))], HOUR) }
+  stock(): Row[] { this.store.purge(this.clock()); return this.store.stock(LONG) }
+  comments(video: string, cursor: string | null): Promise<CommentPage> { return this.yt.comments(video, cursor) }
+
+  /** Video dài nhiều view mới đăng theo từng chủ đề, gộp lại, mỗi video một dòng. Không chọn chủ đề nào thì lấy chung mọi chủ đề. Làm mới thì chỉ lấy lại phần đã cũ hơn một giờ. */
+  async trending(p: ForYouPrefs, fresh = false, term = catTerm): Promise<ScanResult> {
+    const rows = new Map<string, Row>(), gate: Gate = { stop: null }; let oldest: number | null = null, bad: AppError | null = null
+    for (const id of p.topics.length ? p.topics : [null]) {
+      if (id !== null && !category(id)) continue
+      try {
+        const r = await this.scan({ terms: { [p.country]: id === null ? '' : term(id, p.country) }, days: p.days, durations: ['medium', 'long'], order: 'viewCount' }, fresh ? HOUR : DAY, gate, id === null)
+        for (const x of r.rows) if (!rows.has(x.video.id)) rows.set(x.video.id, x)
+        if (r.fetchedAt) oldest = Math.min(oldest ?? r.fetchedAt, r.fetchedAt)
+        if (r.failed[0]) bad ??= new AppError('other', r.failed[0].message)
+      } catch (e) { bad ??= asError(e) }
+    }
+    if (!rows.size && bad) throw bad
+    return { rows: [...rows.values()], done: rows.size ? [p.country] : [], failed: bad ? [{ country: p.country, message: bad.message }] : [], fetchedAt: oldest, more: false }
   }
 
   categories(region: string) { return this.yt.categories(region) }
   async popular(region: string, category: string): Promise<ScanResult> {
-    const videos = (await this.yt.popular(region, category)).filter(v => v.durationSec >= 240)
+    const videos = (await this.yt.popular(region, category)).filter(v => v.durationSec >= LONG)
     videos.forEach(v => this.store.putVideo(v))
     const ch = await this.loadChannels([...new Set(videos.map(v => v.channelId))])
-    return { rows: videos.map(video => ({ country: region, video, channel: ch.get(video.channelId) ?? null })), done: [region], failed: [], fetchedAt: this.clock() }
+    return { rows: videos.map(video => ({ country: region, video, channel: ch.get(video.channelId) ?? null })), done: [region], failed: [], fetchedAt: this.clock(), more: false }
   }
 }

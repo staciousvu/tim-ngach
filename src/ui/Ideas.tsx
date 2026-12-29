@@ -1,0 +1,57 @@
+import { useEffect, useRef, useState } from 'react'
+import { localDate } from '../core/ideas.ts'
+import type { Idea, Niche, Stage, Video } from '../core/types.ts'
+import { call, date, Dialog, fmt, Icon, Link, useApp } from './lib.tsx'
+import { Menu } from './Menu.tsx'
+
+type Full = Idea & { videos: (Video | null)[] }
+export const STAGES: [Stage, string][] = [['ytuong', 'Ý tưởng'], ['kichban', 'Kịch bản'], ['dung', 'Dựng'], ['dang', 'Đã đăng']]
+const watch = (id: string) => `https://www.youtube.com/watch?v=${id}`
+const watchId = (s = '') => /(?:v=|youtu\.be\/|\/live\/|\/embed\/)([\w-]{11})(?![\w-])/.exec(s)?.[1]
+/** first: ý tưởng cần mở ngay, khi đi tới từ trang Ngách đã lưu. */
+export function Ideas({ first, onOpened }: { first: number | null; onOpened(): void }) {
+  const app = useApp(), [list, setList] = useState<Full[] | null>(null), [niches, setNiches] = useState<Niche[]>([]), [name, setName] = useState(''), [id, setId] = useState<number | null>(first), [del, setDel] = useState<Full | null>(null), [over, setOver] = useState<Stage | null>(null), drag = useRef<number | null>(null)
+  const load = () => app.run(async () => { setList(await call('ideas')); setNiches(await call('niches')) })
+  useEffect(() => { void load() }, [app.changed, app.boot.sample])
+  useEffect(onOpened, [])
+  const move = (x: number, stage: Stage) => { if (list?.find(i => i.id === x)?.stage === stage) return; setList(l => l!.map(i => i.id === x ? { ...i, stage } : i)); void app.run(() => call('patchIdea', x, { stage })).then(load) }
+  const open = list?.find(i => i.id === id)
+  return <><header className="head"><h1>Ý tưởng video</h1><p>Kéo thẻ sang cột kế tiếp khi xong một bước.</p></header>
+    <form className="join wide" onSubmit={e => { e.preventDefault(); if (name.trim()) void app.run(async () => { await call('addIdea', { title: name }); setName(''); await load() }) }}><input aria-label="Ý tưởng mới" value={name} maxLength={200} onChange={e => setName(e.target.value)} placeholder="Ví dụ: Vì sao La Mã sụp đổ, kể bằng bản đồ" /><button className="primary" disabled={!name.trim()}><Icon n="add" />Thêm</button></form>
+    {list && !list.length && <p className="empty">Chưa có ý tưởng nào. Nhập ở trên, hoặc bấm dấu ba chấm cạnh một video rồi chọn Lưu thành ý tưởng.</p>}
+    {list && list.length > 0 && <div className="board">{STAGES.map(([k, t], n) => { const mine = list.filter(i => i.stage === k); return <section key={k} aria-label={t} className={over === k ? 'over' : undefined} onDragOver={e => { if (drag.current !== null) { e.preventDefault(); setOver(k) } }} onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Element)) setOver(null) }} onDrop={e => { e.preventDefault(); setOver(null); if (drag.current !== null) move(drag.current, k); drag.current = null }}>
+      <h2>{t}<span>{mine.length || ''}</span></h2>
+      <ul>{mine.map(i => { const v = i.videos.find(x => x?.thumb), niche = niches.find(x => x.id === i.niche); return <li key={i.id} draggable onDragStart={e => { drag.current = i.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', i.title) }} onDragEnd={() => { drag.current = null; setOver(null) }}>
+        {v && <img src={v.thumb} alt="" loading="lazy" draggable={false} />}
+        <button className="asbtn title" onClick={() => setId(i.id)}>{i.title}</button>
+        <footer><span>{[niche?.name, i.stage === 'dang' ? i.posted && `Đăng ngày ${date(i.posted)}` : i.refs.length > 0 && `${i.refs.length} video mẫu`].filter(Boolean).join(', ')}</span>
+          <Menu label={`Thao tác với ${i.title}`} items={[...(i.stage === 'dang' && watchId(i.link) ? [{ icon: 'open' as const, text: 'Mở video đã đăng', run: () => void call('openLink', watch(watchId(i.link)!)) }] : []), ...STAGES.map(([s, name], m) => ({ s, name, m })).filter(x => x.s !== k).map(x => ({ icon: (x.m > n ? 'right' : 'back') as 'right' | 'back', text: `Chuyển sang ${x.name}`, run: () => move(i.id, x.s) })), { icon: 'del' as const, text: 'Xóa ý tưởng', run: () => setDel(i) }]} /></footer></li> })}</ul></section> })}</div>}
+    {open && <Edit key={open.id} i={open} niches={niches} onClose={() => { setId(null); void load() }} onDelete={() => { setId(null); setDel(open) }} />}
+    {del && <Dialog title="Xóa ý tưởng này?" onClose={() => setDel(null)}><p>Ghi chú và danh sách video mẫu của "{del.title}" sẽ mất và không lấy lại được.</p><div className="acts"><button autoFocus onClick={() => setDel(null)}>Giữ lại</button><button className="danger" onClick={() => app.run(async () => { await call('deleteIdea', del.id); setDel(null); app.toast('Đã xóa ý tưởng.'); await load() })}>Xóa ý tưởng</button></div></Dialog>}</>
+}
+function Edit({ i, niches, onClose, onDelete }: { i: Full; niches: Niche[]; onClose(): void; onDelete(): void }) {
+  const app = useApp(), [x, setX] = useState(i), pending = useRef<Partial<Idea>>({}), timer = useRef(0)
+  const flush = async () => { clearTimeout(timer.current); const p = pending.current; if (Object.keys(p).length) { pending.current = {}; await app.run(() => call('patchIdea', i.id, p)) } }
+  useEffect(() => { const f = () => { void flush() }; window.addEventListener('blur', f); window.addEventListener('beforeunload', f); return () => { window.removeEventListener('blur', f); window.removeEventListener('beforeunload', f); void flush() } }, [])
+  const patch = (p: Partial<Idea>) => { setX({ ...x, ...p }); Object.assign(pending.current, p); clearTimeout(timer.current); timer.current = window.setTimeout(flush, 400) }
+  return <Dialog title="Ý tưởng" wide onClose={async () => { await flush(); onClose() }}>
+    <label className="block">Tên<input value={x.title} maxLength={200} onChange={e => patch({ title: e.target.value })} /></label>
+    <div className="filters"><label>Bước<select value={x.stage} onChange={e => { const stage = e.target.value as Stage; patch({ stage, ...(stage === 'dang' && !x.posted && { posted: localDate(Date.now()) }) }) }}>{STAGES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+      <label className="grow">Ngách<select value={niches.some(n => n.id === x.niche) ? x.niche! : ''} onChange={e => patch({ niche: e.target.value ? +e.target.value : null })}><option value="">Chưa gắn ngách</option>{niches.map(n => <option key={n.id} value={n.id}>{n.name}</option>)}</select></label></div>
+    {x.stage === 'dang' && <div className="filters"><label className="grow">Link video đã đăng<input value={x.link ?? ''} maxLength={300} onChange={e => patch({ link: e.target.value })} placeholder="youtube.com/watch?v=…" /></label><label>Ngày đăng<input type="date" value={x.posted ?? ''} onChange={e => patch({ posted: e.target.value })} /></label></div>}
+    {x.stage === 'dang' && x.link && !watchId(x.link) && <p className="muted">Link này chưa đúng dạng link một video YouTube.</p>}
+    <label className="block">Dàn ý và ghi chú<textarea rows={7} value={x.notes} onChange={e => patch({ notes: e.target.value })} placeholder="Góc kể, đoạn mở đầu, nguồn tư liệu cần tìm…" /></label>
+    <div className="block"><h3>Video mẫu</h3>{x.refs.length ? <ul className="refs">{x.refs.map((r, n) => { const v = x.videos[i.refs.indexOf(r)]; return <li key={r}>{v?.thumb ? <img src={v.thumb} alt="" /> : <span className="noimg" />}<div><Link href={watch(r)} className="title">{v?.title ?? 'Mở video trên YouTube'}</Link><p className="muted">{v ? `${v.channelTitle}, ${fmt(v.views)} view, ${app.boot.sample ? 'số liệu mẫu' : 'theo YouTube'} ngày ${date(v.fetchedAt)}` : 'Số liệu quá 30 ngày nên đã xóa.'}</p></div><button onClick={() => patch({ refs: x.refs.filter((_, m) => m !== n) })}>Bỏ mẫu</button></li> })}</ul>
+      : <p className="muted">Chưa có. Bấm dấu ba chấm cạnh một video rồi chọn Lưu thành ý tưởng để thêm.</p>}</div>
+    <div className="acts"><button onClick={async () => { await flush(); onDelete() }}><Icon n="del" />Xóa</button><button onClick={async () => { await flush(); app.tryThumb(x.title) }}><Icon n="thuanh" />Thử ảnh bìa</button><button className="primary" onClick={async () => { await flush(); onClose() }}>Xong</button></div></Dialog>
+}
+/** Lưu một video mẫu vào ý tưởng mới hoặc ý tưởng đang có. */
+export function IdeaDialog({ video, onClose }: { video: Pick<Video, 'id' | 'title'>; onClose(): void }) {
+  const app = useApp(), [list, setList] = useState<Idea[] | null>(null), [pick, setPick] = useState('moi'), [name, setName] = useState('')
+  useEffect(() => { void app.run(async () => setList((await call<Idea[]>('ideas')).filter(i => i.stage !== 'dang'))) }, [])
+  const ok = () => app.run(async () => { const t = pick === 'moi' ? (await call<Idea>('addIdea', { title: name, refs: [video.id] })).title : await call<string>('addIdeaRef', +pick, video.id); app.reload(true); app.toast(`Đã lưu vào ý tưởng "${t}".`); onClose() })
+  return <Dialog title="Lưu thành ý tưởng" onClose={onClose}><p className="muted">Video mẫu: {video.title}</p>{list && <form onSubmit={e => { e.preventDefault(); if (pick !== 'moi' || name.trim()) void ok() }}>
+    {list.length > 0 && <label className="block">Lưu vào<select value={pick} onChange={e => setPick(e.target.value)}><option value="moi">Ý tưởng mới</option>{list.map(i => <option key={i.id} value={i.id}>{i.title}</option>)}</select></label>}
+    {pick === 'moi' && <label className="block">Tên ý tưởng của bạn<input autoFocus value={name} maxLength={200} onChange={e => setName(e.target.value)} placeholder="Bạn sẽ kể chuyện này theo góc nào?" /></label>}
+    <div className="acts"><button type="button" onClick={onClose}>Đóng</button><button className="primary" disabled={pick === 'moi' && !name.trim()}>Lưu</button></div></form>}</Dialog>
+}

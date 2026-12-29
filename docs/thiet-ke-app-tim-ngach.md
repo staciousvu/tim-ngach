@@ -102,3 +102,98 @@ Chỉ có một trang giải thích và link xin phép Google. Bản này không
 
 1. Tìm, lọc, lưu ngách, checklist, soi kênh, so nước, Excel.
 2. Theo dõi hằng ngày, thông báo, PDF, AI.
+
+## Bổ sung bản 1.2.0 (đã duyệt 29/12/2026)
+
+Sáu mục lấy ý từ phần Research của vidIQ. Tất cả chỉ dùng số gốc; phần chấm điểm vẫn khóa.
+
+1. **Tab Kênh** trong kết quả quét: mỗi kênh một dòng, lọc theo sub, tổng view, số video, ngày tạo. Không đếm số video tìm thấy và không tính trung bình.
+2. **Trang Từ khóa**: gợi ý lấy từ thẻ và tiêu đề, lọc theo số chữ, câu hỏi, chứa từ vừa quét; danh sách từ khóa đã lưu. Không đếm hay xếp hạng gợi ý.
+3. **Dạng lưới**: ảnh giữ nguyên tỷ lệ, không cắt, không đè chữ lên ảnh.
+4. **Menu trên từng video**: tìm tương tự, soi kênh, mở YouTube. Tìm tương tự chỉ điền vào ô tìm, người dùng bấm Quét mới tốn lượt.
+5. **Bộ lọc thêm**: view tối đa, độ dài theo phút, đúng cụm từ, lưu bộ lọc.
+6. **Nhập CSV**: giữ nguyên cột trong file, nằm ở tab riêng và luôn ghi nguồn. File nhập và bộ lọc dùng chung cho bản mẫu và bản thật; từ khóa đã lưu thì tách riêng.
+
+## Thay đổi bản 1.3.0 (30/12/2026)
+
+- **Lấy thêm video:** lấy trang tiếp theo của YouTube cho mỗi nước và độ dài, tối đa 50 video mỗi trang, nối vào kết quả đang có. Bộ lọc giữ nguyên.
+- **Bỏ phần đếm lượt** theo yêu cầu của chủ app: không hiện số lượt, không tự chặn. Thay cho các yêu cầu hiện lượt ở trên. Hạn mức 100 lượt tìm/ngày do YouTube áp dụng vẫn còn; khi hết, app báo lỗi YouTube trả về.
+
+## Trang Dành cho bạn, bản 1.4.0 (30/12/2026)
+
+- Trang đầu tiên khi mở app, tự có nội dung theo nước, số ngày và tối đa 4 chủ đề đã chọn. Không có Shorts. Mỗi mục có "Xem tất cả".
+- **Từ khóa đang lên:** nguồn RSS công khai của Google Trends, 10 từ mỗi nước, giữ 1 giờ trong bộ nhớ. Luôn ghi rõ là số của Google, không trộn với số YouTube.
+- **Video đang nhiều view:** tìm video trên 4 phút theo chủ đề, xếp theo view gốc. Không dùng bảng mostPopular vì từ 21/7/2025 bảng này chỉ còn Nhạc, Phim và Game. Mỗi chủ đề dùng 2 lượt tìm của YouTube, dùng lại kết quả trong 24 giờ.
+- **Kênh mới nhiều view:** kênh tạo trong 12 tháng qua nằm trong kết quả trên, xếp theo tổng view gốc.
+- Không có số "x lần", view mỗi giờ hay phần trăm tăng, vì đó là chỉ số tự tính từ số YouTube.
+
+## Bổ sung 1.4.1: khoảng cách và độ tương phản
+
+Khoảng cách trong giao diện là bội số của 4, cỡ chữ chỉ dùng 12, 14, 16, 20. Bài thử kiểm tra hai điều này và độ tương phản 4,5:1 cho chữ.
+
+## Bổ sung 1.5.0: cây thể loại nhiều cấp
+
+- `src/core/categories.ts` giữ cây thể loại: 302 mục trong file của chủ app, thêm 2 mục có sẵn từ bản cũ (Bí ẩn chưa lời giải; Địa lý, đất nước). Tổng 304 mục trong 17 nhóm lớn, sâu tối đa 4 cấp. Mỗi mục chỉ nằm ở một nhóm.
+- `src/ui/CategoryPicker.tsx` là bảng chọn dùng chung: "Dành cho bạn" chọn tối đa 4 mục, "Tìm ngách" chọn 1 mục để điền từ khóa. Ô tìm nhận chữ không dấu, tiếng Việt và tiếng Anh.
+- Chọn thể loại chỉ là điền từ khóa để tìm. App không tự gán thể loại cho video hay kênh.
+- 12 thể loại cũ có từ khóa đủ 8 ngôn ngữ. Các mục còn lại có tiếng Việt cho Việt Nam và tiếng Anh cho nước khác. Lựa chọn lưu từ bản cũ được đổi sang tên mới khi đọc.
+
+## Bổ sung 1.6.0: kênh theo dõi, tìm trong kho, bình luận
+
+- **Kênh theo dõi**: bảng `follow` chỉ giữ mã kênh. Mỗi lần cập nhật đọc danh sách video (1 điểm mỗi kênh) và số liệu (1 điểm mỗi 50 mục), không dùng lượt tìm. Dùng lại trong 24 giờ, bấm Cập nhật thì lấy lại phần cũ hơn một giờ. Lỗi thì hiện số đã có trong máy.
+- **Tìm trong kho**: lọc mọi video trên 3 phút còn trong máy (tối đa 30 ngày), mỗi video một dòng, kèm các nước đã tìm thấy. Không gọi YouTube.
+- **Đọc bình luận**: tối đa 100 bình luận mỗi lần (1 điểm), không lưu vào máy, không gửi cho Claude. Lọc chữ, lọc câu hỏi, xếp theo số gốc.
+- **Khi YouTube chặn**: mã 429 được đọc kỹ để phân biệt hết lượt ngày và gọi quá nhanh. Đã bị chặn thì dừng mọi lượt gọi còn lại trong lần đó và giữ kết quả của 24 giờ qua. "Làm mới" chỉ lấy lại phần cũ hơn một giờ.
+
+## Bổ sung 1.7.0: danh sách chờ, dịch từ khóa, ý tưởng video, so ảnh và tiêu đề
+
+- **Danh sách chờ** (`src/core/queue.ts`, bảng `queue`): quét lần lượt, nghỉ hai giây giữa hai mục. Hết lượt ngày thì chờ tới nửa đêm giờ California, bị chặn vì gọi nhanh thì chờ mười phút, key lỗi thì chờ một giờ. Trạng thái nằm trong máy nên đóng mở app vẫn tiếp tục. "Mở kết quả" đọc lại số trong máy, tối đa 30 ngày.
+- **Dịch bằng Claude**: chỉ gửi từ khóa hoặc tên thể loại, tên ngôn ngữ và nước. Trả lời theo mẫu JSON cố định. Bản dịch thể loại được nhớ trong `prefs.db` và dùng cho mọi trang; bản dịch từ khóa gõ tay chỉ điền vào ô để người dùng xem lại.
+- **Ý tưởng video** (bảng `idea`): bốn bước, kéo thả hoặc dùng menu. Chỉ giữ chữ tự viết và mã video mẫu; số liệu video mẫu vẫn theo quy tắc 30 ngày và được cập nhật hằng ngày cho tới khi đăng.
+- **So ảnh, tiêu đề**: lưới ảnh, lọc theo kiểu tiêu đề và cụm chữ lặp lại. App dùng tần suất để chọn cụm chữ nào hiện ra nhưng không hiện con số hay điểm.
+
+**1.7.1**: quét được khi không chọn nước (mã `ALL`): app không gửi nước hay ngôn ngữ cho YouTube, dòng kết quả không gắn nước. Thêm dòng "Created by vunb" dưới nút Cài đặt.
+
+**1.8.1**: nút phụ có nền xanh nhạt và biểu tượng; nút chính vẫn xanh đậm. Cờ nước là ảnh SVG từ gói flag-icons (MIT), chỉ chép cờ của các nước trong danh sách. Thẻ video xếp lại: kênh và sub, view, độ dài, ngày đăng, nước. Rê chuột thì ảnh phóng nhẹ, tắt khi Windows bật giảm chuyển động.
+
+## Bổ sung 1.9.0: độ bền chủ đề, thử ảnh bìa, sao lưu
+
+- **Độ bền chủ đề** (`src/core/wiki.ts`, `src/ui/Durable.tsx`, `src/ui/Chart.tsx`): lượt đọc từng tháng của bài Wikipedia từ 7/2015 tới hết tháng trước. Đây là số mở nên app được phép tính toán; không trộn với số YouTube. Nhận xét bằng quy tắc cố định, so theo phần của chủ đề trong tổng lượt đọc của cả Wikipedia cùng ngôn ngữ. Bài từng đổi tên thì cộng số ở tên cũ. App gọi lần lượt và đợi đúng thời gian Wikipedia yêu cầu; số được giữ lại tới khi sang tháng mới.
+- **Thử ảnh bìa** (`src/ui/ThumbTest.tsx`): ảnh chỉ nằm trong bộ nhớ của cửa sổ app, không lưu và không gửi đi. App đo ô chữ đang hiện để biết tiêu đề có bị cắt không; không chấm điểm ảnh.
+- **Sao lưu** (`src/core/backup.ts`): một file JSON gồm ngách, mẫu (chỉ mã), mốc báo, từ khóa, kênh theo dõi, mục đang chờ, ý tưởng, bộ lọc, bản dịch và file CSV đã nhập. Không có API key và số liệu YouTube. Tự lưu mỗi 7 ngày, giữ 5 bản mới nhất, chỉ xóa file do app đặt tên. Khôi phục thì thay toàn bộ, trước đó giữ một bản của dữ liệu hiện tại trong `truoc-khi-khoi-phuc.json`.
+
+Các chỗ sửa cho hợp lý:
+
+- "Lấy số mới" và "Làm mới" lấy lại cả view và sub; giờ ghi cạnh số là giờ của số cũ nhất đang hiện. YouTube chặn thì vẫn hiện số còn trong máy và báo rõ.
+- Số để so của mẫu trong ngách cách khoảng một ngày; bấm cập nhật liên tiếp không làm mất.
+- Kênh đăng nhiều Shorts: đọc thêm trang tới khi đủ 50 video dài, tối đa 200 video gần nhất.
+- Mốc báo phải cao hơn số hiện tại và không trùng. Bộ lọc lưu nhớ ngày theo khoảng cách tới hôm nay.
+- Ý tưởng nằm một chỗ: trang ngách hiện các ý tưởng gắn với ngách đó; bước Đã đăng có link và ngày đăng.
+- Ngách ở trạng thái Bỏ nói rõ là app không cập nhật nữa. Lưu vào ngách đã có lần quét khác thì được chọn thay.
+
+## Bổ sung 1.10.0: đánh dấu video mới
+
+- App nhớ mã video đã từng thấy ở mỗi kênh theo dõi và mỗi ngách (bảng `spotted`), cùng lần xem gần nhất (bảng `looked`). Video mới là video chưa từng thấy, không dựa vào ngày đăng, nên không sót video đăng giữa hai lần lấy số.
+- **Kênh theo dõi**: kênh vừa thêm thì chỉ ghi nhớ, không báo mới. Video cũ lọt vào danh sách vì một video khác bị gỡ cũng không tính. Nhãn Mới giữ nguyên trong một giờ kể từ lần nhìn gần nhất, để không mất khi đang xem dở.
+- **Ngách tự quét**: so với kết quả của các lần quét trước. Phần quét được lần đầu chỉ ghi nhớ. Đổi từ khóa hay nước thì bắt đầu lại. Trang ngách hiện video mới trong 7 ngày qua và mọi video chưa xem.
+- Chỉ tính là đã xem khi cửa sổ app đang hiện. Mã video không còn thấy trong 30 ngày thì tự xóa. Phần này không nằm trong bản sao lưu; khôi phục xong thì ghi nhớ lại từ đầu.
+- Nhãn và con số ở menu chỉ đếm video chưa xem, không phải số liệu tính từ YouTube.
+
+## Bổ sung 1.10.1: Dành cho bạn không bắt chọn
+
+- Để trống thể loại thì app gửi lượt tìm không có từ khóa (vẫn lọc theo độ dài, ngày đăng, xếp theo view). Tốn 2 lượt tìm mỗi 24 giờ cho mỗi nước. Chọn Mọi nước thì không gửi nước và ngôn ngữ; phần Từ khóa đang lên cần một nước cụ thể vì Google Trends chia theo nước.
+- Làm mới: bỏ chọn thể loại và lấy số mới. Áp dụng thể loại cũng lấy số mới nếu số đang có đã cũ hơn một giờ.
+- Chưa từng chọn lần nào thì vẫn gợi ý sẵn ba thể loại.
+
+## Bổ sung 1.11.0: cá nhân hóa
+
+- Lựa chọn cá nhân nằm trong một mục `canhan` của `prefs.db`. `cleanPrefs` (`src/core/prefs.ts`) kiểm tra khi đọc và khi ghi; thiếu hoặc sai thì dùng mặc định. Mặc định giống cách app chạy trước 1.11.0, trừ báo video mới của Windows được bật sẵn.
+- Mặc định khi quét áp dụng cho Tìm ngách và Danh sách chờ. Đổi mặc định thì hai trang này đổi theo ngay. Mở lại một lần quét cũ vẫn dùng đúng lựa chọn của lần đó.
+- Mốc kênh mới, nhỏ dùng chung cho nút ở kết quả Video, nút ở danh sách Kênh và phần Kênh mới nhiều view của Dành cho bạn (phần này chỉ dùng số tháng).
+- Trang mở đầu và Cài đặt không ẩn được. Trang đã ẩn mà đang mở qua một nút khác thì vẫn hiện trong menu cho tới khi rời đi.
+- Kích thước, vị trí và trạng thái phóng to của cửa sổ nằm ở mục `cuaso`, không vào bản sao lưu. Màn hình cũ không còn thì chỉ giữ kích thước và mở trên màn hình chính.
+- Báo video mới chỉ hiện khi lần cập nhật hằng ngày làm số video chưa xem tăng lên. App đang ở trước mặt thì chỉ báo trong app. Bấm vào thông báo thì mở đúng trang.
+- Giờ yên tĩnh tắt sẵn. Khi bật, thông báo được giữ ở mục `chobao` và hiện khi hết giờ, kể cả sau khi tắt app. Mốc bị giữ quá 7 ngày thì bỏ. Tin video mới được đếm lại lúc hiện, nên không báo những video đã xem trong lúc chờ.
+- Bản sao lưu có thêm lựa chọn cá nhân. Khôi phục từ bản cũ chưa có phần này thì giữ lựa chọn đang dùng.
+- `tests/notice.mjs` chạy app thật với key giả và YouTube giả lập để thử phần báo.
+- Sửa: chạy thử bản đóng gói từng xóa mục khởi động cùng Windows của app đang dùng. Nay app chạy với `TIMNGACH_DATA` không đụng tới mục đó, và app thật tự đăng ký lại nếu đang bật chạy nền mà mục bị mất.

@@ -5,4 +5,8 @@ const common = { bundle: true, minify: true, legalComments: 'none', logLevel: 'w
 await build({ ...common, entryPoints: ['src/main/main.ts'], outfile: 'dist/main.cjs', platform: 'node', format: 'cjs', target: 'node22', external: ['electron'] })
 await build({ ...common, entryPoints: ['src/main/preload.ts'], outfile: 'dist/preload.cjs', platform: 'node', format: 'cjs', external: ['electron'] })
 await build({ ...common, entryPoints: ['src/ui/index.tsx'], outfile: 'dist/ui.js', platform: 'browser', format: 'iife', target: 'chrome130', jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' }, loader: { '.woff2': 'file', '.woff': 'file' }, assetNames: 'fonts/[name]-[hash]' })
+// Windows không hiện được cờ dạng emoji nên app mang theo ảnh cờ của các nước trong danh sách (flag-icons, giấy phép MIT)
+const { COUNTRIES } = await import('./src/core/places.ts')
+for (const { code } of COUNTRIES) cpSync(`node_modules/flag-icons/flags/4x3/${code.toLowerCase()}.svg`, `dist/flags/${code.toLowerCase()}.svg`)
+cpSync('node_modules/flag-icons/LICENSE', 'dist/flags/LICENSE')
 cpSync('src/ui/index.html', 'dist/index.html'); cpSync('assets/icon.png', 'dist/icon.png')
