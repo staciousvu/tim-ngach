@@ -4,7 +4,7 @@ import { CHECKLIST, ownIncome, ownScore, PRESETS, STATUS } from '../core/review.
 import type { Idea, News, Niche, NicheItem, RatingKey, Row, Status } from '../core/types.ts'
 import { STAGES } from './Ideas.tsx'
 import { Menu } from './Menu.tsx'
-import { rowActions, Similar, VideoCard } from './Results.tsx'
+import { rowActions, VideoCard } from './Results.tsx'
 import { call, date, dateTime, Dialog, fmt, Icon, Link, Num, parseNum, useApp, useVisible } from './lib.tsx'
 
 const one = (v: number) => v.toLocaleString('vi-VN', { maximumFractionDigits: 1 })
@@ -36,6 +36,7 @@ function Detail({ id, save, onChange, onDelete }: { id: number; save: { current:
   useEffect(() => { save.current = flush; const f = () => { void flush() }; window.addEventListener('blur', f); window.addEventListener('beforeunload', f); return () => { window.removeEventListener('blur', f); window.removeEventListener('beforeunload', f); void flush() } }, [])
   if (!n) return <div />
   const patch = (p: Partial<Niche>) => { const x = { ...n, ...p }; setN(x); onChange(x); Object.assign(pending.current, p); clearTimeout(timer.current); timer.current = window.setTimeout(flush, 400) }
+  const places = Object.entries(n.query?.terms ?? {}).filter(([, t]) => t.trim()).map(([c]) => c)
   const s = ownScore(n.ratings, n.weights), inc = ownIncome(n.targetViews, n.rpmLow, n.rpmHigh)
   return <article className="detail">
     <div className="top"><input className="name" aria-label="Tên ngách" value={n.name} maxLength={120} onChange={e => patch({ name: e.target.value })} /><button onClick={() => app.run(async () => { await flush(); if (await call('exportPdf', id) as unknown) app.toast('Đã lưu file PDF.') })}><Icon n="pdf" />Xuất PDF</button><button onClick={() => setAsk('delete')}><Icon n="del" />Xóa ngách</button></div>
@@ -57,7 +58,7 @@ function Detail({ id, save, onChange, onDelete }: { id: number; save: { current:
       {n.ideas.trim() ? <label className="block wide">Ý tưởng ghi trước đây<textarea rows={4} value={n.ideas} onChange={e => patch({ ideas: e.target.value })} /></label> : null}
       {n.ideas.trim() ? <button className="soft" onClick={() => app.run(async () => { await flush(); const c = await call<number>('splitIdeas', id); await load(); app.toast(`Đã chuyển ${c} dòng thành ý tưởng.`) })}><Icon n="ytuong" />Chuyển mỗi dòng thành một ý tưởng</button> : null}</section>
 
-    <section><h2>Kênh và video mẫu</h2>{items.length ? <><p className="source-note">{app.boot.sample ? 'Số liệu mẫu. ' : 'Số liệu từ YouTube. '}{n.status === 'bo' ? 'Ngách này ở trạng thái Bỏ nên app không cập nhật và không báo mốc nữa.' : app.boot.sample ? 'Với key thật, app cập nhật mỗi ngày khi đang chạy.' : 'Cập nhật mỗi ngày khi app chạy.'}</p><ul className="items">{items.map(i => <Item key={i.kind + i.ref} i={i} niche={id} reload={load} />)}</ul></> : <p className="muted">Chưa có mẫu. Bấm Lưu ở một video trong Tìm ngách, hoặc Lưu kênh trong Soi kênh.</p>}</section>
+    <section><h2>Kênh và video mẫu</h2>{items.length ? <><p className="source-note">{app.boot.sample ? 'Số liệu mẫu. ' : 'Số liệu từ YouTube. '}{n.status === 'bo' ? 'Ngách này ở trạng thái Bỏ nên app không cập nhật và không báo mốc nữa.' : app.boot.sample ? 'Với key thật, app cập nhật mỗi ngày khi đang chạy.' : 'Cập nhật mỗi ngày khi app chạy.'}</p><ul className="items">{items.map(i => <Item key={i.kind + i.ref} i={i} niche={id} country={places.length === 1 ? places[0]! : ''} reload={load} />)}</ul></> : <p className="muted">Chưa có mẫu. Bấm Lưu ở một video trong Tìm ngách, hoặc Lưu kênh trong Soi kênh.</p>}</section>
 
     {n.query && <section><h2>Lần quét đã lưu</h2><p>{Object.entries(n.query.terms).filter(([, t]) => t).map(([c, t]) => `${countryName(c)}: ${t}`).join('; ')}</p><div className="acts"><button onClick={() => app.openQuery(n.query!)}>Mở kết quả</button></div>
       <label className="inline"><input type="checkbox" checked={n.autoScan} disabled={n.status === 'bo'} onChange={e => patch({ autoScan: e.target.checked })} />Tự quét lại mỗi ngày</label>{n.status === 'bo' && n.autoScan && <p className="muted">Đang tạm ngưng vì ngách ở trạng thái Bỏ.</p>}<p className="muted">{!n.autoScan ? 'Bật để app quét mỗi ngày và chỉ ra video nào mới xuất hiện.' : `${n.lastAutoScan ? `Tự quét gần nhất: ${dateTime(n.lastAutoScan)}.` : 'Chưa tự quét lần nào.'}${news?.rows.length ? '' : ' Chưa có video nào mới xuất hiện trong 7 ngày qua.'}`}</p></section>}
@@ -70,23 +71,23 @@ function Detail({ id, save, onChange, onDelete }: { id: number; save: { current:
 }
 /** Video chưa từng có trong kết quả của ngách, do app thấy khi tự quét. */
 function Appeared({ news, query }: { news: News; query: Niche['query'] }) {
-  const app = useApp(), [all, setAll] = useState(false), [similar, setSimilar] = useState<Row | null>(null), FEW = 3
+  const app = useApp(), [all, setAll] = useState(false), FEW = 3
   return <section className="appeared"><div className="part-head"><h2>Video mới xuất hiện</h2><p className="source-note">Chưa từng có ở các lần quét trước của ngách này. {app.boot.sample ? 'Số liệu mẫu' : 'Số liệu từ YouTube'}{news.fetchedAt ? `, lấy lúc ${dateTime(news.fetchedAt)}` : ''}.</p></div>
-    <ul className="cards">{news.rows.slice(0, all ? undefined : FEW).map(r => <VideoCard key={r.video.id} r={r} spotted buttons={<div className="rowacts"><button onClick={() => app.save({ kind: 'video', ref: r.video.id, title: r.video.title }, query)}><Icon n="save" />Lưu</button><Menu label={`Thao tác khác với ${r.video.title}`} items={rowActions(app, r, setSimilar)} /></div>} />)}</ul>
-    {news.rows.length > FEW && <button className="more" onClick={() => setAll(!all)}>{all ? 'Thu gọn' : `Xem cả ${fmt(news.rows.length)} video`}</button>}
-    {similar && <Similar video={similar.video} country={similar.country} onClose={() => setSimilar(null)} />}</section>
+    <ul className="cards">{news.rows.slice(0, all ? undefined : FEW).map(r => <VideoCard key={r.video.id} r={r} spotted buttons={<div className="rowacts"><button onClick={() => app.save({ kind: 'video', ref: r.video.id, title: r.video.title }, query)}><Icon n="save" />Lưu</button><Menu label={`Thao tác khác với ${r.video.title}`} items={rowActions(app, r)} /></div>} />)}</ul>
+    {news.rows.length > FEW && <button className="more" onClick={() => setAll(!all)}>{all ? 'Thu gọn' : `Xem cả ${fmt(news.rows.length)} video`}</button>}</section>
 }
 /** RPM có phần thập phân; chấp nhận cả dấu phẩy và dấu chấm. */
 function Rpm({ label, value, onChange }: { label: string; value: number | null; onChange(v: number | null): void }) {
   const [t, setT] = useState(value == null ? '' : String(value).replace('.', ','))
   return <label>{label}<input inputMode="decimal" className="num" value={t} onChange={e => { const x = e.target.value.replace(/[^\d.,]/g, ''); setT(x); const v = parseFloat(x.replace(',', '.')); onChange(Number.isFinite(v) ? v : null) }} /></label>
 }
-function Item({ i, niche, reload }: { i: NicheItem; niche: number; reload(): void }) {
+/** country: nước của lần quét đã lưu, để tìm video tương tự ở đúng nước đó. */
+function Item({ i, niche, country, reload }: { i: NicheItem; niche: number; country: string; reload(): void }) {
   const app = useApp(), [t, setT] = useState(''), d = i.video ?? i.channel, v = i.video ? i.video.views : i.channel?.subs, unit = i.kind === 'video' ? 'view' : 'sub'
   const act = (...a: [string, ...unknown[]]) => app.run(async () => { await call(...a); reload() })
   return <li><div className="what">{d ? <Link href={i.kind === 'video' ? `https://www.youtube.com/watch?v=${i.ref}` : `https://www.youtube.com/channel/${i.ref}`} className="title">{d.title}</Link> : <span>Không còn dữ liệu. Nội dung đã bị gỡ hoặc số liệu quá 30 ngày; bấm Cập nhật số liệu để thử lại.</span>}<span className="muted">{i.kind === 'video' ? 'Video' : 'Kênh'}</span></div>
     {d && <dl>{i.previous && <div><dt>{date(i.previous.at)}</dt><dd>{fmt(i.previous.value)}</dd></div>}<div><dt>{date(d.fetchedAt)}</dt><dd><b>{fmt(v)}</b> {unit}</dd></div></dl>}
     <div className="alerts">{i.alerts.map(a => <span key={a.id} className={a.firedAt ? 'hit' : ''}>{a.firedAt ? `Đã chạm ${fmt(a.target)} ngày ${date(a.firedAt)}` : `Báo khi đạt ${fmt(a.target)} ${unit}`}<button aria-label={`Bỏ mốc ${fmt(a.target)}`} onClick={() => act('deleteAlert', a.id)}>×</button></span>)}
       <form className="join" onSubmit={e => { e.preventDefault(); const n = parseNum(t); if (n) { setT(''); void act('addAlert', i.kind, i.ref, i.kind === 'video' ? 'views' : 'subs', n) } }}><Num aria-label={`Mốc ${unit} cần báo`} value={parseNum(t)} onChange={x => setT(String(x ?? ''))} placeholder={`Mốc ${unit}`} /><button disabled={!parseNum(t)}>Đặt mốc</button></form></div>
-    <button onClick={() => act('removeItem', niche, i.kind, i.ref)}>Bỏ mẫu</button></li>
+    <div className="rowacts"><button onClick={() => act('removeItem', niche, i.kind, i.ref)}>Bỏ mẫu</button>{i.video && <Menu label={`Thao tác khác với ${i.video.title}`} items={rowActions(app, { country, video: i.video, channel: i.channel })} />}</div></li>
 }

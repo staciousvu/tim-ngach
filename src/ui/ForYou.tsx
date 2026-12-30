@@ -3,13 +3,14 @@ import { type ChannelRow, channelsOf, sortChannels, sortRows } from '../core/fil
 import { ANY, COUNTRIES, countryName } from '../core/places.ts'
 import { monthsAgo } from '../core/prefs.ts'
 import type { Trend } from '../core/trends.ts'
-import type { ForYouPrefs, Row, ScanResult } from '../core/types.ts'
+import type { ForYouPrefs, ScanResult } from '../core/types.ts'
 import { suggestions } from '../core/words.ts'
 import { CategoryPicker, catName } from './CategoryPicker.tsx'
 import { Channels, type ChannelView } from './Channels.tsx'
 import { Go, SaveKey, useKeys } from './Keywords.tsx'
 import { call, date, dateTime, Flag, fmt, Icon, Link, useApp } from './lib.tsx'
-import { Results, rowActions, Similar, VideoCard } from './Results.tsx'
+import { type Fetch, FetchEnd, tell } from './More.tsx'
+import { Results, rowActions, VideoCard } from './Results.tsx'
 import { Menu } from './Menu.tsx'
 import { TranslateTopics } from './Translate.tsx'
 
@@ -18,7 +19,7 @@ type View = 'tong' | 'tukhoa' | 'video' | 'kenh'
 const TITLE: Record<View, string> = { tong: 'Dành cho bạn', tukhoa: 'Từ khóa đang lên', video: 'Video đang nhiều view', kenh: 'Kênh mới nhiều view' }
 const HOUR = 3_600_000, MAX = 4
 export function ForYou({ on }: { on: boolean }) {
-  const app = useApp(), [prefs, setPrefs] = useState<ForYouPrefs | null>(null), [view, setView] = useState<View>('tong'), [choosing, setChoosing] = useState(false), [similar, setSimilar] = useState<Row | null>(null)
+  const app = useApp(), [prefs, setPrefs] = useState<ForYouPrefs | null>(null), [view, setView] = useState<View>('tong'), [choosing, setChoosing] = useState(false), [adding, setAdding] = useState(false)
   const [trends, setTrends] = useState<Part<Trend[]>>({ busy: true }), [scan, setScan] = useState<Part<ScanResult>>({ busy: true }), [seq, setSeq] = useState(0)
   const [cv, setCv] = useState<ChannelView>({ f: {}, sort: ['totalViews', true] }), last = useRef<{ key: string; at: number } | null>(null), { months } = app.boot.prefs.fresh, turn = useRef(0), force = useRef(false)
   const keys = useKeys(on)
@@ -32,6 +33,15 @@ export function ForYou({ on }: { on: boolean }) {
       catch (e) { if (mine()) { set(o => ({ data: o.data, error: (e as Error).message, busy: false })); last.current = null } }
     }
     await Promise.all([part<Trend[]>(setTrends, async () => p.country === ANY ? [] : call('trends', p.country, fresh)), part<ScanResult>(setScan, () => call('trending', p, fresh), () => setSeq(s => s + 1))])
+  }
+  /** Thêm trang kết quả tiếp theo vào danh sách đang xem. Đổi nước hay thể loại giữa chừng thì bỏ kết quả này, nó vẫn nằm trong máy. */
+  async function more(what: 'video' | 'kênh') {
+    const t = turn.current, was = scan.data!; setAdding(true)
+    await app.run(async () => {
+      const data = await call<ScanResult>('trendingMore', prefs); if (t !== turn.current) return
+      setScan({ data, busy: false }); what === 'kênh' ? tell(app, channelsOf(was.rows).length, channelsOf(data.rows).length, data, what) : tell(app, was.rows.length, data.rows.length, data)
+    })
+    setAdding(false)
   }
   // Mở trang là có sẵn. Quay lại trang trong vòng một giờ thì giữ nguyên những gì đang xem.
   useEffect(() => { if (on && prefs && (force.current || last.current?.key !== JSON.stringify(prefs) || Date.now() - last.current.at > HOUR)) void load(prefs, force.current); force.current = false }, [on, prefs])
@@ -52,6 +62,8 @@ export function ForYou({ on }: { on: boolean }) {
     {p.error && <p className="warn">{p.error}</p>}{has ? body : p.busy ? <p className="empty">Đang lấy dữ liệu…</p> : !p.error && <div className="empty">{none}</div>}</section>
   const ytNote = `${app.boot.sample ? 'Số liệu mẫu, không phải từ YouTube' : 'Số liệu từ YouTube'}${scan.data?.fetchedAt ? `, lấy lúc ${dateTime(scan.data.fetchedAt)}` : ''}.`
   const gNote = app.boot.sample ? 'Số thật từ Google Trends, không phải từ YouTube.' : 'Số từ Google Trends, không phải từ YouTube.'
+  const fetch = (what: 'video' | 'kênh', note: string): Fetch => ({ what, more: !!scan.data?.more, busy: scan.busy, adding, run: () => void more(what), note }), pages = names.length > 1 ? 'cho mỗi thể loại' : ''
+  const missed = scan.data?.failed[0] && <p className="warn">Chưa lấy đủ: {scan.data.failed[0].message}</p>
   return <>
     <header className="head">{view !== 'tong' && <button className="back" onClick={() => open('tong')}><Icon n="back" />Quay lại</button>}<h1>{TITLE[view]}</h1><p>{view === 'tong' ? 'Xu hướng mới, không cần tìm. Nước và thể loại để trống cũng được.' : place}</p></header>
     {view === 'tong' && <><div className="bar pick"><label className="inline">Nước<Flag c={prefs.country} /><select value={prefs.country} onChange={e => change({ ...prefs, country: e.target.value })}><option value={ANY}>Mọi nước</option>{COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
@@ -61,17 +73,16 @@ export function ForYou({ on }: { on: boolean }) {
       <TranslateTopics ids={prefs.topics} countries={[prefs.country]} onDone={() => void load(prefs)} />
       {part('tukhoa', trends, gNote, !!trends.data?.length, trendTable(trends.data?.slice(0, 5) ?? [], false), <p>{anywhere ? 'Google Trends chỉ có số theo từng nước. Chọn một nước để xem từ khóa.' : `Google Trends chưa có từ khóa nào cho ${place}.`}</p>)}
       {part('video', scan, `Video trên 4 phút đăng trong ${prefs.days} ngày qua, ${every ? 'thuộc mọi thể loại' : 'theo thể loại bạn chọn'}. ${ytNote}`, top.length > 0,
-        <ul className="cards">{top.map(r => <VideoCard key={r.video.id} r={r} buttons={<div className="rowacts"><button onClick={() => app.save({ kind: 'video', ref: r.video.id, title: r.video.title })}><Icon n="save" />Lưu</button><Menu label={`Thao tác khác với ${r.video.title}`} items={rowActions(app, r, setSimilar)} /></div>} />)}</ul>, <p>Chưa có video nào. Chọn 30 ngày, đổi thể loại hoặc đổi nước.</p>)}
+        <ul className="cards">{top.map(r => <VideoCard key={r.video.id} r={r} buttons={<div className="rowacts"><button onClick={() => app.save({ kind: 'video', ref: r.video.id, title: r.video.title })}><Icon n="save" />Lưu</button><Menu label={`Thao tác khác với ${r.video.title}`} items={rowActions(app, r)} /></div>} />)}</ul>, <p>Chưa có video nào. Chọn 30 ngày, đổi thể loại hoặc đổi nước.</p>)}
       {part('kenh', scan, `Kênh tạo trong ${months} tháng qua, tìm thấy qua các video ${every ? 'nhiều view' : 'cùng thể loại'}.`, fresh.length > 0,
         <ul className="chcards">{fresh.slice(0, 6).map(c => <ChannelCard key={c.channel.id} c={c} />)}</ul>, <p>Chưa thấy kênh nào tạo trong {months} tháng qua. Bấm Xem tất cả để xem mọi kênh, hoặc chọn 30 ngày.</p>)}</>}
     {view === 'tukhoa' && <><p className="source-note outside"><b>{gNote}</b> Đây là từ được tìm trên Google nói chung, thường theo tin tức trong ngày.</p>
       {trends.data?.length ? trendTable(trends.data, true) : <p className="empty">{trends.busy ? 'Đang lấy dữ liệu…' : trends.error ?? 'Chưa có từ khóa nào.'}</p>}
       <p className="after"><Link href={`https://trends.google.com/trending?geo=${prefs.country}`}>Xem danh sách đầy đủ trên Google Trends</Link></p>
       {tags.length > 0 && <section className="part"><div className="part-head"><h2>Thẻ của video đang nhiều view</h2><p className="source-note">{app.boot.sample ? 'Chữ mẫu, không phải từ YouTube.' : 'Chữ lấy từ thẻ video trên YouTube.'} Bấm để đưa vào ô tìm.</p></div><div className="chips">{tags.map(t => <button key={t.text} onClick={() => app.fillSearch(t.text, prefs.country)}>{t.text}</button>)}</div></section>}</>}
-    {view === 'video' && <><p className="source-note">{every ? 'Mọi thể loại' : `Thể loại: ${names.join('; ')}`}. {ytNote}</p><Results key={seq} rows={rows} gridFirst /></>}
-    {view === 'kenh' && <><p className="source-note">Đang lọc kênh tạo trong {months} tháng qua. Bấm Bỏ lọc để xem mọi kênh. {ytNote}</p><Channels list={channels} view={cv} setView={setCv} /></>}
+    {view === 'video' && <><p className="source-note">{every ? 'Mọi thể loại' : `Thể loại: ${names.join('; ')}`}. {ytNote}</p>{missed}<Results key={seq} rows={rows} gridFirst fetch={fetch('video', `Lấy trang kết quả tiếp theo từ YouTube${pages && ` ${pages}`}. Bộ lọc giữ nguyên.`)} /></>}
+    {view === 'kenh' && <><p className="source-note">Đang lọc kênh tạo trong {months} tháng qua. Bấm Bỏ lọc để xem mọi kênh. {ytNote}</p>{missed}<Channels list={channels} view={cv} setView={setCv} fetch={fetch('kênh', '')} />{channels.length > 0 && <FetchEnd f={fetch('kênh', 'Lấy thêm video nhiều view từ YouTube, rồi ghi thêm các kênh có trong đó. Bộ lọc giữ nguyên.')} />}</>}
     {choosing && <CategoryPicker now={prefs.topics} max={MAX} none={`Chưa chọn thể loại nào, tối đa ${MAX}. Bấm Áp dụng để xem mọi thể loại.`} onClose={() => setChoosing(false)} onPick={topics => { setChoosing(false); force.current = true; change({ ...prefs, topics }) }} />}
-    {similar && <Similar video={similar.video} country={similar.country} onClose={() => setSimilar(null)} />}
   </>
 }
 function ChannelCard({ c: { channel: c } }: { c: ChannelRow }) {

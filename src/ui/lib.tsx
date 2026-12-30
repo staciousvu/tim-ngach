@@ -27,6 +27,8 @@ export interface AppCtx {
   comments(v: Pick<Video, 'id' | 'title'>): void
   openChannel(id: string): void; openQuery(q: Query, old?: boolean): void
   idea(v: Pick<Video, 'id' | 'title'>): void; openIdea(id: number): void
+  /** Mở trang Video tương tự đè lên trang đang xem. country rỗng: mọi nước. covered: trang đó đang mở. */
+  similar(v: Video, country: string): void; covered: boolean
   /** Mở Độ bền chủ đề với một chủ đề, mở Thử ảnh bìa với một tiêu đề. */
   topic(text: string): void; tryThumb(title: string): void
   /** Danh sách chờ quét. enqueue trả về true nếu thêm được. */

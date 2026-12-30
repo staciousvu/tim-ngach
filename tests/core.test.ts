@@ -12,6 +12,7 @@ import { refresh, runDaily } from '../src/core/monitor.ts'
 import { channelsToExcel, rowsToExcel, nichesToExcel, nicheToHtml } from '../src/core/export.ts'
 import { cellNumber, decode, guessSource, parseCsv, sortTable } from '../src/core/csv.ts'
 import { find, isQuestion, phrases, STYLES, suggestions, wordCount } from '../src/core/words.ts'
+import { hits, similarWords } from '../src/core/similar.ts'
 import { fetchTrends, parseTrends } from '../src/core/trends.ts'
 import { category, categoryId, CATS, catTerm, isGap, DEFAULT_CATS, findCats, TREE } from '../src/core/categories.ts'
 import { aiPrompt, translate } from '../src/core/ai.ts'
@@ -247,6 +248,57 @@ test('Dành cho bạn: không chọn thể loại hay nước vẫn có kết qu
   let url = ''; const api = new YouTubeApi('K', (async (u: any) => { url = String(u); return new Response('{"items":[]}') }) as typeof fetch)
   const a = { q: '', region: 'BR', lang: 'pt', days: 7, duration: 'long' as const, order: 'viewCount' as const, cursor: null }
   await api.search(a); assert.ok(!new URL(url).searchParams.has('q')); await api.search({ ...a, q: 'rome' }); assert.equal(new URL(url).searchParams.get('q'), 'rome')
+})
+test('Dành cho bạn, lấy thêm: nối trang cho từng thể loại, không trùng, mở lại trong ngày vẫn đủ, biết khi nào hết', async () => {
+  const { yt, svc } = setup(), p = { country: 'JP', topics: ['History', 'Psychology'], days: 7 }; yt.failAt = '-'
+  assert.equal((await svc.trending(p)).more, true); assert.equal(yt.searches.length, 4)
+  const a = await svc.trendingMore(p); assert.equal(yt.searches.length, 8); assert.deepEqual(a.rows.map(r => r.video.id).sort(), ['p1JPlong', 'p1JPmedium', 'shared', 'vJP']); assert.equal(a.more, true)
+  yt.now += 2 * 3_600_000; const again = await svc.trending(p); assert.equal(again.rows.length, 4); assert.equal(again.more, true); assert.equal(yt.searches.length, 8)
+  const b = await svc.trendingMore(p); assert.equal(b.rows.length, 6); assert.equal(b.more, false)
+  await svc.trendingMore(p); assert.equal(yt.searches.length, 12)
+  const none = { country: 'ALL', topics: [], days: 30 }; await svc.trending(none); assert.equal((await svc.trendingMore(none)).rows.length, 4) // không chọn nước hay thể loại
+})
+test('Dành cho bạn, lấy thêm bị lỗi: giữ mọi video đang có, ngừng gọi khi YouTube chặn, lần sau lấy tiếp được', async () => {
+  const { yt, svc } = setup(), p = { country: 'JP', topics: ['History', 'Psychology'], days: 7 }, real = yt.search.bind(yt); yt.failAt = '-'
+  await svc.trending({ ...p, topics: ['History'] }); const mixed = await svc.trendingMore(p); assert.equal(mixed.failed.length, 0); assert.equal(yt.searches.length, 6) // thể loại chưa lấy lần nào thì lấy trang đầu
+  let calls = 0; yt.search = async a => { if (++calls > 2) throw new AppError('quota', 'hết lượt'); return real(a) }
+  const half = await svc.trendingMore(p); assert.equal(half.rows.length, 6); assert.equal(half.more, true); assert.match(half.failed[0]!.message, /hết lượt/); assert.equal(calls, 3)
+  await assert.rejects(svc.trendingMore(p), /hết lượt/); assert.equal((await svc.trending(p)).rows.length, 6)
+  yt.search = real; const done = await svc.trendingMore(p); assert.equal(done.more, true); assert.equal((await svc.trendingMore(p)).more, false)
+})
+test('video tương tự: tự chọn cụm chữ từ thẻ và tiêu đề, tối đa hai cụm', () => {
+  const pick = (title: string, tags: string[] = [], channelTitle = 'Kênh') => similarWords({ title, tags, channelTitle }).picked
+  assert.deepEqual(pick('The Fall of Rome Explained', ['rome', 'Fall of Rome', 'history', 'Roman Empire']), ['Fall of Rome', 'Roman Empire']) // thẻ có trong tiêu đề trước, bỏ thẻ nằm gọn trong cụm đã chọn
+  assert.deepEqual(pick('Inside the World\'s Largest Cruise Ship'), ['world\'s largest cruise ship'])
+  assert.deepEqual(pick('Vì sao thành phố này bị bỏ hoang?'), ['thành phố này bị bỏ hoang'])
+  assert.deepEqual(pick('Fall of Rome | Dòng Chảy Xưa', ['dòng chảy xưa', 'Dòng Chảy Xưa official'], 'Dòng Chảy Xưa'), ['fall of rome']) // không tìm theo tên kênh
+  assert.ok(pick('Relaxing Rain Sounds for Sleeping', ['rain sounds for sleeping'], 'Rain').includes('rain sounds for sleeping')) // tên kênh một chữ thì không cắt mất chữ của chủ đề
+  assert.deepEqual(pick('Fall of Rome - Histoire', [], 'Histoire'), ['fall of rome'])
+  assert.deepEqual(pick('Bí ẩn vụ mất tích của chuyến bay', ['bí ẩn', 'máy bay mất tích']), ['bí ẩn vụ mất tích', 'máy bay mất tích']) // tiếng Việt: hai tiếng thường chỉ là một từ, quá rộng
+  assert.deepEqual(pick('La increíble historia de los mayas en 20 minutos'), ['increíble historia de los mayas']) // con số không tính là chữ có nghĩa
+  assert.match(pick('【解説】ローマ帝国はなぜ滅びたのか')[0]!, /^ローマ帝国/)
+  assert.deepEqual(pick('🔥🔥', []), []); assert.deepEqual(pick('🔥', ['Ancient Rome']), ['Ancient Rome'])
+  for (const t of [pick('A B C', ['a'.repeat(200)]), pick('Top 10 Facts, Ten Strange Places, Lost Cities', ['x y', 'z t', 'u v'])]) assert.ok(t.length <= 2 && t.every(x => x.length <= 60))
+  const w = similarWords({ title: 'The Fall of Rome Explained', tags: ['Fall of Rome', 'FALL OF ROME', 'Roman Empire', 'legion'], channelTitle: 'K' }); assert.deepEqual(w.others.filter(x => /fall of rome$/i.test(x)), []); assert.ok(w.others.includes('legion'))
+})
+test('video tương tự: tô chữ trùng trong tiêu đề', () => {
+  const show = (title: string, words: string[]) => hits(title, words).map(([a, b]) => title.slice(a, b))
+  assert.deepEqual(show('Why the Fall of Rome shocked Rome', ['Fall of Rome']), ['Fall of Rome', 'Rome'])
+  assert.deepEqual(show('Fall. Of the year', ['fall of rome']), ['Fall']) // dấu câu cắt cụm, từ nối đứng riêng không tô
+  assert.deepEqual(show('Thành công ở thành phố bỏ hoang', ['thành phố bỏ hoang']), ['thành phố bỏ hoang']) // tiếng Việt: một tiếng lẻ thì không tô
+  assert.deepEqual(show('ローマ帝国の歴史', ['ローマ帝国']), ['ローマ帝国']); assert.deepEqual(show('Nothing here', ['rome']), []); assert.deepEqual(show('Rome', []), [])
+})
+test('video tương tự: giữ thứ tự sát chủ đề của YouTube, bỏ video gốc và video trùng, lấy thêm được', async () => {
+  const { yt, svc } = setup(), asked: any[] = []
+  yt.search = async a => { asked.push(a); const p = Number(a.cursor ?? 0), k = a.q[0] + a.duration[0]; return { ids: p ? [`${k}9`] : ['goc', `${k}1`, `${k}2`, 'chung'], next: p ? null : '1' } }
+  const r = await svc.similar('goc', ['alpha', 'beta'], '', 365)
+  assert.deepEqual(r.rows.map(x => x.video.id), ['am1', 'al1', 'bm1', 'bl1', 'am2', 'al2', 'bm2', 'bl2', 'chung']); assert.equal(r.more, true)
+  assert.ok(asked.length === 4 && asked.every(a => a.order === 'relevance' && a.days === 365 && a.region === '' && a.duration !== 'short')); assert.ok(r.rows.every(x => x.country === ''))
+  const m = await svc.similar('goc', ['alpha', 'beta'], '', 365, true); assert.equal(m.rows.length, 13); assert.equal(m.more, false); assert.ok(!m.rows.some(x => x.video.id === 'goc')); assert.equal(asked.length, 8)
+  await svc.similar('goc', ['alpha', 'beta'], '', 365); assert.equal(asked.length, 8) // trong ngày thì dùng lại
+  await svc.similar('khac', ['alpha'], 'JP', 30); assert.equal(asked.at(-1).region, 'JP'); assert.equal(asked.length, 10)
+  await assert.rejects(svc.similar('goc', [' '], '', 365), /Chọn ít nhất một cụm chữ/)
+  yt.search = async () => { throw new AppError('quota', 'hết lượt') }; await assert.rejects(svc.similar('goc', ['mới'], '', 365), /hết lượt/); assert.equal((await svc.similar('goc', ['alpha', 'mới'], '', 365)).failed.length, 1)
 })
 const css = readFileSync(new URL('../src/ui/style.css', import.meta.url), 'utf8')
 test('giao diện: khoảng cách là bội số của 4, chỉ dùng vài cỡ chữ và độ bo góc', () => {

@@ -15,7 +15,7 @@ import { HOUR, Service } from '../core/service.ts'
 import { AppError, type ForYouPrefs, type Idea, type ItemKind, type Metric, type Niche, type Query, type Row } from '../core/types.ts'
 import { category, categoryId, catTerm, DEFAULT_CATS, isGap, langOf, type Translated } from '../core/categories.ts'
 import { ANY, COUNTRIES } from '../core/places.ts'
-import { cleanPrefs, hasNews, isQuiet, newsText, type Page, place, type Prefs } from '../core/prefs.ts'
+import { cleanPrefs, DAYS, hasNews, isQuiet, newsText, type Page, place, type Prefs } from '../core/prefs.ts'
 import { fetchTrends, type Trend } from '../core/trends.ts'
 import { articleUrl, LANGS, lastMonth, type Month, read, type Topic, Wiki, yearly } from '../core/wiki.ts'
 import { clean } from '../core/words.ts'
@@ -24,7 +24,9 @@ import { YouTubeApi, type YouTube } from '../core/youtube.ts'
 const dataDir = process.env.TIMNGACH_DATA || join(app.getPath('appData'), 'TimNgach')
 mkdirSync(dataDir, { recursive: true })
 app.setPath('userData', dataDir)
-app.setAppUserModelId('vn.timngach.app')
+// App cài thật và bản chạy thử phải khác mã: khi có thông báo, Windows tạo lối tắt theo mã này rồi lấy biểu tượng từ đó.
+const installed = app.isPackaged && !process.env.TIMNGACH_DATA
+app.setAppUserModelId(installed ? 'vn.timngach.app' : 'vn.timngach.thu')
 
 // Dùng kết nối mạng của Chromium: theo proxy của Windows và ổn định hơn fetch của Node.
 const http = ((u: any, o: any) => net.fetch(u, o)) as typeof fetch
@@ -65,7 +67,7 @@ const terms = (id: string) => { const t = translated(); return Object.fromEntrie
 const idea = (id: number): Idea => { const x = ctx.store.ideas().find(i => i.id === id); if (!x) throw new AppError('notfound', 'Ý tưởng này đã bị xóa.'); return x }
 const background = () => prefs.setting('background') === '1'
 // Khởi động cùng Windows là một mục chung của cả máy, nên app chạy thử với thư mục dữ liệu riêng không được đụng vào.
-const installed = app.isPackaged && !process.env.TIMNGACH_DATA, HIDDEN = ['--hidden']
+const HIDDEN = ['--hidden']
 const autoStart = (on: boolean) => { if (installed) app.setLoginItemSettings({ openAtLogin: on, args: HIDDEN }) }
 /** Đang bật chạy nền mà mục khởi động đã mất thì đăng ký lại. Mục còn đó nhưng bị tắt trong Task Manager thì giữ nguyên. */
 const repairAutoStart = () => { if (installed && background() && !app.getLoginItemSettings({ args: HIDDEN }).launchItems.length) autoStart(true) }
@@ -194,6 +196,8 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   forYouPrefs,
   setForYouPrefs: (p: ForYouPrefs) => prefs.setSetting('danhcho', JSON.stringify(cleanForYou(p))),
   trends,
+  trendingMore: (p: ForYouPrefs) => { const t = translated(); return ctx.service.trendingMore(cleanForYou(p), (id, c) => catTerm(id, c, t)) },
+  similar: (id: string, words: string[], country: string, days: number, next: boolean) => ctx.service.similar(String(id), (Array.isArray(words) ? words : []).map(w => String(w).slice(0, 100)), COUNTRIES.some(c => c.code === country) ? country : ANY, DAYS.some(([d]) => d === days) ? days : 365, next === true),
   trending: (p: ForYouPrefs, fresh: boolean) => { const t = translated(); return ctx.service.trending(cleanForYou(p), fresh, (id, c) => catTerm(id, c, t)) },
   queue: () => ctx.queue.status(),
   queueAdd: (list: Query[]) => { const n = ctx.queue.add(list); void runQueue(); return n },

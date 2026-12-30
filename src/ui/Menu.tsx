@@ -12,7 +12,7 @@ export function Menu({ label, items }: { label: string; items: Action[] }) {
     b.style.left = `${Math.max(8, Math.min(r.right - b.offsetWidth, innerWidth - b.offsetWidth - 8))}px`
     b.style.top = `${below + b.offsetHeight > innerHeight - 8 ? Math.max(8, r.top - b.offsetHeight - 4) : below}px`
     b.querySelector('button')?.focus()
-    const main = document.querySelector('main'), hide = () => setOpen(false)
+    const main = btn.current.closest('main, .dlg'), hide = () => setOpen(false)
     main?.addEventListener('scroll', hide); window.addEventListener('resize', hide)
     return () => { main?.removeEventListener('scroll', hide); window.removeEventListener('resize', hide) }
   }, [open])

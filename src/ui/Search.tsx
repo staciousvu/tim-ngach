@@ -3,6 +3,7 @@ import { category, catTerm, langOf } from '../core/categories.ts'
 import { ANY, COUNTRIES, countryName } from '../core/places.ts'
 import type { Channel, Query, ScanResult, Video } from '../core/types.ts'
 import { CategoryPicker } from './CategoryPicker.tsx'
+import { tell } from './More.tsx'
 import { Results } from './Results.tsx'
 import { call, dateTime, Flag, Icon, useApp } from './lib.tsx'
 import { Options, type ScanOptions } from './Options.tsx'
@@ -47,8 +48,7 @@ export function Search({ result, setResult, preset }: { result: { data: ScanResu
     await app.run(async () => {
       const r = await call<ScanResult>('more', q); if (t !== turn.current) return
       setResult(r, q, true)
-      const n = r.rows.length - had
-      app.toast(n > 0 ? `Đã thêm ${n.toLocaleString('vi-VN')} video, đang có ${r.rows.length.toLocaleString('vi-VN')}.` : 'YouTube không trả thêm video mới nào.')
+      tell(app, had, r.rows.length, r)
     })
     setAdding(false); if (t === turn.current) setBusy(false)
   }
@@ -110,7 +110,6 @@ export function Search({ result, setResult, preset }: { result: { data: ScanResu
       {result.data.failed.map(f => <p className="warn" key={f.country}>Chưa quét xong {countryName(f.country)}: {f.message}</p>)}
       {result.data.stale && <p className="warn">Đang hiện số đã lưu trong máy. {result.data.stale}</p>}
       <p className="source-note">{result.query && <b>Kết quả của: {[...new Set(Object.values(result.query.terms).filter(Boolean))].join(', ')}. </b>}{app.boot.sample ? 'Số liệu mẫu, không phải từ YouTube' : 'Số liệu từ YouTube'}{result.data.fetchedAt ? `, lấy lúc ${dateTime(result.data.fetchedAt)}` : ''}.{result.query && ANY in result.query.terms ? ' Bạn không chọn nước nên YouTube tự chọn kết quả từ mọi nơi.' : ' Nước là nơi tìm thấy video, không phải nơi ở của người xem.'}{result.query && result.data.fetchedAt && Date.now() - result.data.fetchedAt > 3_600_000 && <> <button className="text" disabled={busy} onClick={() => void go(result.query!, 'moi')}>Lấy số mới</button></>}</p>
-      <Results key={result.seq} rows={result.data.rows} query={result.query} />
-      {result.query && result.data.rows.length > 0 && <div className="fetch">{result.data.more ? <><button disabled={busy} onClick={more}><Icon n="add" />{adding ? 'Đang lấy thêm…' : 'Lấy thêm video'}</button><p className="muted">Lấy trang kết quả tiếp theo từ YouTube cho mỗi nước. Bộ lọc giữ nguyên.</p></> : <p className="muted">Đã lấy hết kết quả YouTube trả về cho lần quét này.</p>}</div>}</>}
+      <Results key={result.seq} rows={result.data.rows} query={result.query} fetch={result.query ? { more: result.data.more, busy, adding, run: () => void more(), note: 'Lấy trang kết quả tiếp theo từ YouTube cho mỗi nước. Bộ lọc giữ nguyên.' } : undefined} /></>}
   </>
 }

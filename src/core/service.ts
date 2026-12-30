@@ -1,6 +1,8 @@
 import { channelScope, DAY, FOLLOWS, nicheScope, type Store } from './db.ts'
 import { category, catTerm } from './categories.ts'
 import { ANY, COUNTRIES } from './places.ts'
+import { clean } from './words.ts'
+import { MAX_WORDS } from './similar.ts'
 import { AppError, type Channel, type CommentPage, type Duration, type ErrorCode, type Feed, type ForYouPrefs, type News, type Niche, type Query, type Row, type ScanResult, type Video } from './types.ts'
 import type { YouTube } from './youtube.ts'
 
@@ -81,27 +83,46 @@ export class Service {
   }
   /** Lấy trang tiếp theo cho mỗi nước và độ dài, giữ nguyên những gì đã có. */
   async more(q: Query): Promise<ScanResult> {
+    const gate: Gate = { stop: null }, r = await this.extend(q, gate)
+    if (!r.ids.size) throw new AppError('other', 'Kết quả này đã quá cũ. Bấm Quét để lấy lại.')
+    if (!r.got && r.failed[0]) throw gate.stop ?? new AppError('other', r.failed[0].message)
+    return this.collect(r.ids, r.failed, r.oldest, r.more, DAY, gate)
+  }
+  /** got: số trang mới lấy được. ids rỗng: chưa từng quét hoặc kết quả đã bị xóa. */
+  private async extend(q: Query, gate: Gate, open = false) {
     const ids = new Map<string, Set<string>>(), failed: ScanResult['failed'] = []
-    let oldest: number | null = null, more = false, got = 0, stop: AppError | null = null
-    for (const j of this.jobs(q)) {
+    let oldest: number | null = null, more = false, got = 0
+    for (const j of this.jobs(q, open)) {
       let hit = this.store.search(j.key, 0)
       if (!hit) continue
       if (hit.next && !failed.some(f => f.country === j.country)) try {
-        if (stop) throw stop
+        if (gate.stop) throw gate.stop
         const p = await this.page(q, j, hit.next)
         hit = { ids: [...new Set([...hit.ids, ...p.ids])], next: p.next, at: hit.at }; got++
         this.store.putSearch(j.key, hit.ids, hit.next, hit.at)
       } catch (e) {
         const err = asError(e)
-        if (STOP.includes(err.code)) stop = err
+        if (STOP.includes(err.code)) gate.stop = err
         failed.push({ country: j.country, message: err.message })
       }
       oldest = Math.min(oldest ?? hit.at, hit.at); more ||= !!hit.next
       const set = ids.get(j.country) ?? new Set(); hit.ids.forEach(i => set.add(i)); ids.set(j.country, set)
     }
-    if (!ids.size) throw new AppError('other', 'Kết quả này đã quá cũ. Bấm Quét để lấy lại.')
-    if (!got && failed[0]) throw stop ?? new AppError('other', failed[0].message)
-    return this.collect(ids, failed, oldest, more)
+    return { ids, failed, oldest, more, got }
+  }
+  /** Chạy nhiều lần tìm ở một nước rồi gộp, mỗi video một dòng. next: lấy trang tiếp theo của mỗi lần tìm, lần nào chưa có gì thì lấy trang đầu. Lần nào hỏng thì các lần khác vẫn được giữ. */
+  private async many(country: string, list: Query[], next: boolean, maxAge = DAY, open = false): Promise<ScanResult> {
+    const gate: Gate = { stop: null }, rows = new Map<string, Row>(); let oldest: number | null = null, more = false, bad: AppError | null = null, got = 0, stale: string | undefined
+    for (const q of list) try {
+      const x = next ? await this.extend(q, gate, open) : null, had = !!x?.ids.size
+      const r = had ? await this.collect(x!.ids, x!.failed, x!.oldest, x!.more, DAY, gate) : await this.scan(q, maxAge, gate, open)
+      got += had ? x!.got : 1; more ||= r.more; stale ??= r.stale
+      for (const y of r.rows) if (!rows.has(y.video.id)) rows.set(y.video.id, y)
+      if (r.fetchedAt) oldest = Math.min(oldest ?? r.fetchedAt, r.fetchedAt)
+      if (r.failed[0]) bad ??= new AppError('other', r.failed[0].message)
+    } catch (e) { bad ??= asError(e) }
+    if (bad && (!rows.size || (next && !got))) throw bad
+    return { rows: [...rows.values()], done: rows.size ? [country] : [], failed: bad ? [{ country, message: bad.message }] : [], fetchedAt: oldest, more, ...(stale && { stale }) }
   }
   /** maxAge: số view, sub cũ hơn mức này thì lấy lại, để số đang hiện đúng với giờ ghi cạnh nó. YouTube chặn thì dùng số còn trong máy. */
   private async collect(ids: Map<string, Set<string>>, failed: ScanResult['failed'], fetchedAt: number | null, more: boolean, maxAge = DAY, gate: Gate = { stop: null }): Promise<ScanResult> {
@@ -241,19 +262,22 @@ export class Service {
   comments(video: string, cursor: string | null): Promise<CommentPage> { return this.yt.comments(video, cursor) }
 
   /** Video dài nhiều view mới đăng theo từng chủ đề, gộp lại, mỗi video một dòng. Không chọn chủ đề nào thì lấy chung mọi chủ đề. Làm mới thì chỉ lấy lại phần đã cũ hơn một giờ. */
-  async trending(p: ForYouPrefs, fresh = false, term = catTerm): Promise<ScanResult> {
-    const rows = new Map<string, Row>(), gate: Gate = { stop: null }; let oldest: number | null = null, bad: AppError | null = null
-    for (const id of p.topics.length ? p.topics : [null]) {
-      if (id !== null && !category(id)) continue
-      try {
-        const r = await this.scan({ terms: { [p.country]: id === null ? '' : term(id, p.country) }, days: p.days, durations: ['medium', 'long'], order: 'viewCount' }, fresh ? HOUR : DAY, gate, id === null)
-        for (const x of r.rows) if (!rows.has(x.video.id)) rows.set(x.video.id, x)
-        if (r.fetchedAt) oldest = Math.min(oldest ?? r.fetchedAt, r.fetchedAt)
-        if (r.failed[0]) bad ??= new AppError('other', r.failed[0].message)
-      } catch (e) { bad ??= asError(e) }
-    }
-    if (!rows.size && bad) throw bad
-    return { rows: [...rows.values()], done: rows.size ? [p.country] : [], failed: bad ? [{ country: p.country, message: bad.message }] : [], fetchedAt: oldest, more: false }
+  trending(p: ForYouPrefs, fresh = false, term = catTerm) { return this.hot(p, term, false, fresh ? HOUR : DAY) }
+  /** Thêm một trang kết quả cho mỗi chủ đề đang chọn. */
+  trendingMore(p: ForYouPrefs, term = catTerm) { return this.hot(p, term, true) }
+  private hot(p: ForYouPrefs, term: typeof catTerm, next: boolean, maxAge = DAY) {
+    const words = p.topics.length ? p.topics.filter(id => category(id)).map(id => term(id, p.country)) : ['']
+    return this.many(p.country, words.map(t => ({ terms: { [p.country]: t }, days: p.days, durations: ['medium', 'long'], order: 'viewCount' })), next, maxAge, !p.topics.length)
+  }
+
+  /** Video dài khớp các cụm chữ lấy từ một video, giữ thứ tự sát chủ đề do YouTube xếp: hạng nhất của mỗi lần tìm, rồi tới hạng nhì. */
+  async similar(id: string, phrases: string[], country: string, days: number, next = false): Promise<ScanResult> {
+    const words = [...new Map(phrases.map(clean).filter(Boolean).map(t => [t.toLowerCase(), t])).values()].slice(0, MAX_WORDS), place = country || ANY
+    if (!words.length) throw new AppError('input', 'Chọn ít nhất một cụm chữ để tìm.')
+    const list = words.map((t): Query => ({ terms: { [place]: t }, days, durations: ['medium', 'long'], order: 'relevance' })), r = await this.many(place, list, next)
+    const ranks = list.flatMap(q => [...this.lists(q).values()].map(l => l.ids)), at = new Map<string, number>()
+    ranks.forEach((ids, n) => ids.forEach((v, i) => at.set(v, Math.min(at.get(v) ?? Infinity, i * ranks.length + n))))
+    return { ...r, rows: r.rows.filter(x => x.video.id !== id).sort((a, b) => at.get(a.video.id)! - at.get(b.video.id)!) }
   }
 
   categories(region: string) { return this.yt.categories(region) }

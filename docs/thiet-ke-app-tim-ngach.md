@@ -197,3 +197,14 @@ Các chỗ sửa cho hợp lý:
 - Bản sao lưu có thêm lựa chọn cá nhân. Khôi phục từ bản cũ chưa có phần này thì giữ lựa chọn đang dùng.
 - `tests/notice.mjs` chạy app thật với key giả và YouTube giả lập để thử phần báo.
 - Sửa: chạy thử bản đóng gói từng xóa mục khởi động cùng Windows của app đang dùng. Nay app chạy với `TIMNGACH_DATA` không đụng tới mục đó, và app thật tự đăng ký lại nếu đang bật chạy nền mà mục bị mất.
+
+## Bổ sung 1.12.0: lấy thêm video và trang Video tương tự
+
+- **Lấy thêm ở Dành cho bạn**: trang Video đang nhiều view và Kênh mới nhiều view có nút lấy trang tiếp theo cho mỗi thể loại đang chọn. Mỗi thể loại tốn hai lượt tìm mỗi lần bấm. Thể loại nào hỏng thì vẫn giữ video đang có. Bộ lọc và cách xếp giữ nguyên. Mở lại trong 24 giờ vẫn đủ; bấm Làm mới khi số đã cũ hơn một giờ thì bắt đầu lại từ trang đầu.
+- Nút Lấy thêm video ở mọi trang dùng chung `src/ui/More.tsx`, có ở cạnh dòng đếm và ở cuối danh sách. Video vừa thêm hiện luôn, không phải bấm Hiện thêm.
+- **Video tương tự**: YouTube đã bỏ lệnh lấy video liên quan, nên app tìm theo cụm chữ. `similarWords` (`src/core/similar.ts`) chọn tối đa hai cụm: thẻ có trong tiêu đề, rồi cụm chính của tiêu đề, rồi thẻ nhiều chữ khác. Bỏ ngoặc, hashtag, tên kênh, thẻ chung chung và cụm quá ngắn.
+- Mỗi cụm tốn hai lượt tìm (video 4 đến 20 phút và trên 20 phút), cùng nước với video gốc, trong một năm qua. Người dùng đổi được cụm chữ, nước và khoảng ngày rồi bấm Tìm lại.
+- Sát chủ đề nhất là thứ tự YouTube trả về, lấy xen kẽ từng hạng của mỗi lần tìm. App chỉ tô chữ trùng, không đếm và không chấm điểm.
+- Trang này nằm đè lên trang đang xem. Trang bên dưới còn nguyên, nên Quay lại là về đúng chỗ đang cuộn, đúng bộ lọc. Mở chồng được nhiều lớp. Bấm menu trái thì đóng hết.
+- Menu ba chấm có thêm ở video mẫu của Ngách đã lưu và Ý tưởng video.
+- Sửa: bản chạy thử từng làm biểu tượng Electron hiện trên thanh tác vụ thay cho biểu tượng của app. Nay bản chạy thử dùng mã nhận diện riêng (`vn.timngach.thu`) và tự dọn lối tắt.

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
+import { cleanShortcuts } from './shortcuts.mjs'
 const exe = process.argv[2], data = mkdtempSync(join(tmpdir(), 'timngach-bao-')), CH = 'UC' + 'k'.repeat(22), HOUR = 3_600_000
 const sql = (file, f) => { const db = new DatabaseSync(join(data, file)); try { return f(db) } finally { db.close() } }
 const setting = (file, k, v) => sql(file, db => v === undefined ? db.prepare('select v from setting where k=?').get(k)?.v : db.prepare('insert or replace into setting values(?,?)').run(k, v))
@@ -51,5 +52,5 @@ const h = new Date().getHours(), mine = q => setting('prefs.db', 'canhan', JSON.
 nextDay(); mine(true); x = await start(['moi4', 'moi1', 'cu1', 'cu2'], ['cu1', 'moi5']); await until(() => x.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible()), 'cửa sổ hiện ra'); await x.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].maximize()); await x.app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].isFocused = () => false })
 await until(ran, 'cập nhật ngày 4'); await until(() => /"news":true/.test(setting('prefs.db', 'chobao') ?? ''), 'giữ lại thông báo'); assert.deepEqual(await x.pops(), []); await x.app.close()
 mine(false); x = await start([], []); await until(() => x.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible()), 'cửa sổ hiện ra'); assert.equal(await x.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isMaximized()), true, 'nhớ cửa sổ phóng to')
-await until(async () => (await x.pops()).length, 'thông báo sau giờ yên tĩnh'); assert.deepEqual(await x.pops(), ['Có video mới|1 ở Kênh theo dõi']); await x.app.close() // đã tắt báo của ngách
+await until(async () => (await x.pops()).length, 'thông báo sau giờ yên tĩnh'); assert.deepEqual(await x.pops(), ['Có video mới|1 ở Kênh theo dõi']); await cleanShortcuts(x.app); await x.app.close() // đã tắt báo của ngách
 console.log('Báo video mới: đạt.')
