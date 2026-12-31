@@ -1,8 +1,8 @@
-import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, safeStorage, screen, shell, Tray } from 'electron'
+import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, safeStorage, screen, session, shell, Tray } from 'electron'
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { autoUpdater } from 'electron-updater'
-import { AI_MODEL, aiPrompt, askAi, translate } from '../core/ai.ts'
+import { AI_MODEL, aiPrompt, askAi, translate, translateNext } from '../core/ai.ts'
 import { type Backup, fileName, KEEP, pack, summary, tooOld, unpack, WEEK, worthSaving } from '../core/backup.ts'
 import { DAY, KEEP_DAYS, nicheScope, Store } from '../core/db.ts'
 import { type Cover, fetchCover, safeName } from '../core/cover.ts'
@@ -10,9 +10,11 @@ import { decode, guessSource, parseCsv, SOURCES, type Source } from '../core/csv
 import { channelsToExcel, nichesToExcel, nicheToHtml, rowsToExcel } from '../core/export.ts'
 import { type ChannelRow, type Filter, openFilter, packFilter, type StoredFilter } from '../core/filters.ts'
 import { cleanIdea, stamp } from '../core/ideas.ts'
+import { APP_REFERER, PLAYER } from '../core/player.ts'
 import { refresh, runDaily } from '../core/monitor.ts'
 import { SampleYouTube } from '../core/sample.ts'
 import { Queue } from '../core/queue.ts'
+import { readScript, type Script } from '../core/script.ts'
 import { HOUR, Service } from '../core/service.ts'
 import { AppError, type ForYouPrefs, type Idea, type ItemKind, type Metric, type Niche, type Query, type Row } from '../core/types.ts'
 import { category, categoryId, catTerm, DEFAULT_CATS, isGap, langOf, type Translated } from '../core/categories.ts'
@@ -32,7 +34,8 @@ const installed = app.isPackaged && !process.env.TIMNGACH_DATA
 app.setAppUserModelId(installed ? 'vn.timngach.app' : 'vn.timngach.thu')
 
 // Dùng kết nối mạng của Chromium: theo proxy của Windows và ổn định hơn fetch của Node.
-const http = ((u: any, o: any) => net.fetch(u, o)) as typeof fetch
+// Không gửi kèm cookie: trình phát YouTube trong app có thể để lại cookie, các lệnh hỏi số liệu không cần tới.
+const http = ((u: any, o: any) => net.fetch(u, { ...o, credentials: 'omit' })) as typeof fetch
 type KeyName = 'youtube' | 'claude'
 const keyFile = join(dataDir, 'keys.json')
 const readKeys = (): Partial<Record<KeyName, string>> => { try { return JSON.parse(readFileSync(keyFile, 'utf8')) } catch { return {} } }
@@ -67,6 +70,7 @@ async function runQueue() {
 }
 const translated = (): Translated => { try { return JSON.parse(prefs.setting('dich') ?? '{}') } catch { return {} } }
 const terms = (id: string) => { const t = translated(); return Object.fromEntries([ANY, ...COUNTRIES.map(c => c.code)].map(c => [c, catTerm(id, c, t)])) }
+const videoId = (id: unknown): string => { const v = String(id); if (!/^[\w-]{1,40}$/.test(v)) throw new AppError('input', 'Video không hợp lệ.'); return v }
 const idea = (id: number): Idea => { const x = ctx.store.ideas().find(i => i.id === id); if (!x) throw new AppError('notfound', 'Ý tưởng này đã bị xóa.'); return x }
 const background = () => prefs.setting('background') === '1'
 // Khởi động cùng Windows là một mục chung của cả máy, nên app chạy thử với thư mục dữ liệu riêng không được đụng vào.
@@ -287,6 +291,10 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   coverSave: (id: string) => saveCover(String(id)),
   coverShow: () => { if (!existsSync(lastCover)) throw new AppError('notfound', 'Ảnh vừa tải không còn trong thư mục.'); shell.showItemInFolder(lastCover) },
   coverCopy: async (id: string) => { const i = nativeImage.createFromBuffer(Buffer.from((await cover(String(id))).bytes)); if (i.isEmpty()) throw new AppError('other', 'Không sao chép được ảnh này. Bạn thử Tải ảnh.'); await clipboard.write([new ClipboardItem({ 'image/png': new Blob([new Uint8Array(i.toPNG())], { type: 'image/png' }) })]) },
+  script: (id: string) => ctx.store.script(videoId(id)),
+  saveScript: (id: string, raw: string) => { const v = videoId(id), s: Script = { lines: readScript(String(raw).slice(0, 10_000_000), ctx.store.video(v)?.durationSec ?? 0), at: Date.now() }; ctx.store.putScript(v, s); return s },
+  dropScript: (id: string) => ctx.store.dropScript(videoId(id)),
+  translateScript: (id: string) => { const key = getKey('claude'); if (!key) throw new AppError('key', 'Chưa có API key Claude. Thêm key trong Cài đặt.'); return translateNext(ctx.store, key, videoId(id), http) },
   comments: (video: string, cursor: string | null) => ctx.service.comments(String(video), cursor ? String(cursor) : null),
   categories: (r: string) => ctx.service.categories(r),
   popular: (r: string, c: string) => ctx.service.popular(r, c),
@@ -443,11 +451,20 @@ function createWindow(hidden = false) {
   win.setMenu(null)
   if (!hidden) win.once('ready-to-show', show)
   for (const e of ['resize', 'move', 'maximize', 'unmaximize'] as const) win.on(e as 'resize', () => { clearTimeout(moving); moving = setTimeout(keepPlace, 400) })
-  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-  win.webContents.on('will-navigate', e => e.preventDefault())
+  const web = win.webContents
+  web.setWindowOpenHandler(({ url }) => { if (url.startsWith('https://')) void shell.openExternal(url); return { action: 'deny' } }) // chỉ trình phát YouTube mới mở link kiểu này
+  web.on('will-navigate', e => e.preventDefault())
+  // Bấm vào video rồi thì phím bấm đi vào trình phát, trang của app không nghe thấy Esc nữa nên phải báo từ đây. Đang toàn màn hình thì Windows giữ Esc lại để thoát toàn màn hình, không tới chỗ này.
+  web.on('before-input-event', (_e, i) => { if (i.type === 'keyDown' && i.key === 'Escape' && !i.isAutoRepeat && web.focusedFrame && web.focusedFrame !== web.mainFrame) web.send('leavePlayer') })
   win.on('close', e => { clearTimeout(moving); keepPlace(); if (background() && !quitting) { e.preventDefault(); win?.hide() } })
   win.on('closed', () => { win = null })
   void win.loadFile(join(__dirname, 'index.html'))
+}
+/** Báo tên app cho trình phát YouTube, và chỉ cho nó dùng toàn màn hình với sao chép link. */
+function playerRules() {
+  const s = session.defaultSession
+  s.webRequest.onBeforeSendHeaders({ urls: [`${PLAYER}/embed/*`] }, (d, cb) => cb({ requestHeaders: { ...d.requestHeaders, Referer: APP_REFERER } }))
+  s.setPermissionRequestHandler((_w, what, cb, d) => cb(d.requestingUrl.startsWith('file:') || what === 'fullscreen' || what === 'clipboard-sanitized-write'))
 }
 if (!app.requestSingleInstanceLock()) app.quit()
 else {
@@ -455,6 +472,7 @@ else {
   app.on('before-quit', () => { quitting = true })
   app.on('window-all-closed', () => app.quit())
   void app.whenReady().then(() => {
+    playerRules()
     prefs = new Store(join(dataDir, 'prefs.db')); applyTheme(); nativeTheme.on('updated', () => win?.setTitleBarOverlay(overlay())); noteVersion(); open(); makeTray(); repairAutoStart(); createWindow(process.argv.includes('--hidden') && background())
     setTimeout(runQueue, 15_000); setInterval(runQueue, 60_000)
     setTimeout(daily, 15_000); setInterval(daily, 30 * 60_000)

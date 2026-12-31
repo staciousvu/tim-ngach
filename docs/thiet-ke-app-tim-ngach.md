@@ -229,3 +229,19 @@ Các chỗ sửa cho hợp lý:
 - Điều khoản YouTube cấm app lưu nội dung nghe nhìn, phần đọc được không nói rõ ảnh bìa có thuộc loại đó không. Vì vậy chỉ tải từng tấm khi người dùng bấm, không có tải hàng loạt.
 - **Phân tích** (`look`, `lookLines` trong `src/core/cover.ts`) chỉ tả điểm ảnh ngay trong máy: tối đa năm màu chính, độ sáng, tương phản, độ rực, chi tiết dồn về đâu, góc dưới phải có bị ô thời lượng che không. Không chấm điểm, không dùng số liệu video, không đoán lượt xem.
 - Dữ liệu mẫu có ảnh vẽ sẵn để thử được phần này khi chưa có API key.
+
+## Bổ sung 1.15.0: xem video trong app
+
+- **Khung xem** của 1.14.0 có thêm nút chuyển Ảnh bìa và Video. Rê chuột vào ảnh thì nút Mở video đổi thành Xem video; bấm vào chỗ khác trên ảnh vẫn mở ở trình duyệt. Menu ba chấm và video mẫu trong Ý tưởng video cũng có Xem video. Qua ảnh bìa rồi quay lại thì xem tiếp từ chỗ cũ.
+- **Trình phát** là trình phát nhúng chính thức của YouTube (`src/ui/Player.tsx`, `src/core/player.ts`). Nút của app nằm ngoài khung video, không đè lên. Khung không nhỏ hơn 480 × 270. Thu nhỏ hay ẩn app thì video dừng, vì YouTube không cho phát khi người xem không nhìn thấy. Không chặn quảng cáo, không có nút tải video.
+- YouTube đòi app tự xưng tên, nếu không thì báo lỗi 153. `playerRules` trong `src/main/main.ts` gắn tên app vào đúng yêu cầu mở trình phát, không gắn vào chỗ khác.
+- Trình phát không đăng nhập, nên video giới hạn tuổi không xem được. Video chủ kênh không cho nhúng thì app báo và có nút Mở ở trình duyệt. Quá 15 giây chưa tải được thì có nút Thử lại.
+- Khung trang chỉ được mở địa chỉ YouTube, link trong trình phát mở ở trình duyệt. Trình phát có thể để lại cookie, nên các lệnh hỏi số liệu của app không gửi kèm cookie.
+- **Bình luận** mở cạnh video ngay trong khung xem.
+- **Kịch bản** (`src/ui/Script.tsx`, `src/core/script.ts`): người dùng mở Bản chép lời trên YouTube, bấm Ctrl+A, Ctrl+C rồi dán vào. App không tự lấy, vì YouTube chỉ cho tải phụ đề của video mình có quyền sửa và không cho đọc trang bằng cách khác.
+- `readScript` tìm đoạn chép lời trong cả trang vừa dán. Dấu hiệu chắc nhất là chữ dành cho máy đọc màn hình dính sau mốc phút ("6:426 phút, 42 giây"). Không có chữ đó thì chỉ nhận khi các câu cách nhau trung bình không quá 30 giây, để không nhầm với danh sách phân cảnh hay độ dài của video gợi ý.
+- Kịch bản lưu theo video trong bảng `script`, không theo hạn 30 ngày vì do người dùng tự đưa vào, và có trong bản sao lưu. Khôi phục bản sao lưu cũ chưa có phần này thì kịch bản đang có vẫn giữ nguyên.
+- **Dịch** (`translateNext` trong `src/core/ai.ts`): chia mỗi phần tối đa 3.000 ký tự, dịch ba phần một lượt, xong phần nào lưu phần đó. Hỏng giữa chừng thì bấm Dịch tiếp, không phải trả tiền lại cho phần đã xong. Chỉ gửi các câu trong kịch bản, không gửi tên hay số liệu video. Kịch bản vốn là tiếng Việt thì không mời dịch.
+- Tiền dịch: ước tính theo số ký tự, khoảng 0,2 USD cho 13.000 ký tự (video nói liên tục 14 phút). Số báo sau khi dịch tính từ lượng chữ Anthropic trả về, theo bảng giá tháng 12/2026.
+- Ghi chú theo phút đã làm thử rồi bỏ theo yêu cầu, không có trong bản phát hành nào.
+- `tests/e2e.mjs` dùng trình phát giả nói cùng kiểu với YouTube, nên thử được khi không có mạng.

@@ -1,0 +1,31 @@
+import { type RefObject, useEffect, useRef, useState } from 'react'
+import { hear, isVideoId, PLAYER, playerFault, playerUrl, PLAYING } from '../core/player.ts'
+import { useVisible } from './lib.tsx'
+
+export interface Remote { toggle(): void; seek(s: number): void }
+export interface Fault { text: string; retry?: boolean }
+/** Trình phát chính thức của YouTube. onTime: giây đang xem của đúng video này. Không đặt gì đè lên khung này. */
+export function Player({ id, title, from, remote, onTime, onFault }: { id: string; title: string; from: number; remote: RefObject<Remote | null>; onTime(s: number): void; onFault(f: Fault | null): void }) {
+  const box = useRef<HTMLIFrameElement>(null), state = useRef(-1), other = useRef(false), seen = useVisible(), [src] = useState(() => playerUrl(id, from)), real = isVideoId(id)
+  const post = (m: object) => box.current?.contentWindow?.postMessage(JSON.stringify({ id: 1, channel: 'widget', ...m }), PLAYER), tell = (func: string, ...args: unknown[]) => post({ event: 'command', func, args })
+  useEffect(() => {
+    onFault(null); if (!real) return
+    // Trình phát chỉ bắt đầu báo sau khi được chào, nên chào lại đều đặn cho tới khi nó đáp.
+    const hello = setInterval(() => post({ event: 'listening' }), 250), late = setTimeout(() => onFault({ text: 'Chưa tải được trình phát YouTube. Kiểm tra mạng rồi thử lại.', retry: true }), 15_000); let met = false
+    const listen = (e: MessageEvent) => {
+      if (e.origin !== PLAYER || e.source !== box.current?.contentWindow) return
+      const h = hear(e.data); if (!h) return
+      if (!met) { met = true; clearInterval(hello); clearTimeout(late); onFault(null); tell('addEventListener', 'onError') }
+      if (h.error !== undefined) onFault({ text: playerFault(h.error) })
+      if (h.state !== undefined) state.current = h.state
+      if (h.video) other.current = h.video !== id
+      if (!other.current && h.time !== undefined) onTime(h.time) // trình phát có thể tự nhảy sang video khác
+    }
+    window.addEventListener('message', listen)
+    remote.current = { toggle: () => tell(state.current === PLAYING ? 'pauseVideo' : 'playVideo'), seek: s => { tell('seekTo', s, true); tell('playVideo') } }
+    return () => { clearInterval(hello); clearTimeout(late); window.removeEventListener('message', listen); remote.current = null }
+  }, [])
+  // YouTube không cho phát khi người xem không nhìn thấy trình phát, nên thu nhỏ hay che kín app thì dừng lại.
+  useEffect(() => { if (!seen) tell('pauseVideo') }, [seen])
+  return real ? <iframe ref={box} src={src} title={`Trình phát YouTube: ${title}`} allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write" allowFullScreen /> : <p className="nofilm">Đây là video mẫu nên không có gì để phát.</p>
+}

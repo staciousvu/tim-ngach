@@ -1,0 +1,62 @@
+import { AppError } from './types.ts'
+
+/** Một câu trong kịch bản. at: giây bắt đầu. head: tên phân cảnh, không phải lời nói. vi: bản dịch. */
+export interface Line { at: number; text: string; head?: true; vi?: string }
+/** at: lúc lưu. */
+export interface Script { lines: Line[]; at: number }
+
+/** nhan: có chữ dành cho máy đọc màn hình dính sau mốc phút. lien: câu nằm cùng dòng với mốc phút. rieng: câu nằm ở dòng dưới. */
+type Style = 'nhan' | 'lien' | 'rieng'
+interface Cue { at: number; text: string; before: string[] }
+const TIME = /^\s*[[(]?((?:\d+:)?\d{1,2}:\d{2})[\])]?/, HEAD = /^(?:Phân cảnh|Chapter) \d+:/
+/** Sao chép từ YouTube thì ngay sau "6:42" có thêm "6 phút, 42 giây" vốn bị ẩn, dính liền với câu nói. */
+function label(at: number): RegExp {
+  const part = (n: number, en: string, vi: string) => n ? [`${n}\\s(?:${en}${n === 1 ? '' : 's'}|${vi})`] : []
+  const l = [...part(Math.floor(at / 3600), 'hour', 'giờ'), ...part(Math.floor(at % 3600 / 60), 'minute', 'phút'), ...part(at % 60, 'second', 'giây')]
+  return new RegExp(`^\\s*${l.join(',?\\s') || '0\\s(?:seconds|giây)'}`)
+}
+/** Đọc kịch bản từ chữ người dùng dán vào, thường là cả trang YouTube: tìm đoạn chép lời, bỏ phần còn lại. seconds: độ dài video. */
+export function readScript(raw: string, seconds: number): Line[] {
+  const runs: { style: Style; cues: Cue[] }[] = []; let loose: string[] = []
+  for (const row of raw.split(/\r?\n/)) {
+    const line = row.replace(/\s+/g, ' ').trim(), m = TIME.exec(line); if (!line) continue
+    if (!m) { loose.push(line); continue }
+    const at = m[1]!.split(':').reduce((a, x) => a * 60 + +x, 0), rest = line.slice(m[0].length), spoken = rest.replace(label(at), '')
+    if (seconds > 0 && at > seconds + 2) { loose.push(line); continue } // thời lượng của video khác trên trang
+    const style: Style = !rest.trim() ? 'rieng' : spoken !== rest ? 'nhan' : 'lien', run = runs.at(-1), last = run?.cues.at(-1)
+    const same = run && last && run.style === style && at >= last.at && loose.length <= (style === 'rieng' ? 6 : 3)
+    if (same) run.cues.push({ at, text: spoken.trim(), before: loose }); else runs.push({ style, cues: [{ at, text: spoken.trim(), before: loose.slice(-1).filter(x => HEAD.test(x)) }] })
+    loose = []
+  }
+  const lines = (r: { style: Style; cues: Cue[] }): Line[] => r.cues.flatMap((c, i): Line[] => {
+    const after = r.cues[i + 1]?.before ?? (r === runs.at(-1) && r.style === 'rieng' ? loose.slice(0, 1) : []), text = [c.text, ...after.filter(x => !HEAD.test(x))].join(' ').trim()
+    return [...c.before.filter(x => HEAD.test(x)).map(x => ({ at: c.at, text: x.slice(0, 300), head: true as const })), ...(text ? [{ at: c.at, text: text.slice(0, 2000) }] : [])]
+  })
+  // Không có chữ ẩn thì có thể là danh sách phân cảnh trong phần mô tả: câu nói đi liền nhau, còn phân cảnh cách nhau hàng phút.
+  const real = runs.filter(r => r.cues.length > 1 && (r.style === 'nhan' || r.cues.length > (r.style === 'rieng' ? 2 : 1) && (r.cues.at(-1)!.at - r.cues[0]!.at) / (r.cues.length - 1) <= 30))
+  const best = real.sort((a, b) => +(b.style === 'nhan') - +(a.style === 'nhan') || b.cues.length - a.cues.length)[0], out = best ? lines(best) : []
+  if (!out.length) throw new AppError('input', 'Chưa thấy kịch bản trong phần vừa dán. Trên YouTube, bấm Bản chép lời cho các câu hiện ra, rồi bấm Ctrl+A, Ctrl+C và dán lại.')
+  return out.slice(0, 20_000)
+}
+/** Dùng khi khôi phục bản sao lưu: file có thể bị sửa tay. */
+export function cleanLines(v: unknown): Line[] {
+  return (Array.isArray(v) ? v : []).flatMap((x): Line[] => { const text = typeof x?.text === 'string' ? x.text.trim().slice(0, 2000) : '', vi = typeof x?.vi === 'string' ? x.vi.trim().slice(0, 4000) : ''
+    return text && Number.isInteger(x.at) && x.at >= 0 ? [{ at: x.at, text, ...(x.head === true && { head: true as const }), ...(vi && { vi }) }] : [] }).slice(0, 20_000)
+}
+
+/** Chữ chỉ có trong tiếng Việt, để khỏi mời dịch một kịch bản vốn là tiếng Việt. */
+const VIET = /[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉĩịọỏốồổỗộớờởỡợụủũứừửữựỳỵỷỹ]/gi
+export function isVietnamese(lines: Line[]): boolean {
+  const s = lines.slice(0, 200).map(l => l.text).join(' ').normalize('NFC'), letters = s.match(/\p{L}/gu)?.length ?? 0
+  return letters > 0 && (s.match(VIET)?.length ?? 0) / letters > 0.08
+}
+const PART = 3000
+const left = (lines: Line[]) => lines.flatMap((l, i) => l.vi ? [] : [i])
+/** Chia các câu chưa dịch thành từng phần vừa một lần gửi. */
+export function parts(lines: Line[]): number[][] {
+  const out: number[][] = []; let size = PART
+  for (const i of left(lines)) { const n = lines[i]!.text.length; if (size + n > PART) { out.push([]); size = 0 } out.at(-1)!.push(i); size += n }
+  return out
+}
+/** Ước tính tiền dịch phần còn lại, tính dư một chút. Chữ Hán, Nhật, Hàn tốn gấp khoảng ba lần chữ Latinh. */
+export const guessUsd = (lines: Line[]) => left(lines).reduce((a, i) => { const s = lines[i]!.text; return a + s.length + 2 * (s.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g)?.length ?? 0) }, 0) * 0.000015

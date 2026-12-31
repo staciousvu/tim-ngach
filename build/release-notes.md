@@ -2,6 +2,15 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.15.0
+- Xem video ngay trong app: rê chuột vào ảnh rồi bấm Xem video. Bấm thẳng vào ảnh vẫn mở video ở trình duyệt như trước.
+- Trong khung xem có nút chuyển giữa Ảnh bìa và Video, bấm mũi tên để sang video trước hoặc sau trong danh sách.
+- Kịch bản nằm ngay cạnh video: mở Bản chép lời trên YouTube, sao chép cả trang rồi dán vào, app tự lọc lấy từng câu theo phút. Bấm vào câu nào thì video nhảy tới câu đó.
+- Dịch kịch bản sang tiếng Việt bằng key Claude của bạn. App báo số tiền ước tính trước khi dịch và số tiền đã tốn sau khi dịch.
+- Kịch bản và bản dịch được lưu lại, có trong bản sao lưu.
+- Đọc bình luận ngay cạnh video đang xem.
+- Video nào chủ kênh không cho phát ngoài YouTube thì app báo rõ và có nút mở ở trình duyệt.
+
 ## 1.14.0
 - Rê chuột vào ảnh video để chọn Xem ảnh hoặc Mở video. Bấm thẳng vào ảnh vẫn mở video như trước.
 - Ảnh bìa hiện lớn trên nền tối, có nút Tải ảnh, Sao chép, Phóng to và chuyển sang ảnh trước, ảnh sau.

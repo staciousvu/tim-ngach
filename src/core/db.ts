@@ -1,9 +1,10 @@
 import { DatabaseSync } from 'node:sqlite'
 import { ANY } from './places.ts'
 import type { Alert, Channel, Idea, ItemKind, Metric, Niche, NicheItem, Query, QueueItem, Row, Unseen, Video } from './types.ts'
-import type { Own, Shared } from './backup.ts'
+import type { Own, Saved, Shared } from './backup.ts'
 import type { Imported, Source, Table } from './csv.ts'
 import { PRESETS } from './review.ts'
+import type { Script } from './script.ts'
 import type { Keyword } from './words.ts'
 
 export const DAY = 86_400_000
@@ -28,6 +29,7 @@ create table if not exists idea(id integer primary key autoincrement, json text 
 create table if not exists setting(k text primary key, v text not null);
 create table if not exists spotted(scope text not null, video text not null, first integer not null, last integer not null, primary key(scope, video));
 create table if not exists looked(scope text primary key, cut integer not null, at integer not null);
+create table if not exists script(video text primary key, json text not null, at integer not null);
 create table if not exists wiki(key text primary key, month text not null, json text not null);
 `
 type Raw = Record<string, any>
@@ -174,6 +176,12 @@ export class Store {
   saveIdea(x: Idea) { this.write('idea', x) }
   deleteIdea(id: number) { this.run('delete from idea where id=?', id) }
 
+  /** Kịch bản do người dùng dán vào nên không theo hạn 30 ngày của dữ liệu YouTube. */
+  script(video: string): Script | null { const r = this.get('select json, at from script where video=?', video); return r ? { lines: JSON.parse(r.json), at: r.at } : null }
+  putScript(video: string, s: Script) { this.run('insert or replace into script values(?,?,?)', video, JSON.stringify(s.lines), s.at) }
+  dropScript(video: string) { this.run('delete from script where video=?', video) }
+  scripts(): Saved[] { return this.all('select * from script order by at, video').map(r => ({ video: r.video, at: r.at, lines: JSON.parse(r.json) })) }
+
   /** Mọi video dài còn trong máy, mỗi video một dòng, kèm các nước đã tìm thấy nó. Không gọi YouTube. */
   stock(minSeconds: number): Row[] {
     const where = new Map<string, string[]>()
@@ -211,6 +219,7 @@ export class Store {
       o.follows.forEach((c, i) => this.follow(c, now - o.follows.length + i)) // tính như vừa theo dõi, để video cũ không thành video mới
       for (const q of o.queue) this.addQueue(q as Query, now)
       for (const { id, ...x } of o.ideas) this.run('insert or ignore into idea(id, json) values(?,?)', id, JSON.stringify(x))
+      if (o.scripts) { this.run('delete from script'); for (const { video, ...s } of o.scripts) this.putScript(video, s) } // bản sao lưu cũ chưa có phần này thì giữ nguyên
     })
   }
   replaceShared(s: Shared) {

@@ -6,10 +6,13 @@ import { COUNTRIES } from './places.ts'
 import { cleanPrefs } from './prefs.ts'
 import { cleanQuery } from './queue.ts'
 import { CHECKLIST, PRESETS, STATUS } from './review.ts'
+import { cleanLines, type Script } from './script.ts'
 import { AppError, type Alert, type Idea, type Niche } from './types.ts'
 
 /** Chỉ gồm nội dung người dùng tự làm ra. Không có API key, không có số liệu YouTube. */
-export interface Own { niches: Niche[]; items: [number, string, string][]; alerts: Omit<Alert, 'id'>[]; keywords: { text: string; country: string; at: number }[]; follows: string[]; queue: unknown[]; ideas: Idea[] }
+export interface Own { niches: Niche[]; items: [number, string, string][]; alerts: Omit<Alert, 'id'>[]; keywords: { text: string; country: string; at: number }[]; follows: string[]; queue: unknown[]; ideas: Idea[]; scripts?: Saved[] }
+/** Kịch bản của một video. */
+export interface Saved extends Script { video: string }
 export interface Shared { settings: Record<string, string>; files: { name: string; source: string; at: number; json: string }[] }
 /** real: phần làm với key thật. sample: phần làm trong bản mẫu. null: máy chưa có phần đó. */
 export interface Backup { app: 'timngach'; format: 1; version: string; at: number; real: Own | null; sample: Own | null; shared: Shared }
@@ -18,9 +21,9 @@ const CARRY = ['filters', 'danhcho', 'dich', 'theme', 'canhan']
 
 export const own = (s: Store): Own => ({
   niches: s.niches(), items: s.links(), alerts: s.allAlerts().map(({ id: _, ...a }) => a), keywords: s.keywords().map(({ id: _, ...k }) => k).reverse(),
-  follows: s.follows().reverse(), queue: s.queue().filter(i => i.state !== 'xong').map(i => i.query), ideas: s.ideas(),
+  follows: s.follows().reverse(), queue: s.queue().filter(i => i.state !== 'xong').map(i => i.query), ideas: s.ideas(), scripts: s.scripts(),
 })
-export const empty = (o: Own | null) => !o || !(o.niches.length || o.keywords.length || o.follows.length || o.ideas.length || o.queue.length)
+export const empty = (o: Own | null) => !o || !(o.niches.length || o.keywords.length || o.follows.length || o.ideas.length || o.queue.length || o.scripts?.length)
 export function pack(real: Store | null, sample: Store | null, prefs: Store, version: string, at: number): Backup {
   const settings = Object.fromEntries(CARRY.flatMap(k => { const v = prefs.setting(k) ?? (k === 'canhan' ? '{}' : null); return v === null ? [] : [[k, v]] }))
   return { app: 'timngach', format: 1, version, at, real: real && own(real), sample: sample && own(sample), shared: { settings, files: prefs.rawImports() } }
@@ -48,7 +51,8 @@ function cleanOwn(o: any): Own | null {
     alerts: list(o.alerts).filter(a => kind(a?.kind) && id(a.ref) && num(a.target)).map(a => ({ kind: a.kind, ref: a.ref, metric: a.kind === 'video' ? 'views' as const : 'subs' as const, target: Math.round(a.target), firedAt: when(a.firedAt) || null })),
     keywords: list(o.keywords).filter(k => text(k?.text).trim()).map(k => ({ text: text(k.text, 200).trim(), country: COUNTRIES.some(c => c.code === k.country) ? k.country : '', at: when(k.at) })),
     follows: list(o.follows).filter(c => typeof c === 'string' && /^UC[\w-]{22}$/.test(c)), queue: list(o.queue).flatMap(q => { try { return [cleanQuery(q)] } catch { return [] } }),
-    ideas: list(o.ideas).flatMap((x): Idea[] => { const c = cleanIdea(x ?? {}); return c.title && Number.isInteger(x.id) ? [{ stage: 'ytuong', notes: '', refs: [], ...c, title: c.title, niche: known.has(c.niche!) ? c.niche! : null, id: x.id, createdAt: when(x.createdAt), updatedAt: when(x.updatedAt) }] : [] }) }
+    ideas: list(o.ideas).flatMap((x): Idea[] => { const c = cleanIdea(x ?? {}); return c.title && Number.isInteger(x.id) ? [{ stage: 'ytuong', notes: '', refs: [], ...c, title: c.title, niche: known.has(c.niche!) ? c.niche! : null, id: x.id, createdAt: when(x.createdAt), updatedAt: when(x.updatedAt) }] : [] }),
+    ...(Array.isArray(o.scripts) && { scripts: list(o.scripts).flatMap((x): Saved[] => { const lines = cleanLines(x?.lines); return id(x?.video) && lines.length ? [{ video: x.video, at: when(x.at), lines }] : [] }) }) }
 }
 function cleanSettings(s: any): Record<string, string> {
   const o: Record<string, string> = {}, json = (k: string) => { try { return JSON.parse(s?.[k]) } catch { return null } }
@@ -68,8 +72,8 @@ export function unpack(raw: string): Backup {
     .map(f => ({ name: text(f.name, 260), source: Object.hasOwn(SOURCES, f.source) ? f.source as string : 'khac', at: when(f.at), json: f.json as string }))
   return { app: 'timngach', format: 1, version: text(b.version, 20), at: b.at, real: cleanOwn(b.real), sample: cleanOwn(b.sample), shared: { settings: cleanSettings(b.shared?.settings), files } }
 }
-export interface Summary { at: number; niches: number; keywords: number; ideas: number; follows: number; files: number }
-export const summary = (b: Backup): Summary => { const n = (f: (o: Own) => number) => (b.real ? f(b.real) : 0) + (b.sample ? f(b.sample) : 0); return { at: b.at, niches: n(o => o.niches.length), keywords: n(o => o.keywords.length), ideas: n(o => o.ideas.length), follows: n(o => o.follows.length), files: b.shared.files.length } }
+export interface Summary { at: number; niches: number; keywords: number; ideas: number; follows: number; scripts: number; files: number }
+export const summary = (b: Backup): Summary => { const n = (f: (o: Own) => number) => (b.real ? f(b.real) : 0) + (b.sample ? f(b.sample) : 0); return { at: b.at, niches: n(o => o.niches.length), keywords: n(o => o.keywords.length), ideas: n(o => o.ideas.length), follows: n(o => o.follows.length), scripts: n(o => o.scripts?.length ?? 0), files: b.shared.files.length } }
 
 export const WEEK = 7 * 86_400_000, KEEP = 5
 export const fileName = (at: number) => `TimNgach-${localDate(at)}.json`

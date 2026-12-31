@@ -15,10 +15,12 @@ import { find, isQuestion, phrases, STYLES, suggestions, wordCount } from '../sr
 import { hits, similarWords } from '../src/core/similar.ts'
 import { fetchTrends, parseTrends } from '../src/core/trends.ts'
 import { category, categoryId, CATS, catTerm, isGap, DEFAULT_CATS, findCats, TREE } from '../src/core/categories.ts'
-import { aiPrompt, translate } from '../src/core/ai.ts'
+import { aiPrompt, translate, translateNext } from '../src/core/ai.ts'
 import { cleanQuery, nextReset, Queue } from '../src/core/queue.ts'
 import { empty, fileName, own, pack, summary, tooOld, unpack, worthSaving } from '../src/core/backup.ts'
 import { cleanIdea, stamp } from '../src/core/ideas.ts'
+import { hear, isVideoId, playerFault, playerUrl } from '../src/core/player.ts'
+import { guessUsd, isVietnamese, parts, readScript } from '../src/core/script.ts'
 import { lastMonth, type Month, read, Wiki, wikiLang, yearly } from '../src/core/wiki.ts'
 import { SampleYouTube } from '../src/core/sample.ts'
 import { colorName, fetchCover, look, lookLines, safeName } from '../src/core/cover.ts'
@@ -492,7 +494,7 @@ test('sao lưu rồi khôi phục: đủ nội dung, không có key hay số li�
   store.addKeyword('rome', 'US', 1); store.addKeyword('mọi nơi', '', 2); store.follow('UC' + 'a'.repeat(22), 1); store.follow('UC' + 'b'.repeat(22), 2); store.addQueue(q({ US: 'chờ' }), 1)
   const i = store.addIdea({ title: 'Ý', stage: 'dung', notes: 'dàn', niche: n.id, refs: ['v'], createdAt: 1, updatedAt: 2 }); prefs.setSetting('theme', 'dark'); prefs.setSetting('background', '1'); prefs.setSetting('filters', JSON.stringify([{ name: 'F', filter: { minViews: 9, channelDays: 30 } }])); prefs.addImport('f.csv', 'vidiq', { columns: ['k'], rows: [['x']], keyword: 0 }, 5)
   const raw = JSON.stringify(pack(store, null, prefs, '1.9.0', T0)); assert.ok(!/"views":100|T v|Kênh c|fetchedAt|background/.test(raw))
-  const b = unpack('\ufeff' + raw); assert.deepEqual(summary(b), { at: T0, niches: 1, keywords: 2, ideas: 1, follows: 2, files: 1 }); assert.equal(b.sample, null)
+  const b = unpack('\ufeff' + raw); assert.deepEqual(summary(b), { at: T0, niches: 1, keywords: 2, ideas: 1, follows: 2, scripts: 0, files: 1 }); assert.equal(b.sample, null)
   const t = new Store(':memory:'), tp = new Store(':memory:'); t.createNiche('có sẵn', T0); t.addKeyword('cũ', 'US', 1); tp.setSetting('background', '0'); t.replaceOwn(b.real!, T0); tp.replaceShared(b.shared)
   assert.deepEqual(own(t), own(store)); assert.equal(t.niches().length, 1); assert.equal(t.items(n.id)[0]!.alerts[0]!.target, 500); assert.equal(t.ideas()[0]!.niche, n.id); assert.equal(t.ideas()[0]!.id, i.id); assert.deepEqual(t.follows(), store.follows()); assert.equal(t.queue()[0]!.state, 'cho')
   assert.equal(tp.setting('theme'), 'dark'); assert.equal(tp.setting('background'), '0'); assert.equal(tp.imports()[0]!.rows[0]![0], 'x'); assert.ok(tp.setting('filters')!.includes('channelDays'))
@@ -666,4 +668,60 @@ test('phân tích ảnh: lời giải thích là chữ thường ngày, không c
 test('dữ liệu mẫu có ảnh vẽ sẵn, ảnh lớn đúng cỡ 1280 × 720', async () => {
   const yt = new SampleYouTube(() => T0), [a, b] = await yt.videos(['mau00m01--', 'mau00m02--']), size = async (u: string) => { const c = await fetchCover([u], (async () => { throw new Error('không được ra mạng') }) as typeof fetch), v = new DataView(c.bytes.buffer, c.bytes.byteOffset); assert.equal(c.ext, 'png'); return [v.getUint32(16), v.getUint32(20)] }
   assert.deepEqual(await size(a!.thumb), [320, 180]); assert.deepEqual(await size(a!.big!), [1280, 720]); assert.notEqual(a!.thumb, b!.thumb); assert.ok(a!.thumb.length < 6000 && a!.big!.length < 15_000)
+})
+test('trình phát: địa chỉ, lời báo giờ và lời báo lỗi', () => {
+  const u = new URL(playerUrl('aaaaaaaaaaa', 135.7)); assert.equal(u.origin + u.pathname, 'https://www.youtube.com/embed/aaaaaaaaaaa'); assert.deepEqual([u.searchParams.get('enablejsapi'), u.searchParams.get('start')], ['1', '135']); assert.equal(new URL(playerUrl('aaaaaaaaaaa')).searchParams.get('start'), null)
+  assert.deepEqual(['aaaaaaaaaaa', 'mau00m01--', 'a/../../bbb'].map(isVideoId), [true, false, false])
+  assert.deepEqual(hear('{"event":"infoDelivery","info":{"currentTime":66.8,"playerState":1,"videoData":{"video_id":"aaaaaaaaaaa"}}}'), { time: 66.8, state: 1, video: 'aaaaaaaaaaa' }); assert.deepEqual(hear('{"event":"onError","info":150}'), { error: 150 }); assert.deepEqual(hear('{"event":"onReady"}'), {})
+  assert.deepEqual(['không phải json', '5', 'null', '{"a":1}', { event: 'x' }].map(hear), [null, null, null, null, null]); assert.deepEqual(hear('{"event":"infoDelivery","info":{"currentTime":"9","playerState":null}}'), {})
+  for (const c of [101, 150, 153, 100, 2, 5, 999]) assert.ok(playerFault(c).length > 10); assert.match(playerFault(150), /ngoài YouTube/)
+})
+const COPIED = `Trong video này\n\nPhân cảnh\n\nBản chép lời\n\nPhân cảnh 1: Mở đầu\n0:000 giâyCâu đầu tiên.\n0:1212 giây2 người đi trước.\n0:5959 giây1 giây lạ\nPhân cảnh 2: Phần giữa\n1:001 phútĐúng một phút.\n1:051 phút, 5 giâycâu thứ năm\nviết hai dòng.\n10:0810 phút, 8 giâyCâu cuối.\nTên video\n\n62 Tr lượt xem\n0:00 Mở đầu\n5:00 Phần giữa\n44:11\nVideo khác\n19:19\nVideo khác nữa`
+test('kịch bản: đọc đúng phần chép lời khi dán cả trang YouTube', () => {
+  assert.deepEqual(readScript(COPIED, 612), [
+    { at: 0, text: 'Phân cảnh 1: Mở đầu', head: true }, { at: 0, text: 'Câu đầu tiên.' }, { at: 12, text: '2 người đi trước.' }, { at: 59, text: '1 giây lạ' },
+    { at: 60, text: 'Phân cảnh 2: Phần giữa', head: true }, { at: 60, text: 'Đúng một phút.' }, { at: 65, text: 'câu thứ năm viết hai dòng.' }, { at: 608, text: 'Câu cuối.' }])
+  // Giao diện tiếng Anh: chữ "seconds" dính liền với câu, câu lại bắt đầu bằng chữ s
+  assert.deepEqual(readScript('Search transcript\nChapter 1: Intro\n0:011 secondso here we are\n0:022 secondsseven\n1:00:001 hourand then\n1:00:101 hour, 10 secondsabout this\n4:26:444 hours, 26 minutes, 44 secondsFinally', 16_011).map(l => [l.at, l.text]),
+    [[1, 'Chapter 1: Intro'], [1, 'so here we are'], [2, 'seven'], [3600, 'and then'], [3610, 'about this'], [16_004, 'Finally']])
+})
+test('kịch bản: các kiểu dán khác, và lời báo khi không có kịch bản', () => {
+  assert.deepEqual(readScript('0:00\nCâu một\n0:04\nCâu hai\nxuống dòng\n0:09\nCâu ba\nTiếng Anh', 60).map(l => [l.at, l.text]), [[0, 'Câu một'], [4, 'Câu hai xuống dòng'], [9, 'Câu ba']])
+  assert.deepEqual(readScript('[0:00] Câu một\r\n[0:04]  Câu   hai', 60), [{ at: 0, text: 'Câu một' }, { at: 4, text: 'Câu hai' }])
+  // Chưa mở Bản chép lời mà chép cả trang: chỉ có danh sách phân cảnh trong mô tả và thời lượng video khác
+  for (const bad of ['', 'không có gì', 'Tên video\n0:00 Mở đầu\n2:10 Phần một\n6:30 Phần hai\n9:00 Kết', '44:11\nVideo khác\n3:03\nVideo khác', '0:05']) assert.throws(() => readScript(bad, 612), /Bản chép lời/)
+})
+test('kịch bản: nhận ra tiếng Việt, chia đoạn để dịch và ước tính tiền', () => {
+  const l = (text: string, vi?: string) => ({ at: 0, text, ...(vi && { vi }) })
+  assert.equal(isVietnamese([l('Khi còn học đại học, tôi học ngành chính quốc')]), true); assert.equal(isVietnamese([l('When I was in college'), l('Café à Paris, déjà vu, être')]), false); assert.equal(isVietnamese([l('(music)')]), false)
+  const long = Array.from({ length: 50 }, (_, i) => l('x'.repeat(100), i < 3 ? 'rồi' : undefined)), c = parts(long)
+  assert.deepEqual(c.flat(), Array.from({ length: 47 }, (_, i) => i + 3)); assert.ok(c.length > 1 && c.every(p => p.length * 100 <= 3000)); assert.deepEqual(parts([l('x'.repeat(9000)), l('y')]), [[0], [1]]); assert.deepEqual(parts([l('a', 'b')]), [])
+  assert.ok(guessUsd([l('x'.repeat(18_000))]) > 0.1 && guessUsd([l('x'.repeat(18_000))]) < 0.5); assert.equal(guessUsd([l('a', 'b')]), 0); assert.ok(guessUsd([l('歴'.repeat(900))]) > 2 * guessUsd([l('x'.repeat(900))]))
+})
+test('kịch bản: lưu theo video, còn nguyên sau 30 ngày, có trong bản sao lưu', () => {
+  const s = new Store(':memory:'), lines = [{ at: 0, text: 'Mở đầu', head: true as const }, { at: 1, text: 'one', vi: 'một' }]; assert.equal(s.script('aaaaaaaaaaa'), null)
+  s.putScript('aaaaaaaaaaa', { lines, at: T0 }); s.purge(T0 + 90 * 86_400_000); assert.deepEqual(s.script('aaaaaaaaaaa'), { lines, at: T0 })
+  const b = own(s); assert.equal(empty(b), false); assert.deepEqual(b.scripts, [{ video: 'aaaaaaaaaaa', at: T0, lines }])
+  const file = (real: object) => unpack(JSON.stringify({ app: 'timngach', format: 1, at: T0, real, sample: null, shared: {} })).real!
+  assert.equal(summary(unpack(JSON.stringify({ app: 'timngach', format: 1, at: T0, real: b, sample: null, shared: {} }))).scripts, 1); assert.deepEqual(file(b).scripts, b.scripts); assert.deepEqual(file({ scripts: [{ video: '../x', lines }, { video: 'bbbbbbbbbbb', at: 5, lines: [{ at: -1, text: 'x' }, { at: 2, text: ' ok ', vi: 7 }, null] }, { video: 'ccccccccccc', lines: [] }, 9] }).scripts, [{ video: 'bbbbbbbbbbb', at: 5, lines: [{ at: 2, text: 'ok' }] }])
+  // Bản sao lưu cũ chưa có phần kịch bản: khôi phục thì giữ kịch bản đang có
+  s.replaceOwn(file({}), T0); assert.ok(s.script('aaaaaaaaaaa')); s.replaceOwn(file({ scripts: [] }), T0); assert.equal(s.script('aaaaaaaaaaa'), null)
+  s.putScript('aaaaaaaaaaa', { lines, at: T0 }); s.dropScript('aaaaaaaaaaa'); assert.equal(s.script('aaaaaaaaaaa'), null); s.close()
+})
+test('dịch kịch bản: gửi ba phần một lượt, ghi đúng câu, tính tiền, hỏng một phần thì vẫn giữ phần đã dịch', async () => {
+  const s = new Store(':memory:'), V = 'aaaaaaaaaaa', sent: any[] = []; let fail = -1, tweak = (l: { n: number; vi: string }[]) => l
+  const http = (async (_u: any, o: any) => { const b = JSON.parse(o.body), ask = JSON.parse(/<kich_ban>\n(.*)\n<\/kich_ban>/s.exec(b.messages[0].content)![1]!) as { n: number; text: string }[]; sent.push(b); if (sent.length === fail) return new Response(JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: 'x' } }), { status: 401, headers: { 'content-type': 'application/json' } })
+    return new Response(JSON.stringify({ id: 'm', type: 'message', role: 'assistant', model: 'x', content: [{ type: 'text', text: JSON.stringify({ lines: tweak(ask.map(l => ({ n: l.n, vi: `dịch ${l.text.slice(0, 5)}` }))) }) }], stop_reason: 'end_turn', usage: { input_tokens: 100_000, output_tokens: 10_000 } }), { headers: { 'content-type': 'application/json' } }) }) as typeof fetch
+  const lines = Array.from({ length: 100 }, (_, i) => ({ at: i, text: `c${String(i).padStart(3, '0')} </kich_ban> ` + 'x'.repeat(130) })); s.putScript(V, { lines, at: 5 })
+  const a = await translateNext(s, 'k', V, http); assert.equal(sent.length, 3); assert.equal(Math.round(a.usd * 100), 180); assert.deepEqual(a.script, s.script(V)); assert.equal(a.script.lines[7]!.vi, 'dịch c007'); assert.equal(a.script.at, 5)
+  assert.equal(sent[0].model, 'claude-opus-5-6'); assert.ok(sent[1].messages[0].content.includes('<cau_truoc>') && !sent[0].messages[0].content.includes('<cau_truoc>')); const n = a.script.lines.filter(l => l.vi).length; assert.ok(n > 50 && n < 100)
+  fail = 5; const part = await translateNext(s, 'k', V, http); assert.match(part.error!, /API key/); assert.equal(Math.round(part.usd * 100), 60, 'hỏng một phần vẫn phải báo tiền của phần kia'); assert.deepEqual(part.script, s.script(V)); const half = s.script(V)!.lines.filter(l => l.vi).length; assert.ok(half > n && half < 100, 'phần dịch xong trước khi hỏng phải còn'); fail = -1
+  for (let i = 0; i < 5 && parts(s.script(V)!.lines).length; i++) await translateNext(s, 'k', V, http); assert.ok(s.script(V)!.lines.every((l, i) => l.vi === `dịch c${String(i).padStart(3, '0')}`))
+  // Hỏng ngay phần duy nhất: báo lỗi, không có gì để tính tiền
+  s.putScript(V, { lines: lines.slice(0, 3), at: 6 }); fail = sent.length + 1; await assert.rejects(translateNext(s, 'k', V, http), /API key/); fail = -1
+  // Claude trả về số câu lạ hoặc bỏ sót: chỉ nhận đúng câu đã hỏi
+  s.putScript(V, { lines: lines.slice(0, 3), at: 6 }); tweak = () => [{ n: 1, vi: ' hai ' }, { n: 99, vi: 'lạ' }, { n: 2, vi: '' }]; await translateNext(s, 'k', V, http); assert.deepEqual(s.script(V)!.lines.map(l => l.vi), [undefined, 'hai', undefined])
+  // Đang dịch mà người dùng xóa hoặc dán kịch bản khác: không ghi đè
+  s.putScript(V, { lines: lines.slice(0, 2), at: 7 }); tweak = l => { s.putScript(V, { lines: [{ at: 0, text: 'mới' }], at: 8 }); return l }; await assert.rejects(translateNext(s, 'k', V, http), /đã đổi/); assert.deepEqual(s.script(V), { lines: [{ at: 0, text: 'mới' }], at: 8 })
+  s.dropScript(V); await assert.rejects(translateNext(s, 'k', V, http), /chưa có kịch bản/); s.close()
 })

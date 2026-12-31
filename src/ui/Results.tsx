@@ -18,6 +18,7 @@ export const followAction = (app: AppCtx, id: string, title: string): Action => 
 export const rowActions = (app: AppCtx, r: Row, hideCountry = false, rows?: Row[]): Action[] => [
   { icon: 'tim', text: 'Tìm video tương tự', run: () => app.similar(r.video, places(r)[0] ?? '') },
   { icon: 'binhluan', text: 'Đọc bình luận', run: () => app.comments(r.video) },
+  { icon: 'play', text: 'Xem video', run: () => app.cover(r, rows, { film: true }) },
   ...(r.video.thumb ? [{ icon: 'anh', text: 'Xem ảnh bìa', run: () => app.cover(r, rows) } as Action] : []),
   { icon: 'ytuong', text: 'Lưu thành ý tưởng', run: () => app.idea(r.video) },
   ...(hideCountry ? [] : [{ icon: 'kenh', text: 'Soi kênh này', run: () => app.openChannel(r.video.channelId) } as Action, followAction(app, r.video.channelId, r.video.channelTitle)]),
