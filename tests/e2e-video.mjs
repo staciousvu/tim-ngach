@@ -127,7 +127,7 @@ export async function watching({ app, p, data, errs, shot, nav, center }, only) 
   // Con trỏ nằm trong trình phát thì Esc vẫn đóng được
   await film.getByText('phim', { exact: true }).click(); await app.evaluate(({ BrowserWindow }) => { const c = BrowserWindow.getAllWindows()[0].webContents; c.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' }); c.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' }) }); await view.waitFor({ state: 'detached' })
   // Video mẫu trong Ý tưởng video cũng xem được trong app
-  await center(first.locator('.dots')); await first.locator('.dots').click(); await p.getByRole('menuitem', { name: 'Lưu thành ý tưởng' }).click(); await p.getByLabel('Tên ý tưởng của bạn').fill('Học từ phim thử'); await p.getByRole('dialog').getByRole('button', { name: 'Lưu', exact: true }).click(); await p.locator('dialog').waitFor({ state: 'detached' })
+  await center(first.locator('.dots')); await first.locator('.dots').click(); await p.getByRole('menuitem', { name: 'Lưu thành ý tưởng' }).click(); await p.getByLabel('Tên ý tưởng của bạn').fill('Học từ phim thử'); await p.getByRole('dialog').getByRole('button', { name: 'Lưu', exact: true }).click(); await p.locator('dialog').first().waitFor({ state: 'detached' })
   await nav('Ý tưởng video'); await p.locator('.board').getByRole('button', { name: 'Học từ phim thử', exact: true }).click(); await p.locator('.refs .dots').click(); await p.getByRole('menuitem', { name: 'Xem video' }).click(); await view.waitFor(); await since(1); await p.keyboard.press('Escape'); await view.waitFor({ state: 'detached' }); await p.getByRole('dialog').getByRole('button', { name: 'Xong' }).click()
   }
 }

@@ -57,6 +57,8 @@ export class Store {
   putChannel(c: Channel) { this.run('insert or replace into channel values(?,?,?)', c.id, JSON.stringify(c), c.fetchedAt) }
   video(id: string): Video | null { const r = this.get('select json from video where id=?', id); return r ? JSON.parse(r.json) : null }
   channel(id: string): Channel | null { const r = this.get('select json from channel where id=?', id); return r ? JSON.parse(r.json) : null }
+  /** Mã của mọi video hoặc kênh đang có số trong máy. */
+  refs(kind: ItemKind): string[] { return this.all(`select id from ${kind === 'video' ? 'video' : 'channel'}`).map(r => r.id) }
   dropData(kind: ItemKind, ref: string) {
     this.run(`delete from ${kind === 'video' ? 'video' : 'channel'} where id=?`, ref)
     this.run('delete from prev where kind=? and ref=?', kind, ref)

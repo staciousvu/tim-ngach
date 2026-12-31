@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import type { Month } from '../core/wiki.ts'
 import { monthText } from '../core/wiki.ts'
 import { fmt } from './lib.tsx'
+import { locale, tr } from '../core/lang.ts'
 
-const short = new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 })
+const short = (v: number) => v.toLocaleString(locale(), { notation: 'compact', maximumFractionDigits: 1 })
 /** Mốc tròn cho trục đứng, luôn bắt đầu từ 0. */
 export function scale(max: number, lines: number): number[] {
   const rough = Math.max(max, 1) / lines, p = 10 ** Math.floor(Math.log10(rough)), step = Math.max(1, [1, 2, 2.5, 5, 10].map(k => k * p).find(k => k >= rough)!)
@@ -20,12 +21,12 @@ export function Reads({ months, name, small }: { months: Month[]; name: string; 
   const key = (e: React.KeyboardEvent) => { const to = { ArrowLeft: (at ?? n) - 1, ArrowRight: (at ?? n - 2) + 1, Home: 0, End: n - 1 }[e.key]; if (to !== undefined) { e.preventDefault(); setAt(Math.max(0, Math.min(n - 1, to))) } else if (e.key === 'Escape') setAt(null) }
   const cur = at === null ? null : months[at]
   return <div className="chart" ref={box} onPointerMove={near} onPointerLeave={() => setAt(null)}>
-    {w > 0 && <svg width={w} height={H} role="img" tabIndex={0} aria-label={`Biểu đồ lượt đọc mỗi tháng của ${name}, từ ${monthText(months[0]![0])} đến ${monthText(months.at(-1)![0])}. Dùng phím mũi tên để xem từng tháng.`} onKeyDown={key} onBlur={() => setAt(null)}>
-      {ticks.map(t => <g key={t}><line className="grid" x1={L} x2={w - R} y1={y(t)} y2={y(t)} /><text x={L - 8} y={y(t) + 4} textAnchor="end">{short.format(t)}</text></g>)}
+    {w > 0 && <svg width={w} height={H} role="img" tabIndex={0} aria-label={tr`Biểu đồ lượt đọc mỗi tháng của ${name}, từ ${monthText(months[0]![0])} đến ${monthText(months.at(-1)![0])}. Dùng phím mũi tên để xem từng tháng.`} onKeyDown={key} onBlur={() => setAt(null)}>
+      {ticks.map(t => <g key={t}><line className="grid" x1={L} x2={w - R} y1={y(t)} y2={y(t)} /><text x={L - 8} y={y(t) + 4} textAnchor="end">{short(t)}</text></g>)}
       {years.filter((_, k) => k % every === 0).map(i => <text key={i} x={x(i)} y={H - 4} textAnchor={x(i) > w - 28 ? 'end' : 'middle'}>{months[i]![0].slice(0, 4)}</text>)}
       <path className="line" d={months.map(([, v], i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('')} />
       {cur && <><line className="cross" x1={x(at!)} x2={x(at!)} y1={T} y2={H - B} /><circle className="dot" cx={x(at!)} cy={y(cur[1])} r={5} /></>}
     </svg>}
-    {cur && <div className="tip" role="status" style={{ left: Math.max(0, Math.min(w - 156, x(at!) - 78)) }}><span>{monthText(cur[0])}</span><b>{fmt(cur[1])} lượt</b></div>}
+    {cur && <div className="tip" role="status" style={{ left: Math.max(0, Math.min(w - 156, x(at!) - 78)) }}><span>{monthText(cur[0])}</span><b>{tr`${fmt(cur[1])} lượt`}</b></div>}
   </div>
 }

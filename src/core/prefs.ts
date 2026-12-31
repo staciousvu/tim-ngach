@@ -1,5 +1,6 @@
 import { COUNTRIES } from './places.ts'
 import type { Duration, Order, Unseen } from './types.ts'
+import { type Lang, LANG_NAME, locale, tr } from './lang.ts'
 
 export const PAGES = ['danhcho', 'tim', 'hangcho', 'tukhoa', 'doben', 'nuoc', 'kenh', 'theodoi', 'kho', 'luu', 'ytuong', 'thuanh', 'khoa', 'caidat'] as const
 export type Page = typeof PAGES[number]
@@ -9,8 +10,8 @@ export interface NewChannel { subs: number | null; views: number | null; months:
 /** Báo của Windows. Trong giờ yên tĩnh thì giữ lại, hết giờ mới hiện. from, to là giờ trong ngày, có thể vắt qua nửa đêm. */
 export interface Tell { goal: boolean; follow: boolean; niche: boolean; quiet: boolean; from: number; to: number }
 /** Lựa chọn cá nhân trong Cài đặt. */
-/** update: app tự kiểm tra và tải bản mới. script: kiểu xem kịch bản, đoạn văn hoặc theo phút. motion: hiệu ứng chuyển động. */
-export interface Prefs { scan: ScanOptions; fresh: NewChannel; start: Page; hidden: Page[]; tell: Tell; update: boolean; script: 'doan' | 'phut'; ai: Ai; motion: boolean }
+/** update: app tự kiểm tra và tải bản mới. script: kiểu xem kịch bản, đoạn văn hoặc theo phút. motion: hiệu ứng chuyển động. lang: ngôn ngữ của app. */
+export interface Prefs { lang: Lang; scan: ScanOptions; fresh: NewChannel; start: Page; hidden: Page[]; tell: Tell; update: boolean; script: 'doan' | 'phut'; ai: Ai; motion: boolean }
 /** AI chọn được trong Cài đặt, làm mọi việc cần AI. Riêng lấy kịch bản từ link YouTube thì chỉ Gemini làm được. */
 export const AIS = ['gemini', 'chatgpt', 'claude'] as const
 export type Ai = typeof AIS[number]
@@ -24,6 +25,7 @@ export const DAYS: [number, string][] = [[7, '7 ngày'], [30, '30 ngày'], [90, 
 export const HOURS = Array.from({ length: 24 }, (_, i) => i)
 export const MONTHS = [1, 3, 6, 12, 24, 36]
 export const DEFAULTS: Prefs = {
+  lang: 'vi',
   scan: { countries: ['US'], days: 30, durations: ['medium', 'long'], order: 'viewCount' }, fresh: { subs: 10_000, views: 50_000, months: 12 },
   start: 'danhcho', hidden: [], tell: { goal: true, follow: true, niche: true, quiet: false, from: 22, to: 7 }, update: true, script: 'doan', ai: 'gemini', motion: true,
 }
@@ -35,6 +37,7 @@ export function cleanPrefs(x: any): Prefs {
   const start = one(x?.start, PAGES, d.start), durations = some(x?.scan?.durations, ['medium', 'long'] as Duration[], d.scan.durations), codes = COUNTRIES.map(c => c.code)
   const from = one(x?.tell?.from, HOURS, d.tell.from), to = one(x?.tell?.to, HOURS, d.tell.to)
   return {
+    lang: one(x?.lang, Object.keys(LANG_NAME) as Lang[], d.lang),
     scan: { countries: Array.isArray(x?.scan?.countries) ? [...new Set<string>(x.scan.countries.filter((c: string) => codes.includes(c)))] : d.scan.countries, days: one(x?.scan?.days, DAYS.map(([n]) => n), d.scan.days),
       durations: durations.length ? durations : d.scan.durations, order: one(x?.scan?.order, ['viewCount', 'relevance', 'date'] as Order[], d.scan.order) },
     fresh: { subs: num(x?.fresh?.subs, d.fresh.subs), views: num(x?.fresh?.views, d.fresh.views), months: one(x?.fresh?.months, MONTHS, d.fresh.months) },
@@ -45,9 +48,9 @@ export function cleanPrefs(x: any): Prefs {
   }
 }
 
-const vn = (n: number) => n.toLocaleString('vi-VN')
+const vn = (n: number) => n.toLocaleString(locale())
 export function freshText(f: NewChannel, views: boolean): string {
-  const s = [f.subs !== null && `sub đến ${vn(f.subs)}`, views && f.views !== null && `view từ ${vn(f.views)}`, `kênh tạo trong ${f.months} tháng qua`].filter(Boolean).join(', ')
+  const s = [f.subs !== null && tr`sub đến ${vn(f.subs)}`, views && f.views !== null && tr`view từ ${vn(f.views)}`, tr`kênh tạo trong ${f.months} tháng qua`].filter(Boolean).join(', ')
   return s[0]!.toUpperCase() + s.slice(1)
 }
 /** Ngày cách đây n tháng, dạng YYYY-MM-DD. Tháng đó ngắn hơn thì lấy ngày cuối tháng. */
@@ -60,7 +63,7 @@ export const isQuiet = (t: Tell, hour: number) => t.quiet && (t.from < t.to ? ho
 const total = (u: Unseen) => Object.values(u.niches).reduce((a, b) => a + b, 0)
 /** Số video mới chưa xem ở những chỗ người dùng muốn được báo. null khi không có gì. */
 export function newsText(u: Unseen, t: Pick<Tell, 'follow' | 'niche'> = { follow: true, niche: true }): string | null {
-  const n = total(u), l = [t.follow && u.follow > 0 && `${vn(u.follow)} ở Kênh theo dõi`, t.niche && n > 0 && `${vn(n)} ở Ngách đã lưu`].filter(Boolean); return l.length ? l.join(', ') : null
+  const n = total(u), l = [t.follow && u.follow > 0 && tr`${vn(u.follow)} ở Kênh theo dõi`, t.niche && n > 0 && tr`${vn(n)} ở Ngách đã lưu`].filter(Boolean); return l.length ? l.join(', ') : null
 }
 /** Lần quét vừa rồi có thêm video mới không, để không báo lại mỗi ngày những video đã báo. */
 export const hasNews = (old: Unseen, now: Unseen, t: Tell) => (t.follow && now.follow > old.follow) || (t.niche && total(now) > total(old))

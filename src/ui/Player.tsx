@@ -1,6 +1,7 @@
 import { type RefObject, useEffect, useRef, useState } from 'react'
 import { hear, isVideoId, PLAYER, playerFault, playerUrl, PLAYING } from '../core/player.ts'
 import { useVisible } from './lib.tsx'
+import { tr } from '../core/lang.ts'
 
 export interface Remote { toggle(): void; seek(s: number): void }
 export interface Fault { text: string; retry?: boolean }
@@ -11,7 +12,7 @@ export function Player({ id, title, from, hide, remote, onTime, onFault }: { id:
   useEffect(() => {
     onFault(null); if (!real) return
     // Trình phát chỉ bắt đầu báo sau khi được chào, nên chào lại đều đặn cho tới khi nó đáp.
-    const hello = setInterval(() => post({ event: 'listening' }), 250), late = setTimeout(() => onFault({ text: 'Chưa tải được trình phát YouTube. Kiểm tra mạng rồi thử lại.', retry: true }), 15_000); let met = false
+    const hello = setInterval(() => post({ event: 'listening' }), 250), late = setTimeout(() => onFault({ text: tr('Chưa tải được trình phát YouTube. Kiểm tra mạng rồi thử lại.'), retry: true }), 15_000); let met = false
     const listen = (e: MessageEvent) => {
       if (e.origin !== PLAYER || e.source !== box.current?.contentWindow) return
       const h = hear(e.data); if (!h) return
@@ -29,5 +30,5 @@ export function Player({ id, title, from, hide, remote, onTime, onFault }: { id:
   useEffect(() => { if (!seen) tell('pauseVideo') }, [seen])
   // Giấu khung thì dừng, hiện lại thì phát tiếp nếu lúc giấu đang phát.
   useEffect(() => { hidden.current = hide; if (hide) { resume.current = state.current === PLAYING; tell('pauseVideo') } else if (resume.current) { resume.current = false; tell('playVideo') } }, [hide])
-  return real ? <iframe ref={box} src={src} title={`Trình phát YouTube: ${title}`} allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write" allowFullScreen /> : <p className="nofilm">Đây là video mẫu nên không có gì để phát.</p>
+  return real ? <iframe ref={box} src={src} title={tr`Trình phát YouTube: ${title}`} allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write" allowFullScreen /> : <p className="nofilm">{tr('Đây là video mẫu nên không có gì để phát.')}</p>
 }

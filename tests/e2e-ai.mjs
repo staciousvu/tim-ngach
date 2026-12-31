@@ -16,7 +16,7 @@ export const talk = app => app.evaluate(() => {
   }
 })
 /** Ô của một key trong Cài đặt, và cách thêm key vào đó. */
-export const keyCard = (p, kind) => p.locator('.opt-more').filter({ has: p.locator('summary', { hasText: `API key ${kind}` }) })
+export const keyCard = (p, kind) => p.locator('.opt-more').filter({ has: p.locator('summary', { hasText: new RegExp(`API key ${kind}|${kind} API key`) }) })
 export const putKey = async (p, kind, key) => { const c = keyCard(p, kind); if (!await c.evaluate(e => e.open)) await c.locator('summary').click(); await c.getByLabel(`API key ${kind}`).fill(key); await c.getByRole('button', { name: 'Lưu key' }).click(); return c }
 export const hold = (app, at) => app.evaluate((_e, at) => { globalThis.hold = at }, at)
 

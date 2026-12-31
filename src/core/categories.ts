@@ -1,3 +1,4 @@
+import { lang as mine, tr } from './lang.ts'
 import { COUNTRIES } from './places.ts'
 
 /** Cây thể loại nhiều cấp. Tên lấy từ danh sách của chủ app; en và vi là chữ dùng để tìm trên YouTube. */
@@ -5,6 +6,8 @@ export interface Category { id: string; name: string; en: string; vi: string; ge
 export interface Group { group: string; items: Node[] }
 export type Node = Category | Group
 export const isGroup = (n: Node): n is Group => 'group' in n
+/** Tên hiện trên màn hình. Mã của thể loại chính là tên tiếng Anh. */
+export const nodeName = (n: Node) => isGroup(n) ? tr(n.group) : mine() === 'en' ? n.id : n.name
 const c = (id: string, name: string, en: string, vi: string, general = false): Category => ({ id, name, en, vi, general })
 const g = (group: string, items: Node[]): Group => ({ group, items })
 
@@ -509,6 +512,6 @@ const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/�
 export function findCats(text: string): Found[] {
   const words = fold(text).split(/\s+/).filter(Boolean); if (!words.length) return []
   const own = (x: Found) => words.every(w => fold(x.cat.name + ' ' + x.cat.id).includes(w))
-  const hits = CATS.filter(x => { const s = fold([x.cat.name, x.cat.id, ...x.path].join(' ')); return words.every(w => s.includes(w)) })
+  const hits = CATS.filter(x => { const s = fold([x.cat.name, x.cat.id, ...x.path, ...x.path.map(p => tr(p))].join(' ')); return words.every(w => s.includes(w)) })
   return [...hits.filter(own), ...hits.filter(x => !own(x))]
 }

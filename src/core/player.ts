@@ -1,9 +1,11 @@
+import { lang, tr } from './lang.ts'
+
 /** Trình phát nhúng chính thức của YouTube. App chỉ nghe nó báo giờ và gửi lệnh phát, dừng, tua; không đụng vào hình, tiếng hay quảng cáo. */
 export const PLAYER = 'https://www.youtube.com'
 /** Tên app báo cho YouTube qua Referer, theo dạng YouTube yêu cầu với app máy tính. Thiếu nó thì trình phát báo lỗi 153. */
 export const APP_REFERER = 'https://vn.timngach.app/'
 export const isVideoId = (s: string) => /^[\w-]{11}$/.test(s)
-export const playerUrl = (id: string, from = 0) => `${PLAYER}/embed/${id}?` + new URLSearchParams({ enablejsapi: '1', autoplay: '1', rel: '0', playsinline: '1', hl: 'vi', cc_lang_pref: 'vi', ...(from >= 1 && { start: String(Math.floor(from)) }) })
+export const playerUrl = (id: string, from = 0) => `${PLAYER}/embed/${id}?` + new URLSearchParams({ enablejsapi: '1', autoplay: '1', rel: '0', playsinline: '1', hl: lang(), cc_lang_pref: lang(), ...(from >= 1 && { start: String(Math.floor(from)) }) })
 
 export const PLAYING = 1
 export interface Heard { time?: number; state?: number; video?: string; error?: number }
@@ -21,7 +23,7 @@ export function hear(data: unknown): Heard | null {
   return o
 }
 export function playerFault(code: number): string {
-  if (code === 101 || code === 150) return 'Video này không cho phát ngoài YouTube, hoặc không còn xem được nữa.'
-  if (code === 100) return 'Video này đã bị xóa hoặc chuyển sang riêng tư.'
-  return `Trình phát YouTube báo lỗi ${code || ''}`.trim() + ', chưa phát được video này.'
+  if (code === 101 || code === 150) return tr('Video này không cho phát ngoài YouTube, hoặc không còn xem được nữa.')
+  if (code === 100) return tr('Video này đã bị xóa hoặc chuyển sang riêng tư.')
+  return code ? tr`Trình phát YouTube báo lỗi ${code}, chưa phát được video này.` : tr('Trình phát YouTube báo lỗi, chưa phát được video này.')
 }

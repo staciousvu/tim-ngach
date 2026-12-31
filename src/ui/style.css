@@ -77,7 +77,7 @@ th:first-child{width:100%}td:first-child{white-space:normal;min-width:262px}.vid
 .chan{display:block;border:0;background:none;padding:0;min-height:18px;font-size:12px;line-height:18px;color:var(--soft);white-space:normal;text-align:left}.chan:hover:not(:disabled){background:none;text-decoration:underline}
 .more{margin:12px 16px}.empty{padding:36px 20px;text-align:center;color:var(--soft)}.empty button{margin-top:16px}
 .columns{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(290px,1fr);gap:12px;overflow-x:auto;padding-bottom:12px}.columns section{padding:16px}.columns ol{list-style:none;margin-top:8px}.columns li{padding:12px 0;border-top:1px solid var(--line)}
-.columns dl{display:grid;grid-template-columns:1fr 1.15fr;gap:0 16px;margin:8px 0 8px}.columns dl div{display:flex;justify-content:space-between;gap:8px}dt{color:var(--soft);white-space:nowrap}
+.columns dl{display:flex;flex-wrap:wrap;gap:0 16px;margin:8px 0 8px}.columns dl div{display:flex;justify-content:space-between;gap:8px;flex:1 1 40%;min-width:max-content}dt{color:var(--soft);white-space:nowrap}
 .profile{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding:12px 16px}.profile img{width:48px;height:48px;border-radius:50%}.profile dl{display:flex;flex-wrap:wrap;gap:8px 28px;margin-left:auto}.profile dt{font-size:12px}.profile dd{font-size:16px;font-weight:600}
 .prose{max-width:68ch;display:grid;gap:12px}.prose ol,.settings ol{padding-left:20px;display:grid;gap:8px;margin-top:8px}
 /* Cài đặt: danh sách nhóm bên trái, mỗi cài đặt là một dòng có biểu tượng, lời giải thích và chỗ chỉnh bên phải */

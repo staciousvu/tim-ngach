@@ -5,6 +5,7 @@ import { clean } from './words.ts'
 import { MAX_WORDS } from './similar.ts'
 import { AppError, type Channel, type CommentPage, type Duration, type ErrorCode, type Feed, type ForYouPrefs, type News, type Niche, type Query, type Row, type ScanResult, type Video } from './types.ts'
 import type { YouTube } from './youtube.ts'
+import { tr } from './lang.ts'
 
 export const HOUR = 3_600_000
 /** Video từ 3 phút trở xuống không phải video dài. */
@@ -18,7 +19,7 @@ type Job = { country: string; q: string; duration: Duration; key: string }
 
 export function parseChannelLink(input: string): { id: string } | { handle: string } | { username: string } | { video: string } {
   const s = input.trim()
-  const bad = () => new AppError('input', 'Không đọc được link này. Dán link dạng youtube.com/@tenkenh, link kênh có /channel/ hoặc link một video của kênh.')
+  const bad = () => new AppError('input', tr('Không đọc được link này. Dán link dạng youtube.com/@tenkenh, link kênh có /channel/ hoặc link một video của kênh.'))
   if (/^UC[\w-]{22}$/.test(s)) return { id: s }
   if (/^@[^\s/?#]+$/.test(s)) return { handle: s }
   let u: URL
@@ -33,11 +34,11 @@ export function parseChannelLink(input: string): { id: string } | { handle: stri
   if (p[0] === 'user' && p[1]) return { username: p[1] }
   if (p[0] === 'watch' && isId(u.searchParams.get('v'))) return { video: u.searchParams.get('v')! }
   if ((p[0] === 'shorts' || p[0] === 'live') && isId(p[1])) return { video: p[1] }
-  if (p[0] === 'c') throw new AppError('input', 'YouTube không cho tra link dạng /c/. Mở kênh đó, rồi dán link có @tenkenh hoặc link một video của kênh.')
+  if (p[0] === 'c') throw new AppError('input', tr('YouTube không cho tra link dạng /c/. Mở kênh đó, rồi dán link có @tenkenh hoặc link một video của kênh.'))
   throw bad()
 }
 
-const asError = (e: unknown) => e instanceof AppError ? e : new AppError('other', 'Có lỗi khi quét. Thử lại.')
+const asError = (e: unknown) => e instanceof AppError ? e : new AppError('other', tr('Có lỗi khi quét. Thử lại.'))
 
 export class Service {
   private store: Store; private yt: YouTube; private clock: () => number
@@ -56,7 +57,7 @@ export class Service {
   /** Kết quả mới hơn maxAge thì dùng lại, không gọi YouTube. Gọi hỏng thì vẫn giữ kết quả của 24 giờ qua nếu có. */
   async scan(q: Query, maxAge = DAY, gate: Gate = { stop: null }, open = false): Promise<ScanResult> {
     const jobs = this.jobs(q, open)
-    if (!jobs.length) throw new AppError('input', 'Nhập từ khóa và chọn ít nhất một độ dài video.')
+    if (!jobs.length) throw new AppError('input', tr('Nhập từ khóa và chọn ít nhất một độ dài video.'))
     const ids = new Map<string, Set<string>>(), failed: ScanResult['failed'] = []
     let oldest: number | null = null, more = false, fresh = maxAge < DAY
     for (const j of jobs) {
@@ -84,7 +85,7 @@ export class Service {
   /** Lấy trang tiếp theo cho mỗi nước và độ dài, giữ nguyên những gì đã có. */
   async more(q: Query): Promise<ScanResult> {
     const gate: Gate = { stop: null }, r = await this.extend(q, gate)
-    if (!r.ids.size) throw new AppError('other', 'Kết quả này đã quá cũ. Bấm Quét để lấy lại.')
+    if (!r.ids.size) throw new AppError('other', tr('Kết quả này đã quá cũ. Bấm Quét để lấy lại.'))
     if (!r.got && r.failed[0]) throw gate.stop ?? new AppError('other', r.failed[0].message)
     return this.collect(r.ids, r.failed, r.oldest, r.more, DAY, gate)
   }
@@ -151,7 +152,7 @@ export class Service {
     const had = this.store.video(id); let v = had
     if (had?.big === undefined) try { v = (await this.loadVideos([id], 0)).get(id) ?? had } catch (e) { if (!had?.thumb) throw e }
     const urls = [v?.big, v?.thumb].filter(u => !!u) as string[]
-    if (!urls.length) throw new AppError('notfound', 'Video này không có ảnh bìa.')
+    if (!urls.length) throw new AppError('notfound', tr('Video này không có ảnh bìa.'))
     return urls
   }
   private async loadVideos(ids: string[], maxAge = DAY) {
@@ -162,6 +163,11 @@ export class Service {
       const ok = new Set(got.map(v => v.id)); need.filter(i => !ok.has(i)).forEach(i => this.store.dropData('video', i))
     }
     return out
+  }
+  /** Dữ liệu mẫu có chữ theo ngôn ngữ của app: đổi ngôn ngữ thì viết lại tên và tiêu đề mẫu đã nhớ, số liệu và giờ lấy giữ nguyên. Không dùng cho dữ liệu thật. */
+  async relabel() {
+    for (const v of await this.yt.videos(this.store.refs('video'))) { const had = this.store.video(v.id); if (had) this.store.putVideo({ ...had, title: v.title, channelTitle: v.channelTitle, tags: v.tags }) }
+    for (const c of await this.yt.channels(this.store.refs('channel'))) { const had = this.store.channel(c.id); if (had) this.store.putChannel({ ...had, title: c.title }) }
   }
   private async loadChannels(ids: string[], maxAge = DAY) {
     const out = new Map<string, Channel>(), need: string[] = []
@@ -175,12 +181,12 @@ export class Service {
     let ref = parseChannelLink(link), channel: Channel | null = null
     if ('video' in ref) {
       const v = (await this.loadVideos([ref.video])).get(ref.video)
-      if (!v) throw new AppError('notfound', 'Video này không còn trên YouTube.')
+      if (!v) throw new AppError('notfound', tr('Video này không còn trên YouTube.'))
       ref = { id: v.channelId }
     }
     if ('id' in ref) channel = (await this.loadChannels([ref.id], maxAge)).get(ref.id) ?? null
     else { channel = await this.yt.findChannel(ref); if (channel) this.store.putChannel(channel) }
-    if (!channel) throw new AppError('notfound', 'Không tìm thấy kênh này trên YouTube.')
+    if (!channel) throw new AppError('notfound', tr('Không tìm thấy kênh này trên YouTube.'))
     return channel
   }
   /** Các video gần nhất của kênh, đọc tới khi đủ video dài. Kênh chưa đăng gì thì YouTube báo không tìm thấy danh sách. */
@@ -281,7 +287,7 @@ export class Service {
   /** Video dài khớp các cụm chữ lấy từ một video, giữ thứ tự sát chủ đề do YouTube xếp: hạng nhất của mỗi lần tìm, rồi tới hạng nhì. */
   async similar(id: string, phrases: string[], country: string, days: number, next = false): Promise<ScanResult> {
     const words = [...new Map(phrases.map(clean).filter(Boolean).map(t => [t.toLowerCase(), t])).values()].slice(0, MAX_WORDS), place = country || ANY
-    if (!words.length) throw new AppError('input', 'Chọn ít nhất một cụm chữ để tìm.')
+    if (!words.length) throw new AppError('input', tr('Chọn ít nhất một cụm chữ để tìm.'))
     const list = words.map((t): Query => ({ terms: { [place]: t }, days, durations: ['medium', 'long'], order: 'relevance' })), r = await this.many(place, list, next)
     const ranks = list.flatMap(q => [...this.lists(q).values()].map(l => l.ids)), at = new Map<string, number>()
     ranks.forEach((ids, n) => ids.forEach((v, i) => at.set(v, Math.min(at.get(v) ?? Infinity, i * ranks.length + n))))

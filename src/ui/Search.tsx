@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { category, catTerm, langOf } from '../core/categories.ts'
 import { ANY, COUNTRIES, countryName } from '../core/places.ts'
 import type { Channel, Query, ScanResult, Video } from '../core/types.ts'
-import { CategoryPicker } from './CategoryPicker.tsx'
+import { CategoryPicker, catName } from './CategoryPicker.tsx'
 import { tell } from './More.tsx'
 import { Results } from './Results.tsx'
 import { call, callLive, dateTime, Flag, Icon, useAi, useApp, Nation } from './lib.tsx'
@@ -10,6 +10,8 @@ import { Options, type ScanOptions } from './Options.tsx'
 import { SparkDialog } from './Spark.tsx'
 import { SplitDialog } from './Split.tsx'
 import { TranslateButton } from './Translate.tsx'
+import { tr } from '../core/lang.ts'
+import { trx } from './trx.ts'
 
 export type Preset = { seq: number } & ({ q: Query; old?: boolean } | { term: string; country: string } | { spark: true })
 type Mode = 'tukhoa' | 'kenh' | 'chude'
@@ -36,7 +38,7 @@ export function Search({ result, setResult, preset }: { result: { data: ScanResu
     const q = preset.q; setMode('tukhoa'); setTopic(null); setCountries(Object.keys(q.terms).filter(c => c !== ANY)); setOwn(q.terms); setBase(Object.values(q.terms)[0] ?? ''); setSplit(new Set(Object.values(q.terms)).size > 1)
     setDays(q.days); setDurations(q.durations); setOrder(q.order); void go(q, preset.old ? 'cu' : undefined)
   }, [preset])
-  useEffect(() => { setCats([]); setCat('0') }, [region, app.boot.sample])
+  useEffect(() => { setCats([]); setCat('0') }, [region, app.boot.sample, app.boot.prefs.lang])
 
   async function go(q: Query, how?: 'cu' | 'moi') {
     const t = ++turn.current
@@ -62,9 +64,9 @@ export function Search({ result, setResult, preset }: { result: { data: ScanResu
   // Nước còn dùng nguyên từ khóa chung. Thể loại đã có sẵn từ khóa thì chỉ còn nước nói tiếng khác tiếng Anh.
   const plain = base.trim() ? countries.filter(c => (own[c] ?? base).trim() === base.trim() && (!topic || langOf(c) !== 'en')) : []
   async function translate() {
-    setTranslating('Đang dịch…')
+    setTranslating(tr('Đang dịch…'))
     const was = own, fill = (r: Record<string, string>) => { setOwn(o => ({ ...o, ...r })); setSplit(true) } // chỉ có nước đang dịch, từ bạn sửa ở nước khác được giữ
-    const ok = await app.run(async () => { const r = await callLive<Record<string, string>, Record<string, string>>(`tukhoa:${topic ?? base}`, fill, 'translate', base, plain, topic), n = Object.fromEntries(plain.filter(c => r[c]).map(c => [c, r[c]!])); fill(n); app.toast('Đã dịch. Xem lại từ khóa của từng nước trước khi quét.'); return true })
+    const ok = await app.run(async () => { const r = await callLive<Record<string, string>, Record<string, string>>(`tukhoa:${topic ?? base}`, fill, 'translate', base, plain, topic), n = Object.fromEntries(plain.filter(c => r[c]).map(c => [c, r[c]!])); fill(n); app.toast(tr('Đã dịch. Xem lại từ khóa của từng nước trước khi quét.')); return true })
     if (!ok) setOwn(o => { const n = { ...o }; for (const c of plain) if (c in was) n[c] = was[c]!; else delete n[c]; return n })
     setTranslating('')
   }
@@ -84,41 +86,41 @@ export function Search({ result, setResult, preset }: { result: { data: ScanResu
     setBusy(false)
   }
   return <>
-    <header className="head"><h1>Tìm ngách</h1><p>Tìm video dài theo nước, rồi lọc bằng số trên YouTube.</p></header>
+    <header className="head"><h1>{tr('Tìm ngách')}</h1><p>{tr('Tìm video dài theo nước, rồi lọc bằng số trên YouTube.')}</p></header>
     <form className="scan" onSubmit={e => { e.preventDefault(); if (ready && !busy && !translating) void go(query) }}>
-      <div className="tabs" role="group" aria-label="Bắt đầu từ">{([['tukhoa', 'Từ khóa'], ['kenh', 'Link kênh'], ['chude', 'Thể loại']] as const).map(([m, t]) => <button type="button" key={m} aria-pressed={mode === m} onClick={() => setMode(m)}>{t}</button>)}</div>
+      <div className="tabs" role="group" aria-label={tr('Bắt đầu từ')}>{([['tukhoa', tr('Từ khóa')], ['kenh', tr('Link kênh')], ['chude', tr('Thể loại')]] as const).map(([m, t]) => <button type="button" key={m} aria-pressed={mode === m} onClick={() => setMode(m)}>{t}</button>)}</div>
       {mode === 'kenh' && <div className="source">
-        <label>Link kênh hoặc link một video của kênh<div className="join"><input value={link} onChange={e => setLink(e.target.value)} placeholder="youtube.com/@tenkenh" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (link.trim() && !busy) void readChannel() } }} /><button type="button" disabled={!link.trim() || busy} onClick={readChannel}>Đọc kênh</button></div></label>
-        {words && <><p>Chọn từ khóa của <b>{words.channel}</b> để tìm các kênh làm cùng chủ đề:</p>
+        <label>{tr('Link kênh hoặc link một video của kênh')}<div className="join"><input value={link} onChange={e => setLink(e.target.value)} placeholder={tr('youtube.com/@tenkenh')} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (link.trim() && !busy) void readChannel() } }} /><button type="button" disabled={!link.trim() || busy} onClick={readChannel}>{tr('Đọc kênh')}</button></div></label>
+        {words && <><p>{trx`Chọn từ khóa của ${<b>{words.channel}</b>} để tìm các kênh làm cùng chủ đề:`}</p>
           <div className="chips">{words.tags.map(t => <button type="button" key={t} aria-pressed={base === t} onClick={() => type(t)}>{t}</button>)}</div>
-          {!words.tags.length && <p className="muted">Kênh này không gắn thẻ. Chọn một tiêu đề bên dưới rồi rút gọn trong ô từ khóa.</p>}
-          <details open={!words.tags.length}><summary>Tiêu đề gần đây</summary><div className="titles">{words.titles.map((t, i) => <button type="button" key={i} onClick={() => type(t)}>{t}</button>)}</div></details></>}
+          {!words.tags.length && <p className="muted">{tr('Kênh này không gắn thẻ. Chọn một tiêu đề bên dưới rồi rút gọn trong ô từ khóa.')}</p>}
+          <details open={!words.tags.length}><summary>{tr('Tiêu đề gần đây')}</summary><div className="titles">{words.titles.map((t, i) => <button type="button" key={i} onClick={() => type(t)}>{t}</button>)}</div></details></>}
       </div>}
       {mode === 'chude' && <div className="source">
-        <p>Chọn thể loại, app điền từ khóa cho từng nước:</p>
-        <div className="chosen"><button type="button" onClick={() => setChoosing(true)}><Icon n="filter" />{topic ? 'Đổi thể loại' : 'Chọn thể loại'}</button>{topic && <p><b>{category(topic)!.cat.name}</b> <span className="muted">{category(topic)!.path.join(' › ')}</span></p>}</div>
-        {topic && <p className="muted">Từ khóa của mỗi nước nằm ở "Từ khóa riêng cho từng nước". Nước chưa có bản dịch dùng từ khóa tiếng Anh, bạn sửa hoặc dịch được.</p>}
+        <p>{tr('Chọn thể loại, app điền từ khóa cho từng nước:')}</p>
+        <div className="chosen"><button type="button" onClick={() => setChoosing(true)}><Icon n="filter" />{topic ? tr('Đổi thể loại') : tr('Chọn thể loại')}</button>{topic && <p><b>{catName(topic)}</b> <span className="muted">{category(topic)!.path.map(p => tr(p)).join(' › ')}</span></p>}</div>
+        {topic && <p className="muted">{tr('Từ khóa của mỗi nước nằm ở "Từ khóa riêng cho từng nước". Nước chưa có bản dịch dùng từ khóa tiếng Anh, bạn sửa hoặc dịch được.')}</p>}
         {choosing && <CategoryPicker now={topic ? [topic] : []} max={1} onClose={() => setChoosing(false)} onPick={ids => pickTopic(ids[0]!)} />}
-        <div className="popular"><span>Hoặc xem bảng video phổ biến của YouTube:</span>
-          <select aria-label="Nước của bảng phổ biến" value={region} onChange={e => setRegion(e.target.value)}>{COUNTRIES.map(c => <Nation key={c.code} c={c.code} />)}</select>
-          <select aria-label="Thể loại của bảng phổ biến" value={cat} onChange={e => setCat(e.target.value)} onFocus={() => { if (!cats.length) void app.run(async () => setCats(await call('categories', region))) }}><option value="0">Mọi thể loại</option>{cats.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}</select>
-          <button type="button" disabled={busy} onClick={popular}>Xem bảng</button></div>
+        <div className="popular"><span>{tr('Hoặc xem bảng video phổ biến của YouTube:')}</span>
+          <select aria-label={tr('Nước của bảng phổ biến')} value={region} onChange={e => setRegion(e.target.value)}>{COUNTRIES.map(c => <Nation key={c.code} c={c.code} />)}</select>
+          <select aria-label={tr('Thể loại của bảng phổ biến')} value={cat} onChange={e => setCat(e.target.value)} onFocus={() => { if (!cats.length) void app.run(async () => setCats(await call('categories', region))) }}><option value="0">{tr('Mọi thể loại')}</option>{cats.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}</select>
+          <button type="button" disabled={busy} onClick={popular}>{tr('Xem bảng')}</button></div>
       </div>}
-      <div className="term-row"><label className="term">Từ khóa<input ref={box} value={base} onChange={e => type(e.target.value)} placeholder="Ví dụ: history documentary" /></label>
-        <button type="button" title="Chia từ này thành các ngách nhỏ và cụm từ chi tiết" onClick={() => setSplitting({ text: base, country: countries[0] ?? ANY })}><Icon n="chianho" />Chia nhỏ</button>
-        <button type="button" title="Trả lời vài câu để được gợi ý chủ đề" onClick={() => setSparking(true)}><Icon n="ytuong" />Chưa biết làm gì</button></div>
+      <div className="term-row"><label className="term">{tr('Từ khóa')}<input ref={box} value={base} onChange={e => type(e.target.value)} placeholder={tr('Ví dụ: history documentary')} /></label>
+        <button type="button" title={tr('Chia từ này thành các ngách nhỏ và cụm từ chi tiết')} onClick={() => setSplitting({ text: base, country: countries[0] ?? ANY })}><Icon n="chianho" />{tr('Chia nhỏ')}</button>
+        <button type="button" title={tr('Trả lời vài câu để được gợi ý chủ đề')} onClick={() => setSparking(true)}><Icon n="ytuong" />{tr('Chưa biết làm gì')}</button></div>
       <Options v={{ countries, days, durations, order }} set={setOpts} />
-      {countries.length > 0 && <details open={split} onToggle={e => setSplit(e.currentTarget.open)}><summary>Từ khóa riêng cho từng nước</summary><div className="own-terms">{countries.map(c => <label key={c}><span className="where"><Flag c={c} />{countryName(c)}</span><input value={own[c] ?? base} onChange={e => setOwn({ ...own, [c]: e.target.value })} /></label>)}</div></details>}
-      {(plain.length > 0 || translating) && <div className="bar gap"><TranslateButton text="Dịch sang tiếng của từng nước" busy={translating} onClick={translate} /><p className="muted">{translating ? `${ai} đang viết từ khóa cho từng nước.` : `${plain.map(countryName).join(', ')} đang dùng chung từ khóa "${base.trim()}".`}</p></div>}
-      <div className="go"><button className="primary" disabled={!ready || busy || !!translating}><Icon n="play" />{busy ? 'Đang quét…' : 'Quét'}</button><button type="button" disabled={!ready || !!translating} onClick={() => void app.enqueue([query])}><Icon n="hangcho" />Thêm vào danh sách chờ</button>
-        <p aria-live="polite">{!durations.length ? 'Chọn ít nhất một độ dài.' : !ready ? 'Nhập từ khóa để bắt đầu.' : missing.length > 0 && <b>Bỏ qua {missing.map(countryName).join(', ')} vì chưa có từ khóa.</b>}</p></div>
+      {countries.length > 0 && <details open={split} onToggle={e => setSplit(e.currentTarget.open)}><summary>{tr('Từ khóa riêng cho từng nước')}</summary><div className="own-terms">{countries.map(c => <label key={c}><span className="where"><Flag c={c} />{countryName(c)}</span><input value={own[c] ?? base} onChange={e => setOwn({ ...own, [c]: e.target.value })} /></label>)}</div></details>}
+      {(plain.length > 0 || translating) && <div className="bar gap"><TranslateButton text={tr('Dịch sang tiếng của từng nước')} busy={translating} onClick={translate} /><p className="muted">{translating ? tr`${ai} đang viết từ khóa cho từng nước.` : tr`${plain.map(countryName).join(', ')} đang dùng chung từ khóa "${base.trim()}".`}</p></div>}
+      <div className="go"><button className="primary" disabled={!ready || busy || !!translating}><Icon n="play" />{busy ? tr('Đang quét…') : tr('Quét')}</button><button type="button" disabled={!ready || !!translating} onClick={() => void app.enqueue([query])}><Icon n="hangcho" />{tr('Thêm vào danh sách chờ')}</button>
+        <p aria-live="polite">{!durations.length ? tr('Chọn ít nhất một độ dài.') : !ready ? tr('Nhập từ khóa để bắt đầu.') : missing.length > 0 && <b>{tr`Bỏ qua ${missing.map(countryName).join(', ')} vì chưa có từ khóa.`}</b>}</p></div>
     </form>
     {sparking && <SparkDialog country={countries[0] ?? ANY} onClose={() => setSparking(false)} onPick={(text, country) => { setSparking(false); setSplitting({ text, country, home: true }) }} />}
     {splitting && <SplitDialog text={splitting.text} country={splitting.country} home={splitting.home ? () => { setSplitting(null); setSparking(true) } : undefined} opts={{ days, durations: durations.length ? durations : usual.durations, order }} result={result} onClose={() => setSplitting(null)} />}
     {result && <>
-      {result.data.failed.map(f => <p className="warn" key={f.country}>Chưa quét xong {countryName(f.country)}: {f.message}</p>)}
-      {result.data.stale && <p className="warn">Đang hiện số đã lưu trong máy. {result.data.stale}</p>}
-      <p className="source-note">{result.query && <b>Kết quả của: {[...new Set(Object.values(result.query.terms).filter(Boolean))].join(', ')}. </b>}{app.boot.sample ? 'Số liệu mẫu, không phải từ YouTube' : 'Số liệu từ YouTube'}{result.data.fetchedAt ? `, lấy lúc ${dateTime(result.data.fetchedAt)}` : ''}.{result.query && ANY in result.query.terms ? ' Bạn không chọn nước nên YouTube tự chọn kết quả từ mọi nơi.' : ' Nước là nơi tìm thấy video, không phải nơi ở của người xem.'}{result.query && result.data.fetchedAt && Date.now() - result.data.fetchedAt > 3_600_000 && <> <button className="text" disabled={busy} onClick={() => void go(result.query!, 'moi')}>Lấy số mới</button></>}</p>
-      <Results key={result.seq} rows={result.data.rows} query={result.query} fetch={result.query ? { more: result.data.more, busy, adding, run: () => void more(), note: 'Lấy trang kết quả tiếp theo từ YouTube cho mỗi nước. Bộ lọc giữ nguyên.' } : undefined} /></>}
+      {result.data.failed.map(f => <p className="warn" key={f.country}>{tr`Chưa quét xong ${countryName(f.country)}: ${f.message}`}</p>)}
+      {result.data.stale && <p className="warn">{tr`Đang hiện số đã lưu trong máy. ${result.data.stale}`}</p>}
+      <p className="source-note">{result.query && <b>{tr`Kết quả của: ${[...new Set(Object.values(result.query.terms).filter(Boolean))].join(', ')}.`} </b>}{app.boot.sample ? tr('Số liệu mẫu, không phải từ YouTube') : tr('Số liệu từ YouTube')}{result.data.fetchedAt ? tr`, lấy lúc ${dateTime(result.data.fetchedAt)}` : ''}.{result.query && ANY in result.query.terms ? tr(' Bạn không chọn nước nên YouTube tự chọn kết quả từ mọi nơi.') : tr(' Nước là nơi tìm thấy video, không phải nơi ở của người xem.')}{result.query && result.data.fetchedAt && Date.now() - result.data.fetchedAt > 3_600_000 && <> <button className="text" disabled={busy} onClick={() => void go(result.query!, 'moi')}>{tr('Lấy số mới')}</button></>}</p>
+      <Results key={result.seq} rows={result.data.rows} query={result.query} fetch={result.query ? { more: result.data.more, busy, adding, run: () => void more(), note: tr('Lấy trang kết quả tiếp theo từ YouTube cho mỗi nước. Bộ lọc giữ nguyên.') } : undefined} /></>}
   </>
 }

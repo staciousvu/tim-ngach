@@ -2,6 +2,7 @@ import type { Store } from './db.ts'
 import { ANY, COUNTRIES } from './places.ts'
 import { type Gate, HOUR, type Service, STOP } from './service.ts'
 import { AppError, type Duration, type Order, type Query, type QueueItem, type QueueStatus } from './types.ts'
+import { tr } from './lang.ts'
 
 const DAYS = [7, 30, 90, 180, 365, 1095], ORDERS: Order[] = ['viewCount', 'relevance', 'date'], LENGTHS: Duration[] = ['medium', 'long'], MAX = 500
 /** YouTube mở lại lượt vào nửa đêm giờ California. Cộng thêm hai phút cho chắc. */
@@ -12,7 +13,7 @@ export function nextReset(now: number): number {
 export function cleanQuery(q: Query): Query {
   const terms = Object.fromEntries([ANY, ...COUNTRIES.map(c => c.code)].map(c => [c, String(q?.terms?.[c] ?? '').trim().replace(/\s+/g, ' ').slice(0, 200)] as const).filter(([, t]) => t))
   const durations = LENGTHS.filter(d => q?.durations?.includes(d))
-  if (!Object.keys(terms).length || !durations.length) throw new AppError('input', 'Nhập từ khóa và chọn ít nhất một độ dài video.')
+  if (!Object.keys(terms).length || !durations.length) throw new AppError('input', tr('Nhập từ khóa và chọn ít nhất một độ dài video.'))
   return { terms, days: DAYS.includes(q.days) ? q.days : 30, durations, order: ORDERS.includes(q.order) ? q.order : 'viewCount' }
 }
 
@@ -34,7 +35,7 @@ export class Queue {
   add(list: Query[]): number {
     const clean = list.map(cleanQuery), waiting = this.store.queue().filter(i => i.state === 'cho'), had = new Set(waiting.map(i => JSON.stringify(i.query)))
     const fresh = clean.filter(q => { const k = JSON.stringify(q); return !had.has(k) && !!had.add(k) })
-    if (waiting.length + fresh.length > MAX) throw new AppError('input', `Danh sách chờ chứa tối đa ${MAX} mục. Xóa bớt rồi thêm lại.`)
+    if (waiting.length + fresh.length > MAX) throw new AppError('input', tr`Danh sách chờ chứa tối đa ${MAX} mục. Xóa bớt rồi thêm lại.`)
     for (const q of fresh) this.store.addQueue(q, this.clock())
     this.told(); return fresh.length
   }
@@ -70,10 +71,10 @@ export class Queue {
       const r = await this.service.scan(item.query, undefined, gate)
       if (this.stopped) return null
       if (gate.stop) return block(gate.stop) // nước đã quét được giữ trong máy nên lần sau không gọi lại
-      this.store.setQueue(item.id, r.done.length ? { state: 'xong', note: r.failed[0]?.message ?? '', count: new Set(r.rows.map(x => x.video.id)).size, doneAt: now() } : { state: 'loi', note: r.failed[0]?.message ?? 'YouTube không trả về kết quả.' })
+      this.store.setQueue(item.id, r.done.length ? { state: 'xong', note: r.failed[0]?.message ?? '', count: new Set(r.rows.map(x => x.video.id)).size, doneAt: now() } : { state: 'loi', note: r.failed[0]?.message ?? tr('YouTube không trả về kết quả.') })
     } catch (e) {
       if (this.stopped) return null
-      const err = e instanceof AppError ? e : new AppError('other', 'Có lỗi khi quét.')
+      const err = e instanceof AppError ? e : new AppError('other', tr('Có lỗi khi quét.'))
       if (STOP.includes(err.code)) return block(err)
       this.store.setQueue(item.id, { state: 'loi', note: err.message })
     }

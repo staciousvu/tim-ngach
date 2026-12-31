@@ -1,5 +1,6 @@
 import { COUNTRIES } from './places.ts'
 import { AppError } from './types.ts'
+import { lang as mine, locale, tr } from './lang.ts'
 
 /** Lượt đọc bài Wikipedia: số mở của Wikimedia nên app được phép tính toán. Không trộn với số của YouTube. */
 export interface Topic { lang: string; title: string; about: string }
@@ -8,7 +9,9 @@ export type Month = [string, number]
 
 const NAMES: Record<string, string> = { en: 'Tiếng Anh', vi: 'Tiếng Việt', de: 'Tiếng Đức', fr: 'Tiếng Pháp', es: 'Tiếng Tây Ban Nha', pt: 'Tiếng Bồ Đào Nha', it: 'Tiếng Ý', nl: 'Tiếng Hà Lan', sv: 'Tiếng Thụy Điển', no: 'Tiếng Na Uy', da: 'Tiếng Đan Mạch', pl: 'Tiếng Ba Lan', ja: 'Tiếng Nhật', ko: 'Tiếng Hàn', zh: 'Tiếng Trung', hi: 'Tiếng Hindi', id: 'Tiếng Indonesia', th: 'Tiếng Thái', tr: 'Tiếng Thổ Nhĩ Kỳ', ar: 'Tiếng Ả Rập' }
 export const LANGS = Object.keys(NAMES)
-export const langName = (l: string) => NAMES[l] ?? l
+export const langName = (l: string) => tr(NAMES[l] ?? l)
+/** Tên ngôn ngữ khi đứng giữa câu: tiếng Anh thì vẫn viết hoa. */
+export const langIn = (l: string) => mine() === 'vi' ? langName(l).toLowerCase() : langName(l)
 /** Ngôn ngữ Wikipedia của một nước trong danh sách. */
 export const wikiLang = (country: string) => { const l = COUNTRIES.find(c => c.code === country)?.lang ?? 'en'; return l === 'zh-Hant' ? 'zh' : l }
 export const articleUrl = (t: Pick<Topic, 'lang' | 'title'>) => `https://${t.lang}.wikipedia.org/wiki/${encodeURIComponent(t.title.replace(/ /g, '_'))}`
@@ -29,24 +32,24 @@ export class Wiki {
       for (let tries = 0; ; tries++) {
         let res: Response
         try { res = await this.http(url, { headers: { 'User-Agent': AGENT, 'Api-User-Agent': AGENT }, signal: AbortSignal.timeout(20_000) }) }
-        catch { throw new AppError('network', 'Không kết nối được tới Wikipedia. Kiểm tra mạng rồi thử lại.') }
+        catch { throw new AppError('network', tr('Không kết nối được tới Wikipedia. Kiểm tra mạng rồi thử lại.')) }
         if (res.status === 404) return null
         if (res.status === 429 && tries < 2) { const s = Number(res.headers.get('retry-after')); await this.rest((Number.isFinite(s) && s > 0 ? Math.min(s, 90) : 30) * 1000 + 500); continue }
-        if (res.status === 429) throw new AppError('slow', 'Wikipedia đang giới hạn lượt lấy số. Đợi vài phút rồi thử lại.')
+        if (res.status === 429) throw new AppError('slow', tr('Wikipedia đang giới hạn lượt lấy số. Đợi vài phút rồi thử lại.'))
         const body: any = await res.json().catch(() => null)
-        if (!res.ok || !body || body.error) throw new AppError('other', 'Wikipedia đang trục trặc. Thử lại sau ít phút.')
+        if (!res.ok || !body || body.error) throw new AppError('other', tr('Wikipedia đang trục trặc. Thử lại sau ít phút.'))
         return body
       }
     }
     const mine = this.line.then(job, job); this.line = mine.catch(() => {}); return mine
   }
   private query(lang: string, p: Record<string, string>) {
-    if (!LANGS.includes(lang)) throw new AppError('input', 'Chọn một ngôn ngữ trong danh sách.')
+    if (!LANGS.includes(lang)) throw new AppError('input', tr('Chọn một ngôn ngữ trong danh sách.'))
     return this.get(`https://${lang}.wikipedia.org/w/api.php?${new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', ...p })}`)
   }
   /** Các bài khớp với chữ người dùng gõ, bỏ trang định hướng. */
   async search(text: string, lang: string): Promise<Topic[]> {
-    const q = text.replace(/\s+/g, ' ').trim().slice(0, 200); if (!q) throw new AppError('input', 'Nhập chủ đề cần xem.')
+    const q = text.replace(/\s+/g, ' ').trim().slice(0, 200); if (!q) throw new AppError('input', tr('Nhập chủ đề cần xem.'))
     const r = await this.query(lang, { generator: 'search', gsrsearch: q, gsrlimit: '8', prop: 'description|pageprops', ppprop: 'disambiguation' })
     return ((r?.query?.pages ?? []) as any[]).filter(p => p.pageprops?.disambiguation === undefined).sort((a, b) => a.index - b.index).slice(0, 6)
       .map(p => ({ lang, title: String(p.title), about: String(p.description ?? '') }))
@@ -67,12 +70,12 @@ export class Wiki {
   }
   /** Tổng lượt đọc của cả Wikipedia một ngôn ngữ, để biết chủ đề giảm hay cả Wikipedia cùng giảm. */
   total(lang: string, now: number): Promise<Month[]> {
-    if (!LANGS.includes(lang)) throw new AppError('input', 'Chọn một ngôn ngữ trong danh sách.')
+    if (!LANGS.includes(lang)) throw new AppError('input', tr('Chọn một ngôn ngữ trong danh sách.'))
     return this.series(`aggregate/${lang}.wikipedia.org/all-access/user`, now)
   }
   /** Lượt đọc từng tháng của một bài, tới hết tháng vừa qua. Bài từng đổi tên thì cộng cả số nằm ở tên cũ. */
   async months(t: Pick<Topic, 'lang' | 'title'>, now: number): Promise<{ list: Month[]; old: string[] }> {
-    if (!LANGS.includes(t.lang)) throw new AppError('input', 'Chọn một ngôn ngữ trong danh sách.')
+    if (!LANGS.includes(t.lang)) throw new AppError('input', tr('Chọn một ngôn ngữ trong danh sách.'))
     const one = (title: string) => this.series(`per-article/${t.lang}.wikipedia.org/all-access/user/${encodeURIComponent(title.replace(/ /g, '_'))}`, now)
     let list = await one(t.title); const old: string[] = []
     while (old.length < 2) {
@@ -110,8 +113,10 @@ export interface Reading { kind: Kind; label: string; why: string
   from: string | null }
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0), avg = (a: number[]) => a.length ? sum(a) / a.length : 0
 const mid = (a: number[]) => { const s = [...a].sort((x, y) => x - y), n = s.length >> 1; return !s.length ? 0 : s.length % 2 ? s[n]! : (s[n - 1]! + s[n]!) / 2 }
-const vn = (v: number) => Math.round(v).toLocaleString('vi-VN'), pct = (v: number) => `${Math.round(Math.abs(v) * 100)}%`
-export const monthText = (m: string) => `tháng ${+m.slice(5)}/${m.slice(0, 4)}`
+const vn = (v: number) => Math.round(v).toLocaleString(locale()), pct = (v: number) => `${Math.round(Math.abs(v) * 100)}%`
+export const monthText = (m: string) => mine() === 'vi' ? `tháng ${+m.slice(5)}/${m.slice(0, 4)}` : new Date(`${m}-15T00:00:00Z`).toLocaleDateString(locale(), { month: 'long', year: 'numeric', timeZone: 'UTC' })
+/** Tên các tháng trong năm, nối bằng dấu phẩy: "6, 12" hoặc "June, December". */
+export const monthNames = (l: number[]) => l.map(m => mine() === 'vi' ? m : new Date(Date.UTC(2020, m - 1, 15)).toLocaleDateString(locale(), { month: 'long', timeZone: 'UTC' })).join(', ')
 
 /** Đổi tên bài thì số cũ nằm ở tên cũ: chuỗi gần như bằng 0 rồi nhảy hẳn lên và giữ nguyên. Trả về vị trí bắt đầu số thật. */
 function renamed(v: number[]): number {
@@ -125,12 +130,12 @@ function renamed(v: number[]): number {
 export function read(all: Month[], total: Month[] = []): Reading {
   const cut = renamed(all.map(m => m[1])), list = all.slice(cut), v = list.map(m => m[1]), recent = avg(v.slice(-12)), from = cut ? list[0]![0] : null
   const out = (kind: Kind, label: string, why: string, season: number[] = []): Reading => ({ kind, label, why, recent, season, from })
-  if (v.length < 24) return out('moi', 'Chưa đủ dữ liệu', `Mới có số của ${v.length} tháng. Cần ít nhất 24 tháng để nhận xét.`)
-  if (Math.max(recent, avg(v)) < 200) return out('it', 'Ít người đọc', `Trung bình chỉ ${vn(recent)} lượt mỗi tháng, quá ít để nhận xét. Xem thêm ngôn ngữ khác hoặc chủ đề rộng hơn.`)
+  if (v.length < 24) return out('moi', tr('Chưa đủ dữ liệu'), tr`Mới có số của ${v.length} tháng. Cần ít nhất 24 tháng để nhận xét.`)
+  if (Math.max(recent, avg(v)) < 200) return out('it', tr('Ít người đọc'), tr`Trung bình chỉ ${vn(recent)} lượt mỗi tháng, quá ít để nhận xét. Xem thêm ngôn ngữ khác hoặc chủ đề rộng hơn.`)
   // Bùng một lần: một quãng 6 tháng chiếm phần lớn tổng lượt đọc, và nay chỉ còn một phần nhỏ của quãng đó.
   let peak = 0, at = 0; for (let i = 0; i + 6 <= v.length; i++) { const s = sum(v.slice(i, i + 6)); if (s > peak) { peak = s; at = i } }
   const top = list[at + v.slice(at, at + 6).indexOf(Math.max(...v.slice(at, at + 6)))]!
-  if (at + 6 <= v.length - 6 && peak / 6 > recent * 5 && peak / sum(v) > 0.3) return out('bung', 'Bùng lên rồi tắt', `Đông nhất vào ${monthText(top[0])} với ${vn(top[1])} lượt. Nay còn khoảng ${vn(recent)} lượt mỗi tháng.`)
+  if (at + 6 <= v.length - 6 && peak / 6 > recent * 5 && peak / sum(v) > 0.3) return out('bung', tr('Bùng lên rồi tắt'), tr`Đông nhất vào ${monthText(top[0])} với ${vn(top[1])} lượt. Nay còn khoảng ${vn(recent)} lượt mỗi tháng.`)
   // Từ đây so theo phần của chủ đề trong tổng lượt đọc, vì lượt đọc của cả Wikipedia cũng lên xuống.
   const all12 = new Map(total), known = list.every(([m]) => (all12.get(m) ?? 0) > 0), w = known ? list.map(([m, x]) => x / all12.get(m)!) : v
   // Theo mùa: cùng một tháng cao hơn hẳn mức giữa của 12 tháng quanh nó, ở gần như mọi năm.
@@ -140,15 +145,15 @@ export function read(all: Month[], total: Month[] = []): Reading {
     if (r.length >= 3 && r.filter(x => x >= 1.5).length >= Math.ceil(r.length * 0.75)) season.push(m)
   }
   const now = mid(w.slice(-12)), old = mid(w.slice(-48, -12)), change = old ? now / old - 1 : 0, long = mid(w), hot = avg(w.slice(-3)), calm = mid(w.slice(-27, -3))
-  const than = known ? ' (đã trừ phần tăng giảm chung của cả Wikipedia)' : '', trend = Math.abs(change) > 0.3 ? `${change > 0 ? 'cao' : 'thấp'} hơn ${change > 2 ? 'gấp nhiều lần' : pct(change)} so với 3 năm trước đó` : 'gần bằng 3 năm trước đó'
-  const base = `12 tháng qua trung bình ${vn(recent)} lượt mỗi tháng, ${trend}${than}.`
-  if (season.length && season.length <= 4) return out('mua', 'Theo mùa', `Năm nào cũng tăng vào tháng ${season.join(', ')}. ${base}`, season)
-  if (calm && hot > calm * 3) return out('dangbung', 'Đang bùng lên', `3 tháng qua cao gấp ${Math.round(hot / calm)} lần mức thường thấy. Chưa biết có giữ được không, nên xem lại sau vài tháng.`)
-  if (change > 0.3) return out('tang', 'Đang tăng', base)
-  if (change < -0.3) return out('giam', 'Đang giảm', base)
-  if (now < long * 0.5) return out('giam', 'Đang giảm', `${base} Nhưng chưa bằng một nửa mức thường thấy từ ${monthText(list[0]![0])}.`)
+  const trend = change > 2 ? tr('cao hơn gấp nhiều lần so với 3 năm trước đó') : change > 0.3 ? tr`cao hơn ${pct(change)} so với 3 năm trước đó` : change < -0.3 ? tr`thấp hơn ${pct(change)} so với 3 năm trước đó` : tr('gần bằng 3 năm trước đó')
+  const base = known ? tr`12 tháng qua trung bình ${vn(recent)} lượt mỗi tháng, ${trend} (đã trừ phần tăng giảm chung của cả Wikipedia).` : tr`12 tháng qua trung bình ${vn(recent)} lượt mỗi tháng, ${trend}.`
+  if (season.length && season.length <= 4) return out('mua', tr('Theo mùa'), tr`Năm nào cũng tăng vào tháng ${monthNames(season)}. ${base}`, season)
+  if (calm && hot > calm * 3) return out('dangbung', tr('Đang bùng lên'), tr`3 tháng qua cao gấp ${Math.round(hot / calm)} lần mức thường thấy. Chưa biết có giữ được không, nên xem lại sau vài tháng.`)
+  if (change > 0.3) return out('tang', tr('Đang tăng'), base)
+  if (change < -0.3) return out('giam', tr('Đang giảm'), base)
+  if (now < long * 0.5) return out('giam', tr('Đang giảm'), tr`${base} Nhưng chưa bằng một nửa mức thường thấy từ ${monthText(list[0]![0])}.`)
   const years = Math.floor(v.length / 12)
-  return years < 5 ? out('ben', 'Đều, nhưng còn mới', `${base} Mới có số của ${years} năm.`) : out('ben', 'Bền', `${base} Có người đọc đều qua ${years} năm.`)
+  return years < 5 ? out('ben', tr('Đều, nhưng còn mới'), tr`${base} Mới có số của ${years} năm.`) : out('ben', tr('Bền'), tr`${base} Có người đọc đều qua ${years} năm.`)
 }
 /** Trung bình mỗi tháng của từng năm. Năm chưa đủ tháng vẫn tính theo số tháng đã có. */
 export const yearly = (list: Month[]) => { const m = new Map<string, number[]>(); for (const [k, v] of list) { const y = k.slice(0, 4); m.set(y, [...m.get(y) ?? [], v]) } return [...m].map(([year, v]) => ({ year, avg: Math.round(avg(v)), months: v.length })).reverse() }

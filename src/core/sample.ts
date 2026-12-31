@@ -2,6 +2,7 @@ import { crc32, deflateSync } from 'node:zlib'
 import { COUNTRIES } from './places.ts'
 import type { Channel, Comment, Video } from './types.ts'
 import type { SearchArgs, YouTube } from './youtube.ts'
+import { tr } from './lang.ts'
 
 /** Dữ liệu giả, cố định theo từng nước, để thử app khi chưa có API key. */
 const hash = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0 }
@@ -30,10 +31,10 @@ export class SampleYouTube implements YouTube {
   private mkVideo(id: string): Video | null {
     const m = /^mau(\d\d)([ml])(\d\d)--$/.exec(id); if (!m) return null
     const ci = +m[1]!, i = +m[3]!, now = this.clock(), age = 1 + hash(id) % 27, ch = `${m[1]}${i % 8}`, art = (i + ci) % 24
-    return { id, channelId: `UCmau${ch}${'-'.repeat(16)}`, channelTitle: `${NAMES[i % 8]} ${country(ci).code} (mẫu)`, title: `[Mẫu] ${TITLES[(i + ci) % 10]}`,
+    return { id, channelId: `UCmau${ch}${'-'.repeat(16)}`, channelTitle: tr`${tr(NAMES[i % 8]!)} ${country(ci).code} (mẫu)`, title: tr`[Mẫu] ${tr(TITLES[(i + ci) % 10]!)}`,
       publishedAt: new Date(now - age * 86_400_000).toISOString(), durationSec: m[2] === 'm' ? 260 + hash(id) % 900 : 1260 + hash(id) % 5000,
       views: pick(id, 900, 2_400_000), likes: i % 9 === 4 ? null : pick(id + 'l', 30, 60_000), comments: pick(id + 'c', 2, 4000),
-      tags: ['kể chuyện', 'tài liệu', TITLES[i % 10]!.split(' ').slice(0, 3).join(' ').toLowerCase()], thumb: picture(art, 320, 180), big: picture(art, 1280, 720), fetchedAt: now }
+      tags: [tr('kể chuyện'), tr('tài liệu'), tr(TITLES[i % 10]!).split(' ').slice(0, 3).join(' ').toLowerCase()], thumb: picture(art, 320, 180), big: picture(art, 1280, 720), fetchedAt: now }
   }
   async search(a: SearchArgs) {
     const ci = Math.max(0, COUNTRIES.findIndex(c => c.code === a.region)), page = Number(a.cursor ?? 0)
@@ -44,7 +45,7 @@ export class SampleYouTube implements YouTube {
     return ids.flatMap((id): Channel[] => {
       const m = /^UCmau(\d\d)(\d)-+$/.exec(id); if (!m) return []
       const n = +m[2]!, now = this.clock()
-      return [{ id, title: `${NAMES[n]} ${country(+m[1]!).code} (mẫu)`, handle: `@mau${m[1]}${n}`, createdAt: new Date(now - pick(id + 'a', 30, 3000) * 86_400_000).toISOString(),
+      return [{ id, title: tr`${tr(NAMES[n]!)} ${country(+m[1]!).code} (mẫu)`, handle: `@mau${m[1]}${n}`, createdAt: new Date(now - pick(id + 'a', 30, 3000) * 86_400_000).toISOString(),
         subs: n === 6 ? null : pick(id, 300, 900_000), totalViews: pick(id + 't', 50_000, 90_000_000), videoCount: pick(id + 'n', 6, 700), uploads: `UUmau${m[1]}${n}`, thumb: '', fetchedAt: now }]
     })
   }
@@ -59,8 +60,8 @@ export class SampleYouTube implements YouTube {
   async popular(region: string) { return this.videos((await this.search({ region, duration: 'long' } as SearchArgs)).ids) }
   async comments(video: string, cursor: string | null) {
     const page = Number(cursor ?? 0), now = this.clock()
-    const list = Array.from({ length: 20 }, (_, i): Comment => { const seed = `${video}b${page * 20 + i}`; return { id: seed, author: `@nguoixem${page * 20 + i + 1}`, text: `[Mẫu] ${SAYS[(hash(video) + page * 20 + i) % SAYS.length]}`, likes: pick(seed, 1, 5000), replies: hash(seed) % 12, at: new Date(now - (1 + hash(seed) % 600) * 3_600_000).toISOString() } })
+    const list = Array.from({ length: 20 }, (_, i): Comment => { const seed = `${video}b${page * 20 + i}`; return { id: seed, author: `@nguoixem${page * 20 + i + 1}`, text: tr`[Mẫu] ${tr(SAYS[(hash(video) + page * 20 + i) % SAYS.length]!)}`, likes: pick(seed, 1, 5000), replies: hash(seed) % 12, at: new Date(now - (1 + hash(seed) % 600) * 3_600_000).toISOString() } })
     return { list, next: page < 1 ? '1' : null }
   }
-  async categories() { return [{ id: '27', title: 'Giáo dục (mẫu)' }, { id: '28', title: 'Khoa học và công nghệ (mẫu)' }] }
+  async categories() { return [{ id: '27', title: tr('Giáo dục (mẫu)') }, { id: '28', title: tr('Khoa học và công nghệ (mẫu)') }] }
 }

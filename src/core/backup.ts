@@ -8,6 +8,7 @@ import { cleanQuery } from './queue.ts'
 import { CHECKLIST, PRESETS, STATUS } from './review.ts'
 import { cleanLines, type Script } from './script.ts'
 import { AppError, type Alert, type Idea, type Niche } from './types.ts'
+import { tr } from './lang.ts'
 
 /** Chỉ gồm nội dung người dùng tự làm ra. Không có API key, không có số liệu YouTube. */
 export interface Own { niches: Niche[]; items: [number, string, string][]; alerts: Omit<Alert, 'id'>[]; keywords: { text: string; country: string; at: number }[]; follows: string[]; queue: unknown[]; ideas: Idea[]; scripts?: Saved[] }
@@ -31,7 +32,7 @@ export function pack(real: Store | null, sample: Store | null, prefs: Store, ver
 /** Chưa có gì của người dùng thì không tự sao lưu, để không đẩy mất các bản cũ còn dữ liệu. */
 export const worthSaving = (b: Backup) => !empty(b.real) || !empty(b.sample) || b.shared.files.length > 0 || !!b.shared.settings.filters
 
-const bad = () => new AppError('input', 'File này không phải bản sao lưu của Tìm Ngách, hoặc đã bị hỏng.')
+const bad = () => new AppError('input', tr('File này không phải bản sao lưu của Tìm Ngách, hoặc đã bị hỏng.'))
 const list = (v: unknown): any[] => Array.isArray(v) ? v : [], when = (v: unknown) => typeof v === 'number' && v > 0 ? v : 0
 const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null, text = (v: unknown, max = 100_000) => typeof v === 'string' ? v.slice(0, max) : ''
 const id = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{1,40}$/.test(v)
@@ -67,7 +68,7 @@ function cleanSettings(s: any): Record<string, string> {
 export function unpack(raw: string): Backup {
   let b: any; try { b = JSON.parse(raw.replace(/^\ufeff/, '')) } catch { throw bad() }
   if (b?.app !== 'timngach' || !when(b.at)) throw bad()
-  if (b.format !== 1) throw new AppError('input', 'Bản sao lưu này do phiên bản app mới hơn tạo ra. Cập nhật app rồi khôi phục lại.')
+  if (b.format !== 1) throw new AppError('input', tr('Bản sao lưu này do phiên bản app mới hơn tạo ra. Cập nhật app rồi khôi phục lại.'))
   const files = list(b.shared?.files).filter(f => { try { const t = JSON.parse(f.json); return text(f.name) && Array.isArray(t.columns) && Array.isArray(t.rows) && [...t.rows, t.columns].every((r: unknown) => Array.isArray(r) && r.every(c => typeof c === 'string')) && (t.keyword === null || Number.isInteger(t.keyword)) } catch { return false } })
     .map(f => ({ name: text(f.name, 260), source: Object.hasOwn(SOURCES, f.source) ? f.source as string : 'khac', at: when(f.at), json: f.json as string }))
   return { app: 'timngach', format: 1, version: text(b.version, 20), at: b.at, real: cleanOwn(b.real), sample: cleanOwn(b.sample), shared: { settings: cleanSettings(b.shared?.settings), files } }

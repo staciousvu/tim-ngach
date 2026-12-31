@@ -1,4 +1,5 @@
 import { AppError } from './types.ts'
+import { locale, tr } from './lang.ts'
 
 /** Bảng số liệu người dùng nhập từ công cụ khác. Giữ nguyên cột và giá trị trong file, không trộn với số của YouTube. */
 export type Source = 'vidiq' | 'trends' | 'khac'
@@ -12,7 +13,7 @@ const KEYWORD = /^(keywords?|key ?phrase|quer(y|ies)|search ?(terms?|quer(y|ies)
 export function decode(bytes: Uint8Array): string {
   const kind = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le' : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : 'utf-8'
   try { return new TextDecoder(kind, { fatal: true }).decode(bytes) }
-  catch { throw new AppError('input', 'Không đọc được chữ trong file này. Mở file bằng Excel, chọn lưu dạng "CSV UTF-8" rồi nhập lại.') }
+  catch { throw new AppError('input', tr('Không đọc được chữ trong file này. Mở file bằng Excel, chọn lưu dạng "CSV UTF-8" rồi nhập lại.')) }
 }
 function cells(text: string, sep: string): string[][] {
   const out: string[][] = []; let row: string[] = [], cur = '', quoted = false
@@ -34,7 +35,7 @@ function separator(text: string): string {
   return ','
 }
 export function parseCsv(text: string): Table {
-  if (text.includes('\0') || text.startsWith('PK')) throw new AppError('input', 'Đây không phải file CSV. Nếu là file Excel, hãy lưu lại dạng "CSV UTF-8" rồi nhập.')
+  if (text.includes('\0') || text.startsWith('PK')) throw new AppError('input', tr('Đây không phải file CSV. Nếu là file Excel, hãy lưu lại dạng "CSV UTF-8" rồi nhập.'))
   const all = cells(text.replace(/^\uFEFF/, ''), separator(text))
   const empty = (r: string[]) => r.every(c => !c)
   const blocks: string[][][] = [[]]
@@ -42,20 +43,20 @@ export function parseCsv(text: string): Table {
   const real = blocks.filter(b => b.length)
   let columns: string[] = [], rows: string[][] = []
   if (real.flat().every(r => r.length === 1)) { // danh sách từ khóa, mỗi dòng một từ
-    columns = ['Từ khóa']; rows = real.flat(); if (rows[0] && KEYWORD.test(rows[0][0]!)) rows = rows.slice(1)
+    columns = [tr('Từ khóa')]; rows = real.flat(); if (rows[0] && KEYWORD.test(rows[0][0]!)) rows = rows.slice(1)
   } else for (const b of real) {
     const first = b[0]!, rest = b.slice(1)
     if (first.length === 1) { // Google Trends: tên nhóm rồi tới các dòng không có tiêu đề cột
       if (!rest.length) continue
-      if (!columns.length) columns = ['Nhóm', 'Từ khóa', 'Giá trị']
+      if (!columns.length) columns = [tr('Nhóm'), tr('Từ khóa'), tr('Giá trị')]
       rows.push(...rest.map(r => [first[0]!, ...r]))
     } else if (!columns.length) { columns = first; rows.push(...rest) }
     else rows.push(...(first.join('\0') === columns.join('\0') ? rest : b))
   }
   const width = Math.max(columns.length, rows.reduce((m, r) => Math.max(m, r.length), 0))
-  if (!rows.length) throw new AppError('input', 'File này không có dòng dữ liệu nào.')
-  if (rows.length > MAX_ROWS || width > MAX_COLS) throw new AppError('input', `File quá lớn. App nhận tối đa ${MAX_ROWS.toLocaleString('vi-VN')} dòng và ${MAX_COLS} cột.`)
-  columns = Array.from({ length: width }, (_, i) => columns[i] || `Cột ${i + 1}`)
+  if (!rows.length) throw new AppError('input', tr('File này không có dòng dữ liệu nào.'))
+  if (rows.length > MAX_ROWS || width > MAX_COLS) throw new AppError('input', tr`File quá lớn. App nhận tối đa ${MAX_ROWS.toLocaleString(locale())} dòng và ${MAX_COLS} cột.`)
+  columns = Array.from({ length: width }, (_, i) => columns[i] || tr`Cột ${i + 1}`)
   const k = columns.findIndex(c => KEYWORD.test(c))
   return { columns, rows: rows.map(r => Array.from({ length: width }, (_, i) => r[i] ?? '')), keyword: k < 0 ? null : k }
 }

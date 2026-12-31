@@ -1,5 +1,7 @@
-/** Phần Có gì mới của một bản app. */
-export interface Change { version: string; lines: string[] }
+import { tr } from './lang.ts'
+
+/** Phần Có gì mới của một bản app. en: bản tiếng Anh, rỗng ở các bản cũ. */
+export interface Change { version: string; lines: string[]; en: string[] }
 /** off: bản chạy thử, không tự cập nhật. none: đang dùng bản mới nhất. ready: đã tải xong, chờ người dùng bấm cài. */
 export type UpdateState = 'off' | 'idle' | 'checking' | 'none' | 'loading' | 'ready' | 'error'
 export interface UpdateStatus { state: UpdateState; version: string | null; percent: number; news: Change[]; at: number | null; error: string | null }
@@ -13,12 +15,12 @@ export function newer(a: string, b: string): boolean {
   for (let i = 1; i < 4; i++) if (x[i] !== y[i]) return Number(x[i]) > Number(y[i])
   return false
 }
-/** Đọc file build/release-notes.md: mỗi bản một mục "## 1.2.3", mỗi dòng "- " là một điểm mới. Chỉ lấy các bản mới hơn bản đang dùng. */
+/** Đọc file build/release-notes.md: mỗi bản một mục "## 1.2.3", mỗi dòng "- " là một điểm mới, mỗi dòng "* " là câu đó bằng tiếng Anh (app trước 1.24.0 không đọc dòng này). Chỉ lấy các bản mới hơn bản đang dùng. */
 export function changes(text: string, current: string): Change[] {
   const list: Change[] = []
   for (const line of text.split(/\r?\n/)) {
-    const head = /^## (\d+\.\d+\.\d+)\s*$/.exec(line), item = /^- (.+)$/.exec(line)
-    if (head) list.push({ version: head[1]!, lines: [] }); else if (item) list.at(-1)?.lines.push(item[1]!.trim())
+    const head = /^## (\d+\.\d+\.\d+)\s*$/.exec(line), item = /^([-*]) (.+)$/.exec(line)
+    if (head) list.push({ version: head[1]!, lines: [], en: [] }); else if (item) list.at(-1)?.[item[1] === '-' ? 'lines' : 'en'].push(item[2]!.trim())
   }
   return list.filter(c => newer(c.version, current))
 }
@@ -35,7 +37,7 @@ export class Updates {
   install(): boolean {
     if (this.status.state !== 'ready') return false
     if (this.source!.install()) return true
-    this.set({ state: 'error', error: `File cài bản ${this.status.version} không còn trên máy. Bấm thử lại để tải lại.` }); return false
+    this.set({ state: 'error', error: tr`File cài bản ${this.status.version} không còn trên máy. Bấm thử lại để tải lại.` }); return false
   }
 
   private async run() {
@@ -43,11 +45,11 @@ export class Updates {
     const had = this.status.state === 'ready' ? this.status.version : null // đã tải xong thì giữ nút trong lúc kiểm tra lại
     if (!had) this.set({ state: 'checking', error: null, percent: 0 })
     let found: Awaited<ReturnType<Source['check']>>
-    try { found = await s.check() } catch { if (!had) this.set({ state: 'error', error: 'Không kiểm tra được bản mới. Kiểm tra mạng rồi thử lại.' }); return }
+    try { found = await s.check() } catch { if (!had) this.set({ state: 'error', error: tr('Không kiểm tra được bản mới. Kiểm tra mạng rồi thử lại.') }); return }
     if (!found || !newer(found.version, had ?? this.current)) { this.set(had ? { at: this.now() } : { state: 'none', version: null, news: [], at: this.now() }); return }
     const { version } = found; this.set({ state: 'loading', version, news: changes(found.notes, this.current), percent: 0 })
     try { await s.download(p => { const percent = Math.floor(p); if (percent > this.status.percent) this.set({ percent }) }) }
-    catch { this.set({ state: 'error', error: `Chưa tải được bản ${version}. Kiểm tra mạng và ổ đĩa còn chỗ, rồi thử lại.` }); return }
+    catch { this.set({ state: 'error', error: tr`Chưa tải được bản ${version}. Kiểm tra mạng và ổ đĩa còn chỗ, rồi thử lại.` }); return }
     this.set({ state: 'ready', percent: 100, at: this.now() })
   }
 }

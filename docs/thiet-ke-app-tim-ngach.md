@@ -356,3 +356,14 @@ Các chỗ sửa cho hợp lý:
 - Hộp thoại đóng thật ngay lập tức, con trỏ về nút vừa bấm và phía sau bấm được liền. Phần mờ dần là hình còn lại trong lớp `.leaving`, không nhận chuột hay bàn phím. Khung xem video bỏ trình phát ra trước khi mờ, nên tiếng dừng ngay.
 - Menu ba chấm giữ bảng thêm 0,12 giây để mờ đi. Menu chỉ đóng theo lần cuộn khi nút ba chấm thật sự đổi chỗ.
 - Bài thử: `node tests/e2e.mjs --hieu-ung`, có cả bấm liên tiếp, đóng rồi mở lại ngay, tắt công tắc và Windows tắt hiệu ứng.
+
+## Bổ sung 1.24.0: tiếng Anh
+
+- Người dùng yêu cầu thêm tiếng Anh cho cả app và chỉnh trong Cài đặt. Ô chọn nằm ở Cài đặt, Chung, Giao diện (`Prefs.lang`, `vi` hoặc `en`, mặc định `vi`). Đổi là áp dụng ngay, kể cả phần chạy nền; riêng ô chọn ngày của trình duyệt đổi ở lần mở app sau.
+- Câu tiếng Việt trong mã chính là khóa. Bản tiếng Anh nằm trong `src/core/en.ts`. Câu mới viết bằng `tr('…')`, câu có chỗ điền viết bằng `` tr`…${x}` ``, câu có thẻ bên trong viết bằng `trx` (`src/ui/trx.ts`).
+- Chỗ điền trong tiếng Anh là `{0}`, `{1}`; số ít và số nhiều viết `{0} {0|video|videos}`. Một từ tiếng Việt có hai cách nói tiếng Anh thì dùng `trs`: tên trang số nhiều, tên bước làm video.
+- Không gọi `tr` khi file vừa được nạp, vì lúc đó chưa biết ngôn ngữ. Hằng số giữ câu tiếng Việt, lúc hiện mới gọi `tr`.
+- Lời dặn gửi AI có bản riêng cho từng ngôn ngữ (`pick({ vi, en })`), trừ lời dặn dịch từ khóa sang tiếng của từng nước. Bản dịch kịch bản lưu riêng cho tiếng Việt và tiếng Anh. Kết quả chia nhỏ và gợi ý nhớ riêng theo ngôn ngữ.
+- Dữ liệu mẫu đổi chữ theo ngôn ngữ (`Service.relabel`). Dữ liệu thật và những gì người dùng tự nhập không bị đụng tới.
+- Tên app, thư mục `Ảnh\Tìm Ngách` và tên file sao lưu giữ nguyên ở cả hai thứ tiếng.
+- `tests/lang.test.ts` báo lỗi khi có câu chưa dịch, có chữ Việt nằm ngoài `tr`, hoặc có chữ Việt trong bản tiếng Anh. `node tests/e2e.mjs --ngon-ngu` mở app thật, đi qua mọi trang bằng tiếng Anh, tìm chữ Việt sót và chữ bị tràn.

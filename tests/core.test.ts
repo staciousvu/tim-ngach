@@ -575,7 +575,7 @@ test('cá nhân hóa: đi theo bản sao lưu; bản cũ chưa có thì giữ l�
   to.replaceShared(unpack(JSON.stringify(pack(s, null, new Store(':memory:'), '1', 1))).shared); assert.deepEqual(JSON.parse(to.setting('canhan')!), DEFAULTS)
 })
 
-const LOG = '# Có gì mới\n\n## 1.14.0\n- Thêm A\n- Sửa B\n\n## 1.13.0\n- Tự cập nhật\n\n## 1.12.0\n- Lấy thêm video\n'
+const LOG = '# Có gì mới\n\n## 1.14.0\n- Thêm A\n- Sửa B\n* Added A\n* Fixed B\n\n## 1.13.0\n- Tự cập nhật\n\n## 1.12.0\n- Lấy thêm video\n'
 /** Nguồn bản mới giả: đổi được bản đang có, làm hỏng được từng bước. */
 class Shelf implements Source {
   latest: string | null = '1.14.0'; failCheck = false; failLoad = false; checks = 0; loads = 0; installed = 0; gone = false; hold: Promise<void> | null = null
@@ -585,8 +585,8 @@ class Shelf implements Source {
 }
 test('cập nhật app: so số bản đúng thứ tự, chỉ lấy phần mới hơn bản đang dùng', () => {
   assert.ok(newer('1.10.0', '1.9.9')); assert.ok(newer('2.0.0', '1.99.0')); assert.ok(!newer('1.13.0', '1.13.0')); assert.ok(!newer('1.12.9', '1.13.0')); assert.ok(!newer('', '1.0.0')); assert.ok(!newer('abc', '1.0.0'))
-  assert.deepEqual(changes(LOG, '1.12.0'), [{ version: '1.14.0', lines: ['Thêm A', 'Sửa B'] }, { version: '1.13.0', lines: ['Tự cập nhật'] }])
-  assert.deepEqual(changes(LOG, '1.14.0'), []); assert.deepEqual(changes('', '1.0.0'), []); assert.deepEqual(changes(LOG.replaceAll('\n', '\r\n'), '1.13.0'), [{ version: '1.14.0', lines: ['Thêm A', 'Sửa B'] }])
+  const top = { version: '1.14.0', lines: ['Thêm A', 'Sửa B'], en: ['Added A', 'Fixed B'] }; assert.deepEqual(changes(LOG, '1.12.0'), [top, { version: '1.13.0', lines: ['Tự cập nhật'], en: [] }])
+  assert.deepEqual(changes(LOG, '1.14.0'), []); assert.deepEqual(changes('', '1.0.0'), []); assert.deepEqual(changes(LOG.replaceAll('\n', '\r\n'), '1.13.0'), [top])
 })
 test('cập nhật app: thấy bản mới thì tải rồi mới cho cài, báo phần trăm không lặp lại', async () => {
   const s = new Shelf(), seen: string[] = [], u: Updates = new Updates(s, '1.13.0', () => T0, () => seen.push(`${u.status.state} ${u.status.percent}`))
@@ -613,10 +613,10 @@ test('cập nhật app: tự kiểm tra mỗi 6 giờ, lỗi thì lần sau th�
   now += 7 * 3_600_000; s.failCheck = true; await u.due(); await u.due(); assert.equal(s.checks, 4)
   const off = new Updates(null, '1.14.0', () => now, () => {}); await off.due(); await off.check(); assert.equal(off.status.state, 'off'); assert.equal(off.install(), false)
 })
-test('cập nhật app: lựa chọn tự cập nhật bật sẵn, và phần Có gì mới luôn nhắc tới bản đang đóng gói', () => {
+test('cập nhật app: lựa chọn tự cập nhật bật sẵn, và phần Có gì mới luôn nhắc tới bản đang đóng gói bằng cả hai thứ tiếng', () => {
   assert.equal(cleanPrefs({}).update, true); assert.equal(cleanPrefs({ update: false }).update, false); assert.equal(cleanPrefs({ update: 'x' }).update, true)
   const { version } = JSON.parse(readFileSync('package.json', 'utf8')), all = changes(readFileSync('build/release-notes.md', 'utf8'), '0.0.0')
-  assert.equal(all[0]?.version, version); assert.ok(all.every(x => x.lines.length > 0))
+  assert.equal(all[0]?.version, version); assert.ok(all.every(x => x.lines.length > 0)); assert.equal(all[0]?.en.length, all[0]?.lines.length)
 })
 // Ảnh bìa: lấy, đặt tên và phân tích
 const JPG = new Uint8Array([0xff, 0xd8, 0xff, 1, 2, 3]), img = (b: Uint8Array = JPG, type = 'image/jpeg', status = 200) => new Response(b as BodyInit, { status, headers: { 'content-type': type } })

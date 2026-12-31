@@ -1,7 +1,8 @@
+import { type Lang, lang, tr } from './lang.ts'
 import { AppError } from './types.ts'
 
-/** Một câu trong kịch bản. at: giây bắt đầu. head: tên phân cảnh, không phải lời nói. vi: bản dịch. p: câu này mở một đoạn văn mới. */
-export interface Line { at: number; text: string; head?: true; vi?: string; p?: true }
+/** Một câu trong kịch bản. at: giây bắt đầu. head: tên phân cảnh, không phải lời nói. vi, en: bản dịch sang tiếng đó. p: câu này mở một đoạn văn mới. */
+export interface Line extends Partial<Record<Lang, string>> { at: number; text: string; head?: true; p?: true }
 /** at: lúc lưu. until: app đang lấy dở, mới nghe tới giây này; không có nghĩa là đã đủ. */
 export interface Script { lines: Line[]; at: number; until?: number }
 
@@ -35,13 +36,13 @@ export function readScript(raw: string, seconds: number): Line[] {
   // Không có chữ ẩn thì có thể là danh sách phân cảnh trong phần mô tả: câu nói đi liền nhau, còn phân cảnh cách nhau hàng phút.
   const real = runs.filter(r => r.cues.length > 1 && (r.style === 'nhan' || r.cues.length > (r.style === 'rieng' ? 2 : 1) && (r.cues.at(-1)!.at - r.cues[0]!.at) / (r.cues.length - 1) <= 30))
   const best = real.sort((a, b) => +(b.style === 'nhan') - +(a.style === 'nhan') || b.cues.length - a.cues.length)[0], out = best ? lines(best) : []
-  if (!out.length) throw new AppError('input', 'Chưa thấy kịch bản trong phần vừa dán. Trên YouTube, bấm Bản chép lời cho các câu hiện ra, rồi bấm Ctrl+A, Ctrl+C và dán lại.')
+  if (!out.length) throw new AppError('input', tr('Chưa thấy kịch bản trong phần vừa dán. Trên YouTube, bấm Bản chép lời cho các câu hiện ra, rồi bấm Ctrl+A, Ctrl+C và dán lại.'))
   return out.slice(0, 20_000)
 }
 /** Dùng khi khôi phục bản sao lưu: file có thể bị sửa tay. */
 export function cleanLines(v: unknown): Line[] {
-  return (Array.isArray(v) ? v : []).flatMap((x): Line[] => { const text = typeof x?.text === 'string' ? x.text.trim().slice(0, 2000) : '', vi = typeof x?.vi === 'string' ? x.vi.trim().slice(0, 4000) : ''
-    return text && Number.isInteger(x.at) && x.at >= 0 ? [{ at: x.at, text, ...(x.head === true && { head: true as const }), ...(vi && { vi }), ...(x.p === true && { p: true as const }) }] : [] }).slice(0, 20_000)
+  return (Array.isArray(v) ? v : []).flatMap((x): Line[] => { const text = typeof x?.text === 'string' ? x.text.trim().slice(0, 2000) : '', said = (v: unknown) => typeof v === 'string' ? v.trim().slice(0, 4000) : '', vi = said(x?.vi), en = said(x?.en)
+    return text && Number.isInteger(x.at) && x.at >= 0 ? [{ at: x.at, text, ...(x.head === true && { head: true as const }), ...(vi && { vi }), ...(en && { en }), ...(x.p === true && { p: true as const }) }] : [] }).slice(0, 20_000)
 }
 
 /** Chữ chỉ có trong tiếng Việt, để khỏi mời dịch một kịch bản vốn là tiếng Việt. */
@@ -50,6 +51,21 @@ export function isVietnamese(lines: Line[]): boolean {
   const s = lines.slice(0, 200).map(l => l.text).join(' ').normalize('NFC'), letters = s.match(/\p{L}/gu)?.length ?? 0
   return letters > 0 && (s.match(VIET)?.length ?? 0) / letters > 0.08
 }
+
+/** Chữ hay gặp nhất trong lời nói tiếng Anh. Các tiếng khác dùng chung chữ cái chỉ trùng vài chữ trong số này. */
+const COMMON = new Set("the and to of a in is it you that i for on was with this are as be have but they so we not what from at or do just like if all there my about can one your it's i'm don't that's".split(' '))
+export function isEnglish(lines: Line[]): boolean {
+  const w = lines.slice(0, 200).map(l => l.text).join(' ').toLowerCase().replaceAll('’', "'").match(/[\p{L}']+/gu) ?? []
+  return w.length > 0 && w.filter(x => COMMON.has(x)).length / w.length > 0.25
+}
+/** Kịch bản vốn đã bằng ngôn ngữ của app thì không cần dịch. */
+export const isNative = (lines: Line[]) => lang() === 'en' ? isEnglish(lines) : isVietnamese(lines)
+/** Dòng app tự thêm ở chỗ Gemini từ chối chép. Đây là lời của app nên hiện theo ngôn ngữ đang dùng, không cần dịch. */
+export const SKIPPED = 'Gemini không chép đoạn này'
+/** Chữ gốc của một dòng. */
+export const wording = (l: Line) => l.text === SKIPPED ? tr(SKIPPED) : l.text
+/** Bản dịch sang ngôn ngữ của app, nếu có. */
+export const meant = (l: Line): string | undefined => l.text === SKIPPED ? tr(SKIPPED) : l[lang()]
 
 /** Một đoạn văn. from: số thứ tự của câu đầu trong kịch bản. */
 export interface Paragraph { from: number; lines: Line[]; head?: true }
@@ -70,10 +86,10 @@ export function paragraphs(lines: Line[]): Paragraph[] {
 }
 /** Khoảng trống giữa hai câu liền nhau. Chữ Nhật, Trung viết liền. */
 export const gap = (a: string, b: string) => a.slice(-1).match(WIDE) && b.slice(0, 1).match(WIDE) ? '' : ' '
-/** Cả bài dạng đoạn văn, để sao chép. */
-export const prose = (lines: Line[], vi: boolean) => paragraphs(lines).map(p => p.lines.map(l => vi && l.vi || l.text).reduce((a, t) => a + gap(a, t) + t)).join('\n\n')
+/** Cả bài dạng đoạn văn, để sao chép. own: lấy bản dịch. */
+export const prose = (lines: Line[], own: boolean) => paragraphs(lines).map(p => p.lines.map(l => own && meant(l) || wording(l)).reduce((a, t) => a + gap(a, t) + t)).join('\n\n')
 const PART = 3000
-const left = (lines: Line[]) => lines.flatMap((l, i) => l.vi ? [] : [i])
+const left = (lines: Line[]) => lines.flatMap((l, i) => meant(l) ? [] : [i])
 /** Chia các câu chưa dịch thành từng phần vừa một lần gửi. */
 export function parts(lines: Line[], full = PART): number[][] {
   const out: number[][] = []; let size = full

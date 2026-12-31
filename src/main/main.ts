@@ -30,18 +30,21 @@ import { newer, type Source as Shelf, Updates } from '../core/update.ts'
 import { articleUrl, LANGS, lastMonth, type Month, read, type Topic, Wiki, yearly } from '../core/wiki.ts'
 import { clean } from '../core/words.ts'
 import { YouTubeApi, type YouTube } from '../core/youtube.ts'
+import { lang, locale, setLang, tr } from '../core/lang.ts'
 
 const dataDir = process.env.TIMNGACH_DATA || join(app.getPath('appData'), 'TimNgach')
 mkdirSync(dataDir, { recursive: true })
 app.setPath('userData', dataDir)
 // App cài thật và bản chạy thử phải khác mã: khi có thông báo, Windows tạo lối tắt theo mã này rồi lấy biểu tượng từ đó.
 const installed = app.isPackaged && !process.env.TIMNGACH_DATA
-app.commandLine.appendSwitch('lang', 'vi') // ô ngày và lịch hiện kiểu Việt Nam, kể cả khi Windows đang để tiếng Anh
+/** Ngôn ngữ đã chọn, phải biết từ trước khi app chạy hẳn nên đọc thẳng từ file. */
+const spoken = () => { try { const s = new Store(join(dataDir, 'prefs.db')); try { return cleanPrefs(JSON.parse(s.setting('canhan') ?? '{}')).lang } finally { s.close() } } catch { return 'vi' } }
+app.commandLine.appendSwitch('lang', spoken() === 'en' ? 'en-GB' : 'vi') // ô ngày và lịch hiện theo ngôn ngữ của app, kể cả khi Windows để tiếng khác. Chỉ đặt được lúc mở app
 app.setAppUserModelId(installed ? 'vn.timngach.app' : 'vn.timngach.thu')
 
 // Dùng kết nối mạng của Chromium: theo proxy của Windows và ổn định hơn fetch của Node.
 // Không gửi kèm cookie: trình phát YouTube trong app có thể để lại cookie, các lệnh hỏi số liệu không cần tới.
-// Giao diện để tiếng Việt, nhưng vẫn hỏi các dịch vụ bằng tiếng Anh như trước, để dữ liệu trả về không đổi
+// Giao diện tiếng nào thì cũng hỏi các dịch vụ bằng tiếng Anh như trước, để dữ liệu trả về không đổi
 const http = ((u: any, o: any) => { const headers = new Headers(o?.headers); headers.set('Accept-Language', 'en-US'); return net.fetch(u, { ...o, headers, credentials: 'omit' }) }) as typeof fetch
 type KeyName = 'youtube' | Ai
 const keyFile = join(dataDir, 'keys.json')
@@ -54,7 +57,7 @@ function storeKey(k: KeyName, value: string | null) {
   const all = readKeys()
   if (value === null) delete all[k]
   else {
-    if (!safeStorage.isEncryptionAvailable()) throw new AppError('other', 'Windows không mã hóa được key trên máy này nên app không lưu key.')
+    if (!safeStorage.isEncryptionAvailable()) throw new AppError('other', tr('Windows không mã hóa được key trên máy này nên app không lưu key.'))
     all[k] = safeStorage.encryptString(value).toString('base64')
   }
   writeFileSync(keyFile, JSON.stringify(all))
@@ -73,7 +76,7 @@ function open() {
 }
 async function runQueue() {
   const q = ctx.queue
-  try { if (await q.run() && q === ctx.queue) win?.webContents.send('changed', 'Đã quét xong danh sách chờ.') } catch (e) { console.error('queue', (e as Error).message) }
+  try { if (await q.run() && q === ctx.queue) win?.webContents.send('changed', tr('Đã quét xong danh sách chờ.')) } catch (e) { console.error('queue', (e as Error).message) }
 }
 const translated = (): Translated => { try { return JSON.parse(prefs.setting('dich') ?? '{}') } catch { return {} } }
 const terms = (id: string) => { const t = translated(); return Object.fromEntries([ANY, ...COUNTRIES.map(c => c.code)].map(c => [c, catTerm(id, c, t)])) }
@@ -82,8 +85,8 @@ const pulling = new Map<string, Promise<Script>>(), turning = new Map<string, Re
 const sparkAsks = (): { way?: Way } & Partial<Record<Way, Ask>> => { try { return JSON.parse(prefs.setting('goiy') ?? '{}') } catch { return {} } }
 /** AI viết tới đâu báo cho giao diện tới đó. id phải khớp với callLive bên giao diện. */
 const live = (id: string) => paced((part: unknown) => win?.webContents.send('ai', id, part), 80)
-const videoId = (id: unknown): string => { const v = String(id); if (!/^[\w-]{1,40}$/.test(v)) throw new AppError('input', 'Video không hợp lệ.'); return v }
-const idea = (id: number): Idea => { const x = ctx.store.ideas().find(i => i.id === id); if (!x) throw new AppError('notfound', 'Ý tưởng này đã bị xóa.'); return x }
+const videoId = (id: unknown): string => { const v = String(id); if (!/^[\w-]{1,40}$/.test(v)) throw new AppError('input', tr('Video không hợp lệ.')); return v }
+const idea = (id: number): Idea => { const x = ctx.store.ideas().find(i => i.id === id); if (!x) throw new AppError('notfound', tr('Ý tưởng này đã bị xóa.')); return x }
 const background = () => prefs.setting('background') === '1'
 // Khởi động cùng Windows là một mục chung của cả máy, nên app chạy thử với thư mục dữ liệu riêng không được đụng vào.
 const HIDDEN = ['--hidden']
@@ -95,14 +98,16 @@ const applyTheme = () => { nativeTheme.themeSource = theme() === 'auto' ? 'syste
 // Nút thu nhỏ, phóng to, đóng là nút thật của Windows, chỉ đổi màu theo nền.
 const overlay = () => ({ color: '#00000000', symbolColor: nativeTheme.shouldUseDarkColors ? '#f5f5f5' : '#1b1b1b', height: 39 })
 const boot = () => ({ sample: ctx.sample, hasClaude: !!getKey('claude'), hasGemini: !!getKey('gemini'), hasChatgpt: !!getKey('chatgpt'), aiModel: AI_MODEL, background: background(), askedBackground: prefs.setting('background') !== null, theme: theme(), version: app.getVersion(), prefs: personal() })
+/** Phần chạy nền nói cùng ngôn ngữ với giao diện. */
+const speak = () => { const l = personal().lang; if (l !== lang()) { setLang(l); trayMenu() } }
 const personal = (): Prefs => { try { return cleanPrefs(JSON.parse(prefs.setting('canhan') ?? '{}')) } catch { return cleanPrefs({}) } }
 /** AI đã chọn trong Cài đặt, kèm key của nó; chưa có key đó thì AI khác đã có key. */
 const chosen = (): { who: Ai; key: string } | null => { const keys = { gemini: getKey('gemini'), chatgpt: getKey('chatgpt'), claude: getKey('claude') }, who = writer(personal().ai, { gemini: !!keys.gemini, chatgpt: !!keys.chatgpt, claude: !!keys.claude }); return who && { who, key: keys[who]! } }
 /** Cách hỏi AI đang dùng. job là việc đang nhờ, để lời báo lỗi nói đúng việc đó. */
 const asker = (job: string): Asker | null => { const c = chosen(); return !c ? null : c.who === 'gemini' ? askGemini(c.key, http, undefined, job) : c.who === 'chatgpt' ? askChatgpt(c.key, http, undefined, job) : askClaude(c.key, http) }
 /** Như trên, nhưng Claude thì đưa thẳng key, vì phần dịch và góp ý có cách riêng cho Claude. */
-const helper = (job: string): string | Asker => { const c = chosen(); if (!c) throw new AppError('key', 'Chưa có key AI nào. Thêm key Gemini hoặc ChatGPT trong Cài đặt.'); return c.who === 'claude' ? c.key : asker(job)! }
-const niche = (id: number): Niche => { const n = ctx.store.niche(id); if (!n) throw new AppError('notfound', 'Ngách này đã bị xóa.'); return n }
+const helper = (job: string): string | Asker => { const c = chosen(); if (!c) throw new AppError('key', tr('Chưa có key AI nào. Thêm key Gemini hoặc ChatGPT trong Cài đặt.')); return c.who === 'claude' ? c.key : asker(job)! }
+const niche = (id: number): Niche => { const n = ctx.store.niche(id); if (!n) throw new AppError('notfound', tr('Ngách này đã bị xóa.')); return n }
 const detail = (id: number) => { ctx.store.purge(Date.now()); return { niche: niche(id), items: ctx.store.items(id), ideas: ideasOf(id) } }
 const EDITABLE = ['name', 'status', 'tags', 'notes', 'ideas', 'ratings', 'preset', 'weights', 'targetViews', 'rpmLow', 'rpmHigh', 'query', 'autoScan'] as const
 const LINKS = ['www.youtube.com', 'console.cloud.google.com', 'developers.google.com', 'support.google.com', 'policies.google.com', 'myaccount.google.com', 'platform.claude.com', 'platform.openai.com', 'aistudio.google.com', 'trends.google.com', 'github.com', ...LANGS.map(l => `${l}.wikipedia.org`)]
@@ -126,13 +131,13 @@ function shelf(): Shelf | null {
 const updates = new Updates(shelf(), app.getVersion(), Date.now, () => win?.webContents.send('update', updates.status))
 /** Lần mở đầu tiên sau khi lên bản mới thì báo một câu. */
 let risen: string | null = null
-function noteVersion() { const v = app.getVersion(), old = prefs.setting('phienban'); if (old && newer(v, old)) risen = `Đã cập nhật lên bản ${v}.`; if (old !== v) prefs.setSetting('phienban', v) }
+function noteVersion() { const v = app.getVersion(), old = prefs.setting('phienban'); if (old && newer(v, old)) risen = tr`Đã cập nhật lên bản ${v}.`; if (old !== v) prefs.setSetting('phienban', v) }
 
 async function save(name: string, ext: 'xlsx' | 'pdf', make: () => Promise<Uint8Array>): Promise<string | null> {
   const r = await dialog.showSaveDialog(win!, { defaultPath: join(app.getPath('documents'), `${safeName(name, 'Ngach')}.${ext}`), filters: [{ name: ext === 'pdf' ? 'PDF' : 'Excel', extensions: [ext] }] })
   if (r.canceled || !r.filePath) return null
   const data = await make()
-  try { writeFileSync(r.filePath, data) } catch { throw new AppError('other', 'Không ghi được file. Nếu file đang mở trong Excel hoặc trình đọc PDF, hãy đóng rồi thử lại.') }
+  try { writeFileSync(r.filePath, data) } catch { throw new AppError('other', tr('Không ghi được file. Nếu file đang mở trong Excel hoặc trình đọc PDF, hãy đóng rồi thử lại.')) }
   return r.filePath
 }
 // Ảnh bìa chỉ nằm trong bộ nhớ khi đang xem. Chỉ ghi ra ổ đĩa đúng tấm người dùng bấm Tải ảnh.
@@ -153,14 +158,14 @@ async function saveCover(id: string): Promise<string> {
       if (!had) writeFileSync(file, c.bytes)
       lastCover = file; return basename(file)
     }
-  } catch { throw new AppError('other', 'Không ghi được ảnh vào thư mục Ảnh\\Tìm Ngách. Kiểm tra ổ đĩa còn chỗ rồi thử lại.') }
+  } catch { throw new AppError('other', tr('Không ghi được ảnh vào thư mục Ảnh\\Tìm Ngách. Kiểm tra ổ đĩa còn chỗ rồi thử lại.')) }
 }
 async function importCsv(): Promise<number | null> {
   const r = await dialog.showOpenDialog(win!, { properties: ['openFile'], filters: [{ name: 'CSV', extensions: ['csv', 'tsv', 'txt'] }] })
   const file = r.filePaths[0]; if (r.canceled || !file) return null
   let bytes: Uint8Array
-  try { if (statSync(file).size > 10_000_000) throw new AppError('input', 'File lớn hơn 10 MB. Xuất ít dòng hơn rồi nhập lại.'); bytes = readFileSync(file) }
-  catch (e) { throw e instanceof AppError ? e : new AppError('other', 'Không mở được file. Nếu file đang mở trong Excel, hãy đóng rồi thử lại.') }
+  try { if (statSync(file).size > 10_000_000) throw new AppError('input', tr('File lớn hơn 10 MB. Xuất ít dòng hơn rồi nhập lại.')); bytes = readFileSync(file) }
+  catch (e) { throw e instanceof AppError ? e : new AppError('other', tr('Không mở được file. Nếu file đang mở trong Excel, hãy đóng rồi thử lại.')) }
   const text = decode(bytes), name = basename(file)
   return prefs.addImport(name, guessSource(name, text), parseCsv(text), Date.now())
 }
@@ -179,9 +184,9 @@ async function kept<T>(key: string, get: () => Promise<T>, whole: (v: T) => bool
   const v = await get(); if (whole(v)) prefs.putWiki(key, month, v); return v
 }
 async function topicReads(t: Topic) {
-  const lang = String(t?.lang), title = clean(String(t?.title)).slice(0, 300); if (!LANGS.includes(lang) || !title) throw new AppError('input', 'Chọn một chủ đề trong danh sách.')
+  const lang = String(t?.lang), title = clean(String(t?.title)).slice(0, 300); if (!LANGS.includes(lang) || !title) throw new AppError('input', tr('Chọn một chủ đề trong danh sách.'))
   const { list, old } = await kept(`bai:${lang}:${title}`, () => wiki.months({ lang, title }, Date.now()), v => v.list.length > 0)
-  if (!list.length) throw new AppError('notfound', 'Wikipedia chưa có số lượt đọc của bài này. Chọn bài khác.')
+  if (!list.length) throw new AppError('notfound', tr('Wikipedia chưa có số lượt đọc của bài này. Chọn bài khác.'))
   const total = await kept<Month[]>(`tong:${lang}`, () => wiki.total(lang, Date.now()), v => v.length > 0).catch(() => [])
   return { topic: { lang, title, about: String(t.about ?? '') }, url: articleUrl({ lang, title }), months: list, old, years: yearly(list), reading: read(list, total) }
 }
@@ -202,11 +207,11 @@ const snapshot = (): Backup => withStores(get => pack(get(false), get(true), pre
 function writeSafe(file: string, b: Backup) { const tmp = file + '.tmp'; try { writeFileSync(tmp, JSON.stringify(b)); renameSync(tmp, file) } catch (e) { rmSync(tmp, { force: true }); throw e } }
 function backupTo(dir: string) {
   try {
-    if (!statSync(dir).isDirectory()) throw new Error('không phải thư mục')
+    if (!statSync(dir).isDirectory()) throw new Error(tr('không phải thư mục'))
     writeSafe(join(dir, fileName(Date.now())), snapshot())
     for (const n of tooOld(readdirSync(dir))) rmSync(join(dir, n), { force: true })
     setKeep({ last: Date.now(), error: null })
-  } catch { const m = 'Không ghi được vào thư mục sao lưu. Kiểm tra thư mục còn đó và ổ đĩa còn chỗ, hoặc chọn thư mục khác.'; setKeep({ error: m }); throw new AppError('other', m) }
+  } catch { const m = tr('Không ghi được vào thư mục sao lưu. Kiểm tra thư mục còn đó và ổ đĩa còn chỗ, hoặc chọn thư mục khác.'); setKeep({ error: m }); throw new AppError('other', m) }
 }
 function weekly() {
   const k = keep(); if (!k.dir || (k.last && !k.error && Date.now() - k.last < WEEK)) return
@@ -216,16 +221,16 @@ const backups = () => { const k = keep(), found = k.dir ? (() => { try { return 
 let picked: Backup | null = null
 function readBackup(file: string) {
   let raw: string
-  try { if (statSync(file).size > 200_000_000) throw new AppError('input', 'File này quá lớn, không phải bản sao lưu của Tìm Ngách.'); raw = readFileSync(file, 'utf8') }
-  catch (e) { throw e instanceof AppError ? e : new AppError('other', 'Không mở được file này.') }
+  try { if (statSync(file).size > 200_000_000) throw new AppError('input', tr('File này quá lớn, không phải bản sao lưu của Tìm Ngách.')); raw = readFileSync(file, 'utf8') }
+  catch (e) { throw e instanceof AppError ? e : new AppError('other', tr('Không mở được file này.')) }
   picked = unpack(raw); return summary(picked)
 }
 function restore() {
-  const b = picked; if (!b) throw new AppError('input', 'Chọn file sao lưu trước.')
-  try { writeSafe(undoFile, snapshot()) } catch { throw new AppError('other', 'Chưa khôi phục: không lưu được bản dự phòng của dữ liệu hiện tại. Kiểm tra ổ đĩa còn chỗ.') }
+  const b = picked; if (!b) throw new AppError('input', tr('Chọn file sao lưu trước.'))
+  try { writeSafe(undoFile, snapshot()) } catch { throw new AppError('other', tr('Chưa khôi phục: không lưu được bản dự phòng của dữ liệu hiện tại. Kiểm tra ổ đĩa còn chỗ.')) }
   ctx.queue.stop()
   withStores(get => { for (const sample of [false, true]) { const o = sample ? b.sample : b.real; if (o) { const s = get(sample, true)!; s.replaceOwn(o, Date.now()); s.setSetting('lastDaily', '') } } })
-  prefs.replaceShared(b.shared); prefs.setSetting('chobao', '{}'); picked = null; applyTheme(); open()
+  prefs.replaceShared(b.shared); prefs.setSetting('chobao', '{}'); picked = null; applyTheme(); speak(); open()
   setTimeout(() => { win?.webContents.reload(); void refresh(ctx.store, ctx.yt, Date.now()).then(r => { goals(r.fired); win?.webContents.send('changed', null) }, () => {}); void runQueue() }, 100)
 }
 
@@ -247,7 +252,7 @@ function cleanForYou(p: Partial<ForYouPrefs>): ForYouPrefs {
 }
 const trendCache = new Map<string, { at: number; list: Trend[] }>()
 async function trends(country: string, fresh = false): Promise<Trend[]> {
-  if (!COUNTRIES.some(c => c.code === country)) throw new AppError('input', 'Chọn một nước trong danh sách.')
+  if (!COUNTRIES.some(c => c.code === country)) throw new AppError('input', tr('Chọn một nước trong danh sách.'))
   const hit = trendCache.get(country)
   if (hit && !fresh && Date.now() - hit.at < 3_600_000) return hit.list
   const list = await fetchTrends(country, http); trendCache.set(country, { at: Date.now(), list }); return list
@@ -270,21 +275,21 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   queueRetry: (id: number) => { ctx.queue.retry(id); void runQueue() },
   queueRemove: (id: number) => ctx.queue.remove(id),
   queueClear: () => ctx.queue.clear(),
-  terms: (id: string) => { if (!category(id)) throw new AppError('input', 'Chọn một thể loại trong danh sách.'); return terms(id) },
+  terms: (id: string) => { if (!category(id)) throw new AppError('input', tr('Chọn một thể loại trong danh sách.')); return terms(id) },
   /** Các thể loại đang phải tìm bằng tiếng Anh ở nước này. */
   gaps: (ids: string[], countries: string[]) => { const t = translated(); return ids.filter(i => category(i) && countries.some(c => isGap(i, c, t))) },
   translate: async (text: string, countries: string[], id: string | null) => {
     const ai = helper('dịch')
     const x = id === null ? null : category(id), old = translated(), known = countries.filter(c => COUNTRIES.some(k => k.code === c)), want = x ? known.filter(c => isGap(x.cat.id, c, old)) : known
     const word = x ? `${x.cat.name} (${x.cat.en})` : clean(String(text)).slice(0, 200)
-    if (!word) throw new AppError('input', 'Nhập từ khóa cần dịch.')
+    if (!word) throw new AppError('input', tr('Nhập từ khóa cần dịch.'))
     const tell = live(`tukhoa:${id ?? text}`), by = (r: Record<string, string>) => Object.fromEntries(known.flatMap(c => r[langOf(c)] ? [[c, r[langOf(c)]!]] : []))
     const got = want.length ? await translate(ai, word, want, http, r => tell(by(r))) : {}
     if (x) { const t = translated(); t[x.cat.id] = { ...t[x.cat.id], ...got }; prefs.setSetting('dich', JSON.stringify(t)); return Object.fromEntries(known.map(c => [c, catTerm(x.cat.id, c, t)])) }
     return by(got)
   },
   ideas: () => { ctx.store.purge(Date.now()); return ctx.store.ideas().map(i => ({ ...i, videos: i.refs.map(r => ctx.store.video(r)) })) },
-  addIdea: (x: Partial<Idea>) => { const c = cleanIdea(x), now = Date.now(); if (!c.title) throw new AppError('input', 'Đặt tên cho ý tưởng.'); return ctx.store.addIdea(stamp({ id: 0, title: c.title, stage: c.stage ?? 'ytuong', notes: c.notes ?? '', niche: c.niche ?? null, refs: c.refs ?? [], createdAt: now, updatedAt: now }, now)) },
+  addIdea: (x: Partial<Idea>) => { const c = cleanIdea(x), now = Date.now(); if (!c.title) throw new AppError('input', tr('Đặt tên cho ý tưởng.')); return ctx.store.addIdea(stamp({ id: 0, title: c.title, stage: c.stage ?? 'ytuong', notes: c.notes ?? '', niche: c.niche ?? null, refs: c.refs ?? [], createdAt: now, updatedAt: now }, now)) },
   patchIdea: (id: number, p: Partial<Idea>) => { const now = Date.now(), old = idea(id), next = { ...old, ...cleanIdea(p), updatedAt: now }, x = old.stage === 'dang' ? next : stamp(next, now); ctx.store.saveIdea(x); return x },
   /** Ý tưởng ghi chung một ô ở ngách từ bản cũ: mỗi dòng thành một ý tưởng. */
   splitIdeas: (id: number) => {
@@ -296,10 +301,10 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   deleteIdea: (id: number) => ctx.store.deleteIdea(id),
   profile: (link: string) => ctx.service.profile(link),
   follows: () => ctx.store.follows(),
-  follow: (id: string, on: boolean) => { if (!/^UC[\w-]{22}$/.test(String(id))) throw new AppError('input', 'Kênh không hợp lệ.'); on ? ctx.store.follow(id, Date.now()) : ctx.store.unfollow(id); return ctx.store.follows() },
+  follow: (id: string, on: boolean) => { if (!/^UC[\w-]{22}$/.test(String(id))) throw new AppError('input', tr('Kênh không hợp lệ.')); on ? ctx.store.follow(id, Date.now()) : ctx.store.unfollow(id); return ctx.store.follows() },
   followLink: async (link: string) => {
     const store = ctx.store, c = await ctx.service.channel(link)
-    if (store !== ctx.store) throw new AppError('other', 'Kho dữ liệu đã đổi trong lúc chờ. Thử lại.')
+    if (store !== ctx.store) throw new AppError('other', tr('Kho dữ liệu đã đổi trong lúc chờ. Thử lại.'))
     const had = store.follows().includes(c.id); store.follow(c.id, Date.now()); return { title: c.title, had, follows: store.follows() }
   },
   /** look: người dùng đang nhìn trang này, nên lần sau chỉ tính là mới những video thấy sau lúc này. */
@@ -308,14 +313,14 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   stock: () => ctx.service.stock(),
   cover: async (id: string) => { const c = await cover(String(id)); return `data:${c.type};base64,${Buffer.from(c.bytes).toString('base64')}` },
   coverSave: (id: string) => saveCover(String(id)),
-  coverShow: () => { if (!existsSync(lastCover)) throw new AppError('notfound', 'Ảnh vừa tải không còn trong thư mục.'); shell.showItemInFolder(lastCover) },
-  coverCopy: async (id: string) => { const i = nativeImage.createFromBuffer(Buffer.from((await cover(String(id))).bytes)); if (i.isEmpty()) throw new AppError('other', 'Không sao chép được ảnh này. Bạn thử Tải ảnh.'); await clipboard.write([new ClipboardItem({ 'image/png': new Blob([new Uint8Array(i.toPNG())], { type: 'image/png' }) })]) },
+  coverShow: () => { if (!existsSync(lastCover)) throw new AppError('notfound', tr('Ảnh vừa tải không còn trong thư mục.')); shell.showItemInFolder(lastCover) },
+  coverCopy: async (id: string) => { const i = nativeImage.createFromBuffer(Buffer.from((await cover(String(id))).bytes)); if (i.isEmpty()) throw new AppError('other', tr('Không sao chép được ảnh này. Bạn thử Tải ảnh.')); await clipboard.write([new ClipboardItem({ 'image/png': new Blob([new Uint8Array(i.toPNG())], { type: 'image/png' }) })]) },
   script: (id: string) => ctx.store.script(videoId(id)),
   saveScript: (id: string, raw: string) => { const v = videoId(id), s: Script = { lines: readScript(String(raw).slice(0, 10_000_000), ctx.store.video(v)?.durationSec ?? 0), at: Date.now() }; ctx.store.putScript(v, s); return s },
   dropScript: (id: string) => ctx.store.dropScript(videoId(id)),
   /** Đang lấy dở thì đợi chung, để đóng rồi mở lại ô Kịch bản không tốn thêm lượt. Gemini viết tới đâu báo cho giao diện tới đó. */
   pullScript: (id: string) => {
-    const v = videoId(id), key = getKey('gemini'); if (!isVideoId(v)) throw new AppError('input', 'Video mẫu không có kịch bản thật.'); if (!key) throw new AppError('key', 'Chưa có API key Gemini. Thêm key trong Cài đặt.')
+    const v = videoId(id), key = getKey('gemini'); if (!isVideoId(v)) throw new AppError('input', tr('Video mẫu không có kịch bản thật.')); if (!key) throw new AppError('key', tr('Chưa có API key Gemini. Thêm key trong Cài đặt.'))
     const p = pulling.get(v) ?? pullNext(ctx.store, key, v, ctx.store.video(v)?.durationSec ?? 0, http, { tell: lines => win?.webContents.send('script', v, lines) }).finally(() => pulling.delete(v)); pulling.set(v, p); return p
   },
   translateScript: (id: string) => { const ai = helper('dịch'), v = videoId(id), p = turning.get(v) ?? translateNext(ctx.store, ai, v, http, live(`dich:${v}`)).finally(() => turning.delete(v)); turning.set(v, p); return p },
@@ -337,7 +342,7 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   popular: (r: string, c: string) => ctx.service.popular(r, c),
   niches: () => ctx.store.niches(),
   niche: (id: number, look: boolean) => { const d = detail(id); return { ...d, news: ctx.service.news(d.niche, look === true) } },
-  createNiche: (name: string) => { if (!String(name).trim()) throw new AppError('input', 'Đặt tên cho ngách.'); return ctx.store.createNiche(String(name).trim(), Date.now()) },
+  createNiche: (name: string) => { if (!String(name).trim()) throw new AppError('input', tr('Đặt tên cho ngách.')); return ctx.store.createNiche(String(name).trim(), Date.now()) },
   patchNiche: (id: number, p: Partial<Niche>) => {
     const clean = Object.fromEntries(EDITABLE.filter(k => k in p).map(k => [k, p[k]]))
     if ('name' in clean && !String(clean.name).trim()) delete clean.name
@@ -349,10 +354,10 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   addItem: (id: number, k: ItemKind, ref: string) => { niche(id); ctx.store.addItem(id, k, ref) },
   removeItem: (id: number, k: ItemKind, ref: string) => ctx.store.removeItem(id, k, ref),
   addAlert: (k: ItemKind, ref: string, m: Metric, t: number) => {
-    if (!(Number.isFinite(t) && t > 0)) throw new AppError('input', 'Nhập một mốc lớn hơn 0.')
+    if (!(Number.isFinite(t) && t > 0)) throw new AppError('input', tr('Nhập một mốc lớn hơn 0.'))
     const target = Math.round(t), now = k === 'video' ? ctx.store.video(ref)?.views : ctx.store.channel(ref)?.subs
-    if (now != null && now >= target) throw new AppError('input', `Hiện đã có ${now.toLocaleString('vi-VN')} ${k === 'video' ? 'view' : 'sub'}. Đặt mốc cao hơn số này.`)
-    if (ctx.store.alerts(k, ref).some(a => a.target === target && !a.firedAt)) throw new AppError('input', 'Bạn đã đặt mốc này rồi.')
+    if (now != null && now >= target) throw new AppError('input', tr`Hiện đã có ${now.toLocaleString(locale())} ${k === 'video' ? tr('view') : tr('sub')}. Đặt mốc cao hơn số này.`)
+    if (ctx.store.alerts(k, ref).some(a => a.target === target && !a.firedAt)) throw new AppError('input', tr('Bạn đã đặt mốc này rồi.'))
     ctx.store.addAlert(k, ref, m, target)
   },
   deleteAlert: (id: number) => ctx.store.deleteAlert(id),
@@ -360,18 +365,18 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   aiPreview: prompt,
   aiAsk: async (id: number, seen: string) => {
     const ai = helper('góp ý')
-    if (seen !== prompt(id)) throw new AppError('input', 'Ghi chú đã thay đổi sau khi xem trước. Mở lại phần xem trước.')
+    if (seen !== prompt(id)) throw new AppError('input', tr('Ghi chú đã thay đổi sau khi xem trước. Mở lại phần xem trước.'))
     const store = ctx.store, aiText = await askAi(ai, seen, http, live(`gopy:${id}`))
-    if (store !== ctx.store) throw new AppError('other', 'Kho dữ liệu đã đổi trong lúc chờ. Hỏi lại.')
+    if (store !== ctx.store) throw new AppError('other', tr('Kho dữ liệu đã đổi trong lúc chờ. Hỏi lại.'))
     ctx.store.saveNiche({ ...niche(id), aiText }); return aiText
   },
-  exportRows: (rows: Row[]) => save('Kết quả tìm ngách', 'xlsx', () => rowsToExcel(rows, ctx.sample)),
-  exportNiches: () => { ctx.store.purge(Date.now()); return save('Ngách đã lưu', 'xlsx', () => nichesToExcel(ctx.store.niches().map(n => ({ niche: n, items: ctx.store.items(n.id), ideas: ideasOf(n.id).map(i => i.title) })), ctx.sample)) },
+  exportRows: (rows: Row[]) => save(tr('Kết quả tìm ngách'), 'xlsx', () => rowsToExcel(rows, ctx.sample)),
+  exportNiches: () => { ctx.store.purge(Date.now()); return save(tr('Ngách đã lưu'), 'xlsx', () => nichesToExcel(ctx.store.niches().map(n => ({ niche: n, items: ctx.store.items(n.id), ideas: ideasOf(n.id).map(i => i.title) })), ctx.sample)) },
   exportPdf: (id: number) => { const d = detail(id); return save(d.niche.name, 'pdf', () => pdf(nicheToHtml(d.niche, d.items, Date.now(), ctx.sample, d.ideas.map(i => i.title)))) },
-  exportChannels: (list: ChannelRow[]) => save('Kênh tìm thấy', 'xlsx', () => channelsToExcel(list, ctx.sample)),
+  exportChannels: (list: ChannelRow[]) => save(tr('Kênh tìm thấy'), 'xlsx', () => channelsToExcel(list, ctx.sample)),
   keywords: () => ctx.store.keywords(),
   addKeyword: (text: string, country: string) => {
-    const t = clean(String(text)).slice(0, 200); if (!t) throw new AppError('input', 'Nhập từ khóa cần lưu.')
+    const t = clean(String(text)).slice(0, 200); if (!t) throw new AppError('input', tr('Nhập từ khóa cần lưu.'))
     return ctx.store.addKeyword(t, COUNTRIES.some(c => c.code === country) ? country : '', Date.now())
   },
   deleteKeyword: (id: number) => ctx.store.deleteKeyword(id),
@@ -381,8 +386,8 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   deleteImport: (id: number) => prefs.deleteImport(id),
   filters: savedFilters,
   saveFilter: (name: string, f: Filter) => {
-    const n = clean(String(name)).slice(0, 60); if (!n) throw new AppError('input', 'Đặt tên cho bộ lọc.')
-    const l = [...rawFilters().filter(x => x.name !== n), { name: n, filter: packFilter(f, Date.now()) }].sort((a, b) => a.name.localeCompare(b.name, 'vi'))
+    const n = clean(String(name)).slice(0, 60); if (!n) throw new AppError('input', tr('Đặt tên cho bộ lọc.'))
+    const l = [...rawFilters().filter(x => x.name !== n), { name: n, filter: packFilter(f, Date.now()) }].sort((a, b) => a.name.localeCompare(b.name, locale()))
     prefs.setSetting('filters', JSON.stringify(l)); return savedFilters()
   },
   deleteFilter: (name: string) => { prefs.setSetting('filters', JSON.stringify(rawFilters().filter(x => x.name !== name))); return savedFilters() },
@@ -391,25 +396,25 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   wikiOthers: (t: Topic) => kept(`tieng:${t.lang}:${t.title}`, () => wiki.others({ lang: String(t.lang), title: String(t.title), about: String(t.about ?? '') }), () => true),
   backups,
   backupDir: async () => {
-    const r = await dialog.showOpenDialog(win!, { title: 'Chọn thư mục sao lưu', defaultPath: keep().dir ?? process.env.OneDrive ?? app.getPath('documents'), properties: ['openDirectory', 'createDirectory'] }), dir = r.filePaths[0]
+    const r = await dialog.showOpenDialog(win!, { title: tr('Chọn thư mục sao lưu'), defaultPath: keep().dir ?? process.env.OneDrive ?? app.getPath('documents'), properties: ['openDirectory', 'createDirectory'] }), dir = r.filePaths[0]
     if (r.canceled || !dir) return null
     setKeep({ dir, last: null, error: null }); if (worthSaving(snapshot())) backupTo(dir); return backups()
   },
   backupOff: () => { setKeep({ dir: null, last: null, error: null }); return backups() },
   backupNow: async () => {
     const k = keep(); if (k.dir) { backupTo(k.dir); return join(k.dir, fileName(Date.now())) }
-    const r = await dialog.showSaveDialog(win!, { defaultPath: join(app.getPath('documents'), fileName(Date.now())), filters: [{ name: 'Bản sao lưu', extensions: ['json'] }] }); if (r.canceled || !r.filePath) return null
-    try { writeSafe(r.filePath, snapshot()) } catch { throw new AppError('other', 'Không ghi được file ở chỗ này. Chọn thư mục khác.') } return r.filePath
+    const r = await dialog.showSaveDialog(win!, { defaultPath: join(app.getPath('documents'), fileName(Date.now())), filters: [{ name: tr('Bản sao lưu'), extensions: ['json'] }] }); if (r.canceled || !r.filePath) return null
+    try { writeSafe(r.filePath, snapshot()) } catch { throw new AppError('other', tr('Không ghi được file ở chỗ này. Chọn thư mục khác.')) } return r.filePath
   },
   backupPick: async () => {
-    const r = await dialog.showOpenDialog(win!, { title: 'Chọn bản sao lưu', defaultPath: keep().dir ?? app.getPath('documents'), properties: ['openFile'], filters: [{ name: 'Bản sao lưu', extensions: ['json'] }] }); return r.canceled || !r.filePaths[0] ? null : readBackup(r.filePaths[0])
+    const r = await dialog.showOpenDialog(win!, { title: tr('Chọn bản sao lưu'), defaultPath: keep().dir ?? app.getPath('documents'), properties: ['openFile'], filters: [{ name: tr('Bản sao lưu'), extensions: ['json'] }] }); return r.canceled || !r.filePaths[0] ? null : readBackup(r.filePaths[0])
   },
   backupUndo: () => readBackup(undoFile),
   backupRestore: restore,
   setKey: async (k: KeyName, value: string) => {
     const v = String(value).trim()
-    if (k !== 'youtube' && !AIS.includes(k)) throw new AppError('input', 'Loại key không đúng.')
-    if (!/^[\x21-\x7e]{20,}$/.test(v)) throw new AppError('input', 'Key này không đúng dạng. Sao chép lại toàn bộ key.')
+    if (k !== 'youtube' && !AIS.includes(k)) throw new AppError('input', tr('Loại key không đúng.'))
+    if (!/^[\x21-\x7e]{20,}$/.test(v)) throw new AppError('input', tr('Key này không đúng dạng. Sao chép lại toàn bộ key.'))
     if (k === 'youtube') await new YouTubeApi(v, http).categories('US') // thử bằng một lệnh nhẹ
     if (k === 'gemini') await checkGemini(v, http)
     if (k === 'chatgpt') await checkChatgpt(v, http)
@@ -422,19 +427,19 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
     makeTray(); return boot()
   },
   setTheme: (t: string) => { if (['auto', 'light', 'dark'].includes(t)) { prefs.setSetting('theme', t); applyTheme() } return boot() },
-  setPrefs: (p: Partial<Prefs>) => { prefs.setSetting('canhan', JSON.stringify(cleanPrefs({ ...personal(), ...p }))); deliver(); return boot() },
+  setPrefs: async (p: Partial<Prefs>) => { const was = lang(); prefs.setSetting('canhan', JSON.stringify(cleanPrefs({ ...personal(), ...p }))); speak(); deliver(); if (ctx.sample && was !== lang()) await ctx.service.relabel(); return boot() },
   update: () => { const said = risen; risen = null; return { status: updates.status, said } },
   updateCheck: () => { void updates.check() },
   updateInstall: () => updates.install(),
-  tryNotice: () => pop({ title: 'Tìm Ngách', body: 'Thông báo của app sẽ hiện như thế này.', page: 'caidat', at: Date.now() }),
+  tryNotice: () => pop({ title: 'Tìm Ngách', body: tr('Thông báo của app sẽ hiện như thế này.'), page: 'caidat', at: Date.now() }),
   openLink: (url: string) => { const u = new URL(url); if (u.protocol === 'https:' && LINKS.includes(u.hostname)) return shell.openExternal(u.href) },
 }
 ipcMain.handle('api', async (e, name: string, args: unknown[]) => {
-  if (e.sender !== win?.webContents || !Object.hasOwn(handlers, name)) return { ok: false, code: 'other', message: 'Lệnh không hợp lệ.' }
+  if (e.sender !== win?.webContents || !Object.hasOwn(handlers, name)) return { ok: false, code: 'other', message: tr('Lệnh không hợp lệ.') }
   try { return { ok: true, data: await handlers[name]!(...args) } }
   catch (err) {
     if (err instanceof AppError) return { ok: false, code: err.code, message: err.message }
-    console.error(name, (err as Error)?.message); return { ok: false, code: 'other', message: 'Có lỗi trong app. Thử lại; nếu vẫn lỗi, mở lại app.' }
+    console.error(name, (err as Error)?.message); return { ok: false, code: 'other', message: tr('Có lỗi trong app. Thử lại; nếu vẫn lỗi, mở lại app.') }
   }
 })
 
@@ -451,11 +456,11 @@ function deliver() {
   prefs.setSetting('chobao', '{}')
   if (t.goal) h.notes.filter(n => Date.now() - n.at < 7 * DAY).forEach(pop)
   const u = h.news && !ctx.sample ? ctx.store.unseen() : null, body = u && newsText(u, t)
-  if (body) pop({ title: 'Có video mới', body, page: t.follow && u.follow ? 'theodoi' : 'luu', at: Date.now() })
+  if (body) pop({ title: tr('Có video mới'), body, page: t.follow && u.follow ? 'theodoi' : 'luu', at: Date.now() })
 }
 function tell(notes: Note[], news = false) { if (!notes.length && !news) return; const h = held(); prefs.setSetting('chobao', JSON.stringify({ notes: [...h.notes, ...notes], news: h.news || news })); deliver() }
 function goals(fired: { title: string; value: number; alert: { metric: string; target: number } }[]) {
-  if (personal().tell.goal) tell(fired.map(f => ({ title: 'Đã chạm mốc bạn đặt', body: `${f.title}: ${f.value.toLocaleString('vi-VN')} ${f.alert.metric === 'views' ? 'view' : 'sub'} (mốc ${f.alert.target.toLocaleString('vi-VN')})`, page: 'luu', at: Date.now() })))
+  if (personal().tell.goal) tell(fired.map(f => ({ title: tr('Đã chạm mốc bạn đặt'), body: tr`${f.title}: ${f.value.toLocaleString(locale())} ${f.alert.metric === 'views' ? tr('view') : tr('sub')} (mốc ${f.alert.target.toLocaleString(locale())})`, page: 'luu', at: Date.now() })))
 }
 async function daily() {
   if (busy || ctx.sample) return
@@ -466,9 +471,9 @@ async function daily() {
     if (r.ran && store === ctx.store) {
       const now = store.unseen(), text = newsText(now); goals(r.fired)
       if (!win?.isFocused() && hasNews(before, now, personal().tell)) tell([], true) // đang nhìn app thì chỉ cần dòng báo trong app
-      win?.webContents.send('changed', r.scanErrors[0] ?? (text && `Có video mới: ${text}.`) ?? (r.refreshed ? `Đã cập nhật ${r.refreshed} mục đang theo dõi.` : null))
+      win?.webContents.send('changed', r.scanErrors[0] ?? (text && tr`Có video mới: ${text}.`) ?? (r.refreshed ? tr`Đã cập nhật ${r.refreshed} mục đang theo dõi.` : null))
     }
-  } catch (e) { win?.webContents.send('changed', e instanceof AppError ? `Chưa cập nhật được hằng ngày. ${e.message}` : null) }
+  } catch (e) { win?.webContents.send('changed', e instanceof AppError ? tr`Chưa cập nhật được hằng ngày. ${e.message}` : null) }
   finally { busy = false }
 }
 function show() { if (!win) createWindow(); else { if (win.isMinimized()) win.restore(); if (wide) { wide = false; win.maximize() } win.show(); win.focus() } }
@@ -476,8 +481,11 @@ function makeTray() {
   if (!background()) { tray?.destroy(); tray = null; return }
   if (tray) return
   tray = new Tray(nativeImage.createFromPath(join(__dirname, 'icon.png')).resize({ width: 16, height: 16 }))
-  tray.setToolTip('Tìm Ngách'); tray.on('click', show)
-  tray.setContextMenu(Menu.buildFromTemplate([{ label: 'Mở Tìm Ngách', click: show }, { label: 'Thoát', click: () => { quitting = true; app.quit() } }]))
+  tray.setToolTip('Tìm Ngách'); tray.on('click', show); trayMenu()
+}
+/** Đổi ngôn ngữ thì menu ở khay hệ thống viết lại theo. */
+const trayMenu = () => {
+  tray?.setContextMenu(Menu.buildFromTemplate([{ label: tr('Mở Tìm Ngách'), click: show }, { label: tr('Thoát'), click: () => { quitting = true; app.quit() } }]))
 }
 /** Chỗ đặt cửa sổ là chuyện riêng của từng máy nên không vào bản sao lưu. wide: lần trước đang phóng to, chờ hiện ra thì phóng to lại. */
 let wide = false, moving: NodeJS.Timeout | undefined
@@ -512,7 +520,7 @@ else {
   app.on('window-all-closed', () => app.quit())
   void app.whenReady().then(() => {
     playerRules()
-    prefs = new Store(join(dataDir, 'prefs.db')); applyTheme(); nativeTheme.on('updated', () => win?.setTitleBarOverlay(overlay())); noteVersion(); open(); makeTray(); repairAutoStart(); createWindow(process.argv.includes('--hidden') && background())
+    prefs = new Store(join(dataDir, 'prefs.db')); applyTheme(); speak(); nativeTheme.on('updated', () => win?.setTitleBarOverlay(overlay())); noteVersion(); open(); makeTray(); repairAutoStart(); createWindow(process.argv.includes('--hidden') && background())
     setTimeout(runQueue, 15_000); setInterval(runQueue, 60_000)
     setTimeout(daily, 15_000); setInterval(daily, 30 * 60_000)
     setTimeout(deliver, 10_000); setInterval(deliver, 60_000)

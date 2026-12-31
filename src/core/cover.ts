@@ -1,4 +1,5 @@
 import { AppError } from './types.ts'
+import { tr } from './lang.ts'
 
 /** Ảnh bìa của một video: tải về bộ nhớ, đặt tên file, và đọc những gì nhìn thấy trên ảnh. App không tự giữ bản sao nào. */
 export interface Cover { bytes: Uint8Array; type: string; ext: string }
@@ -17,7 +18,7 @@ export async function fetchCover(urls: string[], http: typeof fetch): Promise<Co
       const bytes = new Uint8Array(await r.arrayBuffer()); if (bytes.length && bytes.length < BIG) return { bytes, type, ext: TYPES[type]! }
     } catch { offline = true }
   }
-  throw offline ? new AppError('network', 'Chưa tải được ảnh. Kiểm tra mạng rồi thử lại.') : new AppError('notfound', 'Không tải được ảnh. Chủ kênh có thể vừa đổi hoặc gỡ ảnh bìa.')
+  throw offline ? new AppError('network', tr('Chưa tải được ảnh. Kiểm tra mạng rồi thử lại.')) : new AppError('notfound', tr('Không tải được ảnh. Chủ kênh có thể vừa đổi hoặc gỡ ảnh bìa.'))
 }
 /** Tên file Windows chấp nhận. */
 export function safeName(name: string, none: string): string {
@@ -31,12 +32,12 @@ export type Side = 'trai' | 'giua' | 'phai' | 'deu'
 export interface Look { colors: Swatch[]; light: number; contrast: number; vivid: number; side: Side; corner: boolean }
 export function colorName(r: number, g: number, b: number): string {
   const hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo, l = (hi + lo) / 510, s = hi ? d / hi : 0
-  if (hi < 45) return 'Đen'
-  if (s < 0.14 || d < 18) return l > 0.86 ? 'Trắng' : l < 0.16 ? 'Đen' : l < 0.36 ? 'Xám đậm' : l > 0.62 ? 'Xám nhạt' : 'Xám'
+  if (hi < 45) return tr('Đen')
+  if (s < 0.14 || d < 18) return l > 0.86 ? tr('Trắng') : l < 0.16 ? tr('Đen') : l < 0.36 ? tr('Xám đậm') : l > 0.62 ? tr('Xám nhạt') : tr('Xám')
   const h = (hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60
-  if (h >= 14 && h < 46 && hi < 175) return 'Nâu'
+  if (h >= 14 && h < 46 && hi < 175) return tr('Nâu')
   if (h >= 20 && h < 68 && s < 0.35 && l > 0.65) return 'Kem'
-  return h < 14 || h >= 345 ? 'Đỏ' : h < 40 ? 'Cam' : h < 68 ? 'Vàng' : h < 160 ? 'Xanh lá' : h < 195 ? 'Xanh ngọc' : h < 255 ? 'Xanh dương' : h < 290 ? 'Tím' : 'Hồng'
+  return h < 14 || h >= 345 ? tr('Đỏ') : h < 40 ? tr('Cam') : h < 68 ? tr('Vàng') : h < 160 ? tr('Xanh lá') : h < 195 ? tr('Xanh ngọc') : h < 255 ? tr('Xanh dương') : h < 290 ? tr('Tím') : tr('Hồng')
 }
 /** Đo trên từng điểm ảnh (RGBA). Chỉ tả ảnh, không chấm điểm và không liên quan tới lượt xem. */
 export function look(px: Uint8ClampedArray, w: number, h: number): Look {
@@ -70,10 +71,10 @@ const SIDES: Record<Side, string> = { trai: 'Bên trái', giua: 'Ở giữa', ph
 export function lookLines(l: Look): Line[] {
   const step = (v: number, a: number, b: number, w: [string, string, string]) => `${v < a ? w[0] : v < b ? w[1] : w[2]}, ${v}%`
   return [
-    { name: 'Độ sáng', value: step(l.light, 33, 62, ['Tối', 'Vừa', 'Sáng']), note: l.light < 33 ? 'Dễ chìm khi người xem bật nền tối.' : l.light >= 62 ? 'Nổi trên nền tối, dễ lẫn vào nền trắng.' : 'Dùng được trên cả nền sáng và nền tối.' },
-    { name: 'Tương phản', value: step(l.contrast, 45, 72, ['Thấp', 'Vừa', 'Cao']), note: l.contrast < 45 ? 'Chữ và hình dễ lẫn vào nhau khi ảnh thu nhỏ.' : l.contrast < 72 ? 'Có vùng sáng và vùng tối nhưng chưa tách hẳn.' : 'Vùng sáng và vùng tối tách rõ.' },
-    { name: 'Độ rực màu', value: l.vivid < 20 ? 'Nhạt' : l.vivid < 50 ? 'Vừa' : 'Rực', note: l.vivid < 20 ? 'Gần như đen trắng hoặc một tông trầm.' : l.vivid < 50 ? 'Màu vừa phải, gần với ảnh chụp thường.' : 'Màu mạnh, nhiều sắc khác nhau.' },
-    { name: 'Chi tiết dồn về', value: SIDES[l.side], note: l.side === 'deu' ? 'Không có phía nào nổi hẳn.' : 'Phần còn lại thoáng hơn.' },
-    { name: 'Góc dưới bên phải', value: l.corner ? 'Có chi tiết' : 'Trống', note: l.corner ? 'YouTube ghi thời lượng ở góc này nên sẽ che mất một phần.' : 'Ô ghi thời lượng của YouTube không che gì.' },
+    { name: tr('Độ sáng'), value: step(l.light, 33, 62, [tr('Tối'), tr('Vừa'), tr('Sáng')]), note: l.light < 33 ? tr('Dễ chìm khi người xem bật nền tối.') : l.light >= 62 ? tr('Nổi trên nền tối, dễ lẫn vào nền trắng.') : tr('Dùng được trên cả nền sáng và nền tối.') },
+    { name: tr('Tương phản'), value: step(l.contrast, 45, 72, [tr('Thấp'), tr('Vừa'), tr('Cao')]), note: l.contrast < 45 ? tr('Chữ và hình dễ lẫn vào nhau khi ảnh thu nhỏ.') : l.contrast < 72 ? tr('Có vùng sáng và vùng tối nhưng chưa tách hẳn.') : tr('Vùng sáng và vùng tối tách rõ.') },
+    { name: tr('Độ rực màu'), value: l.vivid < 20 ? tr('Nhạt') : l.vivid < 50 ? tr('Vừa') : tr('Rực'), note: l.vivid < 20 ? tr('Gần như đen trắng hoặc một tông trầm.') : l.vivid < 50 ? tr('Màu vừa phải, gần với ảnh chụp thường.') : tr('Màu mạnh, nhiều sắc khác nhau.') },
+    { name: tr('Chi tiết dồn về'), value: tr(SIDES[l.side]), note: l.side === 'deu' ? tr('Không có phía nào nổi hẳn.') : tr('Phần còn lại thoáng hơn.') },
+    { name: tr('Góc dưới bên phải'), value: l.corner ? tr('Có chi tiết') : tr('Trống'), note: l.corner ? tr('YouTube ghi thời lượng ở góc này nên sẽ che mất một phần.') : tr('Ô ghi thời lượng của YouTube không che gì.') },
   ]
 }

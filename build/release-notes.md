@@ -2,6 +2,16 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.24.0
+- App có thêm tiếng Anh. Vào Cài đặt, Chung, dòng Ngôn ngữ (Language) rồi chọn English. Cả app đổi ngay, không cần mở lại, và đổi về tiếng Việt lúc nào cũng được.
+- Thông báo trên Windows, file Excel, file PDF, tên nước, tên thể loại, cách viết ngày và số cũng đổi theo.
+- AI trả lời bằng thứ tiếng bạn chọn: gợi ý chủ đề, chia nhỏ ngách, góp ý và bản dịch kịch bản.
+- Ngách, từ khóa, ý tưởng và ghi chú bạn đã lưu giữ nguyên như bạn viết.
+* The app now has English. Open Settings, General, go to Language (Ngôn ngữ) and choose English. The whole app changes at once, no restart needed, and you can switch back to Vietnamese any time.
+* Windows notifications, Excel files, PDF files, country names, category names, dates and numbers follow the language too.
+* The AI replies in the language you choose: topic suggestions, niche breakdowns, feedback and transcript translations.
+* The niches, keywords, ideas and notes you saved stay exactly as you wrote them.
+
 ## 1.23.0
 - App chuyển động mượt hơn: trang mới trượt nhẹ lên, các thẻ video nối nhau hiện ra, vạch xanh ở menu trái trượt tới mục bạn chọn.
 - Hộp, menu ba chấm, danh sách của ô chọn và thông báo hiện dần khi mở, mờ dần khi đóng. Các ô trong Cài đặt mở ra và đóng lại êm.

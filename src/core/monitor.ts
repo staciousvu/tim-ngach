@@ -2,6 +2,7 @@ import type { Store } from './db.ts'
 import { HOUR, type Gate, type Service } from './service.ts'
 import type { Alert, ItemKind } from './types.ts'
 import type { YouTube } from './youtube.ts'
+import { tr } from './lang.ts'
 
 export interface Fired { alert: Alert; title: string; value: number }
 export interface MonitorResult { ran: boolean; refreshed: number; fired: Fired[]; scanned: string[]; scanErrors: string[] }
@@ -46,7 +47,7 @@ export async function runDaily(store: Store, yt: YouTube, service: Service, now:
   Object.assign(out, await refresh(store, yt, now), { ran: true })
   store.setSetting('lastDaily', localDay(now)) // chỉ ghi khi đã làm mới xong, lỗi mạng thì lần sau thử lại
   const gate: Gate = { stop: null }
-  if (store.follows().length) try { const f = await service.feed(HOUR); if (f.error) out.scanErrors.push(`Kênh theo dõi: ${f.error}`) } catch (e) { out.scanErrors.push(`Kênh theo dõi: ${(e as Error).message}`) }
+  if (store.follows().length) try { const f = await service.feed(HOUR); if (f.error) out.scanErrors.push(tr`Kênh theo dõi: ${f.error}`) } catch (e) { out.scanErrors.push(tr`Kênh theo dõi: ${(e as Error).message}`) }
   const auto = store.niches().filter(n => n.autoScan && n.query && n.status !== 'bo')
   for (const n of auto) {
     try {
