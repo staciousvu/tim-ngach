@@ -860,4 +860,10 @@ test('kịch bản kiểu đoạn văn: ghép thành bài để sao chép, có c
   assert.equal(prose(s, false), 'Mở đầu\n\nOne two. Three\n\nNext\n\nfour.'); assert.equal(prose(s, true), 'Mở đầu\n\nMột hai. Ba\n\nPhần sau\n\nfour.')
   assert.equal(prose([{ at: 0, text: '昔々、' }, { at: 1, text: '山の中に。' }, { at: 2, text: 'OK' }], false), '昔々、山の中に。 OK', 'chữ Nhật, Trung không chèn dấu cách')
 })
+test('hiệu ứng chuyển động: mặc định bật, tắt thì nhớ là tắt', () => { assert.equal(cleanPrefs({}).motion, true); assert.equal(cleanPrefs({ motion: false }).motion, false); assert.equal(cleanPrefs({ motion: 'x' }).motion, true) })
+test('hiệu ứng chuyển động: luật tắt phủ hết các phần vẽ riêng của trình duyệt', () => {
+  const off = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, sel]) => sel!.includes('[data-still]')), covers = off.map(([, sel]) => sel).join(',')
+  assert.ok(off.length > 0 && off.every(([, , body]) => body!.includes('transition:none!important') && body!.includes('animation:none!important')))
+  for (const part of new Set([...css.matchAll(/::?(before|after|backdrop|picker\(select\)|details-content)[^{}]*\{[^{}]*(?:transition|animation):/g)].map(m => m[1]!))) assert.ok(covers.includes(part), part)
+})
 test('kiểu xem kịch bản: nhớ lựa chọn, mặc định là đoạn văn', () => { assert.equal(cleanPrefs({}).script, 'doan'); assert.equal(cleanPrefs({ script: 'phut' }).script, 'phut'); assert.equal(cleanPrefs({ script: 'lạ' }).script, 'doan') })

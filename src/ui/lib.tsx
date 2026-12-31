@@ -4,6 +4,7 @@ import { type Ai, AI_NAME, PAID, type Page, type Prefs, writer } from '../core/p
 import type { Line } from '../core/script.ts'
 import type { ItemKind, Query, QueueStatus, Row, Unseen, Video } from '../core/types.ts'
 import type { UpdateStatus } from '../core/update.ts'
+import { useModal } from './motion.ts'
 
 export interface Boot { sample: boolean; hasClaude: boolean; hasGemini: boolean; hasChatgpt: boolean; aiModel: string; background: boolean; askedBackground: boolean; theme: string; version: string; prefs: Prefs }
 declare global { interface Window { api: { call(name: string, ...a: unknown[]): Promise<any>; onChanged(f: (m: string | null) => void): void; onUpdate(f: (s: UpdateStatus) => void): void; onQueue(f: () => void): void; onScript(f: (video: string, lines: Line[]) => void): void; onAi(f: (id: string, part: any) => void): () => void; onLeavePlayer(f: () => void): void; onGo(f: (p: Page) => void): void } } }
@@ -61,7 +62,7 @@ export function useAi() {
   return { who, name: who && AI_NAME[who], payee, fee: payee ? ` ${payee} tính phí theo lượt dùng.` : '', want: b.prefs.ai }
 }
 /** Biểu tượng có sẵn trong Windows (Segoe Fluent Icons; Windows 10 dùng Segoe MDL2 Assets). */
-const ICONS = { ai: 0xe99a, chiakhoa: 0xe8d7, nguon: 0xe7e8, mau: 0xe790, nguoi: 0xe716, co: 0xe7c1, yen: 0xe708, gio: 0xe823, phim: 0xe714, khien: 0xea18, chianho: 0xf003, kichban: 0xe7f0, phantich: 0xe9d2, chep: 0xe8c8, dienthoai: 0xe8ea, phongto: 0xe8a3, thunho: 0xe71f, left: 0xe76b, capnhat: 0xe896, doben: 0xeafc, thuanh: 0xeb9f, folder: 0xe8b7, lich: 0xe787, hangcho: 0xe823, ytuong: 0xea80, dich: 0xe775, anh: 0xe8b9, pause: 0xe769, theodoi: 0xea8f, kho: 0xe7b8, binhluan: 0xe90a, check: 0xe73e, right: 0xe76c, danhcho: 0xe80f, back: 0xe72b, menu: 0xe700, tim: 0xe721, nuoc: 0xe774, kenh: 0xe890, luu: 0xe8f1, khoa: 0xe9d9, caidat: 0xe713, lock: 0xe72e, save: 0xe74e, add: 0xe710, del: 0xe74d, refresh: 0xe72c, out: 0xede1, pdf: 0xe8a5, play: 0xe768, filter: 0xe71c, clear: 0xe711, info: 0xe946, tukhoa: 0xe8ec, more: 0xe712, open: 0xe8a7, list: 0xe8fd, grid: 0xf0e2, up: 0xe70e, down: 0xe70d, import: 0xe8b5 }
+const ICONS = { hieuung: 0xe945, ai: 0xe99a, chiakhoa: 0xe8d7, nguon: 0xe7e8, mau: 0xe790, nguoi: 0xe716, co: 0xe7c1, yen: 0xe708, gio: 0xe823, phim: 0xe714, khien: 0xea18, chianho: 0xf003, kichban: 0xe7f0, phantich: 0xe9d2, chep: 0xe8c8, dienthoai: 0xe8ea, phongto: 0xe8a3, thunho: 0xe71f, left: 0xe76b, capnhat: 0xe896, doben: 0xeafc, thuanh: 0xeb9f, folder: 0xe8b7, lich: 0xe787, hangcho: 0xe823, ytuong: 0xea80, dich: 0xe775, anh: 0xe8b9, pause: 0xe769, theodoi: 0xea8f, kho: 0xe7b8, binhluan: 0xe90a, check: 0xe73e, right: 0xe76c, danhcho: 0xe80f, back: 0xe72b, menu: 0xe700, tim: 0xe721, nuoc: 0xe774, kenh: 0xe890, luu: 0xe8f1, khoa: 0xe9d9, caidat: 0xe713, lock: 0xe72e, save: 0xe74e, add: 0xe710, del: 0xe74d, refresh: 0xe72c, out: 0xede1, pdf: 0xe8a5, play: 0xe768, filter: 0xe71c, clear: 0xe711, info: 0xe946, tukhoa: 0xe8ec, more: 0xe712, open: 0xe8a7, list: 0xe8fd, grid: 0xf0e2, up: 0xe70e, down: 0xe70d, import: 0xe8b5 }
 export type IconName = keyof typeof ICONS
 export const Icon = ({ n }: { n: IconName }) => <span className="ic" aria-hidden="true">{String.fromCodePoint(ICONS[n])}</span>
 /** Ảnh cờ chỉ để nhìn cho nhanh, tên nước luôn đi kèm. */
@@ -95,7 +96,7 @@ export function Num({ value, onChange, ...p }: { value: number | null; onChange(
 }
 export function Dialog({ title, onClose, children, wide, big }: { title: string; onClose(): void; children: ReactNode; wide?: boolean; big?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => { ref.current?.showModal() }, [])
+  useModal(ref)
   return <dialog ref={ref} className={big ? 'big' : wide ? 'wide' : undefined} onCancel={e => { e.preventDefault(); onClose() }} onMouseDown={e => { if (e.target === ref.current) onClose() }} aria-labelledby="dlg">
     <div className="dlg"><h2 id="dlg">{title}</h2>{children}</div></dialog>
 }

@@ -1,4 +1,4 @@
-// Chạy app thật bằng dữ liệu mẫu trong thư mục tạm. node tests/e2e.mjs [đường dẫn .exe] [--kich-ban, --giao-dien, --chia-nho, --goi-y hoặc --cai-dat: chỉ chạy phần đó] 
+// Chạy app thật bằng dữ liệu mẫu trong thư mục tạm. node tests/e2e.mjs [đường dẫn .exe] [--kich-ban, --giao-dien, --chia-nho, --goi-y, --cai-dat hoặc --hieu-ung: chỉ chạy phần đó] 
 import { _electron } from 'playwright-core'
 import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -12,6 +12,7 @@ import { splitting } from './e2e-chia.mjs'
 import { answering, putKey, talk } from './e2e-ai.mjs'
 import { setting } from './e2e-caidat.mjs'
 import { sparking } from './e2e-goi-y.mjs'
+import { motion } from './e2e-hieuung.mjs'
 const only = process.argv.includes('--kich-ban'), look = process.argv.includes('--giao-dien'), split = process.argv.includes('--chia-nho'), exe = process.argv.slice(2).find(x => !x.startsWith('--')), out = process.env.SHOTS || join(tmpdir(), 'timngach-shots'); mkdirSync(out, { recursive: true })
 const data = mkdtempSync(join(tmpdir(), 'timngach-'))
 const start = () => _electron.launch({ colorScheme: null, ...(exe ? { executablePath: exe, args: [] } : { args: ['.'] }), env: { ...process.env, TIMNGACH_DATA: data } })
@@ -26,6 +27,7 @@ const nav = n => p.locator('nav').getByRole('button', { name: n, exact: true }).
 const cfg = async t => { await nav('Cài đặt'); await p.getByRole('group', { name: 'Nhóm cài đặt' }).getByRole('button', { name: t, exact: true }).click() }
 if (look) { await controls({ app, p, shot, nav }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần giao diện đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--goi-y')) { await sparking({ app, p, shot, nav }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần gợi ý chủ đề đạt. Ảnh:', out); process.exit(0) }
+if (process.argv.includes('--hieu-ung')) { await motion({ app, p, shot, nav, cfg }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần hiệu ứng đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--cai-dat')) { await setting({ app, p, data, shot, nav, cfg }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần cài đặt đạt. Ảnh:', out); process.exit(0) }
 if (split) { await splitting({ app, p, shot, nav }); await answering({ app, p, shot, nav, cfg }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần chia nhỏ ngách và chữ AI hiện dần đạt. Ảnh:', out); process.exit(0) }
 if (only) { await p.locator('.cards li').nth(7).waitFor(); await cfg('API key'); await putKey(p, 'Claude', 'sk-ant-khoa-gia-de-kiem-tra-000000'); await p.getByText('Đã lưu key.').waitFor()

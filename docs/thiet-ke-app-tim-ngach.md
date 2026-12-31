@@ -346,3 +346,13 @@ Các chỗ sửa cho hợp lý:
 - Người dùng chọn logo con mèo đen từ một hình có sẵn, bỏ nền và bóng, thêm viền trắng mỏng. Hình được vẽ lại bằng nét ở `assets/icon.svg`; `assets/icon.png` (512×512, nền trong suốt) xuất ra từ đó.
 - Viền trắng dày khoảng 4% khung hình: mảnh hơn thì ở cỡ 16 điểm trên nền tối không còn thấy hình con mèo.
 - Thanh tác vụ, góc cửa sổ, khay hệ thống và bộ cài đều dùng chung `assets/icon.png`. Góc cửa sổ bỏ bo góc và tăng từ 16 lên 20 điểm để không cắt mất tai mèo.
+
+## Bổ sung 1.23.0: hiệu ứng chuyển động
+
+- Người dùng chọn mẫu mượt cho cả app, kèm công tắc. Công tắc nằm ở Cài đặt, Chung, Giao diện (`Prefs.motion`, mặc định bật).
+- Mỗi chuyển động không quá 0,3 giây và không chặn thao tác. Phần lớn viết bằng CSS trong `src/ui/style.css`; phần phải tính vị trí nằm trong `src/ui/motion.ts`.
+- Tắt công tắc hoặc Windows tắt hiệu ứng thì thẻ `html` có dấu `data-still`, một luật CSS tắt hết, và `moving()` trả về false cho phần viết bằng mã.
+- Trang: nội dung trượt lên 8 điểm. Thẻ: tám thẻ đầu nối nhau cách 25 ms, từ thẻ thứ 25 thì có ngay để danh sách dài không nặng máy.
+- Hộp thoại đóng thật ngay lập tức, con trỏ về nút vừa bấm và phía sau bấm được liền. Phần mờ dần là hình còn lại trong lớp `.leaving`, không nhận chuột hay bàn phím. Khung xem video bỏ trình phát ra trước khi mờ, nên tiếng dừng ngay.
+- Menu ba chấm giữ bảng thêm 0,12 giây để mờ đi. Menu chỉ đóng theo lần cuộn khi nút ba chấm thật sự đổi chỗ.
+- Bài thử: `node tests/e2e.mjs --hieu-ung`, có cả bấm liên tiếp, đóng rồi mở lại ngay, tắt công tắc và Windows tắt hiệu ứng.

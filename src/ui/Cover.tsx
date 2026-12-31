@@ -1,9 +1,11 @@
 import { type PointerEvent, type ReactNode, type WheelEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { look, type Look, lookLines } from '../core/cover.ts'
 import { isVideoId } from '../core/player.ts'
 import type { Row, Video } from '../core/types.ts'
 import { Comments } from './Comments.tsx'
 import { call, dur, fmt, Icon, type IconName, places, useApp, type ViewOptions } from './lib.tsx'
+import { useModal } from './motion.ts'
 import { type Fault, Player, type Remote } from './Player.tsx'
 import { ScriptPanel } from './Script.tsx'
 
@@ -35,10 +37,11 @@ export function Viewer({ show, onClose }: { show: Showing; onClose(): void }) {
   const [zoom, setZoom] = useState({ k: 1, x: 0, y: 0 }), [read, setRead] = useState(false), [small, setSmall] = useState(false), [facts, setFacts] = useState<{ id: string; look: Look } | null>(null), [note, setNote] = useState<{ text: string; bad?: boolean; folder?: boolean } | null>(null), [busy, setBusy] = useState(false)
   const [film, setFilm] = useState(!!show.film), [side, setSide] = useState<'kichban' | 'binhluan' | null>(null), [broad, setBroad] = useState(false), [fault, setFault] = useState<Fault | null>(null), [round, setRound] = useState(0), remote = useRef<Remote>(null), from = useRef(0), tick = useRef<((s: number) => void) | null>(null)
   const src = pic?.id === v.id ? pic.src : '', found = facts?.id === v.id ? facts.look : null
-  useEffect(() => { ref.current?.showModal(); ref.current?.focus(); window.api.onLeavePlayer(() => leave()); return () => window.api.onLeavePlayer(() => {}) }, [])
+  useModal(ref, true)
+  useEffect(() => { window.api.onLeavePlayer(() => leave()); return () => window.api.onLeavePlayer(() => {}) }, [])
   useEffect(() => { if (film) return; let on = true; setError(''); call<string>('cover', v.id).then(s => { if (on) setPic({ id: v.id, src: s }) }, e => { if (on) setError((e as Error).message) }); return () => { on = false } }, [v.id, again, film])
   useEffect(() => { if (!read || !src || found) return; let on = true; measure(src).then(l => { if (on) setFacts({ id: v.id, look: l }) }, () => { if (on) setError('Không đọc được ảnh này để phân tích.') }); return () => { on = false } }, [read, src])
-  const leave = () => { ref.current?.close(); onClose() } // đóng trước để con trỏ về đúng nút vừa bấm
+  const leave = () => flushSync(onClose) // đóng xong hẳn rồi mới làm việc tiếp theo, để con trỏ đã về đúng nút vừa bấm
   const back = () => broad ? setBroad(false) : leave() // đang mở rộng kịch bản thì thu gọn trước, chưa đóng cả khung
   const turn = (d: number) => { const n = at + d; if (n < 0 || n >= show.rows.length) return; setAt(n); setBroad(false); setZoom({ k: 1, x: 0, y: 0 }); setSize(''); setNote(null); from.current = 0; setFault(null) }
   const seek = useCallback((s: number) => { setBroad(false); remote.current?.seek(s) }, []), open = (s: 'kichban' | 'binhluan') => { setBroad(false); setSide(side === s ? null : s) }

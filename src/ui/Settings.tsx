@@ -5,14 +5,16 @@ import { type Ai, AI_NAME, AIS, DEFAULTS, freshText, HOURS, MONTHS, type NewChan
 import { Options } from './Options.tsx'
 import { Version } from './Update.tsx'
 import { type Boot, call, date, dateTime, Dialog, fmt, Icon, type IconName, type KeyKind, Link, NAV, Num, type SettingsPart, useAi, useApp } from './lib.tsx'
+import { useSlide } from './motion.ts'
 import { Row, Toggle } from './Row.tsx'
 
 const PARTS: [SettingsPart, string, IconName][] = [['chung', 'Chung', 'caidat'], ['tim', 'Tìm kiếm', 'tim'], ['bao', 'Thông báo', 'theodoi'], ['key', 'API key', 'chiakhoa'], ['dulieu', 'Dữ liệu', 'save'], ['gioithieu', 'Giới thiệu', 'info']]
 /** Danh sách nhóm bên trái, các dòng cài đặt của nhóm bên phải. need: key người dùng vừa bấm để thêm. */
 export function Settings({ part, setPart, need }: { part: SettingsPart; setPart(p: SettingsPart): void; need: KeyKind | null }) {
+  const side = useRef<HTMLDivElement>(null); useSlide(side, '[aria-pressed=true]', part)
   const pick = (p: SettingsPart) => { setPart(p); document.querySelector('main:not([inert])')?.scrollTo(0, 0) }
   return <div className="config"><div className="config-side"><h1>Cài đặt</h1>
-    <div className="side" role="group" aria-label="Nhóm cài đặt">{PARTS.map(([k, t, n]) => <button key={k} aria-pressed={part === k} onClick={() => pick(k)}><Icon n={n} />{t}</button>)}</div></div>
+    <div className="side" ref={side} role="group" aria-label="Nhóm cài đặt">{PARTS.map(([k, t, n]) => <button key={k} aria-pressed={part === k} onClick={() => pick(k)}><Icon n={n} />{t}</button>)}</div></div>
     <div className="settings"><h2 className="part">{PARTS.find(([k]) => k === part)![1]}</h2>
       {part === 'chung' ? <General /> : part === 'tim' ? <Finding /> : part === 'bao' ? <Telling /> : part === 'key' ? <Keys need={need} /> : part === 'dulieu' ? <Backup /> : <About />}</div></div>
 }
@@ -38,6 +40,7 @@ function General() {
       <Background /></section>
     <section><h3>Giao diện</h3>
       <Row icon="mau" title="Màu nền" note="Theo Windows thì app đổi sáng tối cùng với máy."><select aria-label="Màu nền" value={b.theme} onChange={e => void app.run(async () => app.setBoot(await call('setTheme', e.target.value)))}>{THEMES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></Row>
+      <Toggle icon="hieuung" title="Hiệu ứng chuyển động" note="Tắt thì mọi thứ hiện ra ngay. Khi Windows tắt hiệu ứng, app cũng tắt theo." on={p.motion} set={motion => save({ motion })} />
       <Row icon="list" title="Mục hiện trong menu" note="Bỏ chọn những mục bạn không dùng, dữ liệu của mục đó vẫn còn. Trang hiện ra đầu tiên và Cài đặt luôn có trong menu." below={<div className="picker">{menu.map(([k, t]) => <Check key={k} on={!p.hidden.includes(k)} disabled={k === p.start} set={v => save({ hidden: v ? p.hidden.filter(x => x !== k) : [...p.hidden, k] })}><Icon n={k} />{t}</Check>)}</div>}><Reset show={p.hidden.length > 0} onClick={() => save({ hidden: [] })} /></Row></section></>
 }
 function Background() {

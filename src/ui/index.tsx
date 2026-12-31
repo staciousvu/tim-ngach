@@ -11,6 +11,7 @@ import { ForYou } from './ForYou.tsx'
 import { IdeaDialog, Ideas } from './Ideas.tsx'
 import { Keywords } from './Keywords.tsx'
 import { type AppCtx, type Boot, call, Ctx, Dialog, Icon, type KeyKind, NAV, type Page, type SettingsPart, useApp } from './lib.tsx'
+import { moving, useMotion, useSlide } from './motion.ts'
 import { ChannelPage, Compare, Locked } from './Other.tsx'
 import { QueuePage } from './Queue.tsx'
 import { Saved } from './Saved.tsx'
@@ -26,7 +27,7 @@ const HINT: Record<Page, string> = { danhcho: 'Bấm vào tên kênh để soi k
 const Verified = () => <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="tich" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#4cb8ff" /><stop offset="1" stopColor="#0067c0" /></linearGradient></defs><path fill="url(#tich)" d="M9.03 2.87A3.4 3.4 0 0 1 14.97 2.87A3.4 3.4 0 0 1 19.77 6.36A3.4 3.4 0 0 1 21.60 12.00A3.4 3.4 0 0 1 19.77 17.64A3.4 3.4 0 0 1 14.97 21.13A3.4 3.4 0 0 1 9.03 21.13A3.4 3.4 0 0 1 4.23 17.64A3.4 3.4 0 0 1 2.40 12.00A3.4 3.4 0 0 1 4.23 6.36A3.4 3.4 0 0 1 9.03 2.87Z" /><path fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" d="M7.8 12.4l2.9 2.9 5.6-6.1" /></svg>
 type SaveReq = { item: { kind: ItemKind; ref: string; title: string }; q: Query | null }
 function App() {
-  const [boot, setBoot] = useState<Boot | null>(null), [page, setPage] = useState<Page>('danhcho'), [part, setPart] = useState<SettingsPart>('chung'), [need, setNeed] = useState<KeyKind | null>(null), [toast, setToast] = useState<{ m: string; bad: boolean } | null>(null), [changed, setChanged] = useState(0)
+  const [boot, setBoot] = useState<Boot | null>(null), [page, setPage] = useState<Page>('danhcho'), [part, setPart] = useState<SettingsPart>('chung'), [need, setNeed] = useState<KeyKind | null>(null), [toast, setToast] = useState<{ m: string; bad: boolean; n: number; out?: boolean } | null>(null), [changed, setChanged] = useState(0)
   const [result, setResult] = useState<{ data: ScanResult; query: Query | null; seq: number } | null>(null), [target, setTarget] = useState<{ id: string; seq: number } | null>(null), [preset, setPreset] = useState<Preset | null>(null)
   const [follows, setFollows] = useState<string[]>([]), [talk, setTalk] = useState<Pick<Video, 'id' | 'title'> | null>(null)
   const [topic, setTopic] = useState<{ text: string; seq: number } | null>(null), [thumb, setThumb] = useState<{ text: string; seq: number } | null>(null), [ideaId, setIdeaId] = useState<number | null>(null)
@@ -36,7 +37,8 @@ function App() {
   /** Các trang Video tương tự đang mở chồng lên nhau. Trang bên dưới vẫn còn nguyên nên quay lại là về đúng chỗ. */
   const [near, setNear] = useState<Near[]>([])
   const [showing, setShowing] = useState<Showing | null>(null), [saving, setSaving] = useState<SaveReq | null>(null), [slim, setSlim] = useState(localStorage.slim === '1'), timer = useRef(0), seq = useRef(0), begun = useRef(false)
-  const say = useCallback((m: string, bad = false) => { setToast({ m, bad }); clearTimeout(timer.current); timer.current = window.setTimeout(() => setToast(null), bad ? 9000 : 4000) }, [])
+  const hush = useCallback(() => { clearTimeout(timer.current); if (!moving()) return setToast(null); setToast(t => t && { ...t, out: true }); timer.current = window.setTimeout(() => setToast(null), 180) }, [])
+  const say = useCallback((m: string, bad = false) => { setToast({ m, bad, n: ++seq.current }); clearTimeout(timer.current); timer.current = window.setTimeout(hush, bad ? 9000 : 4000) }, [])
   const run: AppCtx['run'] = useCallback(async f => { try { return await f() } catch (e) { say((e as Error).message, true); return undefined } }, [say])
   const reload = useCallback((data?: unknown) => { void call<Boot>('boot').then(b => { if (!begun.current) { begun.current = true; setPage(b.prefs.start) } setBoot(b) }); if (data) setChanged(c => c + 1) }, [])
   const open = (p: Page) => { setNear([]); setNeed(null); setPage(p) }, back = () => { const from = near.at(-1)?.from; setNear(l => l.slice(0, -1)); requestAnimationFrame(() => { if (from instanceof HTMLElement) from.focus({ preventScroll: true }) }) }
@@ -48,6 +50,7 @@ function App() {
   const readUnseen = useCallback(() => { void run(async () => setUnseen(await call('unseen'))) }, [run])
   useEffect(() => { if (boot) readUnseen() }, [boot?.sample, changed, follows])
   useEffect(() => { document.querySelector('main')?.scrollTo(0, 0) }, [page])
+  const menu = useRef<HTMLElement>(null); useMotion(boot?.prefs.motion ?? true); useSlide(menu, '[aria-current]', boot && page)
   if (!boot) return null
   const change = (b: Boot) => { if (b.sample !== boot.sample) { setResult(null); setTarget(null); setPreset(null); setChanged(c => c + 1) } setBoot(b) }
   const ctx: AppCtx = { boot, setBoot: change, reload, update, askUpdate: () => setAsking(true), unseen, readUnseen, go: (p, x, k) => { if (x) setPart(x); open(p); setNeed(k ?? null) }, toast: say, run, changed,
@@ -58,7 +61,7 @@ function App() {
   const waiting = queue?.items.filter(i => i.state === 'cho').length ?? 0
   const count: Partial<Record<Page, [number, string]>> = { hangcho: [waiting, 'mục đang chờ'], theodoi: [unseen.follow, 'video mới chưa xem'], luu: [Object.values(unseen.niches).reduce((a, b) => a + b, 0), 'video mới chưa xem'] }
   return <Ctx.Provider value={ctx}><div className="titlebar"><button aria-label={slim ? 'Mở rộng menu' : 'Thu gọn menu'} aria-expanded={!slim} onClick={() => { localStorage.slim = slim ? '0' : '1'; setSlim(!slim) }}><Icon n="menu" /></button><img src="icon.png" alt="" /><span>Tìm Ngách</span></div>
-    <nav className={slim ? 'slim' : ''}>{NAV.map(g => ({ ...g, items: g.items.filter(([p]) => p === page || !boot.prefs.hidden.includes(p)) })).filter(g => g.items.length).map(g => <Fragment key={g.title}>{g.title && <h2>{g.title}</h2>}<ul>{!g.title && <UpdateButton slim={slim} />}{g.items.map(([p, t]) => <li key={p}><button aria-label={t} title={count[p]?.[0] ? `${t}: ${count[p][0]} ${count[p][1]}` : slim ? t : undefined} aria-current={page === p ? 'page' : undefined} onClick={() => open(p)}><Icon n={p} /><span className="t">{t}</span>{!!count[p]?.[0] && <span className="badge t" aria-hidden="true">{count[p][0] > 99 ? '99+' : count[p][0]}</span>}{p === 'khoa' && <span className="ic lock" title="Đang khóa">{'\ue72e'}</span>}</button></li>)}</ul></Fragment>)}<p className="by" title="Created by vunb"><span className="t">Created by <b>vunb</b></span><Verified /></p></nav>
+    <nav ref={menu} className={slim ? 'slim' : ''}>{NAV.map(g => ({ ...g, items: g.items.filter(([p]) => p === page || !boot.prefs.hidden.includes(p)) })).filter(g => g.items.length).map(g => <Fragment key={g.title}>{g.title && <h2>{g.title}</h2>}<ul>{!g.title && <UpdateButton slim={slim} />}{g.items.map(([p, t]) => <li key={p}><button aria-label={t} title={count[p]?.[0] ? `${t}: ${count[p][0]} ${count[p][1]}` : slim ? t : undefined} aria-current={page === p ? 'page' : undefined} onClick={() => open(p)}><Icon n={p} /><span className="t">{t}</span>{!!count[p]?.[0] && <span className="badge t" aria-hidden="true">{count[p][0] > 99 ? '99+' : count[p][0]}</span>}{p === 'khoa' && <span className="ic lock" title="Đang khóa">{'\ue72e'}</span>}</button></li>)}</ul></Fragment>)}<p className="by" title="Created by vunb"><span className="t">Created by <b>vunb</b></span><Verified /></p></nav>
     <main inert={near.length > 0}>{boot.sample && <p className="sample"><Icon n="info" /><b>Dữ liệu mẫu.</b> Kênh, video và số liệu đều là giả. <button className="text" onClick={() => ctx.go('caidat', 'key', 'youtube')}>Thêm API key để quét thật</button></p>}
       <div hidden={page !== 'danhcho'} key={boot.sample ? 'ds' : 'dr'}><ForYou on={page === 'danhcho'} /></div>
       <div hidden={page !== 'tim'} key={boot.sample ? 's' : 'r'}><Search result={result} preset={preset} setResult={(data, query, keep) => setResult({ data, query, seq: keep && result ? result.seq : ++seq.current })} /></div>
@@ -71,7 +74,7 @@ function App() {
     {showing && <Viewer show={showing} onClose={() => setShowing(null)} />}
     {saving && <SaveDialog req={saving} onClose={() => setSaving(null)} />}
     {!boot.askedBackground && <Dialog title="Theo dõi ngách hằng ngày?" onClose={() => run(async () => setBoot(await call('setBackground', false)))}><p>App có thể khởi động cùng Windows, chạy nền và cập nhật các kênh, video bạn đã lưu mỗi ngày một lần. Bạn đổi được trong Cài đặt.</p><div className="acts"><button onClick={() => run(async () => setBoot(await call('setBackground', false)))}>Không chạy nền</button><button className="primary" onClick={() => run(async () => setBoot(await call('setBackground', true)))}>Bật chạy nền</button></div></Dialog>}
-    <div className={`toast ${toast?.bad ? 'bad' : ''}`} role={toast?.bad ? 'alert' : 'status'}>{toast && <p>{toast.m}<button aria-label="Đóng thông báo" onClick={() => setToast(null)}>×</button></p>}</div></Ctx.Provider>
+    <div className={`toast ${toast?.bad ? 'bad' : ''}`} role={toast?.bad ? 'alert' : 'status'}>{toast && <p key={toast.n} className={toast.out ? 'out' : undefined}>{toast.m}<button aria-label="Đóng thông báo" onClick={hush}>×</button></p>}</div></Ctx.Provider>
 }
 
 function SaveDialog({ req, onClose }: { req: SaveReq; onClose(): void }) {

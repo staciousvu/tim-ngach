@@ -2,6 +2,12 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.23.0
+- App chuyển động mượt hơn: trang mới trượt nhẹ lên, các thẻ video nối nhau hiện ra, vạch xanh ở menu trái trượt tới mục bạn chọn.
+- Hộp, menu ba chấm, danh sách của ô chọn và thông báo hiện dần khi mở, mờ dần khi đóng. Các ô trong Cài đặt mở ra và đóng lại êm.
+- Nút đổi màu dần khi rê chuột và lún nhẹ khi bấm. Bạn vẫn bấm tiếp được ngay, không phải chờ hiệu ứng chạy xong.
+- Không thích thì tắt ở Cài đặt, Chung, dòng Hiệu ứng chuyển động. Khi Windows tắt hiệu ứng, app cũng tắt theo.
+
 ## 1.22.1
 - App có logo mới là con mèo đen, viền trắng mỏng để nền sáng hay tối đều nhìn rõ.
 
