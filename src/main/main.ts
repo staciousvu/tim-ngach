@@ -12,6 +12,7 @@ import { type ChannelRow, type Filter, openFilter, packFilter, type StoredFilter
 import { cleanIdea, stamp } from '../core/ideas.ts'
 import { askGemini, checkGemini, pullNext } from '../core/gemini.ts'
 import { paced } from '../core/live.ts'
+import { type Ask, cleanAsk, type Spark, sparked, sparkId, sparkNext, type Way } from '../core/spark.ts'
 import { type Branch, splitId, splitNext } from '../core/split.ts'
 import { APP_REFERER, isVideoId, PLAYER } from '../core/player.ts'
 import { refresh, runDaily } from '../core/monitor.ts'
@@ -75,7 +76,9 @@ async function runQueue() {
 }
 const translated = (): Translated => { try { return JSON.parse(prefs.setting('dich') ?? '{}') } catch { return {} } }
 const terms = (id: string) => { const t = translated(); return Object.fromEntries([ANY, ...COUNTRIES.map(c => c.code)].map(c => [c, catTerm(id, c, t)])) }
-const pulling = new Map<string, Promise<Script>>(), turning = new Map<string, ReturnType<typeof translateNext>>(), splitting = new Map<string, Promise<Branch[]>>()
+const pulling = new Map<string, Promise<Script>>(), turning = new Map<string, ReturnType<typeof translateNext>>(), splitting = new Map<string, Promise<Branch[]>>(), sparking = new Map<string, Promise<Spark[]>>()
+/** Câu trả lời lần trước ở hộp Chưa biết làm gì. */
+const sparkAsks = (): { way?: Way } & Partial<Record<Way, Ask>> => { try { return JSON.parse(prefs.setting('goiy') ?? '{}') } catch { return {} } }
 /** AI viết tới đâu báo cho giao diện tới đó. id phải khớp với callLive bên giao diện. */
 const live = (id: string) => paced((part: unknown) => win?.webContents.send('ai', id, part), 80)
 const videoId = (id: unknown): string => { const v = String(id); if (!/^[\w-]{1,40}$/.test(v)) throw new AppError('input', 'Video không hợp lệ.'); return v }
@@ -314,6 +317,14 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   split: (path: unknown, country: string, more: boolean) => {
     const where = COUNTRIES.some(c => c.code === country) ? country : ANY, free = getKey('gemini'), key = getKey('claude'), id = splitId(path, where, more === true)
     const p = splitting.get(id) ?? splitNext(prefs, free ? askGemini(free, http, undefined, 'chia nhỏ') : key ? askClaude(key, http) : null, path, where, lastMonth(Date.now()), more === true, live(id)).finally(() => splitting.delete(id)); splitting.set(id, p); return p
+  },
+  sparkLast: () => {
+    const o = sparkAsks(), month = lastMonth(Date.now()), one = (x?: Ask) => { if (!x) return; const ask = cleanAsk(x), going = sparking.has(sparkId(ask, true)) ? 'them' : sparking.has(sparkId(ask, false)) ? 'moi' : ''; return { ask, list: sparked(prefs, ask, month), going } }
+    return o.way ? { way: o.way, hoi: one(o.hoi), ghep: one(o.ghep) } : null
+  },
+  spark: (from: unknown, more: unknown) => {
+    const ask = cleanAsk(from), id = sparkId(ask, more === true), free = getKey('gemini'), key = getKey('claude'); prefs.setSetting('goiy', JSON.stringify({ ...sparkAsks(), way: ask.way, [ask.way]: ask }))
+    const p = sparking.get(id) ?? sparkNext(prefs, free ? askGemini(free, http, undefined, 'gợi ý') : key ? askClaude(key, http) : null, ask, lastMonth(Date.now()), more === true, live(id)).finally(() => sparking.delete(id)); sparking.set(id, p); return p
   },
   comments: (video: string, cursor: string | null) => ctx.service.comments(String(video), cursor ? String(cursor) : null),
   categories: (r: string) => ctx.service.categories(r),

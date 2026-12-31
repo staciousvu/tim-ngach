@@ -7,10 +7,11 @@ import { tell } from './More.tsx'
 import { Results } from './Results.tsx'
 import { call, callLive, dateTime, Flag, Icon, useApp, Nation } from './lib.tsx'
 import { Options, type ScanOptions } from './Options.tsx'
+import { SparkDialog } from './Spark.tsx'
 import { SplitDialog } from './Split.tsx'
 import { TranslateButton } from './Translate.tsx'
 
-export type Preset = { seq: number } & ({ q: Query; old?: boolean } | { term: string; country: string })
+export type Preset = { seq: number } & ({ q: Query; old?: boolean } | { term: string; country: string } | { spark: true })
 type Mode = 'tukhoa' | 'kenh' | 'chude'
 export function Search({ result, setResult, preset }: { result: { data: ScanResult; query: Query | null; seq: number } | null; setResult(r: ScanResult, q: Query | null, keep?: boolean): void; preset: Preset | null }) {
   const app = useApp(), usual = app.boot.prefs.scan
@@ -18,7 +19,7 @@ export function Search({ result, setResult, preset }: { result: { data: ScanResu
   const [countries, setCountries] = useState(usual.countries), [days, setDays] = useState(usual.days)
   const [durations, setDurations] = useState(usual.durations), [order, setOrder] = useState(usual.order)
   const [busy, setBusy] = useState(false), [adding, setAdding] = useState(false), turn = useRef(0), [split, setSplit] = useState(false)
-  const [topic, setTopic] = useState<string | null>(null), [choosing, setChoosing] = useState(false), [splitting, setSplitting] = useState(false), [link, setLink] = useState(''), [words, setWords] = useState<{ channel: string; tags: string[]; titles: string[] } | null>(null)
+  const [topic, setTopic] = useState<string | null>(null), [choosing, setChoosing] = useState(false), [splitting, setSplitting] = useState<{ text: string; country: string; home?: boolean } | null>(null), [sparking, setSparking] = useState(false), [link, setLink] = useState(''), [words, setWords] = useState<{ channel: string; tags: string[]; titles: string[] } | null>(null)
   const [translating, setTranslating] = useState('')
   const [cats, setCats] = useState<{ id: string; title: string }[]>([]), [cat, setCat] = useState('0'), [region, setRegion] = useState(usual.countries[0] ?? 'US'), box = useRef<HTMLInputElement>(null)
 
@@ -27,6 +28,7 @@ export function Search({ result, setResult, preset }: { result: { data: ScanResu
   const missing = countries.filter(c => !query.terms[c])
   useEffect(() => {
     if (!preset) return
+    if ('spark' in preset) { setSplitting(null); setSparking(true); return }
     if ('term' in preset) {
       setMode('tukhoa'); setTopic(null); setBase(preset.term); setOwn({}); setSplit(false); if (preset.country) setCountries(preset.country === ANY ? [] : [preset.country])
       document.querySelector('main')?.scrollTo(0, 0); box.current?.focus(); return
@@ -103,14 +105,16 @@ export function Search({ result, setResult, preset }: { result: { data: ScanResu
           <button type="button" disabled={busy} onClick={popular}>Xem bảng</button></div>
       </div>}
       <div className="term-row"><label className="term">Từ khóa<input ref={box} value={base} onChange={e => type(e.target.value)} placeholder="Ví dụ: history documentary" /></label>
-        <button type="button" title="Chia từ này thành các ngách nhỏ và cụm từ chi tiết" onClick={() => setSplitting(true)}><Icon n="chianho" />Chia nhỏ</button></div>
+        <button type="button" title="Chia từ này thành các ngách nhỏ và cụm từ chi tiết" onClick={() => setSplitting({ text: base, country: countries[0] ?? ANY })}><Icon n="chianho" />Chia nhỏ</button>
+        <button type="button" title="Trả lời vài câu để được gợi ý chủ đề" onClick={() => setSparking(true)}><Icon n="ytuong" />Chưa biết làm gì</button></div>
       <Options v={{ countries, days, durations, order }} set={setOpts} />
       {countries.length > 0 && <details open={split} onToggle={e => setSplit(e.currentTarget.open)}><summary>Từ khóa riêng cho từng nước</summary><div className="own-terms">{countries.map(c => <label key={c}><span className="where"><Flag c={c} />{countryName(c)}</span><input value={own[c] ?? base} onChange={e => setOwn({ ...own, [c]: e.target.value })} /></label>)}</div></details>}
       {(plain.length > 0 || translating) && <div className="bar gap"><TranslateButton text="Dịch sang tiếng của từng nước" busy={translating} onClick={translate} /><p className="muted">{translating ? 'Claude đang viết từ khóa cho từng nước.' : `${plain.map(countryName).join(', ')} đang dùng chung từ khóa "${base.trim()}".`}</p></div>}
       <div className="go"><button className="primary" disabled={!ready || busy || !!translating}><Icon n="play" />{busy ? 'Đang quét…' : 'Quét'}</button><button type="button" disabled={!ready || !!translating} onClick={() => void app.enqueue([query])}><Icon n="hangcho" />Thêm vào danh sách chờ</button>
         <p aria-live="polite">{!durations.length ? 'Chọn ít nhất một độ dài.' : !ready ? 'Nhập từ khóa để bắt đầu.' : missing.length > 0 && <b>Bỏ qua {missing.map(countryName).join(', ')} vì chưa có từ khóa.</b>}</p></div>
     </form>
-    {splitting && <SplitDialog text={base} country={countries[0] ?? ANY} opts={{ days, durations: durations.length ? durations : usual.durations, order }} result={result} onClose={() => setSplitting(false)} />}
+    {sparking && <SparkDialog country={countries[0] ?? ANY} onClose={() => setSparking(false)} onPick={(text, country) => { setSparking(false); setSplitting({ text, country, home: true }) }} />}
+    {splitting && <SplitDialog text={splitting.text} country={splitting.country} home={splitting.home ? () => { setSplitting(null); setSparking(true) } : undefined} opts={{ days, durations: durations.length ? durations : usual.durations, order }} result={result} onClose={() => setSplitting(null)} />}
     {result && <>
       {result.data.failed.map(f => <p className="warn" key={f.country}>Chưa quét xong {countryName(f.country)}: {f.message}</p>)}
       {result.data.stale && <p className="warn">Đang hiện số đã lưu trong máy. {result.data.stale}</p>}

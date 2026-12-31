@@ -13,9 +13,9 @@ let last: { path: string[]; country: string; at: number; trees: Record<string, B
 const inTree = (t: string) => !!last && (last.path[0]!.toLowerCase() === t || Object.values(last.trees).some(l => l.some(b => b.phrases.some(p => p.text.toLowerCase() === t))))
 
 /** Khung chờ khi AI chưa viết chữ nào. */
-const Blank = ({ n, two }: { n: number; two?: boolean }) => <div className={two ? 'blank two' : 'blank'} aria-hidden="true">{Array.from({ length: n }, (_, i) => <i key={i} />)}</div>
+export const Blank = ({ n, two }: { n: number; two?: boolean }) => <div className={two ? 'blank two' : 'blank'} aria-hidden="true">{Array.from({ length: n }, (_, i) => <i key={i} />)}</div>
 /** Hộp chia một chủ đề lớn thành các ngách nhỏ, mỗi ngách có các cụm từ chi tiết để chọn và quét. */
-export function SplitDialog({ text, country: first, opts, result, onClose }: { text: string; country: string; opts: Omit<Query, 'terms'>; result: { data: ScanResult; query: Query | null } | null; onClose(): void }) {
+export function SplitDialog({ text, country: first, opts, result, home, onClose }: { /** Quay về nơi đã đưa chủ đề này sang. */ home?(): void; text: string; country: string; opts: Omit<Query, 'terms'>; result: { data: ScanResult; query: Query | null } | null; onClose(): void }) {
   const app = useApp(), start = clean(text), back = start && inTree(start.toLowerCase()) ? last : null, who = app.boot.hasGemini ? 'Gemini' : app.boot.hasClaude ? 'Claude' : null
   const [word, setWord] = useState(back?.path[0] ?? start), [country, setCountry] = useState(back?.country ?? first), [path, setPath] = useState<string[]>(back?.path ?? []), [trees, setTrees] = useState(back?.trees ?? {}), [at, setAt] = useState(back?.at ?? NONE), [draft, setDraft] = useState<Branch[] | null>(null)
   const [busy, setBusy] = useState<'' | 'chia' | 'them' | 'viec'>(''), [error, setError] = useState(''), [note, setNote] = useState(''), [picked, setPicked] = useState<Picked[]>([]), turn = useRef(0), live = useRef(true)
@@ -60,7 +60,7 @@ export function SplitDialog({ text, country: first, opts, result, onClose }: { t
     <form className="join" onSubmit={submit}><input autoFocus={!start} aria-label="Chủ đề lớn" value={word} maxLength={100} onChange={e => setWord(e.target.value)} placeholder="Ví dụ: finance" />
       <select aria-label="Nước" title="Cụm từ viết bằng tiếng của nước này" value={country} onChange={e => path.length ? void load(path, e.target.value) : setCountry(e.target.value)}><option value={ANY}>{countryName(ANY)}</option>{COUNTRIES.map(c => <Nation key={c.code} c={c.code} />)}</select>
       <button className="primary" disabled={!clean(word) || !who || busy === 'chia'}><Icon n="chianho" />Chia nhỏ</button></form>
-    {path.length > 1 && <div className="steps" role="navigation" aria-label="Đang xem">{path.map((p, i) => i === path.length - 1 ? <b key={i} aria-current="page">{p}</b> : <span key={i}><button type="button" className="text" onClick={() => void load(path.slice(0, i + 1), country)}>{p}</button><Icon n="right" /></span>)}</div>}
+    {(path.length > 1 || home) && <div className="steps" role="navigation" aria-label="Đang xem">{home && <span><button type="button" className="text" onClick={home}>Chủ đề gợi ý</button><Icon n="right" /></span>}{path.map((p, i) => i === path.length - 1 ? <b key={i} aria-current="page">{p}</b> : <span key={i}><button type="button" className="text" onClick={() => void load(path.slice(0, i + 1), country)}>{p}</button><Icon n="right" /></span>)}</div>}
     {error && <p className="warn" role="alert">{error}{!list && who && path.length > 0 && <> <button type="button" className="text" onClick={() => void load(path, country)}>Thử lại</button></>}</p>}
     <div className="split">
       <div role="group" aria-label="Ngách nhỏ" aria-busy={!!draft || busy === 'chia'}>

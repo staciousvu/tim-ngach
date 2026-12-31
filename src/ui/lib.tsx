@@ -34,6 +34,8 @@ export interface AppCtx {
   follows: string[]; setFollows(l: string[]): void; follow(id: string, title: string): void
   comments(v: Pick<Video, 'id' | 'title'>): void
   openChannel(id: string): void; openQuery(q: Query, old?: boolean): void
+  /** Mở hộp Chưa biết làm gì ở Tìm ngách. */
+  spark(): void
   idea(v: Pick<Video, 'id' | 'title'>): void; openIdea(id: number): void
   /** Mở trang Video tương tự đè lên trang đang xem. country rỗng: mọi nước. covered: trang đó đang mở. */
   similar(v: Video, country: string): void; covered: boolean

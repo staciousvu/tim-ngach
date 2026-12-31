@@ -2,6 +2,13 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.21.0
+- Nút mới Chưa biết làm gì ở trang Tìm ngách và Dành cho bạn, dùng khi bạn chưa nghĩ ra chủ đề nào.
+- Trả lời vài câu: bấm chọn bạn hay xem gì, người xem ở đâu, làm được kiểu video nào, muốn tránh gì. Gemini gợi ý khoảng 10 chủ đề, mỗi chủ đề kèm lý do hợp với bạn và điều cần cẩn thận.
+- Ghép ngách: chọn hoặc gõ hai thứ, Gemini tìm các ngách nằm giữa hai thứ đó. Để trống một ô thì Gemini tự chọn ô đó.
+- Chủ đề nào ưng thì bấm Chia nhỏ ngay bên cạnh để ra cụm từ chi tiết rồi quét. Muốn xem lại danh sách thì bấm Chủ đề gợi ý.
+- Hộp này dùng key Gemini đã có và chỉ gửi những gì bạn chọn hoặc gõ. App nhớ câu trả lời lần trước.
+
 ## 1.20.0
 - Trang Tìm ngách có nút Chia nhỏ. Gõ một chủ đề lớn như finance, app mở hộp lớn gồm các ngách nhỏ, mỗi ngách có các cụm từ chi tiết người xem hay gõ, kèm nghĩa tiếng Việt.
 - Ngách nào còn rộng thì bấm Chia nhỏ tiếp, muốn nhiều hơn thì bấm Thêm ngách khác. Chọn các cụm ưng ý rồi quét hoặc lưu lại.

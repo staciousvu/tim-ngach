@@ -309,3 +309,15 @@ Các chỗ sửa cho hợp lý:
 - **Không giật**: đang đọc ngách nào thì ở yên ngách đó khi ngách sau tới. Góp ý dài thêm thì trang đi theo, trừ khi người dùng đã cuộn lên. Chưa có chữ nào thì hiện khung chờ. Máy đặt giảm chuyển động thì con trỏ và khung chờ đứng yên.
 - Claude nhường model khác giữa chừng thì chữ đã hiện vẫn được viết tiếp, nên không cần xóa; nếu cuối cùng vẫn từ chối thì bỏ hết và báo lỗi.
 - Bài thử: `tests/live.test.ts`, cùng `--chia-nho` và `--kich-ban` với câu trả lời giả tới từng mẩu (`tests/e2e-ai.mjs`).
+
+## Bổ sung 1.21.0: Chưa biết làm gì và Ghép ngách
+
+- **Vấn đề**: có người muốn làm YouTube nhưng trong đầu chưa có chủ đề nào, nên ô từ khóa và nút Chia nhỏ chưa giúp được gì. Người dùng duyệt làm cả hai cách trong cùng một hộp.
+- **Trả lời vài câu** (`way: 'hoi'`): bốn câu bấm chọn là hay xem gì, người xem ở đâu, làm được kiểu nào, muốn tránh gì. Câu nào cũng để trống được. Câu đầu gõ thêm được thứ khác.
+- **Ghép ngách** (`way: 'ghep'`): hai ô, chọn sẵn hoặc tự gõ. Lời dặn yêu cầu chủ đề nằm đúng chỗ hai thứ gặp nhau, bỏ một thứ đi thì không còn chủ đề nữa.
+- **Mỗi lần khoảng 10 chủ đề**, có tên và lý do hợp với chính người này, kèm điều cần cẩn thận nếu có. Chủ đề phải đủ cho ít nhất 30 video dài mà không lặp khuôn, vì YouTube hạn chế nội dung làm hàng loạt. Bấm Gợi ý thêm thì nối vào sau, tối đa 40.
+- **Chỉ gửi** những gì người dùng chọn hoặc gõ, tên nước và tên các chủ đề đã có (khi xin thêm). Không gửi dữ liệu YouTube. Lời dặn cấm nêu view, thu nhập, mức cạnh tranh hay chủ đề đang lên, và hộp nói rõ Gemini không biết view thật.
+- **Đi tiếp**: nút Chia nhỏ ở mỗi chủ đề mở hộp Chia nhỏ ngách với chủ đề đó và nước đã chọn, chọn Mọi nước thì mở với Mỹ. Trong hộp đó có đường quay lại Chủ đề gợi ý.
+- **Nhớ**: mỗi bộ câu trả lời nhớ kết quả trong máy tới hết tháng (chung bảng `wiki`, khóa `goiy:`). Bấm chọn theo thứ tự khác vẫn là cùng một bộ. Câu trả lời lần trước của mỗi cách nằm ở `setting` khóa `goiy`. Đóng hộp lúc đang hỏi rồi mở lại thì đợi chung một câu hỏi.
+- Đổi câu trả lời thì danh sách cũ còn đó, có dòng nhắc, tới khi bấm Gợi ý chủ đề.
+- Phần lõi ở `src/core/spark.ts`, giao diện ở `src/ui/Spark.tsx`. Bài thử: `tests/spark.test.ts` và `node tests/e2e.mjs --goi-y`, dùng Gemini giả lập.
