@@ -20,7 +20,7 @@ import { cleanQuery, nextReset, Queue } from '../src/core/queue.ts'
 import { empty, fileName, own, pack, summary, tooOld, unpack, worthSaving } from '../src/core/backup.ts'
 import { cleanIdea, stamp } from '../src/core/ideas.ts'
 import { hear, isVideoId, playerFault, playerUrl } from '../src/core/player.ts'
-import { guessUsd, isVietnamese, parts, readScript } from '../src/core/script.ts'
+import { guessUsd, isVietnamese, paragraphs, parts, prose, readScript } from '../src/core/script.ts'
 import { checkGemini, pullNext, span } from '../src/core/gemini.ts'
 import { lastMonth, type Month, read, Wiki, wikiLang, yearly } from '../src/core/wiki.ts'
 import { SampleYouTube } from '../src/core/sample.ts'
@@ -727,7 +727,7 @@ test('dịch kịch bản: gửi ba phần một lượt, ghi đúng câu, tính
   s.dropScript(V); await assert.rejects(translateNext(s, 'k', V, http), /chưa có kịch bản/); s.close()
 })
 
-type Said = { t: string; s: string; v?: string }
+type Said = { t: string; s: string; v?: string; p?: unknown }
 /** Gemini giả: ghi lại từng yêu cầu, trả lời theo hàm đưa vào. */
 function gemini(answer: (from: number, to: number, body: any, turn: number) => Said[] | Response) {
   const sent: any[] = [], heads: any[] = [], urls: string[] = [], off = (v?: string) => parseFloat(v ?? '0')
@@ -806,3 +806,29 @@ test('Gemini: thử key bằng một lệnh nhẹ, không gửi gì khác', asyn
   await checkGemini('khoa-moi', ok); assert.match(asked[0]![0], /^https:\/\/generativelanguage\.googleapis\.com\/v1beta\/models\?pageSize=1$/); assert.equal(asked[0]![1].headers['x-goog-api-key'], 'khoa-moi'); assert.equal(asked[0]![1].body, undefined)
   await assert.rejects(checkGemini('k', (async () => wrong(401, 'authentication')) as typeof fetch), /một phút/); await assert.rejects(checkGemini('khoa-bi-mat', (async () => new Response(JSON.stringify({ error: { code: 400, status: 'INVALID_ARGUMENT', message: 'API key not valid. Please pass a valid API key.' } }), { status: 400 })) as typeof fetch), /key Gemini/)
 })
+
+test('kịch bản kiểu đoạn văn: ngắt ở cuối câu, đủ câu và đúng thứ tự', () => {
+  const l = (text: string, more: object = {}) => ({ at: 0, text, ...more }), size = (b: { lines: { text: string }[] }) => b.lines.reduce((a, x) => a + x.text.length, 0)
+  const half = Array.from({ length: 60 }, (_, i) => l('x'.repeat(98) + (i % 2 ? 'x.' : ' y'))), a = paragraphs(half)
+  assert.ok(a.length > 4); assert.deepEqual(a.flatMap(b => b.lines), half); assert.ok(a.every(b => half[b.from] === b.lines[0])); assert.ok(a.every(b => b.lines.at(-1)!.text.endsWith('.')), 'không ngắt giữa câu'); assert.ok(a.slice(0, -1).every(b => size(b) >= 600 && size(b) <= 1000))
+  // Kịch bản dán từ YouTube không có dấu câu: vẫn chia đoạn theo độ dài
+  const bare = Array.from({ length: 60 }, () => l('x'.repeat(100))), b = paragraphs(bare); assert.ok(b.length >= 6 && b.every(x => size(x) <= 1000)); assert.deepEqual(paragraphs([]), [])
+  // Tên phân cảnh đứng riêng một dòng
+  assert.deepEqual(paragraphs([l('A.'), l('Phần hai', { head: true }), l('B.'), l('C.')]).map(x => [x.from, x.head ?? false, x.lines.length]), [[0, false, 1], [1, true, 1], [2, false, 2]])
+})
+test('kịch bản kiểu đoạn văn: theo chỗ Gemini ngắt ý, trừ khi giữa câu hoặc đoạn quá ngắn', () => {
+  const l = (n: number, end: string, p?: true) => ({ at: 0, text: 'x'.repeat(n) + end, ...(p && { p }) })
+  assert.deepEqual(paragraphs([l(300, '.', true), l(300, '?”', true), l(300, ' và', true), l(300, '.', true), l(30, '.', true), l(300, '.', true)]).map(b => b.lines.length), [1, 1, 2, 2])
+  assert.equal(paragraphs([l(300, '.', true), ...Array.from({ length: 9 }, () => l(99, '.'))]).length, 1, 'có dấu ngắt của Gemini thì không tự cắt thêm khi đoạn còn vừa'); assert.ok(paragraphs([l(10, '.', true), ...Array.from({ length: 60 }, () => l(99, '.'))]).length > 1, 'Gemini quên ngắt thì app vẫn chia')
+})
+test('kịch bản kiểu đoạn văn: ghép thành bài để sao chép, có cả bản dịch', () => {
+  const s = [{ at: 0, text: 'Mở đầu', head: true as const }, { at: 1, text: 'One two.', vi: 'Một hai.' }, { at: 2, text: 'Three', vi: 'Ba' }, { at: 3, text: 'Next', head: true as const, vi: 'Phần sau' }, { at: 4, text: 'four.' }]
+  assert.equal(prose(s, false), 'Mở đầu\n\nOne two. Three\n\nNext\n\nfour.'); assert.equal(prose(s, true), 'Mở đầu\n\nMột hai. Ba\n\nPhần sau\n\nfour.')
+  assert.equal(prose([{ at: 0, text: '昔々、' }, { at: 1, text: '山の中に。' }, { at: 2, text: 'OK' }], false), '昔々、山の中に。 OK', 'chữ Nhật, Trung không chèn dấu cách')
+})
+test('Gemini chép lời: dặn ngắt đoạn và viết đúng tên, giữ chỗ ngắt khi lưu và sao lưu', async () => {
+  const s = new Store(':memory:'), g = gemini(() => [{ t: '0:01', s: 'a.', p: true }, { t: '0:02', s: 'b.', p: false }, { t: '0:03', s: 'c.', p: 'x' }]); const r = await pullNext(s, 'k', FILM, 60, g.http, nap)
+  assert.deepEqual(r.lines, [{ at: 1, text: 'a.', p: true }, { at: 2, text: 'b.' }, { at: 3, text: 'c.' }]); assert.deepEqual(g.sent[0].response_format.schema.properties.lines.items.properties.p, { type: 'boolean' }); assert.match(g.sent[0].system_instruction, /paragraph/); assert.match(g.sent[0].system_instruction, /names/)
+  const file = unpack(JSON.stringify({ app: 'timngach', format: 1, at: T0, real: own(s), sample: null, shared: {} })).real!; assert.deepEqual(file.scripts![0]!.lines, r.lines); s.close()
+})
+test('kiểu xem kịch bản: nhớ lựa chọn, mặc định là đoạn văn', () => { assert.equal(cleanPrefs({}).script, 'doan'); assert.equal(cleanPrefs({ script: 'phut' }).script, 'phut'); assert.equal(cleanPrefs({ script: 'lạ' }).script, 'doan') })

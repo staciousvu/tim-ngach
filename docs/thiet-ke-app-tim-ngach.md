@@ -259,3 +259,12 @@ Các chỗ sửa cho hợp lý:
 - Cách dán tay của 1.15.0 vẫn còn, và phần dịch bằng Claude vẫn dùng cho kịch bản dán vào.
 - Mức miễn phí lúc viết (tháng 12/2026): tối đa 8 giờ video YouTube mỗi ngày. Google ghi tính năng này đang thử nghiệm, có thể đổi giá và giới hạn.
 - Đã thử với máy chủ thật bằng key bịa để kiểm tra cách đọc lỗi. Bài thử tự động dùng Gemini giả lập; phần chép lời thật do người dùng chạy thử bằng key của mình trước khi đăng.
+
+## Bổ sung 1.17.0: đọc kịch bản thành bài văn
+
+- Ô Kịch bản có hai kiểu xem: **Đoạn văn** (mặc định) và **Theo phút** (kiểu cũ). Lựa chọn nằm trong `Prefs.script`, nên app nhớ và có trong bản sao lưu.
+- `paragraphs` trong `src/core/script.ts` ghép các câu đã lưu thành đoạn. Kịch bản có dấu `p` của Gemini thì ngắt theo dấu đó, trừ khi đang giữa câu hoặc đoạn trước chưa tới 200 ký tự. Không có dấu thì ngắt ở cuối câu khi đoạn đủ 600 ký tự. Không có cả dấu câu thì ngắt ở 1.000 ký tự. Chữ Nhật, Trung tính gấp đôi và viết liền, không chèn dấu cách.
+- Lời dặn Gemini thêm ba điều: dùng dấu câu bình thường, viết tên người, nơi chốn, sách, phim theo cách viết quen thuộc, và đánh dấu câu mở đoạn mới. Dấu lưu ngay trong từng câu (`Line.p`), bản app cũ đọc vẫn được vì bỏ qua phần không biết.
+- Kiểu đoạn văn chỉ hiện một thứ tiếng, có nút đổi giữa bản dịch và bản gốc. Sao chép ra đúng thứ đang hiện, không kèm số phút.
+- **Mở rộng**: ô kịch bản rộng tối đa 860 điểm ảnh. YouTube không cho che trình phát hay phát khi người xem không thấy, nên app dừng video rồi giấu khung, không đặt gì đè lên. Thu gọn thì chỉ phát tiếp nếu trước đó đang phát. Esc thu gọn trước, bấm lần nữa mới đóng khung xem.
+- Bấm vào câu thì tua video; đang bôi đen chữ để sao chép thì không tua.

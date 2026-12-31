@@ -1,7 +1,7 @@
 import { AppError } from './types.ts'
 
-/** Một câu trong kịch bản. at: giây bắt đầu. head: tên phân cảnh, không phải lời nói. vi: bản dịch. */
-export interface Line { at: number; text: string; head?: true; vi?: string }
+/** Một câu trong kịch bản. at: giây bắt đầu. head: tên phân cảnh, không phải lời nói. vi: bản dịch. p: câu này mở một đoạn văn mới. */
+export interface Line { at: number; text: string; head?: true; vi?: string; p?: true }
 /** at: lúc lưu. until: app đang lấy dở, mới nghe tới giây này; không có nghĩa là đã đủ. */
 export interface Script { lines: Line[]; at: number; until?: number }
 
@@ -41,7 +41,7 @@ export function readScript(raw: string, seconds: number): Line[] {
 /** Dùng khi khôi phục bản sao lưu: file có thể bị sửa tay. */
 export function cleanLines(v: unknown): Line[] {
   return (Array.isArray(v) ? v : []).flatMap((x): Line[] => { const text = typeof x?.text === 'string' ? x.text.trim().slice(0, 2000) : '', vi = typeof x?.vi === 'string' ? x.vi.trim().slice(0, 4000) : ''
-    return text && Number.isInteger(x.at) && x.at >= 0 ? [{ at: x.at, text, ...(x.head === true && { head: true as const }), ...(vi && { vi }) }] : [] }).slice(0, 20_000)
+    return text && Number.isInteger(x.at) && x.at >= 0 ? [{ at: x.at, text, ...(x.head === true && { head: true as const }), ...(vi && { vi }), ...(x.p === true && { p: true as const }) }] : [] }).slice(0, 20_000)
 }
 
 /** Chữ chỉ có trong tiếng Việt, để khỏi mời dịch một kịch bản vốn là tiếng Việt. */
@@ -50,6 +50,23 @@ export function isVietnamese(lines: Line[]): boolean {
   const s = lines.slice(0, 200).map(l => l.text).join(' ').normalize('NFC'), letters = s.match(/\p{L}/gu)?.length ?? 0
   return letters > 0 && (s.match(VIET)?.length ?? 0) / letters > 0.08
 }
+
+/** Một đoạn văn. from: số thứ tự của câu đầu trong kịch bản. */
+export interface Paragraph { from: number; lines: Line[]; head?: true }
+const WIDE = /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]/g, ENDS = /[.!?…。！？؟।]["'”’»」』)\]]*$/
+/** Ghép các câu thành đoạn văn để đọc liền mạch. Ưu tiên chỗ Gemini ngắt ý; không có thì ngắt ở cuối câu khi đoạn đã đủ dài. Không có dấu câu thì ngắt theo độ dài. */
+export function paragraphs(lines: Line[]): Paragraph[] {
+  const [enough, full] = lines.some(l => l.p) ? [1500, 2200] : [600, 1000], out: Paragraph[] = []; let size = 0
+  lines.forEach((l, i) => {
+    const last = out.at(-1), before = last?.lines.at(-1), n = l.text.length + (l.text.match(WIDE)?.length ?? 0), ended = !!before && ENDS.test(before.text)
+    if (!last || !before || l.head || last.head || size + n > full || ended && (size >= enough || l.p && size >= 200)) { out.push({ from: i, lines: [l], ...(l.head && { head: true as const }) }); size = n } else { last.lines.push(l); size += n }
+  })
+  return out
+}
+/** Khoảng trống giữa hai câu liền nhau. Chữ Nhật, Trung viết liền. */
+export const gap = (a: string, b: string) => a.slice(-1).match(WIDE) && b.slice(0, 1).match(WIDE) ? '' : ' '
+/** Cả bài dạng đoạn văn, để sao chép. */
+export const prose = (lines: Line[], vi: boolean) => paragraphs(lines).map(p => p.lines.map(l => vi && l.vi || l.text).reduce((a, t) => a + gap(a, t) + t)).join('\n\n')
 const PART = 3000
 const left = (lines: Line[]) => lines.flatMap((l, i) => l.vi ? [] : [i])
 /** Chia các câu chưa dịch thành từng phần vừa một lần gửi. */

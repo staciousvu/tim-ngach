@@ -4,9 +4,9 @@ import { useVisible } from './lib.tsx'
 
 export interface Remote { toggle(): void; seek(s: number): void }
 export interface Fault { text: string; retry?: boolean }
-/** Trình phát chính thức của YouTube. onTime: giây đang xem của đúng video này. Không đặt gì đè lên khung này. */
-export function Player({ id, title, from, remote, onTime, onFault }: { id: string; title: string; from: number; remote: RefObject<Remote | null>; onTime(s: number): void; onFault(f: Fault | null): void }) {
-  const box = useRef<HTMLIFrameElement>(null), state = useRef(-1), other = useRef(false), seen = useVisible(), [src] = useState(() => playerUrl(id, from)), real = isVideoId(id)
+/** Trình phát chính thức của YouTube. onTime: giây đang xem của đúng video này. hide: khung đang được giấu đi để đọc kịch bản. Không đặt gì đè lên khung này. */
+export function Player({ id, title, from, hide, remote, onTime, onFault }: { id: string; title: string; from: number; hide: boolean; remote: RefObject<Remote | null>; onTime(s: number): void; onFault(f: Fault | null): void }) {
+  const box = useRef<HTMLIFrameElement>(null), state = useRef(-1), other = useRef(false), seen = useVisible(), hidden = useRef(hide), resume = useRef(false), [src] = useState(() => playerUrl(id, from)), real = isVideoId(id)
   const post = (m: object) => box.current?.contentWindow?.postMessage(JSON.stringify({ id: 1, channel: 'widget', ...m }), PLAYER), tell = (func: string, ...args: unknown[]) => post({ event: 'command', func, args })
   useEffect(() => {
     onFault(null); if (!real) return
@@ -17,7 +17,7 @@ export function Player({ id, title, from, remote, onTime, onFault }: { id: strin
       const h = hear(e.data); if (!h) return
       if (!met) { met = true; clearInterval(hello); clearTimeout(late); onFault(null); tell('addEventListener', 'onError') }
       if (h.error !== undefined) onFault({ text: playerFault(h.error) })
-      if (h.state !== undefined) state.current = h.state
+      if (h.state !== undefined) { state.current = h.state; if (h.state === PLAYING && hidden.current) tell('pauseVideo') }
       if (h.video) other.current = h.video !== id
       if (!other.current && h.time !== undefined) onTime(h.time) // trình phát có thể tự nhảy sang video khác
     }
@@ -27,5 +27,7 @@ export function Player({ id, title, from, remote, onTime, onFault }: { id: strin
   }, [])
   // YouTube không cho phát khi người xem không nhìn thấy trình phát, nên thu nhỏ hay che kín app thì dừng lại.
   useEffect(() => { if (!seen) tell('pauseVideo') }, [seen])
+  // Giấu khung thì dừng, hiện lại thì phát tiếp nếu lúc giấu đang phát.
+  useEffect(() => { hidden.current = hide; if (hide) { resume.current = state.current === PLAYING; tell('pauseVideo') } else if (resume.current) { resume.current = false; tell('playVideo') } }, [hide])
   return real ? <iframe ref={box} src={src} title={`Trình phát YouTube: ${title}`} allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write" allowFullScreen /> : <p className="nofilm">Đây là video mẫu nên không có gì để phát.</p>
 }

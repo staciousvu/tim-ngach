@@ -2,6 +2,14 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.17.0
+- Kịch bản hiện thành bài văn liền mạch, chia đoạn, không có số phút chen vào. Câu đang nói được tô sáng, bấm vào câu nào thì video nhảy tới câu đó.
+- Muốn xem từng câu kèm số phút như trước thì bấm Theo phút. App nhớ kiểu bạn chọn.
+- Video nước ngoài: đọc cả bài bằng tiếng Việt, bấm Bản gốc để đổi sang nguyên văn.
+- Nút Mở rộng cho chữ to, khổ rộng để đọc. Video tạm dừng trong lúc đó, thu gọn thì phát tiếp.
+- Sao chép ra đúng bài văn đang hiện, dán thẳng vào Word được.
+- Kịch bản lấy từ bản này trở đi được Gemini ngắt đoạn theo ý và viết tên riêng chuẩn hơn. Kịch bản đã lưu vẫn xem được kiểu mới; muốn đẹp hơn thì xóa rồi lấy lại.
+
 ## 1.16.0
 - App tự lấy kịch bản: mở video, bấm Kịch bản là lời nói hiện ra theo từng phút, kèm sẵn bản dịch tiếng Việt nếu video nói tiếng nước ngoài. Bạn không phải sang YouTube sao chép nữa.
 - Cần một key Gemini miễn phí của Google. Vào Cài đặt, phần API key để xem cách lấy, chỉ làm một lần.
