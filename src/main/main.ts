@@ -1,6 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, safeStorage, screen, shell, Tray } from 'electron'
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
+import { autoUpdater } from 'electron-updater'
 import { AI_MODEL, aiPrompt, askAi, translate } from '../core/ai.ts'
 import { type Backup, fileName, KEEP, pack, summary, tooOld, unpack, WEEK, worthSaving } from '../core/backup.ts'
 import { DAY, KEEP_DAYS, nicheScope, Store } from '../core/db.ts'
@@ -17,6 +18,7 @@ import { category, categoryId, catTerm, DEFAULT_CATS, isGap, langOf, type Transl
 import { ANY, COUNTRIES } from '../core/places.ts'
 import { cleanPrefs, DAYS, hasNews, isQuiet, newsText, type Page, place, type Prefs } from '../core/prefs.ts'
 import { fetchTrends, type Trend } from '../core/trends.ts'
+import { newer, type Source as Shelf, Updates } from '../core/update.ts'
 import { articleUrl, LANGS, lastMonth, type Month, read, type Topic, Wiki, yearly } from '../core/wiki.ts'
 import { clean } from '../core/words.ts'
 import { YouTubeApi, type YouTube } from '../core/youtube.ts'
@@ -80,7 +82,28 @@ const personal = (): Prefs => { try { return cleanPrefs(JSON.parse(prefs.setting
 const niche = (id: number): Niche => { const n = ctx.store.niche(id); if (!n) throw new AppError('notfound', 'Ngách này đã bị xóa.'); return n }
 const detail = (id: number) => { ctx.store.purge(Date.now()); return { niche: niche(id), items: ctx.store.items(id), ideas: ideasOf(id) } }
 const EDITABLE = ['name', 'status', 'tags', 'notes', 'ideas', 'ratings', 'preset', 'weights', 'targetViews', 'rpmLow', 'rpmHigh', 'query', 'autoScan'] as const
-const LINKS = ['www.youtube.com', 'console.cloud.google.com', 'developers.google.com', 'support.google.com', 'policies.google.com', 'myaccount.google.com', 'platform.claude.com', 'trends.google.com', ...LANGS.map(l => `${l}.wikipedia.org`)]
+const LINKS = ['www.youtube.com', 'console.cloud.google.com', 'developers.google.com', 'support.google.com', 'policies.google.com', 'myaccount.google.com', 'platform.claude.com', 'trends.google.com', 'github.com', ...LANGS.map(l => `${l}.wikipedia.org`)]
+
+// Bản mới lấy từ trang phát hành trên GitHub (địa chỉ nằm trong package.json, mục publish). Bản chạy thử không tự cập nhật, trừ khi bài thử bật lên.
+function shelf(): Shelf | null {
+  if (!app.isPackaged || (process.env.TIMNGACH_DATA && !process.env.TIMNGACH_UPDATE)) return null
+  const u = autoUpdater; let file = ''
+  u.autoDownload = false; u.autoInstallOnAppQuit = false; u.logger = null; u.requestHeaders = { 'x-user-staging-id': '' } // không gửi mã nhận diện máy
+  u.on('error', e => console.error('update', e.message))
+  return {
+    check: async () => {
+      try { const i = (await u.checkForUpdates())?.updateInfo; return i ? { version: i.version, notes: typeof i.releaseNotes === 'string' ? i.releaseNotes : '' } : null }
+      catch (e) { if ((e as { code?: string }).code === 'ERR_UPDATER_CHANNEL_FILE_NOT_FOUND') return null; throw e }
+    },
+    download: async on => { const f = (p: { percent: number }) => on(p.percent); u.on('download-progress', f); try { file = (await u.downloadUpdate())[0] ?? '' } finally { u.off('download-progress', f) } },
+    // Cài im lặng rồi tự mở lại. App nằm trong Program Files thì bộ cài tự hỏi quyền của Windows.
+    install: () => { if (!existsSync(file)) return false; u.quitAndInstall(true, true); return true },
+  }
+}
+const updates = new Updates(shelf(), app.getVersion(), Date.now, () => win?.webContents.send('update', updates.status))
+/** Lần mở đầu tiên sau khi lên bản mới thì báo một câu. */
+let risen: string | null = null
+function noteVersion() { const v = app.getVersion(), old = prefs.setting('phienban'); if (old && newer(v, old)) risen = `Đã cập nhật lên bản ${v}.`; if (old !== v) prefs.setSetting('phienban', v) }
 
 async function save(name: string, ext: 'xlsx' | 'pdf', make: () => Promise<Uint8Array>): Promise<string | null> {
   const safe = name.replace(/[<>:"/\\|?*\x00-\x1f]/g, ' ').replace(/[. ]+$/, '').trim().slice(0, 80) || 'Ngach'
@@ -329,6 +352,9 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   },
   setTheme: (t: string) => { if (['auto', 'light', 'dark'].includes(t)) { prefs.setSetting('theme', t); applyTheme() } return boot() },
   setPrefs: (p: Partial<Prefs>) => { prefs.setSetting('canhan', JSON.stringify(cleanPrefs({ ...personal(), ...p }))); deliver(); return boot() },
+  update: () => { const said = risen; risen = null; return { status: updates.status, said } },
+  updateCheck: () => { void updates.check() },
+  updateInstall: () => updates.install(),
   tryNotice: () => pop({ title: 'Tìm Ngách', body: 'Thông báo của app sẽ hiện như thế này.', page: 'caidat', at: Date.now() }),
   openLink: (url: string) => { const u = new URL(url); if (u.protocol === 'https:' && LINKS.includes(u.hostname)) return shell.openExternal(u.href) },
 }
@@ -405,10 +431,11 @@ else {
   app.on('before-quit', () => { quitting = true })
   app.on('window-all-closed', () => app.quit())
   void app.whenReady().then(() => {
-    prefs = new Store(join(dataDir, 'prefs.db')); applyTheme(); nativeTheme.on('updated', () => win?.setTitleBarOverlay(overlay())); open(); makeTray(); repairAutoStart(); createWindow(process.argv.includes('--hidden') && background())
+    prefs = new Store(join(dataDir, 'prefs.db')); applyTheme(); nativeTheme.on('updated', () => win?.setTitleBarOverlay(overlay())); noteVersion(); open(); makeTray(); repairAutoStart(); createWindow(process.argv.includes('--hidden') && background())
     setTimeout(runQueue, 15_000); setInterval(runQueue, 60_000)
     setTimeout(daily, 15_000); setInterval(daily, 30 * 60_000)
     setTimeout(deliver, 10_000); setInterval(deliver, 60_000)
+    const look = () => { if (personal().update) void updates.due() }; setTimeout(look, 5_000); setInterval(look, 30 * 60_000)
     setTimeout(weekly, 20_000); setInterval(weekly, 30 * 60_000)
   })
 }

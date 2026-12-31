@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 import type { Summary } from '../core/backup.ts'
 import { DEFAULTS, freshText, HOURS, MONTHS, type NewChannel, type Page, type Prefs, type Tell } from '../core/prefs.ts'
 import { Options } from './Options.tsx'
+import { Version } from './Update.tsx'
 import { type Boot, call, date, dateTime, Dialog, fmt, Icon, Link, NAV, Num, type SettingsPart, useApp } from './lib.tsx'
 
 const PARTS: [SettingsPart, string][] = [['chung', 'Chung'], ['tim', 'Tìm kiếm'], ['bao', 'Thông báo'], ['key', 'API key'], ['dulieu', 'Dữ liệu']]
@@ -18,7 +19,7 @@ export function Settings({ part, setPart }: { part: SettingsPart; setPart(p: Set
         <li>Nên giới hạn key chỉ dùng cho YouTube Data API v3, rồi dán key vào ô trên.</li></ol></details></section>
     <section><h2>Claude: góp ý và dịch từ khóa</h2><p>Không bắt buộc. Khi bạn xin góp ý, app chỉ gửi ghi chú, ý tưởng, nhãn và điểm bạn tự nhập, sau khi cho bạn xem trước. Khi bạn bấm dịch, app chỉ gửi từ khóa hoặc tên thể loại và tên ngôn ngữ, nước cần dịch. Anthropic tính phí theo lượt dùng; model {b.aiModel} giá $4 mỗi triệu token gửi đi và $20 mỗi triệu token trả về (giá tháng 12/2026), và cần lưu dữ liệu 30 ngày phía Anthropic.</p><KeyBox kind="claude" has={b.hasClaude} />{!b.hasClaude && <p><Link href="https://platform.claude.com/settings/keys">Tạo key trong Claude Console</Link></p>}</section>
     </> : <><Backup />
-    <section><h2>Dữ liệu và quyền riêng tư</h2><p>App dùng YouTube API Services. Khi dùng app, bạn đồng ý với <Link href="https://www.youtube.com/t/terms">Điều khoản dịch vụ của YouTube</Link>; Google xử lý dữ liệu theo <Link href="https://policies.google.com/privacy">Chính sách quyền riêng tư của Google</Link>.</p><p>Key, ghi chú và kết quả nằm trên máy này. Từ khóa được gửi tới YouTube khi bạn quét. Trang Dành cho bạn tự tìm trên YouTube theo thể loại bạn chọn, và gửi tên nước tới Google Trends để lấy từ khóa đang lên. App đọc video mới của các kênh bạn theo dõi. Trang Độ bền chủ đề gửi chủ đề bạn gõ tới Wikipedia. Ảnh trong Thử ảnh bìa không rời khỏi máy. Danh sách chờ tự quét khi app đang mở. Bình luận chỉ được đọc khi bạn mở và không lưu lại. App không thu thập thông tin nào khác. Số liệu YouTube tự xóa sau 30 ngày nếu không được cập nhật.</p><p className="muted">Phiên bản {b.version}. App không thuộc YouTube hay Google.</p></section>
+    <section><h2>Dữ liệu và quyền riêng tư</h2><p>App dùng YouTube API Services. Khi dùng app, bạn đồng ý với <Link href="https://www.youtube.com/t/terms">Điều khoản dịch vụ của YouTube</Link>; Google xử lý dữ liệu theo <Link href="https://policies.google.com/privacy">Chính sách quyền riêng tư của Google</Link>.</p><p>Key, ghi chú và kết quả nằm trên máy này. Từ khóa được gửi tới YouTube khi bạn quét. Trang Dành cho bạn tự tìm trên YouTube theo thể loại bạn chọn, và gửi tên nước tới Google Trends để lấy từ khóa đang lên. App đọc video mới của các kênh bạn theo dõi. Trang Độ bền chủ đề gửi chủ đề bạn gõ tới Wikipedia. Ảnh trong Thử ảnh bìa không rời khỏi máy. Danh sách chờ tự quét khi app đang mở. Bình luận chỉ được đọc khi bạn mở và không lưu lại. App hỏi GitHub xem có bản mới không và tải bản đó về; bạn tắt được ở phần Chung. App không thu thập thông tin nào khác. Số liệu YouTube tự xóa sau 30 ngày nếu không được cập nhật.</p><p className="muted">Phiên bản {b.version}. App không thuộc YouTube hay Google.</p></section>
     </>}</div></>
 }
 
@@ -44,7 +45,8 @@ function General() {
       <div className="picker">{menu.map(([k, t]) => <Check key={k} on={!p.hidden.includes(k)} disabled={k === p.start} set={v => save({ hidden: v ? p.hidden.filter(x => x !== k) : [...p.hidden, k] })}><Icon n={k} />{t}</Check>)}</div>
       <p className="muted">Trang hiện ra đầu tiên và Cài đặt luôn có trong menu.</p><Reset show={p.hidden.length > 0} onClick={() => save({ hidden: [] })} /></section>
     <section><h2>Chạy nền</h2><Background /><p className="muted">Khi bật, đóng cửa sổ thì app thu về khay hệ thống. Khi tắt, app vẫn cập nhật mỗi ngày một lần lúc bạn mở app.</p></section>
-    <section><h2>Giao diện</h2><div className="tabs" role="group" aria-label="Giao diện">{[['auto', 'Theo Windows'], ['light', 'Sáng'], ['dark', 'Tối']].map(([k, t]) => <button key={k} aria-pressed={b.theme === k} onClick={() => app.run(async () => app.setBoot(await call('setTheme', k)))}>{t}</button>)}</div></section></>
+    <section><h2>Giao diện</h2><div className="tabs" role="group" aria-label="Giao diện">{[['auto', 'Theo Windows'], ['light', 'Sáng'], ['dark', 'Tối']].map(([k, t]) => <button key={k} aria-pressed={b.theme === k} onClick={() => app.run(async () => app.setBoot(await call('setTheme', k)))}>{t}</button>)}</div></section>
+    <Version auto={p.update} setAuto={update => save({ update })} /></>
 }
 function Background() {
   const app = useApp(); return <Check on={app.boot.background} set={on => void app.run(async () => app.setBoot(await call('setBackground', on)))}>Khởi động cùng Windows và chạy nền</Check>

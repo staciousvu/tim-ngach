@@ -1,7 +1,7 @@
 {
   "name": "tim-ngach-youtube",
   "productName": "Tìm Ngách",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "description": "Tìm và chọn ngách video dài",
   "author": "Tim Ngach",
   "private": true,
@@ -12,7 +12,7 @@
     "check": "tsc --noEmit",
     "build": "node build.mjs",
     "start": "npm run build && electron .",
-    "dist": "npm run build && electron-builder --win nsis"
+    "dist": "npm run build && electron-builder --win nsis --publish never"
   },
   "build": {
     "appId": "vn.timngach.app",
@@ -38,7 +38,12 @@
       "allowToChangeInstallationDirectory": true,
       "deleteAppDataOnUninstall": false
     },
-    "electronDist": "node_modules/electron/dist"
+    "electronDist": "node_modules/electron/dist",
+    "publish": {
+      "provider": "generic",
+      "url": "https://github.com/staciousvu/tim-ngach/releases/latest/download",
+      "useMultipleRangeRequest": false
+    }
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
@@ -47,6 +52,7 @@
     "@types/react-dom": "^19.3.0",
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
+    "electron-updater": "^6.8.11",
     "esbuild": "^0.28.2",
     "exceljs": "^4.4.0",
     "flag-icons": "7.10.0",

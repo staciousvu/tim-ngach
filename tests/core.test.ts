@@ -21,6 +21,7 @@ import { empty, fileName, own, pack, summary, tooOld, unpack, worthSaving } from
 import { cleanIdea, stamp } from '../src/core/ideas.ts'
 import { lastMonth, type Month, read, Wiki, wikiLang, yearly } from '../src/core/wiki.ts'
 import { SampleYouTube } from '../src/core/sample.ts'
+import { changes, newer, type Source, Updates } from '../src/core/update.ts'
 import { AppError, type Channel, type Query, type Row, type Video } from '../src/core/types.ts'
 
 const T0 = Date.parse('2026-12-29T20:00:00Z')
@@ -567,4 +568,48 @@ test('cá nhân hóa: đi theo bản sao lưu; bản cũ chưa có thì giữ l�
   const b = unpack(JSON.stringify(pack(s, null, p, '1', 1))); to.replaceShared(b.shared); assert.equal(cleanPrefs(JSON.parse(to.setting('canhan')!)).start, 'kho'); assert.equal(to.setting('cuaso'), null); assert.equal(to.setting('chobao'), null)
   delete b.shared.settings.canhan; to.replaceShared(b.shared); assert.equal(cleanPrefs(JSON.parse(to.setting('canhan')!)).start, 'kho')
   to.replaceShared(unpack(JSON.stringify(pack(s, null, new Store(':memory:'), '1', 1))).shared); assert.deepEqual(JSON.parse(to.setting('canhan')!), DEFAULTS)
+})
+
+const LOG = '# Có gì mới\n\n## 1.14.0\n- Thêm A\n- Sửa B\n\n## 1.13.0\n- Tự cập nhật\n\n## 1.12.0\n- Lấy thêm video\n'
+/** Nguồn bản mới giả: đổi được bản đang có, làm hỏng được từng bước. */
+class Shelf implements Source {
+  latest: string | null = '1.14.0'; failCheck = false; failLoad = false; checks = 0; loads = 0; installed = 0; gone = false; hold: Promise<void> | null = null
+  async check() { this.checks++; if (this.failCheck) throw new Error('mạng'); return this.latest === null ? null : { version: this.latest, notes: LOG } }
+  async download(on: (p: number) => void) { this.loads++; on(12.3); on(12.9); if (this.hold) await this.hold; if (this.failLoad) throw new Error('đứt'); on(100) }
+  install() { if (this.gone) return false; this.installed++; return true }
+}
+test('cập nhật app: so số bản đúng thứ tự, chỉ lấy phần mới hơn bản đang dùng', () => {
+  assert.ok(newer('1.10.0', '1.9.9')); assert.ok(newer('2.0.0', '1.99.0')); assert.ok(!newer('1.13.0', '1.13.0')); assert.ok(!newer('1.12.9', '1.13.0')); assert.ok(!newer('', '1.0.0')); assert.ok(!newer('abc', '1.0.0'))
+  assert.deepEqual(changes(LOG, '1.12.0'), [{ version: '1.14.0', lines: ['Thêm A', 'Sửa B'] }, { version: '1.13.0', lines: ['Tự cập nhật'] }])
+  assert.deepEqual(changes(LOG, '1.14.0'), []); assert.deepEqual(changes('', '1.0.0'), []); assert.deepEqual(changes(LOG.replaceAll('\n', '\r\n'), '1.13.0'), [{ version: '1.14.0', lines: ['Thêm A', 'Sửa B'] }])
+})
+test('cập nhật app: thấy bản mới thì tải rồi mới cho cài, báo phần trăm không lặp lại', async () => {
+  const s = new Shelf(), seen: string[] = [], u: Updates = new Updates(s, '1.13.0', () => T0, () => seen.push(`${u.status.state} ${u.status.percent}`))
+  assert.equal(u.install(), false); await Promise.all([u.check(), u.check()])
+  assert.equal(s.checks, 1); assert.equal(s.loads, 1); assert.deepEqual(seen, ['checking 0', 'loading 0', 'loading 12', 'loading 100', 'ready 100'])
+  assert.equal(u.status.version, '1.14.0'); assert.deepEqual(u.status.news.map(n => n.version), ['1.14.0']); assert.equal(u.install(), true); assert.equal(s.installed, 1)
+})
+test('cập nhật app: không có bản mới, bản cũ hơn, hoặc chưa đăng bản nào thì không tải', async () => {
+  for (const v of ['1.13.0', '1.12.0', null]) { const s = new Shelf(); s.latest = v; const u = new Updates(s, '1.13.0', () => T0, () => {}); await u.check(); assert.equal(u.status.state, 'none'); assert.equal(u.status.at, T0); assert.equal(s.loads, 0); assert.equal(u.install(), false) }
+})
+test('cập nhật app: mất mạng thì báo rõ và thử lại được', async () => {
+  const s = new Shelf(), u = new Updates(s, '1.13.0', () => T0, () => {}); s.failCheck = true; await u.check(); assert.equal(u.status.state, 'error'); assert.match(u.status.error!, /Kiểm tra mạng/); assert.equal(u.status.at, null)
+  s.failCheck = false; s.failLoad = true; await u.check(); assert.equal(u.status.state, 'error'); assert.match(u.status.error!, /Chưa tải được bản 1\.14\.0/); assert.equal(u.install(), false)
+  s.failLoad = false; await u.check(); assert.equal(u.status.state, 'ready'); assert.equal(u.status.error, null)
+  s.gone = true; assert.equal(u.install(), false); assert.equal(u.status.state, 'error'); assert.match(u.status.error!, /không còn/) // phần mềm diệt virus xóa mất file
+})
+test('cập nhật app: đã tải xong thì nút không mất khi kiểm tra lại, có bản mới hơn nữa thì thay bằng bản đó', async () => {
+  const s = new Shelf(), u = new Updates(s, '1.13.0', () => T0, () => {}); await u.check(); s.failCheck = true; await u.check(); assert.equal(u.status.state, 'ready')
+  s.failCheck = false; await u.check(); assert.equal(u.status.state, 'ready'); assert.equal(s.loads, 1)
+  s.latest = '1.15.0'; await u.check(); assert.equal(u.status.version, '1.15.0'); assert.equal(u.status.state, 'ready'); assert.equal(s.loads, 2)
+})
+test('cập nhật app: tự kiểm tra mỗi 6 giờ, lỗi thì lần sau thử lại ngay; bản chạy thử không làm gì', async () => {
+  let now = T0; const s = new Shelf(), u = new Updates(s, '1.14.0', () => now, () => {}); await u.due(); await u.due(); assert.equal(s.checks, 1); now += 5 * 3_600_000; await u.due(); assert.equal(s.checks, 1); now += 3_600_000; await u.due(); assert.equal(s.checks, 2)
+  now += 7 * 3_600_000; s.failCheck = true; await u.due(); await u.due(); assert.equal(s.checks, 4)
+  const off = new Updates(null, '1.14.0', () => now, () => {}); await off.due(); await off.check(); assert.equal(off.status.state, 'off'); assert.equal(off.install(), false)
+})
+test('cập nhật app: lựa chọn tự cập nhật bật sẵn, và phần Có gì mới luôn nhắc tới bản đang đóng gói', () => {
+  assert.equal(cleanPrefs({}).update, true); assert.equal(cleanPrefs({ update: false }).update, false); assert.equal(cleanPrefs({ update: 'x' }).update, true)
+  const { version } = JSON.parse(readFileSync('package.json', 'utf8')), all = changes(readFileSync('build/release-notes.md', 'utf8'), '0.0.0')
+  assert.equal(all[0]?.version, version); assert.ok(all.every(x => x.lines.length > 0))
 })

@@ -2,9 +2,10 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { ANY, countryName } from '../core/places.ts'
 import { type Page, type Prefs } from '../core/prefs.ts'
 import type { ItemKind, Query, QueueStatus, Unseen, Video } from '../core/types.ts'
+import type { UpdateStatus } from '../core/update.ts'
 
 export interface Boot { sample: boolean; hasClaude: boolean; aiModel: string; background: boolean; askedBackground: boolean; theme: string; version: string; prefs: Prefs }
-declare global { interface Window { api: { call(name: string, ...a: unknown[]): Promise<any>; onChanged(f: (m: string | null) => void): void; onQueue(f: () => void): void; onGo(f: (p: Page) => void): void } } }
+declare global { interface Window { api: { call(name: string, ...a: unknown[]): Promise<any>; onChanged(f: (m: string | null) => void): void; onUpdate(f: (s: UpdateStatus) => void): void; onQueue(f: () => void): void; onGo(f: (p: Page) => void): void } } }
 export async function call<T = void>(name: string, ...a: unknown[]): Promise<T> {
   const r = await window.api.call(name, ...a)
   if (!r.ok) throw new Error(r.message)
@@ -35,13 +36,15 @@ export interface AppCtx {
   queue: QueueStatus | null; enqueue(list: Query[]): Promise<boolean>
   /** Số video mới chưa xem. Đọc lại sau khi người dùng vừa xem. */
   unseen: Unseen; readUnseen(): void
+  /** Bản app mới. askUpdate: hỏi rồi cài. */
+  update: UpdateStatus | null; askUpdate(): void
   /** Điền từ khóa vào ô tìm mà chưa quét, để người dùng xem lại nước và khoảng ngày. country rỗng: giữ các nước đang chọn; ANY: mọi nước. */
   fillSearch(term: string, country: string): void; changed: number
 }
 export const Ctx = createContext<AppCtx>(null!)
 export const useApp = () => useContext(Ctx)
 /** Biểu tượng có sẵn trong Windows (Segoe Fluent Icons; Windows 10 dùng Segoe MDL2 Assets). */
-const ICONS = { doben: 0xeafc, thuanh: 0xeb9f, folder: 0xe8b7, lich: 0xe787, hangcho: 0xe823, ytuong: 0xea80, dich: 0xe775, anh: 0xe8b9, pause: 0xe769, theodoi: 0xea8f, kho: 0xe7b8, binhluan: 0xe90a, check: 0xe73e, right: 0xe76c, danhcho: 0xe80f, back: 0xe72b, menu: 0xe700, tim: 0xe721, nuoc: 0xe774, kenh: 0xe890, luu: 0xe8f1, khoa: 0xe9d9, caidat: 0xe713, lock: 0xe72e, save: 0xe74e, add: 0xe710, del: 0xe74d, refresh: 0xe72c, out: 0xede1, pdf: 0xe8a5, play: 0xe768, filter: 0xe71c, clear: 0xe711, info: 0xe946, tukhoa: 0xe8ec, more: 0xe712, open: 0xe8a7, list: 0xe8fd, grid: 0xf0e2, up: 0xe70e, down: 0xe70d, import: 0xe8b5 }
+const ICONS = { capnhat: 0xe896, doben: 0xeafc, thuanh: 0xeb9f, folder: 0xe8b7, lich: 0xe787, hangcho: 0xe823, ytuong: 0xea80, dich: 0xe775, anh: 0xe8b9, pause: 0xe769, theodoi: 0xea8f, kho: 0xe7b8, binhluan: 0xe90a, check: 0xe73e, right: 0xe76c, danhcho: 0xe80f, back: 0xe72b, menu: 0xe700, tim: 0xe721, nuoc: 0xe774, kenh: 0xe890, luu: 0xe8f1, khoa: 0xe9d9, caidat: 0xe713, lock: 0xe72e, save: 0xe74e, add: 0xe710, del: 0xe74d, refresh: 0xe72c, out: 0xede1, pdf: 0xe8a5, play: 0xe768, filter: 0xe71c, clear: 0xe711, info: 0xe946, tukhoa: 0xe8ec, more: 0xe712, open: 0xe8a7, list: 0xe8fd, grid: 0xf0e2, up: 0xe70e, down: 0xe70d, import: 0xe8b5 }
 export type IconName = keyof typeof ICONS
 export const Icon = ({ n }: { n: IconName }) => <span className="ic" aria-hidden="true">{String.fromCodePoint(ICONS[n])}</span>
 /** Ảnh cờ chỉ để nhìn cho nhanh, tên nước luôn đi kèm. */

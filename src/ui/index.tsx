@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './style.css'
 import type { ItemKind, Niche, Query, QueueStatus, ScanResult, Unseen, Video } from '../core/types.ts'
+import type { UpdateStatus } from '../core/update.ts'
 import { Comments } from './Comments.tsx'
 import { Durable } from './Durable.tsx'
 import { Follow } from './Follow.tsx'
@@ -17,6 +18,7 @@ import { Settings } from './Settings.tsx'
 import { type Near, SimilarPage } from './Similar.tsx'
 import { Stock } from './Stock.tsx'
 import { ThumbTest } from './ThumbTest.tsx'
+import { UpdateButton, UpdateDialog } from './Update.tsx'
 
 const HINT: Record<Page, string> = { danhcho: 'Bấm vào tên kênh để soi kênh, bấm Tìm để quét một từ khóa.', tim: 'Nhập từ khóa để bắt đầu. Không chọn nước thì tìm ở mọi nước.', tukhoa: 'Bấm Tìm để đưa từ khóa vào ô tìm.', nuoc: 'So kết quả của lần quét gần nhất.', kenh: 'Dán link kênh để xem các video dài gần nhất.', theodoi: 'Nhãn Mới là video app thấy sau lần xem trước của bạn.', kho: 'Bấm Kênh để lọc theo sub và ngày tạo kênh.', hangcho: 'App phải đang mở hoặc chạy nền thì mới quét.', luu: 'Thay đổi được lưu tự động.', ytuong: 'Bấm vào tên ý tưởng để viết dàn ý.', khoa: 'Đang khóa theo chính sách của YouTube.', caidat: 'Thay đổi được lưu tự động.', doben: 'Rê chuột trên biểu đồ để xem số từng tháng.', thuanh: 'Ảnh bạn chọn không được gửi đi đâu.' }
 /** Tích xanh cạnh tên người làm app. */
@@ -29,6 +31,7 @@ function App() {
   const [topic, setTopic] = useState<{ text: string; seq: number } | null>(null), [thumb, setThumb] = useState<{ text: string; seq: number } | null>(null), [ideaId, setIdeaId] = useState<number | null>(null)
   const [queue, setQueue] = useState<QueueStatus | null>(null), [idea, setIdea] = useState<Pick<Video, 'id' | 'title'> | null>(null)
   const [unseen, setUnseen] = useState<Unseen>({ follow: 0, niches: {} })
+  const [update, setUpdate] = useState<UpdateStatus | null>(null), [asking, setAsking] = useState(false)
   /** Các trang Video tương tự đang mở chồng lên nhau. Trang bên dưới vẫn còn nguyên nên quay lại là về đúng chỗ. */
   const [near, setNear] = useState<Near[]>([])
   const [saving, setSaving] = useState<SaveReq | null>(null), [slim, setSlim] = useState(localStorage.slim === '1'), timer = useRef(0), seq = useRef(0), begun = useRef(false)
@@ -36,7 +39,8 @@ function App() {
   const run: AppCtx['run'] = useCallback(async f => { try { return await f() } catch (e) { say((e as Error).message, true); return undefined } }, [say])
   const reload = useCallback((data?: unknown) => { void call<Boot>('boot').then(b => { if (!begun.current) { begun.current = true; setPage(b.prefs.start) } setBoot(b) }); if (data) setChanged(c => c + 1) }, [])
   const open = (p: Page) => { setNear([]); setPage(p) }, back = () => { const from = near.at(-1)?.from; setNear(l => l.slice(0, -1)); requestAnimationFrame(() => { if (from instanceof HTMLElement) from.focus({ preventScroll: true }) }) }
-  useEffect(() => { reload(); window.api.onGo(open); window.api.onChanged(m => { reload(true); if (m) say(m) }); const told = sessionStorage.told; if (told) { sessionStorage.removeItem('told'); say(told) } }, [])
+  useEffect(() => { reload(); window.api.onGo(open); window.api.onChanged(m => { reload(true); if (m) say(m) }); const told = sessionStorage.told; if (told) { sessionStorage.removeItem('told'); say(told) }
+    window.api.onUpdate(s => { setUpdate(s); if (s.state !== 'ready') setAsking(false) }); void run(async () => { const r = await call<{ status: UpdateStatus; said: string | null }>('update'); setUpdate(r.status); if (r.said) say(r.said) }) }, [])
   const readQueue = useCallback(() => { void run(async () => setQueue(await call('queue'))) }, [run])
   useEffect(() => window.api.onQueue(readQueue), [])
   useEffect(() => { if (boot) { readQueue(); void run(async () => setFollows(await call('follows'))) } }, [boot?.sample])
@@ -45,7 +49,7 @@ function App() {
   useEffect(() => { document.querySelector('main')?.scrollTo(0, 0) }, [page])
   if (!boot) return null
   const change = (b: Boot) => { if (b.sample !== boot.sample) { setResult(null); setTarget(null); setPreset(null); setChanged(c => c + 1) } setBoot(b) }
-  const ctx: AppCtx = { boot, setBoot: change, reload, unseen, readUnseen, go: (p, x) => { if (x) setPart(x); open(p) }, toast: say, run, changed,
+  const ctx: AppCtx = { boot, setBoot: change, reload, update, askUpdate: () => setAsking(true), unseen, readUnseen, go: (p, x) => { if (x) setPart(x); open(p) }, toast: say, run, changed,
     follows, setFollows, comments: setTalk, follow: (id, title) => { const on = !follows.includes(id); void run(async () => { setFollows(await call('follow', id, on)); say(on ? `Đã theo dõi ${title}.` : `Đã bỏ theo dõi ${title}.`) }) },
     save: (item, q = null) => setSaving({ item, q }), openChannel: id => { setTarget({ id, seq: ++seq.current }); open('kenh') }, openQuery: (q, old) => { setPreset({ q, old, seq: ++seq.current }); open('tim') },
     similar: (video, country) => { const from = document.activeElement; setNear(l => [...l.slice(-9), { seq: ++seq.current, video, country, from }]) }, covered: near.length > 0, idea: setIdea, openIdea: id => { setIdeaId(id); open('ytuong') }, topic: text => { setTopic({ text, seq: ++seq.current }); open('doben') }, tryThumb: text => { setThumb({ text, seq: ++seq.current }); open('thuanh') }, queue, enqueue: async list => { const n = await run(() => call<number>('queueAdd', list)); if (n === undefined) return false; say(n ? `Đã thêm ${n} mục vào danh sách chờ.` : 'Các mục này đã có trong danh sách chờ.'); return true },
@@ -53,7 +57,7 @@ function App() {
   const waiting = queue?.items.filter(i => i.state === 'cho').length ?? 0
   const count: Partial<Record<Page, [number, string]>> = { hangcho: [waiting, 'mục đang chờ'], theodoi: [unseen.follow, 'video mới chưa xem'], luu: [Object.values(unseen.niches).reduce((a, b) => a + b, 0), 'video mới chưa xem'] }
   return <Ctx.Provider value={ctx}><div className="titlebar"><button aria-label={slim ? 'Mở rộng menu' : 'Thu gọn menu'} aria-expanded={!slim} onClick={() => { localStorage.slim = slim ? '0' : '1'; setSlim(!slim) }}><Icon n="menu" /></button><img src="icon.png" alt="" /><span>Tìm Ngách</span></div>
-    <nav className={slim ? 'slim' : ''}>{NAV.map(g => ({ ...g, items: g.items.filter(([p]) => p === page || !boot.prefs.hidden.includes(p)) })).filter(g => g.items.length).map(g => <Fragment key={g.title}>{g.title && <h2>{g.title}</h2>}<ul>{g.items.map(([p, t]) => <li key={p}><button aria-label={t} title={count[p]?.[0] ? `${t}: ${count[p][0]} ${count[p][1]}` : slim ? t : undefined} aria-current={page === p ? 'page' : undefined} onClick={() => open(p)}><Icon n={p} /><span className="t">{t}</span>{!!count[p]?.[0] && <span className="badge t" aria-hidden="true">{count[p][0] > 99 ? '99+' : count[p][0]}</span>}{p === 'khoa' && <span className="ic lock" title="Đang khóa">{'\ue72e'}</span>}</button></li>)}</ul></Fragment>)}<p className="by" title="Created by vunb"><span className="t">Created by <b>vunb</b></span><Verified /></p></nav>
+    <nav className={slim ? 'slim' : ''}>{NAV.map(g => ({ ...g, items: g.items.filter(([p]) => p === page || !boot.prefs.hidden.includes(p)) })).filter(g => g.items.length).map(g => <Fragment key={g.title}>{g.title && <h2>{g.title}</h2>}<ul>{!g.title && <UpdateButton slim={slim} />}{g.items.map(([p, t]) => <li key={p}><button aria-label={t} title={count[p]?.[0] ? `${t}: ${count[p][0]} ${count[p][1]}` : slim ? t : undefined} aria-current={page === p ? 'page' : undefined} onClick={() => open(p)}><Icon n={p} /><span className="t">{t}</span>{!!count[p]?.[0] && <span className="badge t" aria-hidden="true">{count[p][0] > 99 ? '99+' : count[p][0]}</span>}{p === 'khoa' && <span className="ic lock" title="Đang khóa">{'\ue72e'}</span>}</button></li>)}</ul></Fragment>)}<p className="by" title="Created by vunb"><span className="t">Created by <b>vunb</b></span><Verified /></p></nav>
     <main inert={near.length > 0}>{boot.sample && <p className="sample"><Icon n="info" /><b>Dữ liệu mẫu.</b> Kênh, video và số liệu đều là giả. <button className="text" onClick={() => ctx.go('caidat', 'key')}>Thêm API key để quét thật</button></p>}
       <div hidden={page !== 'danhcho'} key={boot.sample ? 'ds' : 'dr'}><ForYou on={page === 'danhcho'} /></div>
       <div hidden={page !== 'tim'} key={boot.sample ? 's' : 'r'}><Search result={result} preset={preset} setResult={(data, query, keep) => setResult({ data, query, seq: keep && result ? result.seq : ++seq.current })} /></div>
@@ -62,6 +66,7 @@ function App() {
     <footer className="status"><span>{near.length ? 'Bấm Quay lại để về đúng chỗ vừa xem.' : result && page === 'tim' ? `Đã quét ${result.data.rows.length.toLocaleString('vi-VN')} video.` : HINT[page]}</span></footer>
     {talk && <Comments video={talk} onClose={() => setTalk(null)} />}
     {idea && <IdeaDialog video={idea} onClose={() => setIdea(null)} />}
+    {asking && update?.state === 'ready' && <UpdateDialog u={update} onClose={() => setAsking(false)} />}
     {saving && <SaveDialog req={saving} onClose={() => setSaving(null)} />}
     {!boot.askedBackground && <Dialog title="Theo dõi ngách hằng ngày?" onClose={() => run(async () => setBoot(await call('setBackground', false)))}><p>App có thể khởi động cùng Windows, chạy nền và cập nhật các kênh, video bạn đã lưu mỗi ngày một lần. Bạn đổi được trong Cài đặt.</p><div className="acts"><button onClick={() => run(async () => setBoot(await call('setBackground', false)))}>Không chạy nền</button><button className="primary" onClick={() => run(async () => setBoot(await call('setBackground', true)))}>Bật chạy nền</button></div></Dialog>}
     <div className={`toast ${toast?.bad ? 'bad' : ''}`} role={toast?.bad ? 'alert' : 'status'}>{toast && <p>{toast.m}<button aria-label="Đóng thông báo" onClick={() => setToast(null)}>×</button></p>}</div></Ctx.Provider>

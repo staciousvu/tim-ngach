@@ -208,3 +208,14 @@ Các chỗ sửa cho hợp lý:
 - Trang này nằm đè lên trang đang xem. Trang bên dưới còn nguyên, nên Quay lại là về đúng chỗ đang cuộn, đúng bộ lọc. Mở chồng được nhiều lớp. Bấm menu trái thì đóng hết.
 - Menu ba chấm có thêm ở video mẫu của Ngách đã lưu và Ý tưởng video.
 - Sửa: bản chạy thử từng làm biểu tượng Electron hiện trên thanh tác vụ thay cho biểu tượng của app. Nay bản chạy thử dùng mã nhận diện riêng (`vn.timngach.thu`) và tự dọn lối tắt.
+
+## Bổ sung 1.13.0: app tự báo và cài bản mới
+
+- App hỏi trang phát hành trên GitHub lúc mở và mỗi 6 giờ. Có bản mới thì tải ngầm, tải xong mới hiện nút Cập nhật trong menu. Bấm nút thì xem Có gì mới, bấm Cập nhật ngay thì app đóng, cài im lặng rồi tự mở lại. App không bao giờ tự đóng để cài, và không cài lúc thoát.
+- `src/core/update.ts` giữ phần quyết định: so số bản, đọc Có gì mới, giữ nút khi kiểm tra lại, báo lỗi. `electron-updater` lo việc tải, kiểm tra mã SHA-512 và chạy bộ cài. File tải hỏng thì không được cài.
+- Địa chỉ lấy bản mới là `releases/latest/download` trong mục `publish` của `package.json`. Lần đầu tải cả file (khoảng 110 MB), các lần sau chỉ tải phần thay đổi nếu được.
+- Có gì mới nằm trong `build/release-notes.md`. Bài thử bắt buộc mục trên cùng trùng số bản, để không quên viết. Bỏ qua vài bản thì app hiện gộp các bản đó.
+- App cài trong Program Files thì Windows hỏi quyền mỗi lần cập nhật. Bấm Không thì vẫn là bản cũ, mở lại app thì nút hiện lại mà không phải tải lại.
+- File cài chưa có chữ ký số nên không kiểm tra được người phát hành. Ai chiếm được tài khoản GitHub thì có thể đăng bản giả, vì vậy tài khoản đó nên bật xác thực hai bước.
+- Tắt tự kiểm tra được trong Cài đặt, phần Chung. Không gửi mã nhận diện máy cho GitHub. Bản chạy thử không tự cập nhật.
+- `tests/update.mjs` đóng gói hai bản app thử có tên và chỗ cài riêng, cài bản cũ rồi cập nhật thật, sau đó tự gỡ.

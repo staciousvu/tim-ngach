@@ -3,5 +3,6 @@ contextBridge.exposeInMainWorld('api', {
   call: (name: string, ...args: unknown[]) => ipcRenderer.invoke('api', name, args),
   onGo: (fn: (page: string) => void) => { ipcRenderer.on('go', (_e, p) => fn(p)) },
   onQueue: (fn: () => void) => { ipcRenderer.on('queue', () => fn()) },
+  onUpdate: (fn: (status: unknown) => void) => { ipcRenderer.on('update', (_e, s) => fn(s)) },
   onChanged: (fn: (message: string | null) => void) => { ipcRenderer.on('changed', (_e, m) => fn(m)) },
 })
