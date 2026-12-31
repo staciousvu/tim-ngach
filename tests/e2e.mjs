@@ -1,4 +1,4 @@
-// Chạy app thật bằng dữ liệu mẫu trong thư mục tạm. node tests/e2e.mjs [đường dẫn .exe] [--kich-ban, --giao-dien, --chia-nho, --goi-y, --cai-dat, --hieu-ung, --ngon-ngu, --tai-ve, --ket-qua, --chon hoặc --menu: chỉ chạy phần đó] 
+// Chạy app thật bằng dữ liệu mẫu trong thư mục tạm. node tests/e2e.mjs [đường dẫn .exe] [--kich-ban, --giao-dien, --chia-nho, --goi-y, --viet, --cai-dat, --hieu-ung, --ngon-ngu, --tai-ve, --ket-qua, --chon hoặc --menu: chỉ chạy phần đó] 
 import { _electron } from 'playwright-core'
 import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -12,6 +12,7 @@ import { splitting } from './e2e-chia.mjs'
 import { answering, putKey, talk } from './e2e-ai.mjs'
 import { setting } from './e2e-caidat.mjs'
 import { sparking } from './e2e-goi-y.mjs'
+import { writing } from './e2e-viet.mjs'
 import { motion } from './e2e-hieuung.mjs'
 import { speaking } from './e2e-ngonngu.mjs'
 import { saving } from './e2e-taive.mjs'
@@ -31,6 +32,7 @@ await p.getByRole('button', { name: 'Không chạy nền' }).click(); await p.lo
 const nav = n => p.locator('nav').getByRole('button', { name: n, exact: true }).click(), center = async d => { await d.evaluate(e => e.scrollIntoView({ block: 'center' })); await p.waitForTimeout(300) }
 const cfg = async t => { await nav('Cài đặt'); await p.getByRole('group', { name: 'Nhóm cài đặt' }).getByRole('button', { name: t, exact: true }).click() }
 if (look) { await controls({ app, p, shot, nav }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần giao diện đạt. Ảnh:', out); process.exit(0) }
+if (process.argv.includes('--viet')) { await writing({ app, p, shot, nav, out }).catch(async e => { await p.screenshot({ path: join(out, 'loi.png') }); await app.close(); throw e }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần 10 video và viết kịch bản đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--goi-y')) { await sparking({ app, p, shot, nav }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần gợi ý chủ đề đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--hieu-ung')) { await motion({ app, p, shot, nav, cfg }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần hiệu ứng đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--ngon-ngu')) { p.setDefaultTimeout(15_000); await speaking({ app, p, data, shot, nav, out }).catch(async e => { await p.screenshot({ path: join(out, 'loi.png') }); await app.close(); throw e }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần ngôn ngữ đạt. Ảnh:', out); process.exit(0) }

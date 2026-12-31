@@ -54,6 +54,9 @@ E:\Tim-ngach
 | Tìm trong kho | `Stock.tsx` | `db.ts` | tìm trong kho |
 | Ngách đã lưu | `Saved.tsx` | `db.ts`, `review.ts`, `monitor.ts` | ngách tự quét, mốc |
 | Ý tưởng video | `Ideas.tsx` | `ideas.ts`, `db.ts` | ý tưởng |
+| 10 video để làm | `Pitch.tsx` | `pitch.ts` | tests/pitch.test.ts |
+| Viết kịch bản | `Write.tsx` | `draft.ts`, `write.ts`, `main.ts` (`saveDraft`, `compose`) | tests/draft.test.ts, tests/write.test.ts |
+| Phân tích cách kể | `How.tsx`, `Script.tsx` | `telling.ts` | tests/write.test.ts |
 | Thử ảnh bìa | `ThumbTest.tsx` | | |
 | Xem ảnh bìa, phân tích ảnh | `Cover.tsx` | `cover.ts` | ảnh bìa, phân tích ảnh |
 | Xem video trong app | `Player.tsx`, `Cover.tsx` | `player.ts` | trình phát |
@@ -63,6 +66,7 @@ E:\Tim-ngach
 | Chia nhỏ ngách | `Split.tsx` | `split.ts` | tests/split.test.ts |
 | Chưa biết làm gì | `Spark.tsx` | `spark.ts` | tests/spark.test.ts |
 | Cài đặt, key | `Settings.tsx`, `Row.tsx` | `prefs.ts`, `main.ts` | cá nhân hóa |
+| Chọn model | `Settings.tsx` (`Models`) | `models.ts` | tests/models.test.ts |
 | Nơi lưu file tải về | `Settings.tsx` (`Downloads`), `Cover.tsx` | `cover.ts` (`saveFolder`), `main.ts` (`saveDir`, `pickSaveDir`, `save`, `saveCover`) | nơi lưu file tải về |
 | Sao lưu | `Settings.tsx` | `backup.ts`, `main.ts` | sao lưu |
 | Cập nhật app | `Update.tsx` | `update.ts`, `main.ts` | cập nhật app |
@@ -100,6 +104,11 @@ E:\Tim-ngach
 | `openai.ts` | ChatGPT | `askChatgpt`, `checkChatgpt` |
 | `split.ts` | Chia nhỏ ngách | `splitNext`, `splitId`, `DEPTH` |
 | `spark.ts` | Gợi ý chủ đề, Ghép ngách | `sparkNext`, `LIKES`, `MAKES`, `AVOID` |
+| `pitch.ts` | 10 video để làm | `pitchNext`, `pitchId`, `LEVELS` |
+| `draft.ts` | Bài đang viết: các bước, mọi thay đổi, chỗ cần kiểm tra, phần cần dịch lại | `change`, `cleanDraft`, `checks`, `stale`, `whole`, `resume` |
+| `write.ts` | Lời dặn AI khi viết và dịch bài | `writeOpenings`, `writeOutline`, `writePart`, `translateDraft` |
+| `telling.ts` | Phân tích cách kể của một video | `tellingOf`, `cleanTelling` |
+| `models.ts` | Model và giá của ba AI, lời báo khi key không dùng được model | `MODELS`, `DEFAULT_MODEL`, `modelOf`, `costOf` |
 | `live.ts` | Đọc JSON viết dở, gửi thưa ra | `loose`, `paced` |
 | `prefs.ts` | Lựa chọn cá nhân, chọn AI, giờ yên tĩnh, chỗ đặt cửa sổ | `cleanPrefs`, `DEFAULTS`, `writer`, `isQuiet`, `place` |
 | `backup.ts` | Gói và mở file sao lưu | `pack`, `unpack`, `tooOld` |
@@ -153,7 +162,8 @@ E:\Tim-ngach
 | `Pick.tsx` | Chọn nhiều mục: `usePicks`, ô chọn `Tick`, `TickAll`, thanh nút `Batch` |
 | `Options.tsx`, `CategoryPicker.tsx`, `Translate.tsx`, `More.tsx` | Ô chọn khi quét, cây thể loại, nút dịch, nút lấy thêm |
 | `Cover.tsx`, `Player.tsx`, `Script.tsx`, `Comments.tsx` | Khung xem ảnh, video, kịch bản, bình luận |
-| `Similar.tsx`, `Split.tsx`, `Spark.tsx` | Trang Video tương tự, hộp Chia nhỏ, hộp Chưa biết làm gì |
+| `Similar.tsx`, `Split.tsx`, `Spark.tsx`, `Pitch.tsx` | Trang Video tương tự, hộp Chia nhỏ, hộp Chưa biết làm gì, hộp 10 video để làm |
+| `Write.tsx`, `How.tsx` | Trang Viết kịch bản, phần Phân tích cách kể |
 | `Menu.tsx`, `Row.tsx`, `Chart.tsx`, `Update.tsx` | Menu ba chấm, dòng cài đặt, biểu đồ, nút và hộp cập nhật |
 
 Các trang Dành cho bạn, Tìm ngách, Soi kênh, Kênh theo dõi, Tìm trong kho, Độ bền chủ đề, Thử ảnh bìa được giữ nguyên khi chuyển trang (chỉ ẩn đi). Các trang khác dựng lại mỗi lần mở.

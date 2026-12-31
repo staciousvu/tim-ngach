@@ -28,7 +28,8 @@
 - Chỉ video dài.
 - Việc hằng ngày và danh sách chờ chỉ chạy khi app đang mở hoặc chạy nền.
 - Bộ cài không có chữ ký số.
-- Chỉ có tiếng Việt và tiếng Anh. Bản dịch kịch bản cũng theo hai ngôn ngữ này.
+- Chỉ có tiếng Việt và tiếng Anh. Bản dịch kịch bản của video người khác cũng theo hai ngôn ngữ này. Bài bạn tự viết thì dịch được sang tiếng của 30 nước trong app.
+- AI viết kịch bản không tra mạng, chỉ viết theo trí nhớ và tài liệu bạn dán vào. Vì vậy mới có phần Chỗ cần kiểm tra.
 - Cửa sổ hẹp tới mức bảng phải cuộn ngang thì tên cột không đứng yên khi cuộn dọc. Dạng lưới không bị.
 
 ## Điểm cần để mắt
@@ -50,6 +51,10 @@ Chưa cái nào được duyệt để dựng. Trước khi làm phải hỏi l�
 
 - **Số liệu kênh của bạn:** đăng nhập kênh của chính mình để xem số thật. Cần đăng nhập Google, là một phần việc lớn.
 - **Soát kịch bản bằng AI** trước khi thu tiếng.
+- **Bảng cảnh:** mỗi đoạn kịch bản cần hình gì, tìm ở đâu.
+- **Giọng đọc và phụ đề** từ kịch bản đã viết, đưa vào CapCut.
+- **Gói đăng:** tiêu đề, mô tả, thẻ cho từng video.
+- **Lộ trình video đầu tiên** cho người mới.
 - **Lịch đăng:** xem ý tưởng theo ngày.
 - **Cây ý tưởng:** từ một video hay, đẻ ra nhiều ý tưởng con.
 - **Kho tư liệu miễn phí:** tìm ảnh, phim tư liệu dùng được cho video không lộ mặt.
@@ -94,3 +99,4 @@ Chưa cái nào được duyệt để dựng. Trước khi làm phải hỏi l�
 | 1.25.0 | Chọn nơi lưu file tải về |
 | 1.26.0 | Đổi tên thành Creator Manager (trước là Tìm Ngách) |
 | 1.27.0 | Ô tìm thu gọn, bộ lọc và tên cột đứng yên, dấu Đã lưu và Đã xem, Tìm gần đây, khung chờ, chọn nhiều video, Hoàn tác, menu sắp lại, ô Đi nhanh và phím tắt, kênh vừa soi |
+| 1.28.0 | Gợi ý 10 video, Viết kịch bản, Phân tích cách kể, chọn model cho từng AI |

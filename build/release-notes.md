@@ -2,6 +2,20 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.28.0
+- Gợi ý 10 video: gõ một chủ đề, app đưa ra 10 video cụ thể kèm góc kể và độ khó, dễ làm đứng trước. Có ở Ý tưởng video, Ngách đã lưu và Chưa biết làm gì.
+- Viết kịch bản: chọn góc nhìn, mở đầu, dàn ý, rồi AI viết từng đoạn để bạn sửa. Xong thì dịch sang tiếng khác bằng một nút.
+- Năm và con số trong kịch bản được gạch chân để bạn kiểm tra, có nút tìm trên Google.
+- Chọn được model cho Gemini, ChatGPT và Claude trong Cài đặt, nhóm API key. Giá ghi ở từng dòng.
+- Phân tích cách kể: trong ô Kịch bản của một video, xem video đó mở đầu và giữ người xem ra sao.
+- Mỗi thẻ ý tưởng có nút cho việc nên làm tiếp. Sáu mục tự chấm có nút dẫn tới nơi tìm câu trả lời.
+* Suggest 10 videos: type a topic and get 10 specific videos with an angle and a difficulty, easy ones first. Find it in Video ideas, Saved niches and the topic suggestion box.
+* Write script: pick your view, an opening and an outline, then AI writes one part at a time for you to edit. When you are done, translate it with one button.
+* Years and figures in your script are underlined for you to check, with a button to search Google.
+* Choose the model for Gemini, ChatGPT and Claude in Settings, under API keys. The price is shown on each line.
+* Analyze storytelling: in a video's Transcript panel, see how it opens and how it keeps people watching.
+* Each idea card has a button for what to do next. The six self-rating items have a button that takes you to where you can find the answer.
+
 ## 1.27.0
 - Quét xong, ô tìm thu lại còn một dòng; bộ lọc và tên cột đứng yên khi cuộn. Trong lúc quét, app báo đang quét tới nước nào.
 - Video, kênh đã lưu và video đã xem có dấu riêng ở mọi danh sách. Mục Tìm gần đây ở Tìm ngách mở lại 8 lần tìm mới nhất.

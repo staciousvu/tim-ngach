@@ -5,6 +5,8 @@ export const CHECKLIST: { key: RatingKey; label: string; low: string; high: stri
   { key: 'antoan', label: 'An toàn', low: 'Rất rủi ro', high: 'Rất an toàn', hints: [
     'Nội dung AI có góc nhìn, kịch bản riêng của bạn không, hay chỉ thay chữ trong một khuôn mẫu?',
     'Có phải dùng lại clip, nhạc hoặc hình của người khác không?',
+    'Video có phải chỉ là ảnh ghép nối nhau, hoặc AI viết theo một khuôn cho mọi video không? YouTube không cho kiếm tiền kiểu này.',
+    'Có dùng nhân vật AI đóng vai chuyên gia nói về sức khỏe, pháp lý, tài chính hoặc chính trị không? YouTube cũng không cho kiếm tiền.',
     'Có nhắm vào trẻ em, hoặc nói về sức khỏe, tài chính, chính trị, bi kịch thật không?'] },
   { key: 'nhucau', label: 'Nhu cầu', low: 'Ít người xem', high: 'Rất nhiều người xem', hints: [
     'Có nhiều kênh khác nhau cùng có video nhiều view, hay chỉ một kênh?', 'Kênh ít sub có video nhiều view không?'] },

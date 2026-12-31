@@ -15,7 +15,7 @@ import { stepText, usual as shape, Waiting } from './Waiting.tsx'
 import { tr } from '../core/lang.ts'
 import { trx } from './trx.ts'
 
-export type Preset = { seq: number } & ({ q: Query; old?: boolean } | { term: string; country: string } | { spark: true })
+export type Preset = { seq: number } & ({ q: Query; old?: boolean; small?: boolean } | { term: string; country: string } | { spark: true })
 type Mode = 'tukhoa' | 'kenh' | 'chude'
 export function Search({ result, setResult, preset }: { result: { data: ScanResult; query: Query | null; seq: number } | null; setResult(r: ScanResult, q: Query | null, keep?: boolean): void; preset: Preset | null }) {
   const app = useApp(), { name: ai } = useAi(), usual = app.boot.prefs.scan
@@ -24,7 +24,7 @@ export function Search({ result, setResult, preset }: { result: { data: ScanResu
   const [durations, setDurations] = useState(usual.durations), [order, setOrder] = useState(usual.order)
   const [busy, setBusy] = useState(false), [adding, setAdding] = useState(false), turn = useRef(0), [split, setSplit] = useState(false)
   const [topic, setTopic] = useState<string | null>(null), [choosing, setChoosing] = useState(false), [splitting, setSplitting] = useState<{ text: string; country: string; home?: boolean } | null>(null), [sparking, setSparking] = useState(false), [link, setLink] = useState(''), [words, setWords] = useState<{ channel: string; tags: string[]; titles: string[] } | null>(null)
-  const [translating, setTranslating] = useState('')
+  const [translating, setTranslating] = useState(''), [young, setYoung] = useState(false)
   const [cats, setCats] = useState<{ id: string; title: string }[]>([]), [cat, setCat] = useState('0'), [region, setRegion] = useState(usual.countries[0] ?? 'US'), box = useRef<HTMLInputElement>(null)
   // Có kết quả thì ô tìm thu lại một dòng, nhường chỗ cho danh sách. asking: đang quét gì; again: lấy số mới cho đúng kết quả đang xem nên vẫn để nó trên màn hình.
   const [folded, setFolded] = useState(false), [asking, setAsking] = useState<{ q: Query | null; again?: boolean } | null>(null), [step, setStep] = useState<Step>(), [recent, setRecent] = useState<Recent[]>([])
@@ -46,14 +46,15 @@ export function Search({ result, setResult, preset }: { result: { data: ScanResu
       document.querySelector('main')?.scrollTo(0, 0); unfold(); return
     }
     const q = preset.q; setMode('tukhoa'); setTopic(null); setCountries(Object.keys(q.terms).filter(c => c !== ANY)); setOwn(q.terms); setBase(Object.values(q.terms)[0] ?? ''); setSplit(new Set(Object.values(q.terms)).size > 1)
-    setDays(q.days); setDurations(q.durations); setOrder(q.order); void go(q, preset.old ? 'cu' : undefined)
+    setDays(q.days); setDurations(q.durations); setOrder(q.order); void go(q, preset.old ? 'cu' : undefined, preset.small)
   }, [preset])
   useEffect(() => { setCats([]); setCat('0') }, [region, app.boot.sample, app.boot.prefs.lang])
 
-  async function go(q: Query, how?: 'cu' | 'moi') {
+  /** small: kết quả hiện ra là đã lọc sẵn kênh mới, nhỏ. */
+  async function go(q: Query, how?: 'cu' | 'moi', small = false) {
     const t = ++turn.current, again = how === 'moi', mine = () => t === turn.current
     setBusy(true); setStep(undefined); setAsking({ q, again }); if (!again) fold()
-    const ok = await app.run(async () => { const r = await callLive<ScanResult, Step>(`quet:${JSON.stringify(q)}`, s => { if (mine()) setStep(s) }, 'scan', q, how); if (mine()) setResult(r, q); return true })
+    const ok = await app.run(async () => { const r = await callLive<ScanResult, Step>(`quet:${JSON.stringify(q)}`, s => { if (mine()) setStep(s) }, 'scan', q, how); if (mine()) { if (!again) setYoung(small); setResult(r, q) } return true })
     if (!mine()) return
     setBusy(false); setAsking(null); if (ok) readRecent(); else if (!again) unfold() // hỏng thì mở lại ô tìm để sửa và quét lại
   }
@@ -137,6 +138,6 @@ export function Search({ result, setResult, preset }: { result: { data: ScanResu
       {result.data.failed.map(f => <p className="warn" key={f.country}>{tr`Chưa quét xong ${countryName(f.country)}: ${f.message}`}</p>)}
       {result.data.stale && <p className="warn">{tr`Đang hiện số đã lưu trong máy. ${result.data.stale}`}</p>}
       <p className="source-note">{!slim && result.query && <b>{tr`Kết quả của: ${wordsOf(result.query)}.`} </b>}{app.boot.sample ? tr('Số liệu mẫu, không phải từ YouTube') : tr('Số liệu từ YouTube')}{result.data.fetchedAt ? tr`, lấy lúc ${dateTime(result.data.fetchedAt)}` : ''}.{result.query && ANY in result.query.terms ? tr(' Bạn không chọn nước nên YouTube tự chọn kết quả từ mọi nơi.') : tr(' Nước là nơi tìm thấy video, không phải nơi ở của người xem.')}{result.query && result.data.fetchedAt && Date.now() - result.data.fetchedAt > 3_600_000 && <> <button className="text" disabled={busy} onClick={() => void go(result.query!, 'moi')}>{asking?.again ? stepText(step) : tr('Lấy số mới')}</button></>}</p>
-      <Results key={result.seq} rows={result.data.rows} query={result.query} fetch={result.query ? { more: result.data.more, busy, adding, run: () => void more(), note: tr('Lấy trang kết quả tiếp theo từ YouTube cho mỗi nước. Bộ lọc giữ nguyên.') } : undefined} /></div>}
+      <Results key={result.seq} rows={result.data.rows} query={result.query} small={young} fetch={result.query ? { more: result.data.more, busy, adding, run: () => void more(), note: tr('Lấy trang kết quả tiếp theo từ YouTube cho mỗi nước. Bộ lọc giữ nguyên.') } : undefined} /></div>}
   </>
 }

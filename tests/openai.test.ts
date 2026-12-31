@@ -48,7 +48,7 @@ test('ChatGPT làm được cả ba việc: chia nhỏ, gợi ý chủ đề, d�
   const s = new Store(':memory:'), by = (raw: object) => askChatgpt(KEY, (async () => gptSays(cut(JSON.stringify(raw), 12))) as typeof fetch, nap), A: Spark = { name: 'Cầu gãy', why: 'Dễ có hình.' }, V = 'abcdefghijk'
   assert.equal((await splitNext(s, by({ branches: [{ name: 'Trả nợ', who: 'x', phrases: [{ text: 'pay off debt', vi: 'trả nợ' }] }] }), ['finance'], 'US', 'm')).length, 1); assert.deepEqual(await sparkNext(s, by({ topics: [A] }), { way: 'hoi' }, 'm'), [A])
   const lines: Line[] = [{ at: 0, text: 'Hello there.' }, { at: 3, text: 'Good night.' }]; s.putScript(V, { lines, at: 1 }); const r = await translateNext(s, by({ lines: [{ n: 0, vi: 'Chào bạn.' }, { n: 1, vi: 'Ngủ ngon.' }] }), V); assert.deepEqual(r.script.lines.map(l => l.vi), ['Chào bạn.', 'Ngủ ngon.']); assert.ok(r.usd > 0, 'phải báo tiền đã tốn')
-  assert.ok(guessUsd(lines, 'chatgpt') < guessUsd(lines, 'claude')); assert.equal(guessUsd(lines), guessUsd(lines, 'claude')); s.close()
+  assert.equal(guessUsd(lines, 10), guessUsd(lines, 20) / 2); assert.equal(guessUsd(lines), guessUsd(lines, 20)); s.close()
 })
 test('chọn AI: dùng đúng AI đã chọn, thiếu key thì dùng AI có key, mặc định là Gemini', () => {
   const has = (...l: string[]) => ({ gemini: l.includes('g'), chatgpt: l.includes('c'), claude: l.includes('a') })

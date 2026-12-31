@@ -405,3 +405,19 @@ Các chỗ sửa cho hợp lý:
 - **Soi kênh** lúc trống hiện kênh vừa soi và kênh theo dõi bằng số có sẵn trong máy, không gọi YouTube. Chỉ nhớ mã kênh, số liệu vẫn theo hạn 30 ngày.
 - **Đi nhanh (Ctrl+K)** tìm trang, nhóm cài đặt, ngách, ý tưởng, kênh; dòng cuối đưa chữ đang gõ vào ô tìm chứ không quét ngay, vì quét tốn lượt. Có nút trên thanh tiêu đề để người không nhớ phím vẫn thấy. **Ctrl+F** tới ô lọc; chỗ đó cũng ghi sẵn "Ctrl+F" làm chữ mờ.
 - Bài thử: `node tests/e2e.mjs --ket-qua`, `--chon` và `--menu`.
+
+## Bổ sung 1.28.0: từ chủ đề tới kịch bản
+
+- Người dùng nhờ nhìn app bằng mắt của người muốn làm YouTube mà chưa biết bắt đầu. Hai chỗ kẹt lớn nhất là không biết video đầu tiên nói về gì, và không biết viết kịch bản. Trước khi dựng, người dùng trả lời 8 câu hỏi chọn; các câu trả lời nằm ở phần Những điều chủ app đã chốt.
+- **10 video để làm** nối ngay sau Chưa biết làm gì. Chủ đề vẫn còn quá rộng để bắt tay vào, còn tên một video cụ thể thì làm được. Có độ khó kèm lý do vì người mới hay chọn trúng video khó nhất rồi bỏ cuộc.
+- **Viết kịch bản là một trang lớn, có bước bên trái**, không phải hộp thoại, vì người dùng sẽ ngồi ở đây lâu. Nút xanh ở đáy luôn chỉ có một việc nên làm tiếp.
+- **Viết từng đoạn chứ không ra cả bài.** Đọc và sửa một đoạn thì ai cũng làm được, còn nhận cả bài 1.800 chữ thì thường không ai đọc lại. Cách này cũng giữ cho video có phần của riêng người làm, đúng điều chính sách kiếm tiền đòi hỏi.
+- **Chỗ cần kiểm tra** ghép hai nguồn: AI tự báo, và app tự tìm số trong bài. AI hay quên báo, nên không dựa vào một mình nó.
+- Ô viết gồm hai lớp chữ chồng khít nhau: lớp dưới tô nền, lớp trên là ô gõ bình thường. Nhờ vậy vẫn gõ, bôi đen, hoàn tác bằng Ctrl+Z như mọi ô khác.
+- **Bài đang viết nằm trong ý tưởng**, không thêm bảng, nên sao lưu, xóa và hoàn tác dùng luôn cách đã có. Cách kể của video mẫu thì có bảng riêng vì gắn với video, dùng được cho nhiều bài.
+- Giao diện gửi lên từng **thay đổi**, không gửi cả bài. AI viết xong một đoạn trong lúc người dùng đang sửa đoạn khác thì hai bên không đè nhau.
+- Rời trang lúc AI đang viết thì phần đó vẫn được viết xong và lưu. Quay lại thì đợi chung câu trả lời cũ, không hỏi lần nữa.
+- Mở trang viết thì ẩn lời báo đang hiện: nút Hoàn tác của lần thêm ý tưởng sẽ xóa đúng bài vừa mở.
+- **Chọn model** theo yêu cầu của người dùng. Trước đây tên model nằm rải ở ba file và giá chép tay trong câu chữ; giờ gom về một danh sách. Lấy kịch bản từ link giữ nguyên Gemini Helium.
+- **Sửa chỗ cũ:** thẻ ý tưởng có nút cho việc nên làm tiếp, sáu mục tự chấm có nút dẫn tới nơi tìm câu trả lời, mục An toàn nhắc thêm hai kiểu nội dung không được kiếm tiền, kịch bản của video có Phân tích cách kể.
+- Bài thử: `node tests/e2e.mjs --viet`.

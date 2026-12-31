@@ -5,8 +5,8 @@ Dành cho người dùng app. Tên nút viết đúng như trên màn hình ti�
 - [Làm quen với màn hình](#làm-quen-với-màn-hình)
 - [Quy trình gợi ý từ đầu tới cuối](#quy-trình-gợi-ý-từ-đầu-tới-cuối)
 - Khám phá: [Dành cho bạn](#dành-cho-bạn), [Tìm ngách](#tìm-ngách), [Danh sách chờ](#danh-sách-chờ), [Từ khóa](#từ-khóa), [Độ bền chủ đề](#độ-bền-chủ-đề), [So nước](#so-nước), [Soi kênh](#soi-kênh), [Kênh theo dõi](#kênh-theo-dõi), [Tìm trong kho](#tìm-trong-kho)
-- Quản lý: [Ngách đã lưu](#ngách-đã-lưu), [Ý tưởng video](#ý-tưởng-video), [Thử ảnh bìa](#thử-ảnh-bìa)
-- Hộp và khung dùng chung: [bảng kết quả](#bảng-kết-quả-và-bộ-lọc), [dấu ba chấm](#dấu-ba-chấm-cạnh-mỗi-video), [xem ảnh bìa và video](#xem-ảnh-bìa-và-video), [kịch bản](#kịch-bản), [Video tương tự](#video-tương-tự), [bình luận](#đọc-bình-luận), [Chia nhỏ ngách](#chia-nhỏ-ngách), [Chưa biết làm gì](#chưa-biết-làm-gì-và-ghép-ngách)
+- Quản lý: [Ngách đã lưu](#ngách-đã-lưu), [Ý tưởng video](#ý-tưởng-video), [Viết kịch bản](#viết-kịch-bản), [Thử ảnh bìa](#thử-ảnh-bìa)
+- Hộp và khung dùng chung: [bảng kết quả](#bảng-kết-quả-và-bộ-lọc), [dấu ba chấm](#dấu-ba-chấm-cạnh-mỗi-video), [xem ảnh bìa và video](#xem-ảnh-bìa-và-video), [kịch bản](#kịch-bản), [Video tương tự](#video-tương-tự), [bình luận](#đọc-bình-luận), [Chia nhỏ ngách](#chia-nhỏ-ngách), [Chưa biết làm gì](#chưa-biết-làm-gì-và-ghép-ngách), [10 video để làm](#10-video-để-làm)
 - [Phím tắt](#phím-tắt)
 
 Cài app, lấy key và trang Cài đặt nằm ở [file 1](01-cai-dat-va-key.md).
@@ -30,8 +30,9 @@ Cài app, lấy key và trang Cài đặt nằm ở [file 1](01-cai-dat-va-key.m
 4. Vào **Độ bền chủ đề** xem chủ đề đều hay chỉ bùng một lần.
 5. **Soi kênh** vài kênh nhỏ đang làm tốt. **Đọc bình luận** để biết người xem hỏi gì.
 6. **Lưu** vào một ngách, chấm sáu mục, ghi chú. Bật **Tự quét lại mỗi ngày** nếu muốn theo dõi.
-7. Lưu video hay thành **Ý tưởng video**, kéo thẻ qua các cột khi làm xong từng bước.
-8. Trước khi đăng, **Thử ảnh bìa** đặt cạnh video thật trong ngách.
+7. Bấm **Gợi ý 10 video** để có video cụ thể, chọn một hai video ở mức **Dễ làm**. Video hay của người khác thì lưu thành **Ý tưởng video** để làm mẫu.
+8. Bấm **Viết kịch bản** ở thẻ ý tưởng, làm lần lượt năm bước.
+9. Trước khi đăng, **Thử ảnh bìa** đặt cạnh video thật trong ngách.
 
 ## Dành cho bạn
 
@@ -168,9 +169,9 @@ Lọc lại mọi video và kênh app đã gặp trong 30 ngày qua, từ mọi 
 Nơi quyết định làm hay bỏ. Danh sách lọc được theo trạng thái: Đang xem, Thử, Làm, Bỏ. Bấm vào một ngách để mở:
 
 - **Trạng thái và nhãn.** Ngách ở trạng thái Bỏ thì app ngừng cập nhật và ngừng báo mốc.
-- **Bạn tự chấm:** sáu mục từ 1 đến 5 (An toàn, Nhu cầu, Độ bền, Dễ chen chân, Khả năng bật kiếm tiền, Dễ làm không lộ mặt), mỗi mục có câu gợi ý. Điểm chung tính theo trọng số: chọn **An toàn, lâu dài**, **Bắt trend nhanh**, hoặc tự chỉnh.
+- **Bạn tự chấm:** sáu mục từ 1 đến 5 (An toàn, Nhu cầu, Độ bền, Dễ chen chân, Khả năng bật kiếm tiền, Dễ làm không lộ mặt), mỗi mục có câu gợi ý và một nút dẫn tới nơi tìm câu trả lời: quy định kiếm tiền của YouTube, quét thử, lượt đọc Wikipedia, 10 video dễ làm… Điểm chung tính theo trọng số: chọn **An toàn, lâu dài**, **Bắt trend nhanh**, hoặc tự chỉnh.
 - **Tính thử thu nhập:** nhập view mục tiêu và RPM bạn tự đặt ra. App không điền số từ YouTube vào đây.
-- **Ghi chú** và **Ý tưởng video** của ngách.
+- **Ghi chú** và **Ý tưởng video** của ngách, kèm nút **Gợi ý 10 video**. Video chọn ở đây được gắn luôn vào ngách.
 - **Kênh và video mẫu:** số mới nhất, số lần trước, và **Đặt mốc** để app báo khi đạt số view hoặc sub.
 - **Lần quét đã lưu:** mở lại kết quả, hoặc bật **Tự quét lại mỗi ngày**. App chỉ ra video chưa từng xuất hiện ở các lần trước, trong mục **Video mới xuất hiện**.
 - **Góp ý từ AI:** bấm **Xem trước nội dung gửi**, đọc, rồi mới gửi. Chỉ có chữ và điểm bạn tự nhập.
@@ -181,6 +182,23 @@ Mọi ô tự lưu khoảng nửa giây sau khi bạn ngừng gõ.
 ## Ý tưởng video
 
 Bảng bốn cột: Ý tưởng, Kịch bản, Dựng, Đã đăng. Kéo thẻ sang cột kế tiếp, hoặc dùng dấu ba chấm trên thẻ. Bấm vào thẻ để ghi dàn ý, gắn ngách, thêm link và ngày đăng, xem video mẫu, mở Thử ảnh bìa. Chuyển sang Đã đăng thì app tự ghi ngày hôm nay nếu bạn chưa ghi, và ngừng cập nhật số của video mẫu.
+
+- **Gợi ý 10 video:** cạnh ô thêm ý tưởng, xem [10 video để làm](#10-video-để-làm).
+- **Mỗi thẻ có một nút cho việc nên làm tiếp:** Viết kịch bản, Viết tiếp (kèm số đoạn đã xong), hoặc Xem kịch bản. Trong hộp của một ý tưởng, phần công cụ cũng đổi theo bước: ở Kịch bản là viết, ở Dựng là sao chép kịch bản và thử ảnh bìa.
+
+## Viết kịch bản
+
+Bấm **Viết kịch bản** ở một thẻ ý tưởng. Các bước nằm bên trái, bấm bước nào cũng quay lại sửa được. Nút xanh ở đáy luôn là việc nên làm tiếp.
+
+1. **Góc nhìn.** Tên video, góc kể, điều bạn muốn người xem nhớ, giọng kể, độ dài (chọn sẵn 8 đến 10 phút). Phải có góc kể hoặc điều muốn nói thì AI mới viết. Có video mẫu thì AI học **cách kể** của video đó, không chép lời. Có bài báo, ghi chú riêng thì dán vào **Tài liệu của bạn**, AI bám theo phần này trước.
+2. **Mở đầu.** AI viết 3 cách mở đầu khác nhau. Chọn một, rồi sửa.
+3. **Dàn ý.** Các đoạn của video. Sửa, thêm, bỏ, đổi chỗ. Bỏ nhầm đoạn đã viết thì bấm **Hoàn tác**.
+4. **Viết từng đoạn.** Mỗi lần bấm AI viết một đoạn, nối tiếp đoạn trước. Đọc, sửa thẳng trong ô, hoặc bấm **Viết lại**, **Ngắn hơn**, **Đổi về bản trước**.
+5. **Đọc lại và dịch.** Đọc cả bài, **Sao chép**, chọn tiếng rồi bấm **Dịch**. Sửa bản gốc sau khi dịch thì app báo phần nào cần dịch lại, và chỉ dịch phần đó. Xong thì bấm **Xong, sang bước Dựng**.
+
+**Chỗ cần kiểm tra.** Năm, con số và những điều AI không chắc được gạch chân, kèm danh sách bên cạnh. Bấm **Google** để xem nguồn, đúng rồi thì đánh dấu. Số nào đã có trong Tài liệu của bạn thì không phải kiểm tra lại. AI nhớ nhầm là chuyện thường, nên đừng bỏ qua bước này.
+
+Mọi thứ tự lưu. Rời trang lúc AI đang viết thì nó viết tiếp phần đó, quay lại là thấy. Chưa có key AI thì vẫn tự viết được cả bài.
 
 ## Thử ảnh bìa
 
@@ -213,6 +231,8 @@ Mở video trong app rồi bấm **Kịch bản**.
 - **Bản gốc**, **Bản dịch**, **Mở rộng** (video tạm dừng), **Sao chép**, **Xóa** (bấm hai lần).
 - **Không có key Gemini:** trên YouTube bấm "…thêm", rồi "Bản chép lời", Ctrl+A, Ctrl+C, quay lại app dán vào ô. App tự lọc lấy phần lời.
 
+**Phân tích cách kể:** khi video đã có kịch bản, nút này cho biết video mở đầu thế nào, gồm những phần gì, giữ người xem ở phút nào và bạn học được gì. Bấm **Xem lại kịch bản** để quay về. Kết quả được giữ lại, và dùng được làm video mẫu ở [Viết kịch bản](#viết-kịch-bản).
+
 Kịch bản do AI chép có thể sai vài chữ, mốc phút là ước chừng. Kịch bản được giữ lâu dài, không theo hạn 30 ngày.
 
 ## Video tương tự
@@ -239,7 +259,17 @@ Thẻ **Chữ trên YouTube** cho cụm dài lấy từ lần quét gần nhất
 - **Trả lời vài câu:** bạn hay xem gì, làm được kiểu nào, muốn tránh gì, người xem ở đâu. Bỏ trống cũng được.
 - **Ghép ngách:** chọn hai thứ, AI tìm chủ đề nằm đúng chỗ hai thứ gặp nhau. Để trống một ô thì AI tự chọn.
 
-Mỗi lần 10 chủ đề, **Gợi ý thêm** tới tối đa 40. Mỗi chủ đề có nút chia nhỏ tiếp.
+Mỗi lần 10 chủ đề, **Gợi ý thêm** tới tối đa 40. Mỗi chủ đề có hai nút: **10 video** để có ngay việc cụ thể, và **Chia nhỏ** để tìm cụm từ rồi quét kiểm tra.
+
+## 10 video để làm
+
+Cho lúc đã có chủ đề mà chưa biết video đầu tiên nói về cái gì. Cần một key AI. Mở từ Ý tưởng video, từ một ngách đã lưu, hoặc nút **10 video** ở Chưa biết làm gì.
+
+1. Gõ chủ đề, chọn người xem ở đâu, bấm **Gợi ý 10 video**.
+2. Mỗi dòng là một video: tên, góc kể, độ khó (**Dễ làm**, **Vừa**, **Khó**) kèm lý do. Dễ làm đứng trước.
+3. Đánh dấu video muốn làm, bấm **Đưa … video vào Ý tưởng**. Góc kể được điền sẵn ở bước 1 của Viết kịch bản.
+
+**Thêm video khác** xin thêm, tối đa 40 cho một chủ đề. Video đã có trong Ý tưởng thì ghi rõ và không chọn lại được. Kết quả được nhớ tới hết tháng.
 
 ## Đi nhanh
 

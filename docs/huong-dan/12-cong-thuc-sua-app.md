@@ -110,15 +110,15 @@ File [`src/core/categories.ts`](../../src/core/categories.ts).
 
 ## Đổi model hoặc giá của AI
 
-| AI | Sửa ở |
-|---|---|
-| Gemini | `GEMINI_MODEL` trong `gemini.ts`; `Api-Revision` nếu Google yêu cầu |
-| ChatGPT | `GPT_MODEL` và `PRICE` trong `openai.ts` |
-| Claude | `AI_MODEL` và `PRICE` trong `ai.ts` |
+Mọi model và giá nằm trong `MODELS` của [`src/core/models.ts`](../../src/core/models.ts), xếp từ rẻ tới đắt. Màn hình chọn model tự đổi theo.
+
+- **Thêm hoặc bỏ một model:** thêm hoặc bỏ một dòng. Ai đang chọn model đã bỏ thì tự về model chọn sẵn.
+- **Đổi model chọn sẵn:** `DEFAULT_MODEL` cùng file. Người đã tự chọn thì không bị đổi.
+- **Model lấy kịch bản từ link:** `GEMINI_MODEL` trong `gemini.ts`, để riêng. `Api-Revision` cũng ở đó.
 
 Rồi:
 
-1. Sửa câu nói về giá trong `src/ui/Settings.tsx` và `en.ts`. Không có bài thử nào canh hai chỗ này khớp với `PRICE`.
+1. Câu mô tả mới thì thêm bản dịch vào `en.ts`. Dòng "tháng 12/2026" dưới danh sách trong `src/ui/Settings.tsx` thì sửa theo tháng vừa kiểm tra giá.
 2. Đọc trang chuyển model của hãng: có tham số nào bị bỏ, có đổi cách trả lời dần không.
 3. `npm test`, rồi **thử thật bằng key của chủ app**: dịch một kịch bản, chia nhỏ một chủ đề. Bài thử chỉ dùng câu trả lời giả.
 4. Sửa bảng trong [file 6](06-ai-va-dich-vu-ngoai.md#ba-ai).

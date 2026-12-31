@@ -1,13 +1,15 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ANY, countryName } from '../core/places.ts'
+import { modelOf } from '../core/models.ts'
 import { type Ai, AI_NAME, PAID, type Page, type Prefs, writer } from '../core/prefs.ts'
 import type { Line } from '../core/script.ts'
 import type { ItemKind, Query, QueueStatus, Row, Unseen, Video } from '../core/types.ts'
 import type { UpdateStatus } from '../core/update.ts'
 import { useModal } from './motion.ts'
+import type { PitchReq } from './Pitch.tsx'
 import { dayText, lang, locale, tr } from '../core/lang.ts'
 
-export interface Boot { sample: boolean; hasClaude: boolean; hasGemini: boolean; hasChatgpt: boolean; aiModel: string; background: boolean; askedBackground: boolean; theme: string; version: string; saveDir: string | null; prefs: Prefs }
+export interface Boot { sample: boolean; hasClaude: boolean; hasGemini: boolean; hasChatgpt: boolean; background: boolean; askedBackground: boolean; theme: string; version: string; saveDir: string | null; prefs: Prefs }
 declare global { interface Window { api: { call(name: string, ...a: unknown[]): Promise<any>; onChanged(f: (m: string | null) => void): void; onUpdate(f: (s: UpdateStatus) => void): void; onQueue(f: () => void): void; onScript(f: (video: string, lines: Line[]) => void): void; onAi(f: (id: string, part: any) => void): () => void; onLeavePlayer(f: () => void): void; onGo(f: (p: Page) => void): void } } }
 export async function call<T = void>(name: string, ...a: unknown[]): Promise<T> {
   const r = await window.api.call(name, ...a)
@@ -47,12 +49,16 @@ export interface AppCtx {
   /** Các kênh đang theo dõi. */
   follows: string[]; setFollows(l: string[]): void; follow(id: string, title: string): void
   comments(v: Pick<Video, 'id' | 'title'>): void
-  openNiche(id: number): void; openChannel(id: string): void; openQuery(q: Query, old?: boolean): void
+  openNiche(id: number): void; openChannel(id: string): void; /** small: lọc sẵn kênh mới, nhỏ, view cao. */ openQuery(q: Query, old?: boolean, small?: boolean): void
   /** Mở hộp Chưa biết làm gì ở Tìm ngách. */
   spark(): void
   /** Mở hộp Lưu thành ý tưởng, một hay nhiều video làm mẫu. */
   idea(v: Pick<Video, 'id' | 'title'> | Pick<Video, 'id' | 'title'>[], saved?: () => void): void; openIdea(id: number): void
-  /** Mở trang Video tương tự đè lên trang đang xem. country rỗng: mọi nước. covered: trang đó đang mở. */
+  /** Mở trang Viết kịch bản của một ý tưởng, đè lên trang đang xem. */
+  write(idea: number): void
+  /** Mở hộp gợi ý 10 video cho một chủ đề. */
+  pitch(o: PitchReq): void
+  /** Mở trang Video tương tự đè lên trang đang xem. country rỗng: mọi nước. covered: trang đó hoặc trang Viết kịch bản đang mở. */
   similar(v: Video, country: string): void; covered: boolean
   /** Xem ảnh bìa cỡ lớn hoặc xem video ngay trong app. rows: danh sách đang hiện, để chuyển sang mục trước và sau. */
   cover(r: Row, rows?: Row[], o?: ViewOptions): void
@@ -71,8 +77,8 @@ export const Ctx = createContext<AppCtx>(null!)
 export const useApp = () => useContext(Ctx)
 /** AI đang làm việc cho app. who: null khi chưa có key nào. fee: câu báo ai tính tiền, rỗng khi không tính. want: AI cần thêm key khi chưa có. */
 export function useAi() {
-  const b = useApp().boot, who = writer(b.prefs.ai, { gemini: b.hasGemini, chatgpt: b.hasChatgpt, claude: b.hasClaude }), payee = who && PAID[who]
-  return { who, name: who && AI_NAME[who], payee, fee: payee ? tr` ${payee} tính phí theo lượt dùng.` : '', want: b.prefs.ai }
+  const b = useApp().boot, who = writer(b.prefs.ai, { gemini: b.hasGemini, chatgpt: b.hasChatgpt, claude: b.hasClaude }), payee = who && PAID[who], on = who ?? b.prefs.ai
+  return { who, name: who && AI_NAME[who], payee, fee: payee ? tr` ${payee} tính phí theo lượt dùng.` : '', want: b.prefs.ai, model: modelOf(on, b.prefs.models[on]) }
 }
 /** Biểu tượng có sẵn trong Windows (Segoe Fluent Icons; Windows 10 dùng Segoe MDL2 Assets). Tên trùng với trang là hình của trang đó trong menu, mỗi trang một hình riêng. */
 const ICONS = { hoantac: 0xe7a7, mat: 0xe890, bao: 0xe91c, lichsu: 0xe81c, sua: 0xe70f, ngonngu: 0xe775, hieuung: 0xe945, ai: 0xe99a, chiakhoa: 0xe8d7, nguon: 0xe7e8, mau: 0xe790, nguoi: 0xe716, co: 0xe7c1, yen: 0xe708, gio: 0xe823, phim: 0xe714, khien: 0xea18, chianho: 0xf003, kichban: 0xe7f0, phantich: 0xe9d2, chep: 0xe8c8, dienthoai: 0xe8ea, phongto: 0xe8a3, thunho: 0xe71f, left: 0xe76b, capnhat: 0xe896, doben: 0xeafc, thuanh: 0xeb9f, folder: 0xe8b7, lich: 0xe787, hangcho: 0xf0e3, ytuong: 0xea80, dich: 0xe775, anh: 0xe8b9, pause: 0xe769, theodoi: 0xea8f, kho: 0xe7b8, binhluan: 0xe90a, check: 0xe73e, right: 0xe76c, danhcho: 0xe80f, back: 0xe72b, menu: 0xe700, tim: 0xe721, nuoc: 0xe774, kenh: 0xe779, luu: 0xe8f1, khoa: 0xe9d9, caidat: 0xe713, lock: 0xe72e, save: 0xe74e, add: 0xe710, del: 0xe74d, refresh: 0xe72c, out: 0xede1, pdf: 0xe8a5, play: 0xe768, filter: 0xe71c, clear: 0xe711, info: 0xe946, tukhoa: 0xe8ec, more: 0xe712, open: 0xe8a7, list: 0xe8fd, grid: 0xf0e2, up: 0xe70e, down: 0xe70d, import: 0xe8b5 }

@@ -102,11 +102,14 @@ Tất cả nằm trong đối tượng `handlers` ở [`src/main/main.ts`](../..
 | Ảnh bìa | `cover`, `coverSave`, `coverShow`, `coverCopy` | |
 | Kịch bản | `script`, `saveScript`, `dropScript`, `pullScript`, `translateScript` | |
 | Bình luận | `comments` | |
-| AI gợi ý | `split`, `spark`, `sparkLast` | Chia nhỏ, gợi ý chủ đề, câu trả lời lần trước |
+| AI gợi ý | `split`, `spark`, `sparkLast`, `pitch`, `pitched` | Chia nhỏ, gợi ý chủ đề, câu trả lời lần trước, 10 video, các video đã gợi ý |
 | Ngách | `niches`, `niche`, `createNiche`, `patchNiche`, `deleteNiche`, `addItems`, `removeItem`, `addAlert`, `deleteAlert`, `refreshNow` | `addItems` lưu một hay nhiều mục cùng loại |
 | | `aiPreview`, `aiAsk` | Xem trước và gửi góp ý. `aiAsk` từ chối nếu nội dung khác bản đã xem trước |
-| Ý tưởng | `ideas`, `addIdea`, `patchIdea`, `splitIdeas`, `addIdeaRefs`, `deleteIdea` | |
-| Hoàn tác | `undo` | Nhận mã mà `deleteNiche`, `removeItem`, `deleteIdea` trả về, hoặc trường `undo` của `addItems`, `addIdeaRefs`. Chỉ việc gần nhất còn hoàn tác được |
+| Ý tưởng | `ideas`, `addIdea`, `addIdeas`, `patchIdea`, `splitIdeas`, `addIdeaRefs`, `deleteIdea` | `addIdeas` thêm nhiều ý tưởng kèm góc kể, bỏ qua tên đã có |
+| Viết kịch bản | `draft`, `editDraft` | Đọc bài đang viết; áp danh sách thay đổi rồi lưu |
+| | `writeOpenings`, `writeOutline`, `writePart`, `translateDraft` | Nhờ AI viết. Mã việc `viet:<ý tưởng>:<phần>`. Hỏi hai lần cùng một phần thì đợi chung một câu trả lời |
+| | `telling`, `readTelling` | Cách kể của một video: đọc bản đã có, hoặc nhờ AI phân tích |
+| Hoàn tác | `undo` | Nhận mã mà `deleteNiche`, `removeItem`, `deleteIdea` trả về, hoặc trường `undo` của `addItems`, `addIdeas`, `addIdeaRefs`, `editDraft`. Chỉ việc gần nhất còn hoàn tác được |
 | Từ khóa | `keywords`, `addKeyword`, `deleteKeyword`, `imports`, `importCsv`, `setImportSource`, `deleteImport` | |
 | Bộ lọc | `filters`, `saveFilter`, `deleteFilter` | |
 | Wikipedia | `wikiSearch`, `wikiTopic`, `wikiOthers` | |

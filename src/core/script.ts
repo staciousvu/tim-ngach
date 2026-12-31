@@ -96,5 +96,5 @@ export function parts(lines: Line[], full = PART): number[][] {
   for (const i of left(lines)) { const n = lines[i]!.text.length; if (size + n > full) { out.push([]); size = 0 } out.at(-1)!.push(i); size += n }
   return out
 }
-/** Ước tính tiền dịch phần còn lại, tính dư một chút. Chữ Hán, Nhật, Hàn tốn gấp khoảng ba lần chữ Latinh. */
-export const guessUsd = (lines: Line[], by: 'claude' | 'chatgpt' = 'claude') => left(lines).reduce((a, i) => { const s = lines[i]!.text; return a + s.length + 2 * (s.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g)?.length ?? 0) }, 0) * (by === 'chatgpt' ? 0.0000075 : 0.000015)
+/** Ước tính tiền dịch phần còn lại, tính dư một chút. back: giá mỗi triệu token trả về của model đang dùng; model nào cũng lấy phần gửi đi bằng một phần năm. Chữ Hán, Nhật, Hàn tốn gấp khoảng ba lần chữ Latinh. */
+export const guessUsd = (lines: Line[], back = 20) => left(lines).reduce((a, i) => { const s = lines[i]!.text; return a + s.length + 2 * (s.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g)?.length ?? 0) }, 0) * back * 0.00000075

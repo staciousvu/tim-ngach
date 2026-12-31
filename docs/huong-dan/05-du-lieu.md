@@ -53,11 +53,12 @@ Cả ba file `.db` dùng chung một lược đồ (`SCHEMA` trong [`src/core/db
 | `niche` | id, json | Ngách, xem kiểu `Niche` trong `types.ts` |
 | `item` | niche, kind, ref | Video hoặc kênh mẫu của ngách. Xóa ngách thì tự xóa theo |
 | `alert` | id, kind, ref, metric, target, fired | Mốc báo. `fired` là lúc đã báo |
-| `idea` | id, json | Ý tưởng video |
+| `idea` | id, json | Ý tưởng video. Bài đang viết nằm trong trường `draft`, xem kiểu `Draft` trong `draft.ts` |
 | `keyword` | id, text, country, at | Từ khóa đã lưu |
 | `follow` | channel, at | Kênh theo dõi, chỉ giữ mã kênh |
 | `queue` | id, json | Danh sách chờ |
 | `script` | video, json, at | Kịch bản: mảng các câu `{at, text, vi, en, p, head}` |
+| `telling` | video, json, at | Cách kể của một video, kiểu `Telling` trong `telling.ts` |
 | `script_until` | video, sec | Mới lấy tới giây nào. Không có dòng nghĩa là đã đủ |
 | `looked` | scope, cut, at | Lần xem gần nhất của Kênh theo dõi và từng ngách |
 
@@ -73,7 +74,7 @@ Cả ba file `.db` dùng chung một lược đồ (`SCHEMA` trong [`src/core/db
 | Bảng | Cột | Ý nghĩa |
 |---|---|---|
 | `imported` | id, name, source, at, json | File CSV đã nhập |
-| `wiki` | key, month, json | Bộ nhớ theo tháng. Khóa `bai:`, `tong:`, `tieng:` là Wikipedia; `chia:` là Chia nhỏ ngách; `goiy:` là Chưa biết làm gì |
+| `wiki` | key, month, json | Bộ nhớ theo tháng. Khóa `bai:`, `tong:`, `tieng:` là Wikipedia; `chia:` là Chia nhỏ ngách; `goiy:` là Chưa biết làm gì; `muoi:` là 10 video để làm |
 | `setting` | k, v | Các lựa chọn, xem dưới |
 
 Bảng `wiki` xóa hết dòng của tháng cũ mỗi khi ghi dòng của tháng mới. Vì vậy kết quả AI được nhớ tới hết tháng.
@@ -116,6 +117,8 @@ Kiểu `Prefs` trong [`src/core/prefs.ts`](../../src/core/prefs.ts). Đọc luô
 | `update` | bật | Tự kiểm tra bản mới |
 | `script` | `doan` | Xem kịch bản theo đoạn văn, hoặc `phut` |
 | `ai` | `gemini` | AI đã chọn |
+| `models` | model Nên dùng của từng AI | Model đã chọn, riêng cho từng AI. Mã lạ thì về mặc định |
+| `tone` | `ke` | Giọng kể chọn lần trước khi viết kịch bản |
 | `motion` | bật | Hiệu ứng chuyển động |
 
 ## Hạn 30 ngày

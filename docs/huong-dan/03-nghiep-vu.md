@@ -17,6 +17,7 @@
 - [Tự chấm điểm và tính thử thu nhập](#tự-chấm-điểm-và-tính-thử-thu-nhập)
 - [Độ bền chủ đề](#độ-bền-chủ-đề)
 - [Kịch bản](#kịch-bản)
+- [Gợi ý 10 video, viết kịch bản](#gợi-ý-10-video-viết-kịch-bản)
 - [Chia nhỏ ngách, Chưa biết làm gì](#chia-nhỏ-ngách-chưa-biết-làm-gì)
 - [Sao lưu](#sao-lưu)
 - [Từ điển](#từ-điển)
@@ -61,6 +62,11 @@ Mục **Chấm điểm tự động** trong Cài đặt chỉ có lời giải t
 - **App không tự đóng để cập nhật.** Chỉ cài khi người dùng bấm.
 - **Kịch bản tự lấy** khi mở ô Kịch bản và đã có key Gemini; vẫn giữ cách dán tay.
 - **AI tính tiền thì hỏi trước**, AI miễn phí thì tự chạy.
+- **Viết kịch bản: AI viết từng đoạn, người dùng duyệt.** Không có nút làm một phát ra cả video.
+- **Viết tiếng Việt trước, rồi dịch** sang tiếng khác bằng một nút.
+- **Chỗ AI có thể nhớ nhầm phải được đánh dấu**, có nút tìm Google.
+- **Video mẫu chỉ để học cách kể**, không chép lời.
+- **Độ dài chọn sẵn 8 đến 10 phút.** Giọng kể chọn cho từng video, app nhớ lần chọn trước.
 - Tính năng mới do người viết đề xuất phải được duyệt trước khi dựng. Mỗi bản phát hành cần chủ app đồng ý riêng.
 
 ## Việc nào tốn lượt của YouTube
@@ -236,6 +242,21 @@ Mã: [`src/core/wiki.ts`](../../src/core/wiki.ts). Lượt đọc Wikipedia là 
 - Người dùng dán kịch bản trong lúc app đang lấy thì giữ bản đã dán.
 - Kịch bản không theo hạn 30 ngày: đó là chữ do người dùng dán vào hoặc AI chép lại, không phải số liệu của YouTube Data API.
 - Dịch: ba phần một lượt, xong phần nào lưu phần đó. Kịch bản đã là ngôn ngữ của app thì không mời dịch.
+
+## Gợi ý 10 video, viết kịch bản
+
+Mã: [`pitch.ts`](../../src/core/pitch.ts), [`draft.ts`](../../src/core/draft.ts), [`write.ts`](../../src/core/write.ts), [`telling.ts`](../../src/core/telling.ts).
+
+Vì sao bắt có góc nhìn riêng: YouTube không cho bật kiếm tiền với nội dung làm hàng loạt theo một khuôn, ảnh ghép nối nhau, hay nhân vật AI đóng vai chuyên gia nói về sức khỏe, pháp lý, tài chính, chính trị ([chính sách kiếm tiền](https://support.google.com/youtube/answer/1311392)). Vì vậy app không viết khi người dùng chưa nói gì của riêng mình.
+
+- **10 video:** mỗi lần 10, tối đa 40 cho một chủ đề. Xếp dễ trước trong từng đợt; đợt sau nối vào cuối, đợt trước giữ nguyên chỗ. Tên trùng ý tưởng đã có thì bỏ. Không nêu view hay thu nhập.
+- **Số đoạn** theo độ dài: `phút × 0,45 + 2`, làm tròn, từ 3 đến 14. Tốc độ đọc tính 200 chữ mỗi phút với tiếng Việt, 150 với tiếng Anh. Tiếng khác thì không ước tính.
+- **Chỗ cần kiểm tra** gồm câu do AI tự báo và mọi con số lớn, năm, phần trăm app tự tìm trong bài. Chỗ nào có trong Tài liệu của bạn thì bỏ qua. Đã đánh dấu đúng thì viết lại cũng không hỏi lại.
+- **Dấu đã kiểm tra là do người dùng bấm.** App không tự nói điều gì là đúng.
+- Viết lại thì giữ một bản trước. Chỉ một bản, để nút **Đổi về bản trước** không gây rối.
+- **Bản dịch** nhớ kèm câu gốc lúc dịch. Câu gốc đổi thì phần đó thành "cần dịch lại".
+- Có chữ trong bài thì ý tưởng tự sang bước Kịch bản. Sang bước Dựng thì người dùng bấm.
+- **Phân tích cách kể** gửi kịch bản đã có trong máy cho AI, chỉ giữ cấu trúc: mở đầu, các phần, chỗ giữ người xem, điều học được. Khi viết, app gửi phần cấu trúc này, không gửi lời của video mẫu.
 
 ## Chia nhỏ ngách, Chưa biết làm gì
 

@@ -82,7 +82,8 @@ test('mọi câu app hiện ra đều có bản tiếng Anh', () => {
   const many = files.flatMap(f => [...readFileSync(new URL(`../src/${f.name}`, import.meta.url), 'utf8').matchAll(/\btrs\('([^']+)'\)/g)].map(m => m[1]!)); assert.ok(many.length >= 4); assert.deepEqual(many.filter(k => !Object.hasOwn(EN, `${k} (nhiều)`)), [])
 })
 /** Chữ Việt để nguyên có chủ đích: lời dặn AI bản tiếng Việt, và chữ app dò trong trang YouTube tiếng Việt. Nước, thể loại, bảng từ có bản hai thứ tiếng ngay trong file của chúng. */
-const KEPT: Record<string, RegExp> = { 'core/ai.ts': /^(Bạn |<tu_khoa>|- \{0\} \(người xem ở)/, 'core/lang.ts': /^nhiều$/, 'ui/Ideas.tsx': /^bước$/, 'ui/Saved.tsx': /^bước$/, 'core/script.ts': /^(giờ|phút|giây|0\\s.*)$/, 'core/wiki.ts': /^tháng \{0\}\/\{1\}$/, 'core/spark.ts': /^(Gợi ý 10|Bạn giúp|\{0\} (Dựa|Ghép))/, 'core/split.ts': /^Bạn giúp/ }
+const KEPT: Record<string, RegExp> = { 'core/ai.ts': /^(Bạn |<tu_khoa>|- \{0\} \(người xem ở)/, 'core/lang.ts': /^nhiều$/, 'ui/Ideas.tsx': /^bước$/, 'ui/Saved.tsx': /^bước$/, 'core/script.ts': /^(giờ|phút|giây|0\\s.*)$/, 'core/wiki.ts': /^tháng \{0\}\/\{1\}$/, 'core/spark.ts': /^(Gợi ý 10|Bạn giúp|\{0\} (Dựa|Ghép))/, 'core/split.ts': /^Bạn giúp/, 'core/pitch.ts': /^Bạn giúp/, 'core/telling.ts': /^Bạn chỉ cho/,
+  'core/write.ts': /^(Bạn (viết|chuyển) kịch bản|flags: |Viết (ba cách|lời đọc|lại <)|Lập (dàn ý cho|\{0\} đoạn)|<cach_ke_mau>|Giọng kể: |Mở đầu(: | của video)|Giữ người nghe: |Đáng học: |Rút gọn <|Khoảng \{0\} chữ|Đây là đoạn cuối cùng)/ }
 test('không còn chữ tiếng Việt nào nằm ngoài bảng dịch', () => {
   const stray = files.filter(f => !/^core\/(places|words|categories)\.ts$/.test(f.name)).flatMap(f => f.plain.filter(s => VIET.test(s) && !Object.hasOwn(EN, s) && !KEPT[f.name]?.test(s)).map(s => [f.name, s.slice(0, 90)]))
   assert.deepEqual(stray, [])

@@ -1,3 +1,4 @@
+import { cleanDraft } from './draft.ts'
 import type { Idea, Stage } from './types.ts'
 
 export const STAGES: Stage[] = ['ytuong', 'kichban', 'dung', 'dang']
@@ -11,6 +12,7 @@ export function cleanIdea(x: Partial<Idea>): Partial<Idea> {
   if (Array.isArray(x?.refs)) o.refs = [...new Set(x.refs.filter(r => /^[\w-]{1,40}$/.test(r)))]
   if (typeof x?.link === 'string') o.link = x.link.trim().slice(0, 300)
   if (typeof x?.posted === 'string' && (!x.posted || /^\d{4}-\d\d-\d\d$/.test(x.posted))) o.posted = x.posted
+  const draft = cleanDraft(x?.draft); if (draft) o.draft = draft
   return o
 }
 /** Thêm ngày đăng khi ý tưởng vừa chuyển sang Đã đăng mà chưa có ngày. */

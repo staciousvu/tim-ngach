@@ -46,10 +46,10 @@ export function VideoCard({ r, rows, hideCountry, spotted, near, buttons, tick, 
         <footer>{!hideCountry && <Country list={places(r).filter(Boolean)} max={1} />}{buttons}</footer></li>
 }
 /** hideCountry: danh sách của một kênh. noCountry: nhiều kênh nhưng không gắn với nước nào. near: các cụm chữ đang tìm, rows xếp sẵn theo thứ tự sát chủ đề. */
-export function Results({ rows, query, hideCountry, noCountry = hideCountry || rows.every(r => !places(r).some(Boolean)), videoOnly = hideCountry, gridFirst, sortBy = 'views', near, fetch }: { rows: Row[]; query?: Query | null; hideCountry?: boolean; noCountry?: boolean; videoOnly?: boolean; gridFirst?: boolean; sortBy?: SortKey; near?: string[]; fetch?: Fetch }) {
+export function Results({ rows, query, hideCountry, noCountry = hideCountry || rows.every(r => !places(r).some(Boolean)), videoOnly = hideCountry, gridFirst, sortBy = 'views', small, near, fetch }: { /** Lọc sẵn kênh mới, nhỏ, view cao. */ small?: boolean; rows: Row[]; query?: Query | null; hideCountry?: boolean; noCountry?: boolean; videoOnly?: boolean; gridFirst?: boolean; sortBy?: SortKey; near?: string[]; fetch?: Fetch }) {
   const app = useApp()
   const cols = hideCountry ? COLS.filter(([k]) => !['subs', 'videoCount', 'created'].includes(k)) : COLS
-  const [f, setF] = useState<Filter>({}), [sort, setSort] = useState<[SortKey | 'gan', boolean]>([near ? 'gan' : sortBy, true]), [max, setMax] = useState(100)
+  const mark = app.boot.prefs.fresh, young = () => ({ maxSubs: mark.subs, minViews: mark.views, channelAfter: monthsAgo(mark.months) }), [f, setF] = useState<Filter>(small ? young : {}), [sort, setSort] = useState<[SortKey | 'gan', boolean]>([near ? 'gan' : sortBy, true]), [max, setMax] = useState(100)
   const [tab, setTab] = useState<'video' | 'kenh'>('video'), [cv, setCv] = useState<ChannelView>({ f: {}, sort: ['subs', true] })
   const [grid, setGrid] = useState(localStorage.grid ? localStorage.grid === '1' : !!gridFirst), [wide, setWide] = useState(false), [side, setSide] = useState(false)
   const [saved, setSaved] = useState<Saved[]>([]), [picked, setPicked] = useState(''), [naming, setNaming] = useState(false), had = useRef(rows.length)
@@ -67,7 +67,7 @@ export function Results({ rows, query, hideCountry, noCountry = hideCountry || r
   const set = (p: Filter) => put({ ...f, ...p })
   const active = Object.entries(f).some(([k, v]) => k !== 'exact' && v != null && v !== '')
   const extra = [f.maxViews, f.minMinutes, f.maxMinutes, hideCountry ? null : f.minSubs, hideCountry ? null : f.maxVideos].filter(v => v != null).length
-  const mark = app.boot.prefs.fresh, newbie = () => set({ maxSubs: mark.subs, minViews: mark.views, channelAfter: monthsAgo(mark.months) })
+  const newbie = () => set(young())
   const show = (g: boolean) => { localStorage.grid = g ? '1' : '0'; setGrid(g); setSide(false) }
   const excel = (l: Row[]) => app.run(async () => { const p = await call<string | null>('exportRows', l); if (p) app.toast(tr('Đã lưu file Excel.')) })
   const buttons = (r: Row) => <div className="rowacts"><SaveButton kind="video" id={r.video.id} title={r.video.title} q={query} /><Menu label={tr`Thao tác khác với ${r.video.title}`} items={rowActions(app, r, hideCountry, shown)} /></div>

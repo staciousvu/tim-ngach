@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import type { Summary } from '../core/backup.ts'
-import { GPT_MODEL } from '../core/openai.ts'
+import { DEFAULT_MODEL, modelOf, MODELS } from '../core/models.ts'
 import { type Ai, AI_NAME, AIS, DEFAULTS, freshText, HOURS, MONTHS, type NewChannel, type Page, type Prefs, type Tell } from '../core/prefs.ts'
 import { Options } from './Options.tsx'
 import { Version } from './Update.tsx'
@@ -82,6 +82,15 @@ function Telling() {
 }
 
 const NOTES: Record<Ai, string> = { gemini: 'Có mức miễn phí. Lấy được kịch bản từ link YouTube.', chatgpt: 'Trả phí theo lượt dùng, không nằm trong gói ChatGPT Plus.', claude: 'Trả phí theo lượt dùng.' }
+/** Model của AI đang chọn: mỗi dòng nói model hợp việc gì và giá bao nhiêu, bấm là đổi. */
+function Models({ ai }: { ai: Ai }) {
+  const { p, save } = usePrefs(), now = modelOf(ai, p.models[ai]), usd = (n: number) => '$' + n.toLocaleString(locale())
+  return <details className="opt-more">
+    <summary><Icon n="phantich" /><span className="opt-text"><span>{tr`Model của ${AI_NAME[ai]}`}</span><small>{tr`Đang dùng ${now.name}.`} {tr(now.note)}</small></span><span className="state-key">{tr('Đổi model')}</span><Icon n="down" /></summary>
+    <div className="opt-body"><fieldset className="models"><legend className="sr">{tr`Model của ${AI_NAME[ai]}`}</legend>{MODELS[ai].map(m => <label key={m.id}><input type="radio" name="model" checked={m.id === now.id} onChange={() => save({ models: { ...p.models, [ai]: m.id } })} />
+      <span className="opt-text"><span>{m.name}{m.id === DEFAULT_MODEL[ai] && <em>{tr('Nên dùng')}</em>}</span><small>{tr(m.note)}{ai === 'gemini' && ' ' + (m.free ? tr('Có mức miễn phí.') : tr('Phải bật thanh toán.'))}</small></span><small className="price">{tr`Gửi đi ${usd(m.sent)}, trả về ${usd(m.back)}`}</small></label>)}</fieldset>
+      <p className="muted">{ai === 'gemini' ? tr`Giá cho mỗi triệu token, tháng 12/2026. Đang dùng mức miễn phí thì không mất tiền. Riêng việc lấy kịch bản từ link luôn dùng ${modelOf('gemini').name}.` : tr('Giá cho mỗi triệu token, tháng 12/2026. Key của bạn chưa dùng được model nào thì app báo ngay khi hỏi AI.')}</p></div></details>
+}
 function Keys({ need }: { need: KeyKind | null }) {
   const { boot: b } = useApp(), { p, save } = usePrefs(), { who, name } = useAi(), has = { gemini: b.hasGemini, chatgpt: b.hasChatgpt, claude: b.hasClaude }, want = p.ai, [picked, setPicked] = useState(false)
   const open = (k: Ai) => need === k || (want === k && !has[k] && (picked || (need !== 'youtube' && (k !== 'gemini' || !b.sample)))) // vừa chọn AI thì mở ô key của nó; mới vào trang mà còn dữ liệu mẫu thì mở key YouTube trước
@@ -96,6 +105,7 @@ function Keys({ need }: { need: KeyKind | null }) {
     <section><h3>AI</h3>
       <Row icon="ai" title={tr('AI dùng trong app')} note={who === want ? tr`${name} làm các việc: gợi ý chủ đề, chia nhỏ ngách, dịch và góp ý.` : who ? tr`Chưa có key ${AI_NAME[want]} nên app đang tạm dùng ${name}.` : tr`Thêm key ${AI_NAME[want]} bên dưới để app gợi ý chủ đề, chia nhỏ ngách, dịch và góp ý.`}>
         <select aria-label={tr('AI dùng trong app')} value={want} onChange={e => { setPicked(true); save({ ai: e.target.value as Ai }) }}>{AIS.map(k => <option key={k} value={k}>{AI_NAME[k]}</option>)}</select></Row>
+      <Models ai={want} />
       {want !== 'gemini' && <p className="muted">{tr`Riêng việc tự lấy kịch bản từ video luôn dùng Gemini, vì ${AI_NAME[want]} không nhận link YouTube.${b.hasGemini ? '' : tr(' Muốn app tự lấy thì thêm cả key Gemini.')}`}</p>}
       <KeyCard kind="gemini" has={has.gemini} open={open('gemini')} seek={need === 'gemini'} note={tr(NOTES.gemini)}
         about={<><p>{tr('Mở ô Kịch bản là app tự lấy lời nói trong video thành bài văn liền mạch. App chỉ gửi cho Google link video và lời dặn lấy kịch bản. Các việc khác chỉ gửi từ khóa, tên nước, những gì bạn chọn trong hộp, câu cần dịch, hoặc ghi chú bạn đã xem trước khi xin góp ý.')}</p>
@@ -104,13 +114,13 @@ function Keys({ need }: { need: KeyKind | null }) {
         <li>{tr('Bấm Create API key. Nếu được hỏi dự án, chọn tạo dự án mới.')}</li>
         <li>{tr('Sao chép key rồi dán vào ô trên. Key này khác key YouTube.')}</li></KeyCard>
       <KeyCard kind="chatgpt" has={has.chatgpt} open={open('chatgpt')} seek={need === 'chatgpt'} note={tr(NOTES.chatgpt)}
-        about={<><p>{tr`Key này dùng tiền riêng của phần API, phải nạp trước, ít nhất 5 USD. Có gói ChatGPT Plus rồi vẫn phải nạp. Model ${GPT_MODEL} giá $2 mỗi triệu token gửi đi và $10 mỗi triệu token trả về (giá tháng 12/2026).`}</p>
+        about={<><p>{tr`Key này dùng tiền riêng của phần API, phải nạp trước, ít nhất 5 USD. Có gói ChatGPT Plus rồi vẫn phải nạp. Giá tùy model: ${modelOf('chatgpt', p.models.chatgpt).name} là $${modelOf('chatgpt', p.models.chatgpt).sent} mỗi triệu token gửi đi và $${modelOf('chatgpt', p.models.chatgpt).back} mỗi triệu token trả về (tháng 12/2026).`}</p>
           <p>{tr('App chỉ gửi từ khóa, tên nước, những gì bạn chọn trong hộp, câu cần dịch, hoặc ghi chú bạn đã xem trước khi xin góp ý. Theo OpenAI, nội dung gửi qua API mặc định không dùng để huấn luyện và được giữ tối đa 30 ngày để chống lạm dụng.')}</p></>}>
         <li>{trx`Mở trang ${<Link href="https://platform.openai.com/settings/organization/billing/overview">{tr('Billing của OpenAI')}</Link>}, đăng nhập và nạp tiền.`}</li>
         <li>{trx`Mở trang ${<Link href="https://platform.openai.com/settings/organization/api-keys">API keys</Link>}, bấm Create new secret key.`}</li>
         <li>{tr('Sao chép key ngay vì trang đó chỉ hiện một lần, rồi dán vào ô trên.')}</li></KeyCard>
       <KeyCard kind="claude" has={has.claude} open={open('claude')} seek={need === 'claude'} note={tr(NOTES.claude)}
-        about={<p>{tr`Anthropic tính phí theo lượt dùng; model ${b.aiModel} giá $4 mỗi triệu token gửi đi và $20 mỗi triệu token trả về (giá tháng 12/2026), và cần lưu dữ liệu 30 ngày phía Anthropic. App chỉ gửi từ khóa, tên nước, những gì bạn chọn trong hộp, câu cần dịch, hoặc ghi chú bạn đã xem trước khi xin góp ý.`}</p>}>
+        about={<p>{tr`Anthropic tính phí theo lượt dùng; ${modelOf('claude', p.models.claude).name} giá $${modelOf('claude', p.models.claude).sent} mỗi triệu token gửi đi và $${modelOf('claude', p.models.claude).back} mỗi triệu token trả về (tháng 12/2026), và cần lưu dữ liệu 30 ngày phía Anthropic. App chỉ gửi từ khóa, tên nước, những gì bạn chọn trong hộp, câu cần dịch, hoặc ghi chú bạn đã xem trước khi xin góp ý.`}</p>}>
         <li>{trx`Mở ${<Link href="https://platform.claude.com/settings/keys">Claude Console</Link>}, đăng nhập và tạo một key.`}</li>
         <li>{tr('Sao chép key rồi dán vào ô trên.')}</li></KeyCard></section></>
 }
@@ -169,7 +179,7 @@ function About() {
         <li>{tr('YouTube: từ khóa khi bạn quét, thể loại bạn chọn ở Dành cho bạn, các kênh bạn theo dõi. Danh sách chờ tự quét khi app đang mở. Bình luận chỉ được đọc khi bạn mở và không lưu lại.')}</li>
         <li>{tr('Trình phát YouTube: khi bạn xem video trong app, YouTube biết bạn xem video đó như khi xem trên web.')}</li>
         <li>{tr('Google Trends: tên nước, để lấy từ khóa đang lên. Wikipedia: chủ đề bạn gõ ở Độ bền chủ đề.')}</li>
-        <li>{tr('AI bạn chọn, nếu đã thêm key: từ khóa, câu trả lời của bạn trong hộp gợi ý, câu cần dịch và ghi chú bạn xin góp ý. Gemini nhận thêm link video để lấy kịch bản khi bạn mở ô Kịch bản.')}</li>
+        <li>{tr('AI bạn chọn, nếu đã thêm key: từ khóa, câu trả lời của bạn trong hộp gợi ý, câu cần dịch, ghi chú bạn xin góp ý và những gì bạn nhập ở trang Viết kịch bản. Bấm Phân tích cách kể thì AI nhận kịch bản của video đó. Gemini nhận thêm link video để lấy kịch bản khi bạn mở ô Kịch bản.')}</li>
         <li>{tr('GitHub: app hỏi xem có bản mới không và tải về. Bạn tắt được ở trên.')}</li></ul>
       <p>{tr('Ảnh trong Thử ảnh bìa không rời khỏi máy.')}</p></div></section></>
 }

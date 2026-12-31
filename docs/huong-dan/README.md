@@ -1,6 +1,6 @@
 # Tài liệu app Creator Manager
 
-Mọi thứ cần biết để dùng, sửa và giữ app chạy lâu dài. Viết theo bản **1.27.0** (31/12/2026).
+Mọi thứ cần biết để dùng, sửa và giữ app chạy lâu dài. Viết theo bản **1.28.0** (31/12/2026).
 
 Tới bản 1.25.0 app tên là **Tìm Ngách**. Vì vậy kho mã, thư mục dữ liệu, file `TimNgach.exe` và file sao lưu vẫn mang tên cũ. [Đừng đổi những tên đó](12-cong-thuc-sua-app.md#đổi-tên-app).
 

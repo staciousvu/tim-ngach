@@ -44,7 +44,7 @@ Mỗi key được Google cho một số lượt mỗi ngày, tính cho cả d�
 
 ## Lấy key AI
 
-Không bắt buộc. Có ít nhất một key AI thì dùng được: gợi ý chủ đề, chia nhỏ ngách, dịch, góp ý. Riêng **tự lấy kịch bản video** luôn cần key Gemini, vì hai AI kia không nhận link YouTube.
+Không bắt buộc. Có ít nhất một key AI thì dùng được: gợi ý chủ đề, gợi ý 10 video, viết kịch bản, chia nhỏ ngách, dịch, góp ý. Riêng **tự lấy kịch bản video** luôn cần key Gemini, vì hai AI kia không nhận link YouTube.
 
 | | Gemini | ChatGPT | Claude |
 |---|---|---|---|
@@ -60,6 +60,21 @@ Các bước:
 - **Claude:** đăng nhập Claude Console, nạp tiền, tạo key.
 
 Ở nhóm API key có ô **AI dùng trong app** để chọn AI làm việc. AI đã chọn mà chưa có key thì app tạm dùng AI khác đã có key, theo thứ tự Gemini, ChatGPT, Claude, và ghi rõ điều đó.
+
+### Chọn model
+
+Ngay dưới ô chọn AI là mục **Model của …**. Bấm vào để mở danh sách, chọn một dòng là xong. Mỗi AI nhớ model riêng.
+
+| AI | Rẻ, nhanh | Nên dùng (chọn sẵn) | Kỹ nhất |
+|---|---|---|---|
+| Gemini | 3.5 Flash-Lite, có mức miễn phí | **Helium**, có mức miễn phí | Carbon, phải bật thanh toán |
+| ChatGPT | GPT-6 Luna, GPT-6.1 Terra | **GPT-6.2 Sol** | GPT-6.3 Astra |
+| Claude | Haiku 5.5, Sonnet 5.6 | **Opus 5.6** | Fable 5.2 |
+
+- Giá ghi ở từng dòng, tính bằng USD cho mỗi triệu token. Token là mẩu chữ AI dùng để đếm; một kịch bản 10 phút chỉ vài nghìn token, nên với model chọn sẵn tốn vài xu.
+- Mới dùng thì để nguyên. Muốn tiết kiệm khi gợi ý, dịch thì chọn model rẻ; muốn kịch bản chau chuốt hơn thì chọn model kỹ nhất.
+- Key chưa dùng được model đã chọn thì app nói rõ và mời chọn model khác, không tự đổi.
+- **Lấy kịch bản từ link YouTube luôn dùng Gemini Helium**, dù bạn chọn model nào, vì Google chỉ ghi rõ model này đọc được link.
 
 ## Trang Cài đặt, từng nhóm
 
@@ -89,7 +104,7 @@ Bên trái là danh sách nhóm, bên phải là nội dung. Mọi lựa chọn 
 
 ### API key
 
-Thêm, xóa key và chọn AI, như hai phần ở trên.
+Thêm, xóa key, chọn AI và model, như hai phần ở trên.
 
 ### Dữ liệu
 
@@ -126,7 +141,7 @@ Mọi thứ bạn làm ra chỉ nằm trên máy này. Hỏng ổ đĩa là mấ
 |---|---|
 | Ngách, điểm tự chấm, ghi chú, mẫu, mốc báo | API key |
 | Từ khóa đã lưu, ý tưởng, kênh theo dõi | Số liệu YouTube (app tự lấy lại) |
-| Kịch bản và bản dịch | Vị trí cửa sổ, chế độ chạy nền, thư mục sao lưu, nơi lưu file tải về |
+| Kịch bản và bản dịch, bài bạn đang viết, phân tích cách kể | Vị trí cửa sổ, chế độ chạy nền, thư mục sao lưu, nơi lưu file tải về |
 | Danh sách chờ còn dở, bộ lọc đã lưu | Nhãn Mới của các video cũ |
 | Lựa chọn trong Cài đặt, bản dịch thể loại, file CSV đã nhập | Dấu Đã xem, danh sách Tìm gần đây |
 

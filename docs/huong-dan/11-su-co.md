@@ -54,7 +54,9 @@ Xem lời báo lỗi trong Cài đặt, Dữ liệu. Thường do thư mục đ�
 | "Gemini không chép đoạn này" | Google từ chối đoạn đó | Dán phần đó bằng tay nếu cần |
 | Mốc phút lệch vài giây | Giây từng câu là ước theo độ dài chữ | Đúng thiết kế |
 | "Tài khoản OpenAI chưa có tiền…" | Gói ChatGPT Plus không gồm tiền dùng API | Nạp ở trang Billing của OpenAI |
-| "…chưa dùng được model…" | Chưa nạp tiền, hoặc model đã đổi tên | Nạp tiền. Vẫn vậy thì [đổi model](12-cong-thuc-sua-app.md#đổi-model-hoặc-giá-của-ai) |
+| "Key này chưa dùng được …" | Tài khoản chưa được mở model đó, hoặc hãng đã đổi tên model | Chọn model khác ở Cài đặt, API key. Mọi model đều vậy thì [sửa danh sách model](12-cong-thuc-sua-app.md#đổi-model-hoặc-giá-của-ai) |
+| "… không có mức miễn phí" | Đang chọn Gemini Carbon mà key chưa bật thanh toán | Chọn Gemini Helium hoặc Flash-Lite |
+| Kịch bản AI viết có năm, con số sai | AI nhớ nhầm | Xem mục Chỗ cần kiểm tra. Dán nguồn vào **Tài liệu của bạn** ở bước 1 rồi bấm Viết lại |
 | Chia nhỏ ra đúng kết quả cũ | Được nhớ tới hết tháng | Đổi cách gõ chủ đề, hoặc bấm Thêm ngách khác |
 | AI trả lời bằng ngôn ngữ khác | Kết quả theo ngôn ngữ của app lúc hỏi | Đổi ngôn ngữ trong Cài đặt rồi hỏi lại |
 

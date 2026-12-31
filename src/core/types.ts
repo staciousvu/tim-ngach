@@ -1,3 +1,4 @@
+import type { Draft } from './draft.ts'
 export interface Video {
   id: string; channelId: string; channelTitle: string; title: string; publishedAt: string
   durationSec: number; views: number | null; likes: number | null; comments: number | null
@@ -49,7 +50,9 @@ export type Stage = 'ytuong' | 'kichban' | 'dung' | 'dang'
 /** Ý tưởng do người dùng tự viết. refs là mã video mẫu; số liệu của video mẫu nằm riêng và tự xóa sau 30 ngày. */
 export interface Idea { id: number; title: string; stage: Stage; notes: string; niche: number | null; refs: string[]; createdAt: number; updatedAt: number
   /** Link và ngày đăng (YYYY-MM-DD) của video đã làm xong. */
-  link?: string; posted?: string }
+  link?: string; posted?: string
+  /** Kịch bản đang viết. */
+  draft?: Draft }
 /** Lựa chọn của trang Dành cho bạn. country là ANY khi không chọn nước; topics rỗng là không chọn thể loại. */
 export interface ForYouPrefs { country: string; topics: string[]; days: number }
 export type Status = 'xem' | 'thu' | 'lam' | 'bo'

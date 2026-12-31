@@ -65,7 +65,9 @@ node --test --test-name-pattern="danh sách chờ" "tests/*.test.ts"
 | `lang.test.ts` | Đủ bản dịch, không sót chữ Việt, đúng chỗ điền |
 | `live.test.ts` | Đọc JSON viết dở, chữ hiện dần |
 | `openai.test.ts` | ChatGPT: lỗi, thử lại, tính tiền, không lộ key |
-| `spark.test.ts`, `split.test.ts` | Gợi ý chủ đề, chia nhỏ ngách |
+| `models.test.ts` | Chọn model: mã lạ về mặc định, tính tiền, lời báo khi key không dùng được |
+| `spark.test.ts`, `split.test.ts`, `pitch.test.ts` | Gợi ý chủ đề, chia nhỏ ngách, 10 video |
+| `draft.test.ts`, `write.test.ts` | Bài đang viết, chỗ cần kiểm tra, lời dặn AI, dịch, phân tích cách kể |
 | `fakes.ts` | Không phải bài thử: câu trả lời giả của ba AI |
 
 Đây là hàng rào chính. Luôn chạy **trọn bộ** trước khi lưu vào Git. GitHub cũng chạy lại trước khi đăng bản mới.
@@ -91,6 +93,7 @@ Chỉ chạy một phần:
 | `--giao-dien` | Ô chọn, ô đánh dấu, công tắc | `e2e-nut.mjs` |
 | `--chia-nho` | Chia nhỏ ngách, chữ hiện dần | `e2e-chia.mjs`, `e2e-ai.mjs` |
 | `--goi-y` | Chưa biết làm gì, Ghép ngách | `e2e-goi-y.mjs` |
+| `--viet` | 10 video để làm, Viết kịch bản từ đầu tới cuối, chọn model, nút gợi ý ở Bạn tự chấm. Phần nào hỏng vẫn chạy tiếp phần sau rồi báo gộp | `e2e-viet.mjs` |
 | `--cai-dat` | Trang Cài đặt | `e2e-caidat.mjs` |
 | `--hieu-ung` | Hiệu ứng chuyển động | `e2e-hieuung.mjs` |
 | `--ngon-ngu` | Đi hết app bằng tiếng Anh | `e2e-ngonngu.mjs` |
@@ -138,6 +141,7 @@ node tests/update.mjs
 | Xem video, kịch bản | `--kich-ban` |
 | Chia nhỏ, AI hiện dần | `--chia-nho` |
 | Gợi ý chủ đề | `--goi-y` |
+| 10 video, Viết kịch bản, chọn model | `--viet` |
 | Cài đặt, key, chọn AI | `--cai-dat` |
 | Nơi lưu, tải ảnh, xuất file | `--tai-ve` |
 | Trang kết quả, Đã lưu, Đã xem | `--ket-qua` |

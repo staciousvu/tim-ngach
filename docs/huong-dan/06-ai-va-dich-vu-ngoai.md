@@ -54,9 +54,7 @@ Cả ba được gói thành cùng một dạng hàm `Asker` (khai báo trong `a
 | | Gemini | ChatGPT | Claude |
 |---|---|---|---|
 | File | `gemini.ts` | `openai.ts` | `ai.ts` |
-| Model | `gemini-helium` | `gpt-6.2-sol` | `claude-opus-5-6` |
-| Hằng số cần sửa khi đổi | `GEMINI_MODEL` | `GPT_MODEL`, `PRICE` | `AI_MODEL`, `PRICE` |
-| Giá mỗi triệu token gửi, nhận | Có mức miễn phí | 2 USD, 10 USD | 4 USD, 20 USD |
+| Model chọn sẵn | `gemini-helium` | `gpt-6.2-sol` | `claude-opus-5-6` |
 | Đường gọi | Interactions API, `Api-Revision: 2026-05-20`, trả dần | Responses API, trả dần | Messages API qua SDK chính thức, trả dần |
 | Bên kia có lưu lại không | `store: false` | `store: false` | Model này cần lưu dữ liệu 30 ngày phía Anthropic |
 | Thử key | Hỏi danh sách model, không tốn lượt | Xem model, không tốn tiền | Không thử được miễn phí nên chỉ kiểm tra dạng key |
@@ -65,7 +63,27 @@ Cả ba được gói thành cùng một dạng hàm `Asker` (khai báo trong `a
 
 **Chọn AI nào:** `writer()` trong `prefs.ts` lấy AI đã chọn; chưa có key thì lấy AI đầu tiên có key theo thứ tự Gemini, ChatGPT, Claude.
 
-**Giá nằm ở hai chỗ:** hằng `PRICE` trong mã để tính tiền đã tốn, và câu chữ trong `Settings.tsx` (kèm bản tiếng Anh trong `en.ts`). Đổi giá thì đổi cả hai.
+### Các model chọn được
+
+Tên, mã và giá nằm **một chỗ duy nhất**: `MODELS` trong [`src/core/models.ts`](../../src/core/models.ts). Màn hình chọn model, tiền đã tốn và lời báo lỗi đều đọc từ đó.
+
+| AI | Model | Giá mỗi triệu token gửi, nhận (USD) | Miễn phí |
+|---|---|---|---|
+| Gemini | `gemini-3.5-flash-lite` | 0,3 và 2,5 | Có |
+| | `gemini-helium` (chọn sẵn) | 1,5 và 7,5 | Có |
+| | `gemini-4-carbon` | 4 và 20 | Không |
+| ChatGPT | `gpt-6-luna` | 0,1 và 0,5 | |
+| | `gpt-6.1-terra` | 1 và 5 | |
+| | `gpt-6.2-sol` (chọn sẵn) | 2 và 10 | |
+| | `gpt-6.3-astra` | 8 và 40 | |
+| Claude | `claude-haiku-5-5` | 0,1 và 0,5 | |
+| | `claude-sonnet-5-6` | 2 và 10 | |
+| | `claude-opus-5-6` (chọn sẵn) | 4 và 20 | |
+| | `claude-fable-5-2` | 8 và 40 | |
+
+- Mọi model đều được gọi giống nhau: mức suy nghĩ thấp, trả lời theo khuôn JSON, chữ trả dần.
+- Key không dùng được model đã chọn thì báo `noModel`; model không có mức miễn phí mà key chưa bật thanh toán thì báo `needPay`. App không tự đổi sang model khác.
+- **Lấy kịch bản từ link luôn dùng `GEMINI_MODEL`** (`gemini-helium`), vì tài liệu của Google chỉ ghi phần đọc link YouTube cho model này.
 
 ## Gửi gì cho AI
 
@@ -73,6 +91,10 @@ Cả ba được gói thành cùng một dạng hàm `Asker` (khai báo trong `a
 |---|---|---|
 | Chia nhỏ ngách | Chủ đề người dùng gõ, các ngách đang mở, tên ngách đã có, tên nước | Số liệu, thẻ, tiêu đề YouTube |
 | Chưa biết làm gì, Ghép ngách | Lựa chọn của người dùng, tên nước, tên chủ đề đã có | như trên |
+| 10 video để làm | Chủ đề, tên nước, tên các ý tưởng đã có và các video đã gợi ý | như trên |
+| Viết kịch bản | Tên video, góc kể, điều muốn nói, giọng, độ dài, tài liệu người dùng dán vào (tối đa 60.000 ký tự), dàn ý, phần cuối của đoạn trước, cách kể của video mẫu | Lời của video mẫu, số liệu, thẻ |
+| Dịch bài đã viết | Tên video và các đoạn chưa dịch, khoảng 6.000 ký tự một lượt | như trên |
+| Phân tích cách kể | Kịch bản của video, kèm mốc phút (tối đa 200.000 ký tự) | Tên video, tên kênh, số liệu |
 | Dịch từ khóa | Từ khóa hoặc tên thể loại, tên ngôn ngữ và nước | như trên |
 | Góp ý ngách | Tên ngách, trạng thái, nhãn, ghi chú, ý tưởng, điểm tự chấm. Người dùng xem trước rồi mới gửi | Lần quét, kênh, video, số liệu |
 | Dịch kịch bản | Các câu trong kịch bản | Tên video, tên kênh |
