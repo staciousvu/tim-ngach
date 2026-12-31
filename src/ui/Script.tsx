@@ -2,7 +2,7 @@ import { Fragment, memo, type RefObject, useEffect, useMemo, useRef, useState } 
 import { gap, guessUsd, isVietnamese, type Line, type Paragraph, paragraphs, parts, prose, type Script } from '../core/script.ts'
 import { isVideoId } from '../core/player.ts'
 import type { Video } from '../core/types.ts'
-import { type Boot, call, dur, fmt, Icon, useApp } from './lib.tsx'
+import { type Boot, call, callLive, dur, fmt, Icon, useApp } from './lib.tsx'
 
 const money = (n: number) => `${Math.max(n, 0.01).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} USD`
 const remain = (l: Line[]) => parts(l).reduce((a, p) => a + p.length, 0)
@@ -61,7 +61,7 @@ export function ScriptPanel({ video, start, tick, seek, broad, setBroad, onOpen,
     setBusy('dich'); setError(''); setNote(''); setVi(true); stop.current = false; let spent = 0, rest = remain(from.lines); const all = fmt(from.lines.length), cost = () => app.boot.hasGemini ? '' : `, lần dịch này tốn khoảng ${money(spent)}`
     try {
       while (rest && live.current && !stop.current) {
-        const r = await call<{ script: Script; usd: number; error?: string }>('translateScript', video.id), n = remain(r.script.lines); spent += r.usd; if (!live.current) return
+        const r = await callLive<{ script: Script; usd: number; error?: string }, Record<number, string>>(`dich:${video.id}`, done => { if (live.current) setScript(s => s && { ...s, lines: s.lines.map((l, i) => done[i] && done[i] !== l.vi ? { ...l, vi: done[i] } : l) }) }, 'translateScript', video.id), n = remain(r.script.lines); spent += r.usd; if (!live.current) return
         setScript(r.script); setNote(n ? `Đã dịch ${fmt(from.lines.length - n)} trong ${all} câu${cost()}.` : app.boot.hasGemini ? end : `Đã dịch xong${cost()}.`)
         if (r.error) throw new Error(r.error)
         if (n >= rest) throw new Error(`Còn ${fmt(n)} câu chưa dịch được. Bấm Dịch tiếp để thử lại.`)
@@ -73,7 +73,7 @@ export function ScriptPanel({ video, start, tick, seek, broad, setBroad, onOpen,
   const copy = () => navigator.clipboard.writeText(flow ? prose(lines, vi) : lines.map(l => `${l.head ? '\n' : dur(l.at) + ' '}${l.text}${vi && l.vi && l.vi !== l.text ? '\n' + l.vi : ''}`).join('\n').trim()).then(() => setNote('Đã sao chép kịch bản.'), () => setError('Không sao chép được. Bấm vào app rồi thử lại.'))
   const drop = async () => { if (!sure) return setSure(true); setSure(false); try { await call('dropScript', video.id); setBroad(false); setScript(null); setNote(''); setError('') } catch (e) { fail(e) } }
   const some = left < lines.length, half = script?.until, offer = !!script && !native && !busy && left > 0 && app.boot.hasClaude && !app.boot.hasGemini
-  const says = [note || (busy === 'lay' ? lines.length ? `Gemini đang viết, đã tới ${dur(half ?? 0)} trong ${dur(video.durationSec)}…` : 'Đã gửi cho Gemini, đang chờ trả lời. Bạn cứ xem trong lúc chờ.' : busy === 'dich' ? 'Đang dịch sang tiếng Việt…' : busy === 'doc' ? 'Đang đọc kịch bản…' : script === null ? 'Video không có phụ đề thì trên YouTube không có Bản chép lời.' : ''),
+  const says = [busy === 'dich' && !stop.current ? `Đang dịch sang tiếng Việt, được ${fmt(lines.length - left)} trong ${fmt(lines.length)} câu…` : note || (busy === 'lay' ? lines.length ? `Gemini đang viết, đã tới ${dur(half ?? 0)} trong ${dur(video.durationSec)}…` : 'Đã gửi cho Gemini, đang chờ trả lời. Bạn cứ xem trong lúc chờ.' : busy === 'doc' ? 'Đang đọc kịch bản…' : script === null ? 'Video không có phụ đề thì trên YouTube không có Bản chép lời.' : ''),
     !busy && half !== undefined && `Kịch bản mới có tới ${dur(half)} trong ${dur(video.durationSec)}.`, offer && `Dịch ${some ? 'phần còn lại' : 'cả bài'} ước tính khoảng ${money(guessUsd(lines))}, Anthropic tính vào tài khoản của bạn.`].filter(Boolean).join(' ')
   const flip = known && !native && left === 0 && busy !== 'dich' && (flow ? <button aria-label={vi ? 'Xem bản gốc' : 'Xem bản dịch'} onClick={() => { mark(); setVi(!vi) }}><Icon n="dich" />{vi ? 'Bản gốc' : 'Bản dịch'}</button> : <button aria-pressed={vi} onClick={() => { mark(); setVi(!vi) }}><Icon n="dich" />{vi ? 'Ẩn bản dịch' : 'Hiện bản dịch'}</button>)
   const touch = { onWheel: hold, onPointerDown: hold, onPointerMove: hold, onKeyDown: hold }
@@ -86,6 +86,6 @@ export function ScriptPanel({ video, start, tick, seek, broad, setBroad, onOpen,
       <textarea aria-label="Dán kịch bản" rows={4} value={text} disabled={!!busy} onChange={e => typed(e.target.value)} placeholder="Dán vào đây, app tự lọc lấy phần kịch bản" /></div>}
     {script && flow && <div className="lines essay" ref={e => { box.current = e }} {...touch}>{blocks.map(p => <Block key={p.from} p={p} on={cur >= p.from && cur < p.from + p.lines.length ? cur - p.from : -1} vi={vi} seek={jump} />)}</div>}
     {script && !flow && <ul className="lines" ref={e => { box.current = e }} {...touch}>{lines.map((l, i) => <Say key={i} l={l} n={i} on={i === cur} vi={vi} seek={jump} />)}</ul>}
-    <div className="script-end">{error && <p className="wrong" role="alert">{error}</p>}<p className="muted" aria-live="polite">{says}</p>
+    <div className="script-end">{error && <p className="wrong" role="alert">{error}</p>}<p className="muted" aria-live={busy === 'dich' ? 'off' : 'polite'}>{says}</p>
       {script && <div className="acts"><button disabled={!!busy} onClick={() => void copy()}><Icon n="chep" />Sao chép</button><button disabled={!!busy} className={sure ? 'danger' : undefined} onClick={() => void drop()} onBlur={() => setSure(false)}><Icon n="del" />{sure ? some ? 'Xóa cả bản dịch' : 'Bấm lần nữa để xóa' : 'Xóa'}</button></div>}</div></aside>
 }

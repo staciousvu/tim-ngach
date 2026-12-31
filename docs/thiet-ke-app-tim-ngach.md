@@ -288,3 +288,24 @@ Các chỗ sửa cho hợp lý:
 - **Ba bậc nút**: `.primary` nền xanh đậm; nút thường nền trắng có viền; `.ghost` chỉ có chữ xanh, dùng cho Bỏ lọc. Nền xanh nhạt trước đây trên các nút phụ được bỏ vì quá nhiều nút cùng nổi như nhau.
 - **Ô ngày** hiện theo tiếng của app, nên app luôn mở với `lang=vi`, kể cả khi Windows để tiếng Anh.
 - Bài thử riêng phần này: `node tests/e2e.mjs --giao-dien` (nền sáng, nền tối, cửa sổ nhỏ nhất).
+
+## Bổ sung 1.20.0: Chia nhỏ ngách
+
+- **Vấn đề**: người dùng chỉ nhớ ra chủ đề lớn, còn người xem gõ chi tiết hơn nhiều. Người dùng duyệt cách dùng cả hai nguồn và hiện trong một hộp lớn.
+- **Nguồn 1, Gemini** (`src/core/split.ts`): chia theo người xem là ai và đang gặp chuyện gì, mỗi lần 8 ngách, mỗi ngách 6 cụm bằng tiếng của nước đã chọn, kèm nghĩa tiếng Việt. Cụm đã là tiếng Việt thì không lặp nghĩa. Không chọn nước thì viết cùng tiếng với từ khóa. Đi sâu tối đa 5 cấp, mỗi cấp tối đa khoảng 32 ngách. Chưa có key Gemini mà có key Claude thì dùng Claude.
+- **Chỉ gửi** chữ người dùng gõ, tên các ngách đang mở, tên các ngách đã có (khi xin thêm) và tên nước. Không gửi dữ liệu YouTube. Lời dặn cấm nêu số lượt tìm, vì Gemini không có số đó.
+- **Nguồn 2, chữ thật** (`longPhrases` ở `src/core/words.ts`): thẻ từ 3 chữ trở lên và tiêu đề dạng câu hỏi của lần quét gần nhất. Để riêng với phần Gemini, ghi rõ nguồn, không đếm và không xếp hạng. Phần này không có nghĩa tiếng Việt vì muốn dịch thì phải gửi dữ liệu YouTube cho bên khác.
+- Không lấy gợi ý trong ô tìm của YouTube vì không có đường chính thức. App cũng không biết lượt tìm của từng cụm và nói rõ điều đó trong hộp.
+- Kết quả nhớ trong máy đến hết tháng (chung bảng `wiki`), mở lại không hỏi lại. Đóng hộp lúc đang hỏi rồi mở lại thì đợi chung một câu hỏi.
+- **Quét**: một cụm thì quét ngay ở Tìm ngách; nhiều cụm thì xếp vào Danh sách chờ với khoảng ngày, độ dài và thứ tự đang chọn ở trang Tìm ngách. Quét xong mở lại hộp thì về đúng cây đang xem.
+- Bài thử riêng phần này: `node tests/e2e.mjs --chia-nho`, dùng Gemini giả lập.
+
+### Chữ của AI hiện dần
+
+- **Yêu cầu**: chỗ nào chờ Gemini hay Claude thì hiện chữ ngay lúc AI đang viết. Lấy kịch bản đã làm vậy từ trước; bản này thêm chia nhỏ ngách, dịch kịch bản, góp ý từ Claude, dịch từ khóa và dịch thể loại.
+- **Cách làm**: `askGemini` và `askClaude` nhận câu trả lời từng mẩu, báo chữ đã có qua `show`. Câu trả lời theo khuôn JSON được `loose` (`src/core/live.ts`) đọc ngay cả khi còn dở. `paced` giữ nhịp tối đa khoảng 12 lần mỗi giây. Bên chính gửi qua kênh `ai` kèm tên của lần hỏi, giao diện nhận bằng `callLive`.
+- **Phần dở không được lưu.** Chỉ khi AI trả lời trọn vẹn app mới ghi vào kho. Đứt giữa chừng thì báo lỗi và trả lại đúng những gì có trước đó.
+- **Thứ đang viết dở thì chưa dùng được**: cụm từ cuối chưa chọn được, nút Quét khóa trong lúc dịch từ khóa. Bản dịch kịch bản chỉ hiện câu đã dịch trọn. Từ khóa người dùng sửa ở nước khác trong lúc chờ được giữ.
+- **Không giật**: đang đọc ngách nào thì ở yên ngách đó khi ngách sau tới. Góp ý dài thêm thì trang đi theo, trừ khi người dùng đã cuộn lên. Chưa có chữ nào thì hiện khung chờ. Máy đặt giảm chuyển động thì con trỏ và khung chờ đứng yên.
+- Claude nhường model khác giữa chừng thì chữ đã hiện vẫn được viết tiếp, nên không cần xóa; nếu cuối cùng vẫn từ chối thì bỏ hết và báo lỗi.
+- Bài thử: `tests/live.test.ts`, cùng `--chia-nho` và `--kich-ban` với câu trả lời giả tới từng mẩu (`tests/e2e-ai.mjs`).

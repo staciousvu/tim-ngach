@@ -27,6 +27,7 @@ import { SampleYouTube } from '../src/core/sample.ts'
 import { colorName, fetchCover, look, lookLines, safeName } from '../src/core/cover.ts'
 import { changes, newer, type Source, Updates } from '../src/core/update.ts'
 import { AppError, type Channel, type Query, type Row, type Video } from '../src/core/types.ts'
+import { claudeSays } from './fakes.ts'
 
 const T0 = Date.parse('2026-12-29T20:00:00Z')
 const vid = (id: string, o: Partial<Video> = {}): Video => ({ id, channelId: 'c1', channelTitle: 'Kênh', title: 'T ' + id, publishedAt: '2026-12-01T00:00:00Z', durationSec: 600, views: 100, likes: 1, comments: 1, tags: [], thumb: '', fetchedAt: T0, ...o })
@@ -393,7 +394,7 @@ test('mở lại kết quả cũ không gọi YouTube dù đã quá 24 giờ', a
   const r = await svc.scan(x, 30 * DAY); assert.equal(yt.searches.length, 1); assert.equal(r.rows.length, 2); await svc.scan(x); assert.equal(yt.searches.length, 2)
 })
 test('dịch từ khóa: chỉ gửi từ khóa và ngôn ngữ, đọc đúng JSON, báo lỗi khi trả lời dở', async () => {
-  let sent: any; const mk = (text: string, stop_reason = 'end_turn') => (async (_u: any, o: any) => { sent = JSON.parse(o.body); return new Response(JSON.stringify({ id: 'm', type: 'message', role: 'assistant', model: 'x', content: [{ type: 'text', text }], stop_reason, usage: { input_tokens: 1, output_tokens: 1 } }), { headers: { 'content-type': 'application/json' } }) }) as typeof fetch
+  let sent: any; const mk = (text: string, stop_reason = 'end_turn') => (async (_u: any, o: any) => { sent = JSON.parse(o.body); return claudeSays(text, stop_reason) }) as typeof fetch
   assert.deepEqual(await translate('k', 'cờ vua', ['JP', 'KR', 'DE', 'AT'], mk('{"ja":" チェス ","ko":"\\"체스\\"","de":"schach"}')), { ja: 'チェス', ko: '체스', de: 'schach' })
   assert.deepEqual(sent.output_config.format.schema.required, ['ja', 'ko', 'de']); assert.equal(sent.model, 'claude-opus-5-6'); assert.ok(JSON.stringify(sent.messages).includes('cờ vua'))
   await assert.rejects(translate('k', 'x', ['JP'], mk('{"ja":"チ', 'max_tokens')), /trọn vẹn/); await assert.rejects(translate('k', 'x', ['JP'], mk('{"ja":""}')), /không trả về bản dịch/)
@@ -712,7 +713,7 @@ test('kịch bản: lưu theo video, còn nguyên sau 30 ngày, có trong bản 
 test('dịch kịch bản: gửi ba phần một lượt, ghi đúng câu, tính tiền, hỏng một phần thì vẫn giữ phần đã dịch', async () => {
   const s = new Store(':memory:'), V = 'aaaaaaaaaaa', sent: any[] = []; let fail = -1, tweak = (l: { n: number; vi: string }[]) => l
   const http = (async (_u: any, o: any) => { const b = JSON.parse(o.body), ask = JSON.parse(/<kich_ban>\n(.*)\n<\/kich_ban>/s.exec(b.messages[0].content)![1]!) as { n: number; text: string }[]; sent.push(b); if (sent.length === fail) return new Response(JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: 'x' } }), { status: 401, headers: { 'content-type': 'application/json' } })
-    return new Response(JSON.stringify({ id: 'm', type: 'message', role: 'assistant', model: 'x', content: [{ type: 'text', text: JSON.stringify({ lines: tweak(ask.map(l => ({ n: l.n, vi: `dịch ${l.text.slice(0, 5)}` }))) }) }], stop_reason: 'end_turn', usage: { input_tokens: 100_000, output_tokens: 10_000 } }), { headers: { 'content-type': 'application/json' } }) }) as typeof fetch
+    return claudeSays(JSON.stringify({ lines: tweak(ask.map(l => ({ n: l.n, vi: `dịch ${l.text.slice(0, 5)}` }))) }), 'end_turn', { input_tokens: 100_000, output_tokens: 10_000 }) }) as typeof fetch
   const lines = Array.from({ length: 100 }, (_, i) => ({ at: i, text: `c${String(i).padStart(3, '0')} </kich_ban> ` + 'x'.repeat(130) })); s.putScript(V, { lines, at: 5 })
   const a = await translateNext(s, 'k', V, http); assert.equal(sent.length, 3); assert.equal(Math.round(a.usd * 100), 180); assert.deepEqual(a.script, s.script(V)); assert.equal(a.script.lines[7]!.vi, 'dịch c007'); assert.equal(a.script.at, 5)
   assert.equal(sent[0].model, 'claude-opus-5-6'); assert.ok(sent[1].messages[0].content.includes('<cau_truoc>') && !sent[0].messages[0].content.includes('<cau_truoc>')); const n = a.script.lines.filter(l => l.vi).length; assert.ok(n > 50 && n < 100)
@@ -831,7 +832,7 @@ test('dịch kịch bản bằng Gemini: chỉ gửi chữ, không tính tiền,
   const http = (async (_u: any, o: any) => { const b = JSON.parse(o.body); bodies.push(b); if (first) { first = false; return wrong(503, 'service_unavailable') } const ask = JSON.parse(/<kich_ban>\n(.*)\n<\/kich_ban>/s.exec(b.input[0].text)![1]!) as { n: number }[]
     return new Response(JSON.stringify({ status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'text', text: JSON.stringify({ lines: ask.map(l => ({ n: l.n, vi: `dịch ${l.n}` })) }) }] }] })) }) as typeof fetch
   const r = await translateNext(s, askGemini('khoa-bi-mat', http, nap.wait), FILM); assert.equal(r.usd, 0); assert.equal(r.error, undefined); assert.ok(s.script(FILM)!.lines.every((l, i) => l.vi === `dịch ${i}`), 'một lượt ba phần phải đủ 13.000 ký tự'); assert.equal(bodies.length, 3)
-  assert.ok(bodies.every(b => b.input.length === 1 && b.input[0].type === 'text' && !b.stream && b.store === false && b.response_format.schema.properties.lines && !JSON.stringify(b).includes('additionalProperties') && !JSON.stringify(b).includes('khoa-bi-mat') && !JSON.stringify(b).includes(FILM)))
+  assert.ok(bodies.every(b => b.input.length === 1 && b.input[0].type === 'text' && b.stream === true && b.store === false && b.response_format.schema.properties.lines && !JSON.stringify(b).includes('additionalProperties') && !JSON.stringify(b).includes('khoa-bi-mat') && !JSON.stringify(b).includes(FILM)))
   s.putScript(FILM, { lines: lines.slice(0, 2), at: 6 }); await assert.rejects(translateNext(s, askGemini('k', (async () => wrong(400, 'safety')) as typeof fetch, nap.wait), FILM), /không dịch được/); await assert.rejects(translateNext(s, askGemini('k', (async () => wrong(401, 'x')) as typeof fetch, nap.wait), FILM), /key Gemini/); s.close()
 })
 test('Gemini: thử key bằng một lệnh nhẹ, không gửi gì khác', async () => {

@@ -1,3 +1,4 @@
+import { matcher } from './filters.ts'
 import type { Row } from './types.ts'
 
 /** Gợi ý từ khóa chỉ là chữ có sẵn trong thẻ và tiêu đề. Không đếm, không chấm điểm. */
@@ -21,6 +22,9 @@ export function suggestions(rows: Row[]): Suggestion[] {
   for (const r of rows) add(titles, r.video.title, 'tieude', r.country)
   return [...tags, ...titles]
 }
+
+/** Cụm dài như người xem hay gõ: thẻ từ ba chữ trở lên và tiêu đề dạng câu hỏi. Có word thì chỉ lấy cụm chứa từ đó. */
+export const longPhrases = (rows: Row[], word: string): Suggestion[] => { const has = matcher(word); return suggestions(rows).filter(s => s.text.length <= 100 && (s.from === 'the' || isQuestion(s.text)) && wordCount(s.text) >= 3 && has(s.text)) }
 
 export type Style = 'so' | 'hoi' | 'hoa' | 'ngoac'
 export const STYLES: Record<Style, { label: string; test(s: string): boolean }> = {

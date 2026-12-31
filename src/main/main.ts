@@ -2,7 +2,7 @@ import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, na
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { autoUpdater } from 'electron-updater'
-import { AI_MODEL, aiPrompt, askAi, translate, translateNext } from '../core/ai.ts'
+import { AI_MODEL, aiPrompt, askAi, askClaude, translate, translateNext } from '../core/ai.ts'
 import { type Backup, fileName, KEEP, pack, summary, tooOld, unpack, WEEK, worthSaving } from '../core/backup.ts'
 import { DAY, KEEP_DAYS, nicheScope, Store } from '../core/db.ts'
 import { type Cover, fetchCover, safeName } from '../core/cover.ts'
@@ -11,6 +11,8 @@ import { channelsToExcel, nichesToExcel, nicheToHtml, rowsToExcel } from '../cor
 import { type ChannelRow, type Filter, openFilter, packFilter, type StoredFilter } from '../core/filters.ts'
 import { cleanIdea, stamp } from '../core/ideas.ts'
 import { askGemini, checkGemini, pullNext } from '../core/gemini.ts'
+import { paced } from '../core/live.ts'
+import { type Branch, splitId, splitNext } from '../core/split.ts'
 import { APP_REFERER, isVideoId, PLAYER } from '../core/player.ts'
 import { refresh, runDaily } from '../core/monitor.ts'
 import { SampleYouTube } from '../core/sample.ts'
@@ -73,7 +75,9 @@ async function runQueue() {
 }
 const translated = (): Translated => { try { return JSON.parse(prefs.setting('dich') ?? '{}') } catch { return {} } }
 const terms = (id: string) => { const t = translated(); return Object.fromEntries([ANY, ...COUNTRIES.map(c => c.code)].map(c => [c, catTerm(id, c, t)])) }
-const pulling = new Map<string, Promise<Script>>(), turning = new Map<string, ReturnType<typeof translateNext>>()
+const pulling = new Map<string, Promise<Script>>(), turning = new Map<string, ReturnType<typeof translateNext>>(), splitting = new Map<string, Promise<Branch[]>>()
+/** AI viết tới đâu báo cho giao diện tới đó. id phải khớp với callLive bên giao diện. */
+const live = (id: string) => paced((part: unknown) => win?.webContents.send('ai', id, part), 80)
 const videoId = (id: unknown): string => { const v = String(id); if (!/^[\w-]{1,40}$/.test(v)) throw new AppError('input', 'Video không hợp lệ.'); return v }
 const idea = (id: number): Idea => { const x = ctx.store.ideas().find(i => i.id === id); if (!x) throw new AppError('notfound', 'Ý tưởng này đã bị xóa.'); return x }
 const background = () => prefs.setting('background') === '1'
@@ -264,9 +268,10 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
     const x = id === null ? null : category(id), old = translated(), known = countries.filter(c => COUNTRIES.some(k => k.code === c)), want = x ? known.filter(c => isGap(x.cat.id, c, old)) : known
     const word = x ? `${x.cat.name} (${x.cat.en})` : clean(String(text)).slice(0, 200)
     if (!word) throw new AppError('input', 'Nhập từ khóa cần dịch.')
-    const got = want.length ? await translate(key, word, want, http) : {}
+    const tell = live(`tukhoa:${id ?? text}`), by = (r: Record<string, string>) => Object.fromEntries(known.flatMap(c => r[langOf(c)] ? [[c, r[langOf(c)]!]] : []))
+    const got = want.length ? await translate(key, word, want, http, r => tell(by(r))) : {}
     if (x) { const t = translated(); t[x.cat.id] = { ...t[x.cat.id], ...got }; prefs.setSetting('dich', JSON.stringify(t)); return Object.fromEntries(known.map(c => [c, catTerm(x.cat.id, c, t)])) }
-    return Object.fromEntries(known.flatMap(c => got[langOf(c)] ? [[c, got[langOf(c)]]] : []))
+    return by(got)
   },
   ideas: () => { ctx.store.purge(Date.now()); return ctx.store.ideas().map(i => ({ ...i, videos: i.refs.map(r => ctx.store.video(r)) })) },
   addIdea: (x: Partial<Idea>) => { const c = cleanIdea(x), now = Date.now(); if (!c.title) throw new AppError('input', 'Đặt tên cho ý tưởng.'); return ctx.store.addIdea(stamp({ id: 0, title: c.title, stage: c.stage ?? 'ytuong', notes: c.notes ?? '', niche: c.niche ?? null, refs: c.refs ?? [], createdAt: now, updatedAt: now }, now)) },
@@ -304,7 +309,12 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
     const p = pulling.get(v) ?? pullNext(ctx.store, key, v, ctx.store.video(v)?.durationSec ?? 0, http, { tell: lines => win?.webContents.send('script', v, lines) }).finally(() => pulling.delete(v)); pulling.set(v, p); return p
   },
   /** Có key Gemini thì dịch bằng Gemini vì miễn phí, không thì dùng Claude. */
-  translateScript: (id: string) => { const free = getKey('gemini'), key = getKey('claude'); if (!free && !key) throw new AppError('key', 'Chưa có key để dịch. Thêm key Gemini trong Cài đặt.'); const v = videoId(id), p = turning.get(v) ?? translateNext(ctx.store, free ? askGemini(free, http) : key!, v, http).finally(() => turning.delete(v)); turning.set(v, p); return p },
+  translateScript: (id: string) => { const free = getKey('gemini'), key = getKey('claude'); if (!free && !key) throw new AppError('key', 'Chưa có key để dịch. Thêm key Gemini trong Cài đặt.'); const v = videoId(id), p = turning.get(v) ?? translateNext(ctx.store, free ? askGemini(free, http) : key!, v, http, live(`dich:${v}`)).finally(() => turning.delete(v)); turning.set(v, p); return p },
+  /** Chia nhỏ một chủ đề, ưu tiên Gemini. Đang hỏi dở thì đợi chung, để đóng rồi mở lại hộp không hỏi hai lần. */
+  split: (path: unknown, country: string, more: boolean) => {
+    const where = COUNTRIES.some(c => c.code === country) ? country : ANY, free = getKey('gemini'), key = getKey('claude'), id = splitId(path, where, more === true)
+    const p = splitting.get(id) ?? splitNext(prefs, free ? askGemini(free, http, undefined, 'chia nhỏ') : key ? askClaude(key, http) : null, path, where, lastMonth(Date.now()), more === true, live(id)).finally(() => splitting.delete(id)); splitting.set(id, p); return p
+  },
   comments: (video: string, cursor: string | null) => ctx.service.comments(String(video), cursor ? String(cursor) : null),
   categories: (r: string) => ctx.service.categories(r),
   popular: (r: string, c: string) => ctx.service.popular(r, c),
@@ -334,7 +344,7 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   aiAsk: async (id: number, seen: string) => {
     const key = getKey('claude'); if (!key) throw new AppError('key', 'Chưa có API key Claude. Thêm key trong Cài đặt.')
     if (seen !== prompt(id)) throw new AppError('input', 'Ghi chú đã thay đổi sau khi xem trước. Mở lại phần xem trước.')
-    const store = ctx.store, aiText = await askAi(key, seen, http)
+    const store = ctx.store, aiText = await askAi(key, seen, http, live(`gopy:${id}`))
     if (store !== ctx.store) throw new AppError('other', 'Kho dữ liệu đã đổi trong lúc chờ. Hỏi lại.')
     ctx.store.saveNiche({ ...niche(id), aiText }); return aiText
   },

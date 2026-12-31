@@ -2,6 +2,14 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.20.0
+- Trang Tìm ngách có nút Chia nhỏ. Gõ một chủ đề lớn như finance, app mở hộp lớn gồm các ngách nhỏ, mỗi ngách có các cụm từ chi tiết người xem hay gõ, kèm nghĩa tiếng Việt.
+- Ngách nào còn rộng thì bấm Chia nhỏ tiếp, muốn nhiều hơn thì bấm Thêm ngách khác. Chọn các cụm ưng ý rồi quét hoặc lưu lại.
+- Quét xong, mục Chữ trên YouTube trong hộp này có thêm các cụm dài lấy từ thẻ và tiêu đề video thật.
+- Chữ của AI hiện dần ngay khi đang viết: ngách nhỏ, bản dịch kịch bản, góp ý từ Claude, từ khóa dịch sang tiếng từng nước. Phần viết xong trước là đọc và chọn được trước.
+- Từ khóa, tab Gợi ý: ô Số chữ lọc được cụm từ 3, 4 hoặc 6 chữ trở lên.
+- Chia nhỏ dùng key Gemini đã có. App chỉ gửi từ khóa, các ngách đang mở và tên nước, không gửi gì lấy từ YouTube.
+
 ## 1.19.0
 - Ô chọn được vẽ lại: bo góc, danh sách mở ra gọn hơn, mục đang chọn có vạch xanh. Ô chọn nước có cờ của từng nước.
 - Các mục bật tắt trong Cài đặt đổi thành công tắc gạt, nằm thẳng hàng bên phải. Bấm vào chữ cũng gạt được.

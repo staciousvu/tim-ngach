@@ -46,13 +46,13 @@ function Suggest({ result, add, isSaved }: { result: { data: ScanResult; query: 
   const app = useApp(), all = useMemo(() => suggestions(result.data.rows).map(s => ({ ...s, words: wordCount(s.text), ask: isQuestion(s.text) })), [result])
   const [from, setFrom] = useState<'' | 'the' | 'tieude'>('the'), [kind, setKind] = useState<'' | 'khop' | 'hoi'>(''), [words, setWords] = useState(0), [text, setText] = useState(''), [max, setMax] = useState(100)
   const match = useMemo(() => matcher(text), [text]), terms = [...new Set(Object.values(result.query?.terms ?? {}).filter(Boolean))], hits = useMemo(() => terms.map(t => matcher(t)), [result])
-  const shown = all.filter(s => (!from || s.from === from) && (!words || s.words <= words) && (kind !== 'hoi' || s.ask) && (kind !== 'khop' || hits.some(h => h(s.text))) && match(s.text))
+  const shown = all.filter(s => (!from || s.from === from) && (!words || (words > 0 ? s.words <= words : s.words >= -words)) && (kind !== 'hoi' || s.ask) && (kind !== 'khop' || hits.some(h => h(s.text))) && match(s.text))
   const reset = <T,>(f: (v: T) => void) => (v: T) => { f(v); setMax(100) }
   return <><p className="source-note">{app.boot.sample ? 'Chữ mẫu, không phải từ YouTube' : 'Chữ lấy từ thẻ và tiêu đề video trên YouTube'}, theo lần quét gần nhất{terms.length ? `: ${terms.join(', ')}` : ''}. App không biết từ nào được tìm nhiều.</p>
     <div className="filters" role="group" aria-label="Lọc từ khóa">
       <label>Lấy từ<select value={from} onChange={e => reset(setFrom)(e.target.value as typeof from)}><option value="the">Thẻ video</option><option value="tieude">Tiêu đề</option><option value="">Cả hai</option></select></label>
       <label>Loại<select value={kind} onChange={e => reset(setKind)(e.target.value as typeof kind)}><option value="">Tất cả</option>{terms.length > 0 && <option value="khop">Chứa từ khóa vừa quét</option>}<option value="hoi">Dạng câu hỏi</option></select></label>
-      <label>Số chữ<select value={words} onChange={e => reset(setWords)(+e.target.value)}><option value={0}>Bất kỳ</option>{[2, 3, 4, 6].map(n => <option key={n} value={n}>Tối đa {n}</option>)}</select></label>
+      <label>Số chữ<select value={words} onChange={e => reset(setWords)(+e.target.value)}><option value={0}>Bất kỳ</option>{[3, 4, 6].map(n => <option key={-n} value={-n}>Từ {n} trở lên</option>)}{[2, 3, 4, 6].map(n => <option key={n} value={n}>Tối đa {n}</option>)}</select></label>
       <label className="grow">Có chữ<input value={text} onChange={e => reset(setText)(e.target.value)} /></label></div>
     <div className="bar"><p aria-live="polite">Hiện {fmt(shown.length)} trong {fmt(all.length)} gợi ý</p></div>
     {shown.length ? <div className="scroll"><table className="keys"><thead><tr><th>Từ khóa</th><th>Lấy từ</th><th>Nước</th><th className="r">Số chữ</th><th><span className="sr">Thao tác</span></th></tr></thead>

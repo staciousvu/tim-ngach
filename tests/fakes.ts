@@ -1,0 +1,8 @@
+/** Câu trả lời dần giả lập, đúng kiểu sự kiện của Claude và Gemini. bits: các mẩu chữ tới lần lượt. */
+const stream = (events: object[], name: (e: any) => string) => new Response(new ReadableStream({ async start(c) { for (const e of events) { c.enqueue(new TextEncoder().encode(`event: ${name(e)}\ndata: ${JSON.stringify(e)}\n\n`)); await new Promise(r => setImmediate(r)) } c.close() } }), { headers: { 'content-type': 'text/event-stream' } })
+/** Cắt chữ thành n mẩu gần bằng nhau. */
+export const cut = (text: string, n: number) => { const l = Math.max(1, Math.ceil(text.length / n)); return Array.from({ length: Math.ceil(text.length / l) }, (_, i) => text.slice(i * l, i * l + l)) }
+export const claudeSays = (bits: string | string[], stop_reason = 'end_turn', usage = { input_tokens: 1, output_tokens: 1 }) => stream([
+  { type: 'message_start', message: { id: 'm', type: 'message', role: 'assistant', model: 'x', content: [], stop_reason: null, stop_sequence: null, usage: { ...usage, output_tokens: 0 } } }, { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
+  ...[bits].flat().map(text => ({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } })), { type: 'content_block_stop', index: 0 }, { type: 'message_delta', delta: { stop_reason, stop_sequence: null }, usage: { output_tokens: usage.output_tokens } }, { type: 'message_stop' }], e => e.type)
+export const geminiSays = (bits: string | string[], status = 'completed') => stream([...[bits].flat().map(text => ({ event_type: 'step.delta', index: 0, delta: { type: 'text', text } })), { event_type: 'interaction.completed', interaction: { id: 'x', status } }], e => e.event_type)

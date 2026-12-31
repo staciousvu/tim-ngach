@@ -51,14 +51,17 @@ const words = (r: any): string => (r.steps ?? []).filter((s: any) => s?.type ===
 /** Thử key bằng lệnh hỏi danh sách model, không tốn lượt nghe video. */
 export async function checkGemini(key: string, http: typeof fetch): Promise<void> { try { await send(key, 'models?pageSize=1', null, http) } catch (e) { throw clean(e) } }
 const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
-/** Hỏi Gemini một câu chỉ có chữ, nhận về JSON theo khuôn. Dùng để dịch kịch bản. */
-export const askGemini = (key: string, http: typeof fetch, wait = sleep): Asker => async (system, prompt, schema) => {
-  const body = { model: GEMINI_MODEL, store: false, system_instruction: system, generation_config: { thinking_level: 'low' }, input: [{ type: 'text', text: prompt }],
+/** Hỏi Gemini một câu chỉ có chữ, nhận về JSON theo khuôn, viết tới đâu báo tới đó qua show. job là tên việc đang nhờ, để lời báo lỗi nói đúng việc đó. */
+export const askGemini = (key: string, http: typeof fetch, wait = sleep, job = 'dịch'): Asker => async (system, prompt, schema, _spent, show) => {
+  const body = { model: GEMINI_MODEL, store: false, stream: true, system_instruction: system, generation_config: { thinking_level: 'low' }, input: [{ type: 'text', text: prompt }],
     response_format: { type: 'text', mime_type: 'application/json', schema: JSON.parse(JSON.stringify(schema, (k, v) => k === 'additionalProperties' ? undefined : v)) } }
   for (let tries = 0; ;) {
-    try { const r = await send(key, 'interactions', body, http); if (r.status !== 'completed') throw stop('other', 'Gemini chưa dịch xong phần này. Thử lại.'); return words(r) } catch (e) {
+    try {
+      const r = await listen(key, body, http, t => show?.(t)); if (r.end === 'du') return r.text
+      throw r.end === 'dut' ? { kind: 'stop', error: r.error! } satisfies Fault : r.end === 'chan' ? { kind: 'blocked', error: r.error! } satisfies Fault : stop('other', `Gemini chưa ${job} xong phần này. Thử lại.`)
+    } catch (e) {
       const f = e as Fault; if (f.kind === 'busy' && tries < WAITS.length) { await wait(WAITS[tries++]!); continue }
-      throw f.kind === 'blocked' || f.kind === 'shape' ? new AppError('other', 'Gemini không dịch được phần này. Thử lại.') : clean(e)
+      throw f.kind === 'blocked' || f.kind === 'shape' ? new AppError('other', `Gemini không ${job} được phần này. Thử lại.`) : clean(e)
     }
   }
 }
