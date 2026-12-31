@@ -1,7 +1,8 @@
 import { type ReactNode, useMemo, useState } from 'react'
 import type { Row } from '../core/types.ts'
 import { find, phrases, STYLES, type Style } from '../core/words.ts'
-import { call, fmt, Link, New, useApp } from './lib.tsx'
+import { Shot } from './Cover.tsx'
+import { fmt, Link, New, useApp } from './lib.tsx'
 
 const watch = (id: string) => `https://www.youtube.com/watch?v=${id}`
 /** Xếp ảnh và tiêu đề cạnh nhau để tự nhận ra kiểu lặp lại. App chỉ lọc, không đếm hay chấm điểm. */
@@ -16,7 +17,7 @@ export function Titles({ rows, buttons }: { rows: Row[]; buttons(r: Row): ReactN
     {common.length > 0 && <div className="block repeat" role="group" aria-label="Cụm chữ lặp lại"><p className="muted">Cụm chữ có ở nhiều tiêu đề. Bấm để chỉ xem các video dùng cụm đó.</p><div className="chips">{common.map(t => <button key={t} aria-pressed={on === t} onClick={() => { setWord(on === t ? '' : t); setMax(60) }}>{t}</button>)}</div></div>}
     <div className="bar"><p aria-live="polite">{(on || style) && `Còn ${fmt(shown.length)} video khớp kiểu tiêu đề`}</p></div>
     {shown.length ? <ul className={`wall ${size}`}>{shown.slice(0, max).map(r => { const v = r.video, at = on ? find(v.title, on) : null; return <li key={v.id}>
-      <a className="shot" href={watch(v.id)} aria-label={`Mở trên YouTube: ${v.title}`} onClick={e => { e.preventDefault(); void call('openLink', watch(v.id)) }}>{v.thumb ? <img src={v.thumb} alt="" loading="lazy" /> : <span className="noimg">Chưa có ảnh</span>}</a>
+      <Shot r={r} rows={shown} />
       {!bare && <><Link href={watch(v.id)} className="title">{r.fresh && <New />}{at ? <>{v.title.slice(0, at[0])}<b className="hit">{v.title.slice(...at)}</b>{v.title.slice(at[1])}</> : v.title}</Link>
         <footer><div><button className="chan" onClick={() => app.openChannel(v.channelId)} title="Soi kênh này">{v.channelTitle}</button><span>{fmt(v.views)} view</span></div>{buttons(r)}</footer></>}</li> })}</ul>
       : <p className="empty">Không có video nào khớp. Chọn kiểu tiêu đề khác hoặc bấm lại cụm chữ để bỏ.</p>}

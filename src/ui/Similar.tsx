@@ -5,6 +5,7 @@ import { MAX_WORDS, similarWords } from '../core/similar.ts'
 import type { ScanResult, Video } from '../core/types.ts'
 import { clean } from '../core/words.ts'
 import { call, date, dateTime, Flag, fmt, Icon, Link, useApp } from './lib.tsx'
+import { Peek } from './Cover.tsx'
 import { tell } from './More.tsx'
 import { Results } from './Results.tsx'
 
@@ -33,7 +34,7 @@ export function SimilarPage({ near: { video: v, country: at }, onBack }: { near:
   const pick = (t: string) => setPicked(l => l.some(same(t)) ? l.filter(x => !same(t)(x)) : [...l, t].slice(-MAX_WORDS))
   const chips = [...found.picked, ...mine, ...found.others], add = () => { const t = clean(text).slice(0, 100); if (!t) return; if (!chips.some(same(t))) setMine(l => [...l, t]); if (!picked.some(same(t))) pick(chips.find(same(t)) ?? t); setText('') }
   return <><header className="head"><button className="back" onClick={onBack}><Icon n="back" />Quay lại</button><h1>Video tương tự</h1></header>
-    <div className="origin">{v.thumb ? <img src={v.thumb} alt="" /> : <span className="noimg" />}<div><p className="muted">Video gốc</p><Link href={`https://www.youtube.com/watch?v=${v.id}`} className="title">{v.title}</Link><p className="muted">{v.channelTitle}, {fmt(v.views)} view, đăng ngày {date(v.publishedAt)}</p></div></div>
+    <div className="origin"><Peek r={{ country: at, video: v, channel: null }} /><div><p className="muted">Video gốc</p><Link href={`https://www.youtube.com/watch?v=${v.id}`} className="title">{v.title}</Link><p className="muted">{v.channelTitle}, {fmt(v.views)} view, đăng ngày {date(v.publishedAt)}</p></div></div>
     <form className="look" onSubmit={e => { e.preventDefault(); add() }}>
       <p id="theo"><b>Đang tìm theo</b> <span className="muted">Chọn tối đa {MAX_WORDS} cụm chữ, lấy từ thẻ và tiêu đề của video gốc.</span></p>
       {chips.length > 0 && <div className="chips" role="group" aria-labelledby="theo">{chips.map(t => <button type="button" key={t} aria-pressed={picked.includes(t)} onClick={() => pick(t)}>{t}</button>)}</div>}

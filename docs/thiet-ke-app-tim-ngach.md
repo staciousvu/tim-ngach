@@ -219,3 +219,13 @@ Các chỗ sửa cho hợp lý:
 - File cài chưa có chữ ký số nên không kiểm tra được người phát hành. Ai chiếm được tài khoản GitHub thì có thể đăng bản giả, vì vậy tài khoản đó nên bật xác thực hai bước.
 - Tắt tự kiểm tra được trong Cài đặt, phần Chung. Không gửi mã nhận diện máy cho GitHub. Bản chạy thử không tự cập nhật.
 - `tests/update.mjs` đóng gói hai bản app thử có tên và chỗ cài riêng, cài bản cũ rồi cập nhật thật, sau đó tự gỡ.
+
+## Bổ sung 1.14.0: xem, tải và phân tích ảnh bìa
+
+- **Rê chuột** vào ảnh video thì hiện Xem ảnh và Mở video. Bấm vào chỗ khác trên ảnh vẫn mở video ở trình duyệt. Dạng bảng và ảnh nhỏ thì bấm vào ảnh là xem ảnh lớn. Menu ba chấm có thêm Xem ảnh bìa. Phần dùng chung nằm ở `src/ui/Cover.tsx` (`Shot`, `Peek`, `Viewer`).
+- **Khung xem** là ảnh nổi trên nền tối, thanh nút tròn ở dưới. Có chuyển ảnh theo đúng danh sách đang lọc và đang xếp, phóng to bằng nút, con lăn, phím cộng trừ hoặc bấm đúp, kéo để xem góc khác. Bấm ra nền tối hoặc Esc thì đóng, con trỏ về đúng nút vừa bấm.
+- **Ảnh lớn** lấy từ địa chỉ YouTube trả về kèm số liệu video (`big` trong `Video`), thường là 1280 × 720, video cũ có khi chỉ 480 × 360. Video lưu từ bản trước chưa có địa chỉ này thì app hỏi lại YouTube một lần, tốn 1 đơn vị, không tốn lượt tìm. App không tự đoán địa chỉ ảnh.
+- **Tải ảnh** ghi nguyên file YouTube đưa vào `Ảnh\Tìm Ngách`, tên theo tiêu đề. Cùng tên mà khác ảnh thì giữ cả hai. App không tự giữ bản sao: ảnh lớn chỉ nằm trong bộ nhớ, tối đa 12 tấm.
+- Điều khoản YouTube cấm app lưu nội dung nghe nhìn, phần đọc được không nói rõ ảnh bìa có thuộc loại đó không. Vì vậy chỉ tải từng tấm khi người dùng bấm, không có tải hàng loạt.
+- **Phân tích** (`look`, `lookLines` trong `src/core/cover.ts`) chỉ tả điểm ảnh ngay trong máy: tối đa năm màu chính, độ sáng, tương phản, độ rực, chi tiết dồn về đâu, góc dưới phải có bị ô thời lượng che không. Không chấm điểm, không dùng số liệu video, không đoán lượt xem.
+- Dữ liệu mẫu có ảnh vẽ sẵn để thử được phần này khi chưa có API key.

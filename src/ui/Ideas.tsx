@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { localDate } from '../core/ideas.ts'
 import type { Idea, Niche, Stage, Video } from '../core/types.ts'
+import { Peek } from './Cover.tsx'
 import { call, date, Dialog, fmt, Icon, Link, useApp } from './lib.tsx'
 import { Menu } from './Menu.tsx'
 
@@ -34,6 +35,7 @@ function Edit({ i, niches, onSimilar, onClose, onDelete }: { i: Full; niches: Ni
   const app = useApp(), [x, setX] = useState(i), pending = useRef<Partial<Idea>>({}), timer = useRef(0)
   const flush = async () => { clearTimeout(timer.current); const p = pending.current; if (Object.keys(p).length) { pending.current = {}; await app.run(() => call('patchIdea', i.id, p)) } }
   useEffect(() => { const f = () => { void flush() }; window.addEventListener('blur', f); window.addEventListener('beforeunload', f); return () => { window.removeEventListener('blur', f); window.removeEventListener('beforeunload', f); void flush() } }, [])
+  const alike = async (v: Video) => { await flush(); await onSimilar(v) }, shots = x.refs.flatMap(r => { const v = x.videos[i.refs.indexOf(r)]; return v ? [{ country: '', video: v, channel: null }] : [] })
   const patch = (p: Partial<Idea>) => { setX({ ...x, ...p }); Object.assign(pending.current, p); clearTimeout(timer.current); timer.current = window.setTimeout(flush, 400) }
   return <Dialog title="Ý tưởng" wide onClose={async () => { await flush(); onClose() }}>
     <label className="block">Tên<input value={x.title} maxLength={200} onChange={e => patch({ title: e.target.value })} /></label>
@@ -42,7 +44,7 @@ function Edit({ i, niches, onSimilar, onClose, onDelete }: { i: Full; niches: Ni
     {x.stage === 'dang' && <div className="filters"><label className="grow">Link video đã đăng<input value={x.link ?? ''} maxLength={300} onChange={e => patch({ link: e.target.value })} placeholder="youtube.com/watch?v=…" /></label><label>Ngày đăng<input type="date" value={x.posted ?? ''} onChange={e => patch({ posted: e.target.value })} /></label></div>}
     {x.stage === 'dang' && x.link && !watchId(x.link) && <p className="muted">Link này chưa đúng dạng link một video YouTube.</p>}
     <label className="block">Dàn ý và ghi chú<textarea rows={7} value={x.notes} onChange={e => patch({ notes: e.target.value })} placeholder="Góc kể, đoạn mở đầu, nguồn tư liệu cần tìm…" /></label>
-    <div className="block"><h3>Video mẫu</h3>{x.refs.length ? <ul className="refs">{x.refs.map((r, n) => { const v = x.videos[i.refs.indexOf(r)]; return <li key={r}>{v?.thumb ? <img src={v.thumb} alt="" /> : <span className="noimg" />}<div><Link href={watch(r)} className="title">{v?.title ?? 'Mở video trên YouTube'}</Link><p className="muted">{v ? `${v.channelTitle}, ${fmt(v.views)} view, ${app.boot.sample ? 'số liệu mẫu' : 'theo YouTube'} ngày ${date(v.fetchedAt)}` : 'Số liệu quá 30 ngày nên đã xóa.'}</p></div><button onClick={() => patch({ refs: x.refs.filter((_, m) => m !== n) })}>Bỏ mẫu</button>{v && <Menu label={`Thao tác khác với ${v.title}`} items={[{ icon: 'tim', text: 'Tìm video tương tự', run: async () => { await flush(); await onSimilar(v) } }, { icon: 'binhluan', text: 'Đọc bình luận', run: () => app.comments(v) }]} />}</li> })}</ul>
+    <div className="block"><h3>Video mẫu</h3>{x.refs.length ? <ul className="refs">{x.refs.map((r, n) => { const v = x.videos[i.refs.indexOf(r)]; return <li key={r}>{v ? <Peek r={{ country: '', video: v, channel: null }} rows={shots} similar={alike} /> : <span className="noimg" />}<div><Link href={watch(r)} className="title">{v?.title ?? 'Mở video trên YouTube'}</Link><p className="muted">{v ? `${v.channelTitle}, ${fmt(v.views)} view, ${app.boot.sample ? 'số liệu mẫu' : 'theo YouTube'} ngày ${date(v.fetchedAt)}` : 'Số liệu quá 30 ngày nên đã xóa.'}</p></div><button onClick={() => patch({ refs: x.refs.filter((_, m) => m !== n) })}>Bỏ mẫu</button>{v && <Menu label={`Thao tác khác với ${v.title}`} items={[{ icon: 'tim', text: 'Tìm video tương tự', run: () => alike(v) }, { icon: 'binhluan', text: 'Đọc bình luận', run: () => app.comments(v) }]} />}</li> })}</ul>
       : <p className="muted">Chưa có. Bấm dấu ba chấm cạnh một video rồi chọn Lưu thành ý tưởng để thêm.</p>}</div>
     <div className="acts"><button onClick={async () => { await flush(); onDelete() }}><Icon n="del" />Xóa</button><button onClick={async () => { await flush(); app.tryThumb(x.title) }}><Icon n="thuanh" />Thử ảnh bìa</button><button className="primary" onClick={async () => { await flush(); onClose() }}>Xong</button></div></Dialog>
 }

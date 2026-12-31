@@ -146,6 +146,14 @@ export class Service {
     return { rows, done: [...ids.keys()].filter(c => !bad.has(c)), failed, fetchedAt, more, ...(stale && { stale }) }
   }
 
+  /** Các địa chỉ ảnh bìa, lớn trước nhỏ sau. Video lưu từ bản cũ chưa có địa chỉ ảnh lớn thì hỏi lại YouTube một lần, không tốn lượt tìm. */
+  async cover(id: string): Promise<string[]> {
+    const had = this.store.video(id); let v = had
+    if (had?.big === undefined) try { v = (await this.loadVideos([id], 0)).get(id) ?? had } catch (e) { if (!had?.thumb) throw e }
+    const urls = [v?.big, v?.thumb].filter(u => !!u) as string[]
+    if (!urls.length) throw new AppError('notfound', 'Video này không có ảnh bìa.')
+    return urls
+  }
   private async loadVideos(ids: string[], maxAge = DAY) {
     const out = new Map<string, Video>(), need: string[] = []
     for (const id of ids) { const v = this.store.video(id); if (v && v.fetchedAt > this.clock() - maxAge) out.set(id, v); else need.push(id) }

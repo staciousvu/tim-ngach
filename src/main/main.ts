@@ -1,10 +1,11 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, safeStorage, screen, shell, Tray } from 'electron'
+import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, safeStorage, screen, shell, Tray } from 'electron'
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { autoUpdater } from 'electron-updater'
 import { AI_MODEL, aiPrompt, askAi, translate } from '../core/ai.ts'
 import { type Backup, fileName, KEEP, pack, summary, tooOld, unpack, WEEK, worthSaving } from '../core/backup.ts'
 import { DAY, KEEP_DAYS, nicheScope, Store } from '../core/db.ts'
+import { type Cover, fetchCover, safeName } from '../core/cover.ts'
 import { decode, guessSource, parseCsv, SOURCES, type Source } from '../core/csv.ts'
 import { channelsToExcel, nichesToExcel, nicheToHtml, rowsToExcel } from '../core/export.ts'
 import { type ChannelRow, type Filter, openFilter, packFilter, type StoredFilter } from '../core/filters.ts'
@@ -106,12 +107,31 @@ let risen: string | null = null
 function noteVersion() { const v = app.getVersion(), old = prefs.setting('phienban'); if (old && newer(v, old)) risen = `Đã cập nhật lên bản ${v}.`; if (old !== v) prefs.setSetting('phienban', v) }
 
 async function save(name: string, ext: 'xlsx' | 'pdf', make: () => Promise<Uint8Array>): Promise<string | null> {
-  const safe = name.replace(/[<>:"/\\|?*\x00-\x1f]/g, ' ').replace(/[. ]+$/, '').trim().slice(0, 80) || 'Ngach'
-  const r = await dialog.showSaveDialog(win!, { defaultPath: join(app.getPath('documents'), `${safe}.${ext}`), filters: [{ name: ext === 'pdf' ? 'PDF' : 'Excel', extensions: [ext] }] })
+  const r = await dialog.showSaveDialog(win!, { defaultPath: join(app.getPath('documents'), `${safeName(name, 'Ngach')}.${ext}`), filters: [{ name: ext === 'pdf' ? 'PDF' : 'Excel', extensions: [ext] }] })
   if (r.canceled || !r.filePath) return null
   const data = await make()
   try { writeFileSync(r.filePath, data) } catch { throw new AppError('other', 'Không ghi được file. Nếu file đang mở trong Excel hoặc trình đọc PDF, hãy đóng rồi thử lại.') }
   return r.filePath
+}
+// Ảnh bìa chỉ nằm trong bộ nhớ khi đang xem. Chỉ ghi ra ổ đĩa đúng tấm người dùng bấm Tải ảnh.
+const covers = new Map<string, Cover>(); let lastCover = ''
+async function cover(id: string): Promise<Cover> {
+  const had = covers.get(id); if (had) return had
+  const c = await fetchCover(await ctx.service.cover(id), http)
+  covers.set(id, c); if (covers.size > 12) covers.delete(covers.keys().next().value!)
+  return c
+}
+async function saveCover(id: string): Promise<string> {
+  const c = await cover(id), dir = join(process.env.TIMNGACH_DATA ? dataDir : app.getPath('pictures'), 'Tìm Ngách'), name = safeName(ctx.store.video(id)?.title ?? '', id)
+  try {
+    mkdirSync(dir, { recursive: true })
+    for (let n = 1; ; n++) {
+      const file = join(dir, `${name}${n > 1 ? ` (${n})` : ''}.${c.ext}`), had = existsSync(file)
+      if (had && !readFileSync(file).equals(c.bytes)) continue // cùng tên nhưng là ảnh khác thì giữ cả hai
+      if (!had) writeFileSync(file, c.bytes)
+      lastCover = file; return basename(file)
+    }
+  } catch { throw new AppError('other', 'Không ghi được ảnh vào thư mục Ảnh\\Tìm Ngách. Kiểm tra ổ đĩa còn chỗ rồi thử lại.') }
 }
 async function importCsv(): Promise<number | null> {
   const r = await dialog.showOpenDialog(win!, { properties: ['openFile'], filters: [{ name: 'CSV', extensions: ['csv', 'tsv', 'txt'] }] })
@@ -263,6 +283,10 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   feed: (fresh: boolean, look: boolean) => ctx.service.feed(fresh ? HOUR : undefined, look === true),
   unseen: () => ctx.store.unseen(),
   stock: () => ctx.service.stock(),
+  cover: async (id: string) => { const c = await cover(String(id)); return `data:${c.type};base64,${Buffer.from(c.bytes).toString('base64')}` },
+  coverSave: (id: string) => saveCover(String(id)),
+  coverShow: () => { if (!existsSync(lastCover)) throw new AppError('notfound', 'Ảnh vừa tải không còn trong thư mục.'); shell.showItemInFolder(lastCover) },
+  coverCopy: async (id: string) => { const i = nativeImage.createFromBuffer(Buffer.from((await cover(String(id))).bytes)); if (i.isEmpty()) throw new AppError('other', 'Không sao chép được ảnh này. Bạn thử Tải ảnh.'); await clipboard.write([new ClipboardItem({ 'image/png': new Blob([new Uint8Array(i.toPNG())], { type: 'image/png' }) })]) },
   comments: (video: string, cursor: string | null) => ctx.service.comments(String(video), cursor ? String(cursor) : null),
   categories: (r: string) => ctx.service.categories(r),
   popular: (r: string, c: string) => ctx.service.popular(r, c),

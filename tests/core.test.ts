@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import ExcelJS from 'exceljs'
 import { DAY, Store } from '../src/core/db.ts'
-import { YouTubeApi, seconds, toChannel, type YouTube } from '../src/core/youtube.ts'
+import { YouTubeApi, seconds, toChannel, toVideo, type YouTube } from '../src/core/youtube.ts'
 import { Service, parseChannelLink } from '../src/core/service.ts'
 import { applyChannelFilter, applyFilter, channelsOf, matcher, openFilter, packFilter, sortChannels, sortRows } from '../src/core/filters.ts'
 import { ownIncome, ownScore, PRESETS } from '../src/core/review.ts'
@@ -21,6 +21,7 @@ import { empty, fileName, own, pack, summary, tooOld, unpack, worthSaving } from
 import { cleanIdea, stamp } from '../src/core/ideas.ts'
 import { lastMonth, type Month, read, Wiki, wikiLang, yearly } from '../src/core/wiki.ts'
 import { SampleYouTube } from '../src/core/sample.ts'
+import { colorName, fetchCover, look, lookLines, safeName } from '../src/core/cover.ts'
 import { changes, newer, type Source, Updates } from '../src/core/update.ts'
 import { AppError, type Channel, type Query, type Row, type Video } from '../src/core/types.ts'
 
@@ -612,4 +613,57 @@ test('cập nhật app: lựa chọn tự cập nhật bật sẵn, và phần C
   assert.equal(cleanPrefs({}).update, true); assert.equal(cleanPrefs({ update: false }).update, false); assert.equal(cleanPrefs({ update: 'x' }).update, true)
   const { version } = JSON.parse(readFileSync('package.json', 'utf8')), all = changes(readFileSync('build/release-notes.md', 'utf8'), '0.0.0')
   assert.equal(all[0]?.version, version); assert.ok(all.every(x => x.lines.length > 0))
+})
+// Ảnh bìa: lấy, đặt tên và phân tích
+const JPG = new Uint8Array([0xff, 0xd8, 0xff, 1, 2, 3]), img = (b: Uint8Array = JPG, type = 'image/jpeg', status = 200) => new Response(b as BodyInit, { status, headers: { 'content-type': type } })
+/** Ảnh thử: mỗi điểm lấy màu từ hàm vẽ. */
+const paint = (w: number, h: number, f: (x: number, y: number) => number[]) => { const a = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) a.set([...f(x, y), 255], (y * w + x) * 4); return look(a, w, h) }
+test('ảnh bìa: giữ địa chỉ ảnh lớn nhất YouTube trả về, ảnh nhỏ vẫn dùng cho danh sách', () => {
+  const t = (thumbnails: object) => { const v = toVideo({ id: 'x', snippet: { thumbnails } }, T0); return [v.thumb, v.big] }
+  assert.deepEqual(t({ default: { url: 'd' }, medium: { url: 'm' }, high: { url: 'h' }, standard: { url: 's' }, maxres: { url: 'x' } }), ['m', 'x'])
+  assert.deepEqual(t({ medium: { url: 'm' }, high: { url: 'h' } }), ['m', 'h']); assert.deepEqual(t({ default: { url: 'd' } }), ['d', '']); assert.deepEqual(t({}), ['', ''])
+})
+test('ảnh bìa: video lưu từ bản cũ thì hỏi lại YouTube đúng một lần, hỏng thì dùng ảnh nhỏ', async () => {
+  const { store, yt, svc } = setup(); let asks = 0; const real = yt.videos.bind(yt)
+  yt.videos = async ids => { asks++; return (await real(ids)).map(v => ({ ...v, thumb: 'nho', big: 'to' })) }
+  store.putVideo(vid('cu', { thumb: 'nho' })); assert.deepEqual(await svc.cover('cu'), ['to', 'nho']); assert.deepEqual(await svc.cover('cu'), ['to', 'nho']); assert.equal(asks, 1)
+  store.putVideo(vid('moi', { thumb: 'nho', big: '' })); assert.deepEqual(await svc.cover('moi'), ['nho']); assert.equal(asks, 1)
+  yt.videos = async () => { throw new AppError('network', 'mất mạng') }
+  store.putVideo(vid('hong', { thumb: 'nho' })); assert.deepEqual(await svc.cover('hong'), ['nho'])
+  await assert.rejects(svc.cover('chua-co'), /mất mạng/); store.putVideo(vid('trong', { thumb: '', big: '' })); await assert.rejects(svc.cover('trong'), /không có ảnh bìa/)
+})
+test('ảnh bìa: ảnh lớn hỏng thì lấy ảnh nhỏ, chỉ tải từ máy chủ ảnh của YouTube', async () => {
+  const asked: string[] = [], http = (async (u: any) => { asked.push(String(u)); return String(u).includes('to') ? img(JPG, 'image/jpeg', 404) : img() }) as typeof fetch
+  const c = await fetchCover(['https://i.ytimg.com/vi/a/to.jpg', 'https://i.ytimg.com/vi/a/nho.jpg'], http); assert.equal(c.ext, 'jpg'); assert.deepEqual([...c.bytes], [...JPG]); assert.equal(asked.length, 2)
+  asked.length = 0; for (const u of ['https://example.com/a.jpg', 'http://i.ytimg.com/a.jpg', 'file:///C:/a.jpg', 'https://i.ytimg.com.example.com/a.jpg']) await assert.rejects(fetchCover([u], http), /Không tải được ảnh/); assert.equal(asked.length, 0)
+  await assert.rejects(fetchCover(['https://i.ytimg.com/a.jpg'], (async () => img(JPG, 'text/html')) as typeof fetch), /Không tải được ảnh/)
+  await assert.rejects(fetchCover(['https://i.ytimg.com/a.jpg'], (async () => { throw new TypeError('x') }) as typeof fetch), (e: AppError) => e.code === 'network')
+  const own = await fetchCover([`data:image/png;base64,${Buffer.from(JPG).toString('base64')}`], http); assert.equal(own.ext, 'png'); assert.equal(own.type, 'image/png'); assert.deepEqual([...own.bytes], [...JPG])
+})
+test('ảnh bìa: tên file theo tiêu đề, bỏ ký tự Windows không cho', () => {
+  assert.equal(safeName('Vì sao? "Thành phố" này: bị bỏ hoang / phần 1', 'anh'), 'Vì sao Thành phố này bị bỏ hoang phần 1')
+  assert.equal(safeName('???', 'anh'), 'anh'); assert.equal(safeName('Hết chuyện...', 'anh'), 'Hết chuyện'); assert.equal(safeName('CON', 'anh'), 'CON_'); assert.equal(safeName('nul.txt', 'anh'), 'nul_.txt'); assert.ok(safeName('a'.repeat(300), 'anh').length <= 80)
+  const cut = safeName('a'.repeat(79) + '😀 đuôi', 'anh'); assert.ok(!/[\ud800-\udfff]/.test(cut), 'không cắt đôi biểu tượng cảm xúc')
+})
+test('phân tích ảnh: tên màu dễ hiểu', () => {
+  for (const [c, n] of [[[5, 5, 5], 'Đen'], [[250, 250, 250], 'Trắng'], [[128, 128, 128], 'Xám'], [[70, 70, 72], 'Xám đậm'], [[190, 188, 190], 'Xám nhạt'], [[220, 20, 20], 'Đỏ'], [[250, 140, 20], 'Cam'], [[110, 65, 25], 'Nâu'], [[140, 109, 70], 'Nâu'], [[240, 227, 200], 'Kem'], [[250, 220, 30], 'Vàng'], [[40, 170, 60], 'Xanh lá'], [[30, 190, 190], 'Xanh ngọc'], [[30, 90, 220], 'Xanh dương'], [[130, 50, 200], 'Tím'], [[240, 80, 170], 'Hồng']] as [number[], string][]) assert.equal(colorName(c[0]!, c[1]!, c[2]!), n, c.join())
+})
+test('phân tích ảnh: màu chính, độ sáng, tương phản và độ rực đo đúng', () => {
+  const two = paint(160, 90, x => x < 120 ? [0, 0, 0] : [255, 255, 255]); assert.deepEqual(two.colors.map(c => [c.name, c.share]), [['Đen', 75], ['Trắng', 25]]); assert.equal(two.light, 25); assert.equal(two.contrast, 100); assert.equal(two.vivid, 0)
+  const flat = paint(160, 90, () => [120, 120, 120]); assert.equal(flat.contrast, 0); assert.equal(flat.colors.length, 1); assert.equal(flat.colors[0]!.share, 100); assert.equal(flat.side, 'deu'); assert.equal(flat.corner, false)
+  assert.ok(paint(160, 90, x => x % 2 ? [255, 0, 0] : [0, 0, 255]).vivid > 60); const many = paint(160, 90, (x, y) => [x * 1.5, y * 2.8, (x * y) % 255]); assert.ok(many.colors.length <= 5); assert.ok(Math.abs(many.colors.reduce((a, c) => a + c.share, 0) - 100) <= 3)
+})
+test('phân tích ảnh: biết chi tiết dồn về phía nào và góc ghi thời lượng có bị che gì không', () => {
+  const dots = (a: number, b: number, top = 0) => paint(150, 90, (x, y) => x >= a && x < b && y >= top && (x + y) % 2 ? [255, 255, 255] : [0, 0, 0])
+  assert.equal(dots(0, 45).side, 'trai'); assert.equal(dots(55, 95).side, 'giua'); assert.equal(dots(105, 150).side, 'phai'); assert.equal(dots(0, 150).side, 'deu')
+  assert.equal(dots(105, 150).corner, true); assert.equal(dots(0, 45).corner, false); assert.equal(dots(130, 150, 78).corner, true)
+})
+test('phân tích ảnh: lời giải thích là chữ thường ngày, không có điểm hay dự đoán view', () => {
+  const dark = lookLines(paint(160, 90, () => [20, 20, 20])), clear = lookLines(paint(160, 90, x => x < 80 ? [0, 0, 0] : [255, 255, 255]))
+  assert.match(dark.find(l => l.name === 'Độ sáng')!.value, /^Tối/); assert.match(dark.find(l => l.name === 'Tương phản')!.value, /^Thấp/); assert.match(clear.find(l => l.name === 'Tương phản')!.value, /^Cao/)
+  assert.ok(![...dark, ...clear].some(l => /điểm số|\/10|view|CTR/i.test(l.value + l.note)))
+})
+test('dữ liệu mẫu có ảnh vẽ sẵn, ảnh lớn đúng cỡ 1280 × 720', async () => {
+  const yt = new SampleYouTube(() => T0), [a, b] = await yt.videos(['mau00m01--', 'mau00m02--']), size = async (u: string) => { const c = await fetchCover([u], (async () => { throw new Error('không được ra mạng') }) as typeof fetch), v = new DataView(c.bytes.buffer, c.bytes.byteOffset); assert.equal(c.ext, 'png'); return [v.getUint32(16), v.getUint32(20)] }
+  assert.deepEqual(await size(a!.thumb), [320, 180]); assert.deepEqual(await size(a!.big!), [1280, 720]); assert.notEqual(a!.thumb, b!.thumb); assert.ok(a!.thumb.length < 6000 && a!.big!.length < 15_000)
 })

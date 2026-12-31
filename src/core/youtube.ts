@@ -21,11 +21,11 @@ const num = (v: unknown): number | null => (v === undefined || v === null || v =
 const chunks = <T>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n))
 
 export function toVideo(i: any, now: number): Video {
-  const s = i.snippet ?? {}, st = i.statistics ?? {}
+  const s = i.snippet ?? {}, st = i.statistics ?? {}, t = s.thumbnails ?? {}
   return {
     id: i.id, channelId: s.channelId ?? '', channelTitle: s.channelTitle ?? '', title: s.title ?? '', publishedAt: s.publishedAt ?? '',
     durationSec: seconds(i.contentDetails?.duration), views: num(st.viewCount), likes: num(st.likeCount), comments: num(st.commentCount),
-    tags: s.tags ?? [], thumb: s.thumbnails?.medium?.url ?? s.thumbnails?.default?.url ?? '', fetchedAt: now,
+    tags: s.tags ?? [], thumb: t.medium?.url ?? t.default?.url ?? '', big: t.maxres?.url ?? t.standard?.url ?? t.high?.url ?? '', fetchedAt: now,
   }
 }
 export function toChannel(i: any, now: number): Channel {

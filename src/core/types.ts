@@ -2,6 +2,8 @@ export interface Video {
   id: string; channelId: string; channelTitle: string; title: string; publishedAt: string
   durationSec: number; views: number | null; likes: number | null; comments: number | null
   tags: string[]; thumb: string; fetchedAt: number
+  /** Địa chỉ ảnh bìa cỡ lớn nhất. Rỗng: YouTube chỉ có ảnh nhỏ. Không có: video lưu từ bản cũ, chưa hỏi. */
+  big?: string
 }
 export interface Channel {
   id: string; title: string; handle: string; createdAt: string

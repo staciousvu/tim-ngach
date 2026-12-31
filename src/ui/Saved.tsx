@@ -73,7 +73,7 @@ function Detail({ id, save, onChange, onDelete }: { id: number; save: { current:
 function Appeared({ news, query }: { news: News; query: Niche['query'] }) {
   const app = useApp(), [all, setAll] = useState(false), FEW = 3
   return <section className="appeared"><div className="part-head"><h2>Video mới xuất hiện</h2><p className="source-note">Chưa từng có ở các lần quét trước của ngách này. {app.boot.sample ? 'Số liệu mẫu' : 'Số liệu từ YouTube'}{news.fetchedAt ? `, lấy lúc ${dateTime(news.fetchedAt)}` : ''}.</p></div>
-    <ul className="cards">{news.rows.slice(0, all ? undefined : FEW).map(r => <VideoCard key={r.video.id} r={r} spotted buttons={<div className="rowacts"><button onClick={() => app.save({ kind: 'video', ref: r.video.id, title: r.video.title }, query)}><Icon n="save" />Lưu</button><Menu label={`Thao tác khác với ${r.video.title}`} items={rowActions(app, r)} /></div>} />)}</ul>
+    <ul className="cards">{news.rows.slice(0, all ? undefined : FEW).map(r => <VideoCard key={r.video.id} r={r} rows={news.rows} spotted buttons={<div className="rowacts"><button onClick={() => app.save({ kind: 'video', ref: r.video.id, title: r.video.title }, query)}><Icon n="save" />Lưu</button><Menu label={`Thao tác khác với ${r.video.title}`} items={rowActions(app, r, false, news.rows)} /></div>} />)}</ul>
     {news.rows.length > FEW && <button className="more" onClick={() => setAll(!all)}>{all ? 'Thu gọn' : `Xem cả ${fmt(news.rows.length)} video`}</button>}</section>
 }
 /** RPM có phần thập phân; chấp nhận cả dấu phẩy và dấu chấm. */

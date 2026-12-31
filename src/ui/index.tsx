@@ -4,6 +4,7 @@ import './style.css'
 import type { ItemKind, Niche, Query, QueueStatus, ScanResult, Unseen, Video } from '../core/types.ts'
 import type { UpdateStatus } from '../core/update.ts'
 import { Comments } from './Comments.tsx'
+import { type Showing, Viewer } from './Cover.tsx'
 import { Durable } from './Durable.tsx'
 import { Follow } from './Follow.tsx'
 import { ForYou } from './ForYou.tsx'
@@ -34,7 +35,7 @@ function App() {
   const [update, setUpdate] = useState<UpdateStatus | null>(null), [asking, setAsking] = useState(false)
   /** Các trang Video tương tự đang mở chồng lên nhau. Trang bên dưới vẫn còn nguyên nên quay lại là về đúng chỗ. */
   const [near, setNear] = useState<Near[]>([])
-  const [saving, setSaving] = useState<SaveReq | null>(null), [slim, setSlim] = useState(localStorage.slim === '1'), timer = useRef(0), seq = useRef(0), begun = useRef(false)
+  const [showing, setShowing] = useState<Showing | null>(null), [saving, setSaving] = useState<SaveReq | null>(null), [slim, setSlim] = useState(localStorage.slim === '1'), timer = useRef(0), seq = useRef(0), begun = useRef(false)
   const say = useCallback((m: string, bad = false) => { setToast({ m, bad }); clearTimeout(timer.current); timer.current = window.setTimeout(() => setToast(null), bad ? 9000 : 4000) }, [])
   const run: AppCtx['run'] = useCallback(async f => { try { return await f() } catch (e) { say((e as Error).message, true); return undefined } }, [say])
   const reload = useCallback((data?: unknown) => { void call<Boot>('boot').then(b => { if (!begun.current) { begun.current = true; setPage(b.prefs.start) } setBoot(b) }); if (data) setChanged(c => c + 1) }, [])
@@ -52,7 +53,7 @@ function App() {
   const ctx: AppCtx = { boot, setBoot: change, reload, update, askUpdate: () => setAsking(true), unseen, readUnseen, go: (p, x) => { if (x) setPart(x); open(p) }, toast: say, run, changed,
     follows, setFollows, comments: setTalk, follow: (id, title) => { const on = !follows.includes(id); void run(async () => { setFollows(await call('follow', id, on)); say(on ? `Đã theo dõi ${title}.` : `Đã bỏ theo dõi ${title}.`) }) },
     save: (item, q = null) => setSaving({ item, q }), openChannel: id => { setTarget({ id, seq: ++seq.current }); open('kenh') }, openQuery: (q, old) => { setPreset({ q, old, seq: ++seq.current }); open('tim') },
-    similar: (video, country) => { const from = document.activeElement; setNear(l => [...l.slice(-9), { seq: ++seq.current, video, country, from }]) }, covered: near.length > 0, idea: setIdea, openIdea: id => { setIdeaId(id); open('ytuong') }, topic: text => { setTopic({ text, seq: ++seq.current }); open('doben') }, tryThumb: text => { setThumb({ text, seq: ++seq.current }); open('thuanh') }, queue, enqueue: async list => { const n = await run(() => call<number>('queueAdd', list)); if (n === undefined) return false; say(n ? `Đã thêm ${n} mục vào danh sách chờ.` : 'Các mục này đã có trong danh sách chờ.'); return true },
+    similar: (video, country) => { const from = document.activeElement; setNear(l => [...l.slice(-9), { seq: ++seq.current, video, country, from }]) }, covered: near.length > 0, cover: (r, rows = [r], similar) => { const list = [...new Map(rows.filter(x => x.video.thumb).map(x => [x.video.id, x])).values()], at = list.findIndex(x => x.video.id === r.video.id); if (at < 0) return setShowing({ rows: [r], at: 0, similar }); list[at] = r; setShowing({ rows: list, at, similar }) }, idea: setIdea, openIdea: id => { setIdeaId(id); open('ytuong') }, topic: text => { setTopic({ text, seq: ++seq.current }); open('doben') }, tryThumb: text => { setThumb({ text, seq: ++seq.current }); open('thuanh') }, queue, enqueue: async list => { const n = await run(() => call<number>('queueAdd', list)); if (n === undefined) return false; say(n ? `Đã thêm ${n} mục vào danh sách chờ.` : 'Các mục này đã có trong danh sách chờ.'); return true },
     fillSearch: (term, country) => { setPreset({ term, country, seq: ++seq.current }); open('tim') } }
   const waiting = queue?.items.filter(i => i.state === 'cho').length ?? 0
   const count: Partial<Record<Page, [number, string]>> = { hangcho: [waiting, 'mục đang chờ'], theodoi: [unseen.follow, 'video mới chưa xem'], luu: [Object.values(unseen.niches).reduce((a, b) => a + b, 0), 'video mới chưa xem'] }
@@ -67,6 +68,7 @@ function App() {
     {talk && <Comments video={talk} onClose={() => setTalk(null)} />}
     {idea && <IdeaDialog video={idea} onClose={() => setIdea(null)} />}
     {asking && update?.state === 'ready' && <UpdateDialog u={update} onClose={() => setAsking(false)} />}
+    {showing && <Viewer show={showing} onClose={() => setShowing(null)} />}
     {saving && <SaveDialog req={saving} onClose={() => setSaving(null)} />}
     {!boot.askedBackground && <Dialog title="Theo dõi ngách hằng ngày?" onClose={() => run(async () => setBoot(await call('setBackground', false)))}><p>App có thể khởi động cùng Windows, chạy nền và cập nhật các kênh, video bạn đã lưu mỗi ngày một lần. Bạn đổi được trong Cài đặt.</p><div className="acts"><button onClick={() => run(async () => setBoot(await call('setBackground', false)))}>Không chạy nền</button><button className="primary" onClick={() => run(async () => setBoot(await call('setBackground', true)))}>Bật chạy nền</button></div></Dialog>}
     <div className={`toast ${toast?.bad ? 'bad' : ''}`} role={toast?.bad ? 'alert' : 'status'}>{toast && <p>{toast.m}<button aria-label="Đóng thông báo" onClick={() => setToast(null)}>×</button></p>}</div></Ctx.Provider>
