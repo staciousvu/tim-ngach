@@ -2,7 +2,7 @@ import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, na
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { autoUpdater } from 'electron-updater'
-import { AI_MODEL, aiPrompt, askAi, askClaude, translate, translateNext } from '../core/ai.ts'
+import { AI_MODEL, aiPrompt, askAi, askClaude, type Asker, translate, translateNext } from '../core/ai.ts'
 import { type Backup, fileName, KEEP, pack, summary, tooOld, unpack, WEEK, worthSaving } from '../core/backup.ts'
 import { DAY, KEEP_DAYS, nicheScope, Store } from '../core/db.ts'
 import { type Cover, fetchCover, safeName } from '../core/cover.ts'
@@ -11,6 +11,7 @@ import { channelsToExcel, nichesToExcel, nicheToHtml, rowsToExcel } from '../cor
 import { type ChannelRow, type Filter, openFilter, packFilter, type StoredFilter } from '../core/filters.ts'
 import { cleanIdea, stamp } from '../core/ideas.ts'
 import { askGemini, checkGemini, pullNext } from '../core/gemini.ts'
+import { askChatgpt, checkChatgpt } from '../core/openai.ts'
 import { paced } from '../core/live.ts'
 import { type Ask, cleanAsk, type Spark, sparked, sparkId, sparkNext, type Way } from '../core/spark.ts'
 import { type Branch, splitId, splitNext } from '../core/split.ts'
@@ -23,7 +24,7 @@ import { HOUR, Service } from '../core/service.ts'
 import { AppError, type ForYouPrefs, type Idea, type ItemKind, type Metric, type Niche, type Query, type Row } from '../core/types.ts'
 import { category, categoryId, catTerm, DEFAULT_CATS, isGap, langOf, type Translated } from '../core/categories.ts'
 import { ANY, COUNTRIES } from '../core/places.ts'
-import { cleanPrefs, DAYS, hasNews, isQuiet, newsText, type Page, place, type Prefs } from '../core/prefs.ts'
+import { type Ai, AIS, cleanPrefs, DAYS, hasNews, isQuiet, newsText, type Page, place, type Prefs, writer } from '../core/prefs.ts'
 import { fetchTrends, type Trend } from '../core/trends.ts'
 import { newer, type Source as Shelf, Updates } from '../core/update.ts'
 import { articleUrl, LANGS, lastMonth, type Month, read, type Topic, Wiki, yearly } from '../core/wiki.ts'
@@ -42,7 +43,7 @@ app.setAppUserModelId(installed ? 'vn.timngach.app' : 'vn.timngach.thu')
 // Không gửi kèm cookie: trình phát YouTube trong app có thể để lại cookie, các lệnh hỏi số liệu không cần tới.
 // Giao diện để tiếng Việt, nhưng vẫn hỏi các dịch vụ bằng tiếng Anh như trước, để dữ liệu trả về không đổi
 const http = ((u: any, o: any) => { const headers = new Headers(o?.headers); headers.set('Accept-Language', 'en-US'); return net.fetch(u, { ...o, headers, credentials: 'omit' }) }) as typeof fetch
-type KeyName = 'youtube' | 'claude' | 'gemini'
+type KeyName = 'youtube' | Ai
 const keyFile = join(dataDir, 'keys.json')
 const readKeys = (): Partial<Record<KeyName, string>> => { try { return JSON.parse(readFileSync(keyFile, 'utf8')) } catch { return {} } }
 function getKey(k: KeyName): string | null {
@@ -93,12 +94,18 @@ const theme = () => prefs.setting('theme') ?? 'auto'
 const applyTheme = () => { nativeTheme.themeSource = theme() === 'auto' ? 'system' : theme() as 'light' | 'dark' }
 // Nút thu nhỏ, phóng to, đóng là nút thật của Windows, chỉ đổi màu theo nền.
 const overlay = () => ({ color: '#00000000', symbolColor: nativeTheme.shouldUseDarkColors ? '#f5f5f5' : '#1b1b1b', height: 39 })
-const boot = () => ({ sample: ctx.sample, hasClaude: !!getKey('claude'), hasGemini: !!getKey('gemini'), aiModel: AI_MODEL, background: background(), askedBackground: prefs.setting('background') !== null, theme: theme(), version: app.getVersion(), prefs: personal() })
+const boot = () => ({ sample: ctx.sample, hasClaude: !!getKey('claude'), hasGemini: !!getKey('gemini'), hasChatgpt: !!getKey('chatgpt'), aiModel: AI_MODEL, background: background(), askedBackground: prefs.setting('background') !== null, theme: theme(), version: app.getVersion(), prefs: personal() })
 const personal = (): Prefs => { try { return cleanPrefs(JSON.parse(prefs.setting('canhan') ?? '{}')) } catch { return cleanPrefs({}) } }
+/** AI đã chọn trong Cài đặt, kèm key của nó; chưa có key đó thì AI khác đã có key. */
+const chosen = (): { who: Ai; key: string } | null => { const keys = { gemini: getKey('gemini'), chatgpt: getKey('chatgpt'), claude: getKey('claude') }, who = writer(personal().ai, { gemini: !!keys.gemini, chatgpt: !!keys.chatgpt, claude: !!keys.claude }); return who && { who, key: keys[who]! } }
+/** Cách hỏi AI đang dùng. job là việc đang nhờ, để lời báo lỗi nói đúng việc đó. */
+const asker = (job: string): Asker | null => { const c = chosen(); return !c ? null : c.who === 'gemini' ? askGemini(c.key, http, undefined, job) : c.who === 'chatgpt' ? askChatgpt(c.key, http, undefined, job) : askClaude(c.key, http) }
+/** Như trên, nhưng Claude thì đưa thẳng key, vì phần dịch và góp ý có cách riêng cho Claude. */
+const helper = (job: string): string | Asker => { const c = chosen(); if (!c) throw new AppError('key', 'Chưa có key AI nào. Thêm key Gemini hoặc ChatGPT trong Cài đặt.'); return c.who === 'claude' ? c.key : asker(job)! }
 const niche = (id: number): Niche => { const n = ctx.store.niche(id); if (!n) throw new AppError('notfound', 'Ngách này đã bị xóa.'); return n }
 const detail = (id: number) => { ctx.store.purge(Date.now()); return { niche: niche(id), items: ctx.store.items(id), ideas: ideasOf(id) } }
 const EDITABLE = ['name', 'status', 'tags', 'notes', 'ideas', 'ratings', 'preset', 'weights', 'targetViews', 'rpmLow', 'rpmHigh', 'query', 'autoScan'] as const
-const LINKS = ['www.youtube.com', 'console.cloud.google.com', 'developers.google.com', 'support.google.com', 'policies.google.com', 'myaccount.google.com', 'platform.claude.com', 'aistudio.google.com', 'trends.google.com', 'github.com', ...LANGS.map(l => `${l}.wikipedia.org`)]
+const LINKS = ['www.youtube.com', 'console.cloud.google.com', 'developers.google.com', 'support.google.com', 'policies.google.com', 'myaccount.google.com', 'platform.claude.com', 'platform.openai.com', 'aistudio.google.com', 'trends.google.com', 'github.com', ...LANGS.map(l => `${l}.wikipedia.org`)]
 
 // Bản mới lấy từ trang phát hành trên GitHub (địa chỉ nằm trong package.json, mục publish). Bản chạy thử không tự cập nhật, trừ khi bài thử bật lên.
 function shelf(): Shelf | null {
@@ -267,12 +274,12 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   /** Các thể loại đang phải tìm bằng tiếng Anh ở nước này. */
   gaps: (ids: string[], countries: string[]) => { const t = translated(); return ids.filter(i => category(i) && countries.some(c => isGap(i, c, t))) },
   translate: async (text: string, countries: string[], id: string | null) => {
-    const key = getKey('claude'); if (!key) throw new AppError('key', 'Chưa có API key Claude. Thêm key trong Cài đặt.')
+    const ai = helper('dịch')
     const x = id === null ? null : category(id), old = translated(), known = countries.filter(c => COUNTRIES.some(k => k.code === c)), want = x ? known.filter(c => isGap(x.cat.id, c, old)) : known
     const word = x ? `${x.cat.name} (${x.cat.en})` : clean(String(text)).slice(0, 200)
     if (!word) throw new AppError('input', 'Nhập từ khóa cần dịch.')
     const tell = live(`tukhoa:${id ?? text}`), by = (r: Record<string, string>) => Object.fromEntries(known.flatMap(c => r[langOf(c)] ? [[c, r[langOf(c)]!]] : []))
-    const got = want.length ? await translate(key, word, want, http, r => tell(by(r))) : {}
+    const got = want.length ? await translate(ai, word, want, http, r => tell(by(r))) : {}
     if (x) { const t = translated(); t[x.cat.id] = { ...t[x.cat.id], ...got }; prefs.setSetting('dich', JSON.stringify(t)); return Object.fromEntries(known.map(c => [c, catTerm(x.cat.id, c, t)])) }
     return by(got)
   },
@@ -311,20 +318,19 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
     const v = videoId(id), key = getKey('gemini'); if (!isVideoId(v)) throw new AppError('input', 'Video mẫu không có kịch bản thật.'); if (!key) throw new AppError('key', 'Chưa có API key Gemini. Thêm key trong Cài đặt.')
     const p = pulling.get(v) ?? pullNext(ctx.store, key, v, ctx.store.video(v)?.durationSec ?? 0, http, { tell: lines => win?.webContents.send('script', v, lines) }).finally(() => pulling.delete(v)); pulling.set(v, p); return p
   },
-  /** Có key Gemini thì dịch bằng Gemini vì miễn phí, không thì dùng Claude. */
-  translateScript: (id: string) => { const free = getKey('gemini'), key = getKey('claude'); if (!free && !key) throw new AppError('key', 'Chưa có key để dịch. Thêm key Gemini trong Cài đặt.'); const v = videoId(id), p = turning.get(v) ?? translateNext(ctx.store, free ? askGemini(free, http) : key!, v, http, live(`dich:${v}`)).finally(() => turning.delete(v)); turning.set(v, p); return p },
-  /** Chia nhỏ một chủ đề, ưu tiên Gemini. Đang hỏi dở thì đợi chung, để đóng rồi mở lại hộp không hỏi hai lần. */
+  translateScript: (id: string) => { const ai = helper('dịch'), v = videoId(id), p = turning.get(v) ?? translateNext(ctx.store, ai, v, http, live(`dich:${v}`)).finally(() => turning.delete(v)); turning.set(v, p); return p },
+  /** Chia nhỏ một chủ đề. Đang hỏi dở thì đợi chung, để đóng rồi mở lại hộp không hỏi hai lần. */
   split: (path: unknown, country: string, more: boolean) => {
-    const where = COUNTRIES.some(c => c.code === country) ? country : ANY, free = getKey('gemini'), key = getKey('claude'), id = splitId(path, where, more === true)
-    const p = splitting.get(id) ?? splitNext(prefs, free ? askGemini(free, http, undefined, 'chia nhỏ') : key ? askClaude(key, http) : null, path, where, lastMonth(Date.now()), more === true, live(id)).finally(() => splitting.delete(id)); splitting.set(id, p); return p
+    const where = COUNTRIES.some(c => c.code === country) ? country : ANY, id = splitId(path, where, more === true)
+    const p = splitting.get(id) ?? splitNext(prefs, asker('chia nhỏ'), path, where, lastMonth(Date.now()), more === true, live(id)).finally(() => splitting.delete(id)); splitting.set(id, p); return p
   },
   sparkLast: () => {
     const o = sparkAsks(), month = lastMonth(Date.now()), one = (x?: Ask) => { if (!x) return; const ask = cleanAsk(x), going = sparking.has(sparkId(ask, true)) ? 'them' : sparking.has(sparkId(ask, false)) ? 'moi' : ''; return { ask, list: sparked(prefs, ask, month), going } }
     return o.way ? { way: o.way, hoi: one(o.hoi), ghep: one(o.ghep) } : null
   },
   spark: (from: unknown, more: unknown) => {
-    const ask = cleanAsk(from), id = sparkId(ask, more === true), free = getKey('gemini'), key = getKey('claude'); prefs.setSetting('goiy', JSON.stringify({ ...sparkAsks(), way: ask.way, [ask.way]: ask }))
-    const p = sparking.get(id) ?? sparkNext(prefs, free ? askGemini(free, http, undefined, 'gợi ý') : key ? askClaude(key, http) : null, ask, lastMonth(Date.now()), more === true, live(id)).finally(() => sparking.delete(id)); sparking.set(id, p); return p
+    const ask = cleanAsk(from), id = sparkId(ask, more === true); prefs.setSetting('goiy', JSON.stringify({ ...sparkAsks(), way: ask.way, [ask.way]: ask }))
+    const p = sparking.get(id) ?? sparkNext(prefs, asker('gợi ý'), ask, lastMonth(Date.now()), more === true, live(id)).finally(() => sparking.delete(id)); sparking.set(id, p); return p
   },
   comments: (video: string, cursor: string | null) => ctx.service.comments(String(video), cursor ? String(cursor) : null),
   categories: (r: string) => ctx.service.categories(r),
@@ -353,9 +359,9 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   refreshNow: async () => { const r = await refresh(ctx.store, ctx.yt, Date.now()); goals(r.fired); return r.refreshed },
   aiPreview: prompt,
   aiAsk: async (id: number, seen: string) => {
-    const key = getKey('claude'); if (!key) throw new AppError('key', 'Chưa có API key Claude. Thêm key trong Cài đặt.')
+    const ai = helper('góp ý')
     if (seen !== prompt(id)) throw new AppError('input', 'Ghi chú đã thay đổi sau khi xem trước. Mở lại phần xem trước.')
-    const store = ctx.store, aiText = await askAi(key, seen, http, live(`gopy:${id}`))
+    const store = ctx.store, aiText = await askAi(ai, seen, http, live(`gopy:${id}`))
     if (store !== ctx.store) throw new AppError('other', 'Kho dữ liệu đã đổi trong lúc chờ. Hỏi lại.')
     ctx.store.saveNiche({ ...niche(id), aiText }); return aiText
   },
@@ -402,10 +408,11 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   backupRestore: restore,
   setKey: async (k: KeyName, value: string) => {
     const v = String(value).trim()
-    if (k !== 'youtube' && k !== 'claude' && k !== 'gemini') throw new AppError('input', 'Loại key không đúng.')
+    if (k !== 'youtube' && !AIS.includes(k)) throw new AppError('input', 'Loại key không đúng.')
     if (!/^[\x21-\x7e]{20,}$/.test(v)) throw new AppError('input', 'Key này không đúng dạng. Sao chép lại toàn bộ key.')
     if (k === 'youtube') await new YouTubeApi(v, http).categories('US') // thử bằng một lệnh nhẹ
     if (k === 'gemini') await checkGemini(v, http)
+    if (k === 'chatgpt') await checkChatgpt(v, http)
     storeKey(k, v); if (k === 'youtube') { open(); if (!ctx.queue.paused) ctx.queue.pause(false); void runQueue() } return boot()
   },
   clearKey: (k: KeyName) => { storeKey(k, null); if (k === 'youtube') open(); return boot() },

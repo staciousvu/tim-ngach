@@ -81,4 +81,4 @@ export function parts(lines: Line[], full = PART): number[][] {
   return out
 }
 /** Ước tính tiền dịch phần còn lại, tính dư một chút. Chữ Hán, Nhật, Hàn tốn gấp khoảng ba lần chữ Latinh. */
-export const guessUsd = (lines: Line[]) => left(lines).reduce((a, i) => { const s = lines[i]!.text; return a + s.length + 2 * (s.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g)?.length ?? 0) }, 0) * 0.000015
+export const guessUsd = (lines: Line[], by: 'claude' | 'chatgpt' = 'claude') => left(lines).reduce((a, i) => { const s = lines[i]!.text; return a + s.length + 2 * (s.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g)?.length ?? 0) }, 0) * (by === 'chatgpt' ? 0.0000075 : 0.000015)

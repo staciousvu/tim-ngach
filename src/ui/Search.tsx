@@ -5,7 +5,7 @@ import type { Channel, Query, ScanResult, Video } from '../core/types.ts'
 import { CategoryPicker } from './CategoryPicker.tsx'
 import { tell } from './More.tsx'
 import { Results } from './Results.tsx'
-import { call, callLive, dateTime, Flag, Icon, useApp, Nation } from './lib.tsx'
+import { call, callLive, dateTime, Flag, Icon, useAi, useApp, Nation } from './lib.tsx'
 import { Options, type ScanOptions } from './Options.tsx'
 import { SparkDialog } from './Spark.tsx'
 import { SplitDialog } from './Split.tsx'
@@ -14,7 +14,7 @@ import { TranslateButton } from './Translate.tsx'
 export type Preset = { seq: number } & ({ q: Query; old?: boolean } | { term: string; country: string } | { spark: true })
 type Mode = 'tukhoa' | 'kenh' | 'chude'
 export function Search({ result, setResult, preset }: { result: { data: ScanResult; query: Query | null; seq: number } | null; setResult(r: ScanResult, q: Query | null, keep?: boolean): void; preset: Preset | null }) {
-  const app = useApp(), usual = app.boot.prefs.scan
+  const app = useApp(), { name: ai } = useAi(), usual = app.boot.prefs.scan
   const [mode, setMode] = useState<Mode>('tukhoa'), [base, setBase] = useState(''), [own, setOwn] = useState<Record<string, string>>({})
   const [countries, setCountries] = useState(usual.countries), [days, setDays] = useState(usual.days)
   const [durations, setDurations] = useState(usual.durations), [order, setOrder] = useState(usual.order)
@@ -109,7 +109,7 @@ export function Search({ result, setResult, preset }: { result: { data: ScanResu
         <button type="button" title="Trả lời vài câu để được gợi ý chủ đề" onClick={() => setSparking(true)}><Icon n="ytuong" />Chưa biết làm gì</button></div>
       <Options v={{ countries, days, durations, order }} set={setOpts} />
       {countries.length > 0 && <details open={split} onToggle={e => setSplit(e.currentTarget.open)}><summary>Từ khóa riêng cho từng nước</summary><div className="own-terms">{countries.map(c => <label key={c}><span className="where"><Flag c={c} />{countryName(c)}</span><input value={own[c] ?? base} onChange={e => setOwn({ ...own, [c]: e.target.value })} /></label>)}</div></details>}
-      {(plain.length > 0 || translating) && <div className="bar gap"><TranslateButton text="Dịch sang tiếng của từng nước" busy={translating} onClick={translate} /><p className="muted">{translating ? 'Claude đang viết từ khóa cho từng nước.' : `${plain.map(countryName).join(', ')} đang dùng chung từ khóa "${base.trim()}".`}</p></div>}
+      {(plain.length > 0 || translating) && <div className="bar gap"><TranslateButton text="Dịch sang tiếng của từng nước" busy={translating} onClick={translate} /><p className="muted">{translating ? `${ai} đang viết từ khóa cho từng nước.` : `${plain.map(countryName).join(', ')} đang dùng chung từ khóa "${base.trim()}".`}</p></div>}
       <div className="go"><button className="primary" disabled={!ready || busy || !!translating}><Icon n="play" />{busy ? 'Đang quét…' : 'Quét'}</button><button type="button" disabled={!ready || !!translating} onClick={() => void app.enqueue([query])}><Icon n="hangcho" />Thêm vào danh sách chờ</button>
         <p aria-live="polite">{!durations.length ? 'Chọn ít nhất một độ dài.' : !ready ? 'Nhập từ khóa để bắt đầu.' : missing.length > 0 && <b>Bỏ qua {missing.map(countryName).join(', ')} vì chưa có từ khóa.</b>}</p></div>
     </form>

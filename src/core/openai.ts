@@ -1,0 +1,60 @@
+import type { Asker } from './ai.ts'
+import { AppError } from './types.ts'
+
+export const GPT_MODEL = 'gpt-6.2-sol'
+/** Đô la cho mỗi triệu token gửi đi và trả về, giá tháng 12/2026. */
+const PRICE = { sent: 2, back: 10 }
+const BASE = 'https://api.openai.com/v1', WAITS = [5_000, 30_000], QUIET = 300_000
+/** again: đợi một lát rồi thử lại thì có thể được. */
+class Fault extends AppError { again: boolean; constructor(code: AppError['code'], message: string, again = false) { super(code, message); this.again = again } }
+
+/** Đổi lỗi của OpenAI thành lời dễ hiểu. Không đưa lời gốc của họ ra vì trong đó có thể có một phần key. */
+function fault(status: number, code: string, type: string, job: string): Fault {
+  if (status === 401 || code === 'invalid_api_key') return new Fault('key', 'OpenAI không nhận key ChatGPT này. Kiểm tra lại trong Cài đặt.')
+  if (code === 'unsupported_country_region_territory') return new Fault('key', 'OpenAI chưa phục vụ ở nơi bạn đang kết nối. Nếu đang bật VPN thì tắt đi rồi thử lại.')
+  if (status === 403) return new Fault('key', 'Key ChatGPT này chưa được phép dùng phần app cần. Tạo key mới, để đủ quyền, rồi thử lại.')
+  if (status === 404 || code === 'model_not_found') return new Fault('key', `Tài khoản OpenAI này chưa dùng được model ${GPT_MODEL}. Thường là vì chưa nạp tiền vào phần API.`)
+  if (/spend_limit|usage_limit/.test(code)) return new Fault('quota', 'Tài khoản OpenAI đã chạm mức chi tối đa. Nâng mức này trong trang Limits của OpenAI.')
+  if (code === 'credit_balance_exhausted' || [code, type].includes('insufficient_quota')) return new Fault('quota', 'Tài khoản OpenAI chưa có tiền hoặc đã hết tiền. Nạp thêm trong trang Billing. Gói ChatGPT Plus không gồm tiền dùng API.')
+  if ([408, 409, 429].includes(status) || status >= 500 || /rate_limit|slow_down|server_|overloaded|timeout/.test(code)) return new Fault('slow', 'ChatGPT đang bận. Đợi một lát rồi thử lại.', true)
+  return new Fault('other', status && status !== 400 ? `ChatGPT trả về lỗi ${status}. Thử lại sau.` : `ChatGPT không ${job} được phần này. Thử lại.`)
+}
+const lost = (late = false) => new Fault('network', late ? 'ChatGPT trả lời quá lâu. Thử lại.' : 'Mất kết nối tới ChatGPT. Kiểm tra mạng rồi thử lại.')
+async function refuse(r: Response, job: string): Promise<never> { let e: any = null; try { e = JSON.parse(await r.text()).error } catch { /* không phải JSON thì dựa vào số lỗi */ } throw fault(r.status, String(e?.code ?? ''), String(e?.type ?? ''), job) }
+
+/** Thử key bằng lệnh xem model, không tốn tiền. */
+export async function checkChatgpt(key: string, http: typeof fetch): Promise<void> {
+  let r: Response; try { r = await http(`${BASE}/models/${GPT_MODEL}`, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(30_000) }) } catch { throw lost() }
+  if (!r.ok) await refuse(r, 'kiểm tra')
+}
+/** Gửi một câu hỏi và nhận câu trả lời dần. Chỉ trả về khi ChatGPT đã viết trọn vẹn. */
+async function listen(key: string, body: object, http: typeof fetch, job: string, spent: (usd: number) => void, show?: (text: string) => void): Promise<string> {
+  const quiet = new AbortController(); let clock: ReturnType<typeof setTimeout> | undefined, late = false, text = '', rest = '', no = false, end = ''
+  const beat = () => { clearTimeout(clock); clock = setTimeout(() => { late = true; quiet.abort() }, QUIET) }, told = (e: any) => fault(0, String(e?.code ?? ''), String(e?.type ?? ''), job)
+  const take = (event: string) => {
+    let j: any; try { j = JSON.parse(event.split(/\r?\n/).filter(l => l.startsWith('data:')).map(l => l.slice(5)).join('\n')) } catch { return }
+    if (j.type === 'response.output_text.delta') text += j.delta ?? ''
+    else if (j.type === 'response.refusal.delta') no = true
+    else if (j.type === 'error') throw told(j.error ?? j)
+    else if (['response.completed', 'response.incomplete', 'response.failed'].includes(j.type)) {
+      const r = j.response, u = r?.usage; end = j.type; if (u) spent(((u.input_tokens ?? 0) * PRICE.sent + (u.output_tokens ?? 0) * PRICE.back) / 1e6)
+      if (end === 'response.failed') throw told(r?.error); if (r?.incomplete_details?.reason === 'content_filter') no = true
+    }
+  }
+  try {
+    beat(); const r = await http(`${BASE}/responses`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: quiet.signal }); if (!r.ok) await refuse(r, job)
+    const read = r.body!.getReader(), letters = new TextDecoder()
+    for (;;) { const { done, value } = await read.read(); if (done) break; beat(); rest += letters.decode(value, { stream: true }); const events = rest.split(/\r?\n\r?\n/), had = text.length; rest = events.pop()!; for (const e of events) take(e); if (text.length > had) show?.(text) }
+    take(rest)
+  } catch (e) { const f = e instanceof Fault ? e : lost(late); if (text) f.again = false; throw f } finally { clearTimeout(clock) } // đã hiện chữ rồi thì không viết lại từ đầu
+  if (no) throw new Fault('other', `ChatGPT từ chối ${job} phần này. Đổi nội dung rồi thử lại.`)
+  if (!end) throw lost()
+  if (end !== 'response.completed' || !text.trim()) throw new Fault('other', `ChatGPT chưa ${job} xong phần này. Thử lại.`)
+  return text
+}
+const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
+/** Hỏi ChatGPT, nhận về JSON theo khuôn. Dùng thay được cho askGemini và askClaude. job là tên việc đang nhờ, để lời báo lỗi nói đúng việc đó. */
+export const askChatgpt = (key: string, http: typeof fetch, wait = sleep, job = 'dịch'): Asker => async (system, prompt, schema, spent, show) => {
+  const body = { model: GPT_MODEL, store: false, stream: true, max_output_tokens: 32_000, reasoning: { effort: 'low' }, instructions: system, input: prompt, text: { format: { type: 'json_schema', name: 'tra_loi', strict: true, schema } } }
+  for (let tries = 0; ; tries++) try { return await listen(key, body, http, job, spent, show) } catch (e) { if (!(e as Fault).again || tries >= WAITS.length) throw e; await wait(WAITS[tries]!) }
+}

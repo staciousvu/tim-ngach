@@ -44,7 +44,7 @@ let app
 try {
   await setup(at('ban', `TimNgach-Setup-${OLD}.exe`), '/S', '/currentuser', `/D=${home}`); assert.ok(existsSync(exe), 'cài được bản cũ')
   const open = async () => { app = await _electron.launch({ executablePath: exe, args: [], colorScheme: null }); const p = await app.firstWindow(); await p.locator('nav').waitFor(); return p }, shot = (p, n) => shots ? p.screenshot({ path: join(shots, n + '.png') }) : null
-  let p = await open(); const no = () => p.getByRole('button', { name: 'Không chạy nền' }), set = async () => { await p.locator('nav').getByRole('button', { name: 'Cài đặt' }).click(); return p.locator('section', { has: p.getByRole('heading', { name: 'Phiên bản' }) }) }
+  let p = await open(); const no = () => p.getByRole('button', { name: 'Không chạy nền' }), set = async () => { await p.locator('nav').getByRole('button', { name: 'Cài đặt' }).click(); await p.getByRole('button', { name: 'Giới thiệu', exact: true }).click(); return p.locator('section', { has: p.getByRole('heading', { name: 'Phiên bản' }) }) }
   await no().click(); let box = await set(); await box.getByText(`Bạn đang dùng bản ${OLD}.`).waitFor()
 
   // Chưa đăng bản nào thì không có nút; đăng rồi thì bấm kiểm tra là tải về

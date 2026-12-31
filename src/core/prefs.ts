@@ -10,14 +10,22 @@ export interface NewChannel { subs: number | null; views: number | null; months:
 export interface Tell { goal: boolean; follow: boolean; niche: boolean; quiet: boolean; from: number; to: number }
 /** Lựa chọn cá nhân trong Cài đặt. */
 /** update: app tự kiểm tra và tải bản mới. script: kiểu xem kịch bản, đoạn văn hoặc theo phút. */
-export interface Prefs { scan: ScanOptions; fresh: NewChannel; start: Page; hidden: Page[]; tell: Tell; update: boolean; script: 'doan' | 'phut' }
+export interface Prefs { scan: ScanOptions; fresh: NewChannel; start: Page; hidden: Page[]; tell: Tell; update: boolean; script: 'doan' | 'phut'; ai: Ai }
+/** AI chọn được trong Cài đặt, làm mọi việc cần AI. Riêng lấy kịch bản từ link YouTube thì chỉ Gemini làm được. */
+export const AIS = ['gemini', 'chatgpt', 'claude'] as const
+export type Ai = typeof AIS[number]
+export const AI_NAME: Record<Ai, string> = { gemini: 'Gemini', chatgpt: 'ChatGPT', claude: 'Claude' }
+/** Bên tính tiền theo lượt dùng. Gemini có mức miễn phí nên không nằm ở đây. */
+export const PAID: Partial<Record<Ai, string>> = { chatgpt: 'OpenAI', claude: 'Anthropic' }
+/** AI sẽ làm việc: AI đã chọn, chưa có key thì AI khác đã có key. */
+export const writer = (want: Ai, has: Record<Ai, boolean>): Ai | null => [want, ...AIS].find(k => has[k]) ?? null
 
 export const DAYS: [number, string][] = [[7, '7 ngày'], [30, '30 ngày'], [90, '3 tháng'], [180, '6 tháng'], [365, '1 năm'], [1095, '3 năm']]
 export const HOURS = Array.from({ length: 24 }, (_, i) => i)
 export const MONTHS = [1, 3, 6, 12, 24, 36]
 export const DEFAULTS: Prefs = {
   scan: { countries: ['US'], days: 30, durations: ['medium', 'long'], order: 'viewCount' }, fresh: { subs: 10_000, views: 50_000, months: 12 },
-  start: 'danhcho', hidden: [], tell: { goal: true, follow: true, niche: true, quiet: false, from: 22, to: 7 }, update: true, script: 'doan',
+  start: 'danhcho', hidden: [], tell: { goal: true, follow: true, niche: true, quiet: false, from: 22, to: 7 }, update: true, script: 'doan', ai: 'gemini',
 }
 /** Đọc lựa chọn đã lưu, chỗ nào thiếu hoặc sai thì dùng mặc định. */
 export function cleanPrefs(x: any): Prefs {
@@ -33,7 +41,7 @@ export function cleanPrefs(x: any): Prefs {
     // Trang mở đầu và Cài đặt luôn có trong menu, để không bao giờ mất đường quay lại.
     start, hidden: some(x?.hidden, PAGES, []).filter(p => p !== start && p !== 'caidat'),
     tell: { goal: yes(x?.tell?.goal, d.tell.goal), follow: yes(x?.tell?.follow, d.tell.follow), niche: yes(x?.tell?.niche, d.tell.niche), quiet: yes(x?.tell?.quiet, d.tell.quiet), from, to: to === from ? (from + 1) % 24 : to },
-    update: yes(x?.update, d.update), script: one(x?.script, ['doan', 'phut'] as const, d.script),
+    update: yes(x?.update, d.update), script: one(x?.script, ['doan', 'phut'] as const, d.script), ai: one(x?.ai, AIS, d.ai),
   }
 }
 

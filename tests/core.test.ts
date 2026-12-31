@@ -313,7 +313,7 @@ test('giao diện: khoảng cách là bội số của 4, chỉ dùng vài cỡ 
     for (const [, n] of val!.matchAll(/(-?\d+)px/g)) if (+n! % 4 && !/border:1px/.test(body!)) bad.push(`${sel!.trim()} ${prop}:${val}`) // nút và ô nhập trừ 1px viền
   assert.deepEqual(bad, [])
   const sizes = new Set([...css.matchAll(/font(?:-size)?:[^;}]*?(\d+)px/g)].map(m => +m[1]!)); sizes.delete(8) // 8px là mũi tên xếp cột
-  assert.deepEqual([...sizes].sort((a, b) => a - b), [12, 14, 16, 20])
+  assert.deepEqual([...sizes].sort((a, b) => a - b), [12, 14, 16, 20, 28]) // 28 là cỡ Title của Windows, chỉ dùng cho tên trang Cài đặt
 })
 test('giao diện: chữ rõ trên mọi nền, cả sáng lẫn tối', () => {
   const lum = (h: string) => { const v = [1, 3, 5].map(i => parseInt((h.length === 4 ? '#' + [...h.slice(1)].map(c => c + c).join('') : h).slice(i, i + 2), 16) / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0]! + .7152 * v[1]! + .0722 * v[2]! }

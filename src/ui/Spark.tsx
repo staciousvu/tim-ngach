@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ANY, COUNTRIES } from '../core/places.ts'
 import { type Ask, AVOID, cleanAsk, LIKES, MAKES, MOST, type Spark, sparkId, type Way } from '../core/spark.ts'
-import { call, callLive, Dialog, Icon, Nation, useApp } from './lib.tsx'
+import { AI_NAME } from '../core/prefs.ts'
+import { call, callLive, Dialog, Icon, Nation, useAi, useApp } from './lib.tsx'
 import { Blank } from './Split.tsx'
 
 type Asks = { [W in Way]: Extract<Ask, { way: W }> }
@@ -15,7 +16,7 @@ function Chips({ title, all, now, set, children }: { title: string; all: string[
 }
 /** Hộp cho người chưa nghĩ ra chủ đề: trả lời vài câu, hoặc ghép hai thứ. Chủ đề nào cũng đi tiếp được sang Chia nhỏ. */
 export function SparkDialog({ country, onPick, onClose }: { country: string; onPick(name: string, country: string): void; onClose(): void }) {
-  const app = useApp(), who = app.boot.hasGemini ? 'Gemini' : app.boot.hasClaude ? 'Claude' : null
+  const app = useApp(), { name: who, fee, want } = useAi()
   const [way, setWay] = useState<Way>('hoi'), [asks, setAsks] = useState<Asks>({ hoi: { way: 'hoi', likes: [], makes: [], avoid: [], country }, ghep: { way: 'ghep', pair: ['', ''], country } }), [other, setOther] = useState('')
   // lists nhớ theo bộ câu trả lời; shown là bộ đang hiện ở mỗi cách
   const [lists, setLists] = useState<Record<string, Spark[]>>({}), [shown, setShown] = useState<Partial<Record<Way, string>>>({}), [draft, setDraft] = useState<Spark[] | null>(null), [busy, setBusy] = useState<{ way: Way; more: boolean; from: number } | null>(null), [error, setError] = useState('')
@@ -46,7 +47,7 @@ export function SparkDialog({ country, onPick, onClose }: { country: string; onP
   const add = () => { const x = cleanAsk({ way: 'hoi', likes: [other] }) as Asks['hoi']; setOther(''); if (x.likes[0] && !asks.hoi.likes.some(l => same(l, x.likes[0]!))) put({ likes: [...asks.hoi.likes, x.likes[0]] }) }
   const submit = (e: FormEvent) => { e.preventDefault(); if (who && !busy && !full) void run(ask, again, saved?.length ?? 0) }
   const side = (i: 0 | 1, title: string, hint: string) => { const at = ask.way === 'ghep' ? ask.pair : ['', ''], set = (v: string) => put({ pair: i ? [at[0]!, v] : [v, at[1]!] }); return <div className="ask" role="group" aria-label={title}><h3>{title}</h3><input aria-label={title} value={at[i]} maxLength={60} placeholder={hint} onChange={e => set(e.target.value)} /><div className="chips">{LIKES.slice(0, 13).map(x => <button type="button" key={x} aria-pressed={same(at[i]!, x)} onClick={() => set(same(at[i]!, x) ? '' : x)}>{x}</button>)}</div></div> }
-  const note = !who ? '' : mine || !saved ? `Chỉ gửi những gì bạn chọn cho ${who}.${who === 'Claude' ? ' Anthropic tính phí theo lượt dùng.' : ''}` : !again ? `Bạn đã đổi câu trả lời. Bấm Gợi ý chủ đề để có danh sách mới.` : full ? `Đã gợi ý ${MOST} chủ đề. Đổi câu trả lời để có ý khác.` : `${who} gợi ý theo câu trả lời của bạn, không biết view thật. Chia nhỏ rồi quét để kiểm tra.`
+  const note = !who ? '' : mine || !saved ? `Chỉ gửi những gì bạn chọn cho ${who}.${fee}` : !again ? `Bạn đã đổi câu trả lời. Bấm Gợi ý chủ đề để có danh sách mới.` : full ? `Đã gợi ý ${MOST} chủ đề. Đổi câu trả lời để có ý khác.` : `AI gợi ý theo câu trả lời của bạn, không biết view thật. Chia nhỏ rồi quét để kiểm tra.`
 
   return <Dialog title="Chưa biết làm gì" big onClose={onClose}>
     <div className="tabs" role="group" aria-label="Cách gợi ý">{([['hoi', 'Trả lời vài câu'], ['ghep', 'Ghép ngách']] as const).map(([k, t]) => <button type="button" key={k} aria-pressed={way === k} onClick={() => { setWay(k); setError('') }}>{t}</button>)}</div>
@@ -62,7 +63,7 @@ export function SparkDialog({ country, onPick, onClose }: { country: string; onP
         {list ? <ul>{list.map((s, i) => { const half = mine && !!draft && i === list.length - 1; return <li className="spark" key={i}><div><b className={half && !s.why ? 'typing' : undefined}>{s.name}</b>{s.why && <p className={half ? 'typing' : undefined}>{s.why}</p>}</div>
           <button type="button" aria-label={`Chia nhỏ ${s.name}`} disabled={half} onClick={() => onPick(s.name, ask.country === ANY ? 'US' : ask.country)}><Icon n="chianho" />Chia nhỏ</button></li> })}</ul>
           : mine ? <><p className="split-head muted" role="status">{who} đang nghĩ chủ đề…</p><Blank n={8} two /></>
-          : <div className="empty">{!who ? <><p>Cần key Gemini để gợi ý. Key lấy miễn phí ở Google AI Studio.</p><button type="button" className="primary" onClick={() => { onClose(); app.go('caidat', 'key') }}>Thêm key Gemini</button></>
+          : <div className="empty">{!who ? <><p>Cần một key AI để gợi ý.{want === 'gemini' && ' Key Gemini lấy miễn phí ở Google AI Studio.'}</p><button type="button" className="primary" onClick={() => { onClose(); app.go('caidat', 'key', want) }}>Thêm key {AI_NAME[want]}</button></>
             : way === 'hoi' ? <p>Chọn vài câu bên trái rồi bấm Gợi ý chủ đề. Không chọn gì cũng được.</p> : <p>Chọn hai thứ bạn thích, {who} tìm ngách nằm giữa hai thứ đó. Ví dụ lịch sử với tiền bạc ra các vụ lừa tiền lớn trong lịch sử.</p>}</div>}
       </div>
     </div>

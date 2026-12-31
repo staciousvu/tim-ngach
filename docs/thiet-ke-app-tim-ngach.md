@@ -321,3 +321,22 @@ Các chỗ sửa cho hợp lý:
 - **Nhớ**: mỗi bộ câu trả lời nhớ kết quả trong máy tới hết tháng (chung bảng `wiki`, khóa `goiy:`). Bấm chọn theo thứ tự khác vẫn là cùng một bộ. Câu trả lời lần trước của mỗi cách nằm ở `setting` khóa `goiy`. Đóng hộp lúc đang hỏi rồi mở lại thì đợi chung một câu hỏi.
 - Đổi câu trả lời thì danh sách cũ còn đó, có dòng nhắc, tới khi bấm Gợi ý chủ đề.
 - Phần lõi ở `src/core/spark.ts`, giao diện ở `src/ui/Spark.tsx`. Bài thử: `tests/spark.test.ts` và `node tests/e2e.mjs --goi-y`, dùng Gemini giả lập.
+
+## Bổ sung 1.22.0: ChatGPT và bố cục Cài đặt mới
+
+### Chọn AI
+
+- **Yêu cầu**: thêm key ChatGPT, chọn Gemini hoặc ChatGPT trong Cài đặt. Key Claude đã có từ trước nên cũng nằm trong ô chọn.
+- **Một lựa chọn cho mọi việc** (`Prefs.ai`, mặc định Gemini): gợi ý chủ đề, ghép ngách, chia nhỏ, dịch từ khóa, dịch thể loại, dịch kịch bản và góp ý. `writer(want, has)` ở `src/core/prefs.ts` lấy AI đã chọn, chưa có key thì lấy AI đầu tiên có key theo thứ tự Gemini, ChatGPT, Claude. Trang Cài đặt nói rõ khi đang tạm dùng AI khác.
+- **Tự lấy kịch bản luôn dùng Gemini** vì API của OpenAI không nhận link YouTube.
+- **Gọi ChatGPT** (`src/core/openai.ts`): Responses API, model `gpt-6.2-sol`, `store: false`, nhận chữ dần. Thêm key thì chỉ hỏi thông tin model để kiểm tra, không tốn tiền. Quá tải mà chưa hiện chữ nào thì tự thử lại sau 5 giây và 30 giây.
+- **AI tính tiền** (ChatGPT, Claude): dịch kịch bản không tự chạy, app báo giá ước tính và đợi bấm. Gemini vẫn tự dịch.
+- Kết quả đã nhớ của Chia nhỏ và gợi ý chủ đề dùng chung cho mọi AI, nên đổi AI không phải trả tiền hỏi lại. Bấm Thêm ngách khác hoặc Gợi ý thêm thì hỏi AI đang chọn.
+
+### Bố cục Cài đặt
+
+- Theo ảnh mẫu người dùng gửi: tên trang và danh sách nhóm bên trái, nội dung nhóm bên phải, mỗi mục một dòng (`src/ui/Row.tsx`) gồm biểu tượng, tên, lời giải thích và nút chỉnh. Công tắc có chữ Bật hoặc Tắt.
+- Sáu nhóm: Chung, Tìm kiếm, Thông báo, API key, Dữ liệu, Giới thiệu. Phiên bản và quyền riêng tư nằm ở Giới thiệu.
+- Mỗi key là một ô đóng mở được, đầu ô ghi đã có key hay chưa. Vừa chọn một AI chưa có key thì ô của nó tự mở.
+- Cuộn trang thì danh sách nhóm vẫn ở trong tầm mắt. Cửa sổ hẹp thì nút chỉnh xuống dưới chữ, riêng công tắc vẫn ở bên phải.
+- Bài thử: `tests/openai.test.ts` và `node tests/e2e.mjs --cai-dat`, dùng ChatGPT và Gemini giả lập.

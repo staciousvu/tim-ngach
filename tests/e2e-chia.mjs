@@ -1,6 +1,6 @@
 // Phần Chia nhỏ ngách của bài chạy thử. Chạy riêng: node tests/e2e.mjs --chia-nho
 import assert from 'node:assert/strict'
-import { hold, talk } from './e2e-ai.mjs'
+import { hold, putKey, talk } from './e2e-ai.mjs'
 
 /** Câu trả lời giả của Gemini cho từ finance. Các từ khác thì sinh theo tên. */
 const FINANCE = [
@@ -27,8 +27,8 @@ export async function splitting({ app, p, shot, nav }) {
     return globalThis.say('gemini', JSON.stringify({ branches })) } }, FINANCE)
 
   // Chưa có key: hộp chỉ đường tới chỗ thêm key, không hỏi ai
-  await nav('Tìm ngách'); await word.fill('finance'); await shot('c0-nut-chia-nho'); await open.click(); await box.getByText('Cần key Gemini để chia nhỏ').waitFor(); assert.equal((await asked()).length, 0); await fits('chưa có key'); await shot('c1-chua-co-key')
-  await box.getByRole('button', { name: 'Thêm key Gemini' }).click(); await box.waitFor({ state: 'detached' }); const sec = p.locator('.settings section', { hasText: 'Gemini:' }); await sec.getByLabel('API key Gemini').fill('AQ.khoa-gemini-gia-de-kiem-tra-0000'); await sec.getByRole('button', { name: 'Lưu key' }).click(); await p.getByText('Đã lưu key.').waitFor()
+  await nav('Tìm ngách'); await word.fill('finance'); await shot('c0-nut-chia-nho'); await open.click(); await box.getByText('Cần một key AI để chia nhỏ').waitFor(); assert.equal((await asked()).length, 0); await fits('chưa có key'); await shot('c1-chua-co-key')
+  await box.getByRole('button', { name: 'Thêm key Gemini' }).click(); await box.waitFor({ state: 'detached' }); await putKey(p, 'Gemini', 'AQ.khoa-gemini-gia-de-kiem-tra-0000'); await p.getByText('Đã lưu key.').waitFor()
 
   // Bấm Chia nhỏ là hỏi ngay, chỉ gửi từ khóa và nước
   await nav('Tìm ngách'); assert.equal(await word.inputValue(), 'finance'); await open.click(); await box.getByText('Gemini đang chia nhỏ "finance"').waitFor(); assert.ok(await box.locator('.blank').count() === 2, 'khung chờ ở cả hai cột'); await fits('đang hỏi'); await shot('c2-dang-hoi')

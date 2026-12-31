@@ -3,7 +3,8 @@ import { ANY, COUNTRIES, countryName } from '../core/places.ts'
 import { type Branch, DEPTH, type Phrase, splitId, WIDTH } from '../core/split.ts'
 import type { Query, ScanResult } from '../core/types.ts'
 import { clean, longPhrases } from '../core/words.ts'
-import { call, callLive, Dialog, Icon, Nation, useApp } from './lib.tsx'
+import { AI_NAME } from '../core/prefs.ts'
+import { call, callLive, Dialog, Icon, Nation, useAi, useApp } from './lib.tsx'
 
 /** Một cụm đã chọn, kèm nước sẽ quét. */
 interface Picked { text: string; country: string }
@@ -16,7 +17,7 @@ const inTree = (t: string) => !!last && (last.path[0]!.toLowerCase() === t || Ob
 export const Blank = ({ n, two }: { n: number; two?: boolean }) => <div className={two ? 'blank two' : 'blank'} aria-hidden="true">{Array.from({ length: n }, (_, i) => <i key={i} />)}</div>
 /** Hộp chia một chủ đề lớn thành các ngách nhỏ, mỗi ngách có các cụm từ chi tiết để chọn và quét. */
 export function SplitDialog({ text, country: first, opts, result, home, onClose }: { /** Quay về nơi đã đưa chủ đề này sang. */ home?(): void; text: string; country: string; opts: Omit<Query, 'terms'>; result: { data: ScanResult; query: Query | null } | null; onClose(): void }) {
-  const app = useApp(), start = clean(text), back = start && inTree(start.toLowerCase()) ? last : null, who = app.boot.hasGemini ? 'Gemini' : app.boot.hasClaude ? 'Claude' : null
+  const app = useApp(), start = clean(text), back = start && inTree(start.toLowerCase()) ? last : null, { name: who, fee, want } = useAi()
   const [word, setWord] = useState(back?.path[0] ?? start), [country, setCountry] = useState(back?.country ?? first), [path, setPath] = useState<string[]>(back?.path ?? []), [trees, setTrees] = useState(back?.trees ?? {}), [at, setAt] = useState(back?.at ?? NONE), [draft, setDraft] = useState<Branch[] | null>(null)
   const [busy, setBusy] = useState<'' | 'chia' | 'them' | 'viec'>(''), [error, setError] = useState(''), [note, setNote] = useState(''), [picked, setPicked] = useState<Picked[]>([]), turn = useRef(0), live = useRef(true)
   // draft là phần AI đang viết. Mục cuối của nó còn dở nên chưa cho chọn.
@@ -75,12 +76,12 @@ export function SplitDialog({ text, country: first, opts, result, home, onClose 
             {cur && path.length < DEPTH && who && <button type="button" disabled={!!busy} onClick={() => void load([...path, cur.name], country)}><Icon n="chianho" />Chia nhỏ tiếp</button>}</div>
           {shown.map((p, i) => { const half = writing && i === shown.length - 1; return <label key={i} className="phrase"><input type="checkbox" disabled={half} checked={!half && has.has(id(p))} onChange={() => toggle(p)} /><span><span className={half && !p.vi ? 'typing' : undefined}>{p.text}</span>{p.vi && <small className={half ? 'typing' : undefined}>{p.vi}</small>}</span></label> })}</>
           : busy === 'chia' ? <><p className="split-head muted" role="status">{who} đang chia nhỏ "{path.at(-1)}"…</p><Blank n={6} two /></>
-          : <div className="empty">{!who ? <><p>Cần key Gemini để chia nhỏ. Key lấy miễn phí ở Google AI Studio.</p><button type="button" className="primary" onClick={() => { onClose(); app.go('caidat', 'key') }}>Thêm key Gemini</button></>
+          : <div className="empty">{!who ? <><p>Cần một key AI để chia nhỏ.{want === 'gemini' && ' Key Gemini lấy miễn phí ở Google AI Studio.'}</p><button type="button" className="primary" onClick={() => { onClose(); app.go('caidat', 'key', want) }}>Thêm key {AI_NAME[want]}</button></>
             : !path.length ? <p>Gõ một chủ đề lớn rồi bấm Chia nhỏ. App gợi ý các ngách nhỏ và cụm từ chi tiết người xem hay gõ.</p> : error ? <p>Chưa có ngách nào để hiện.</p> : null}</div>}
       </div>
     </div>
     {picked.length > 0 && <div className="picked">{picked.map(p => <button type="button" key={id(p)} aria-label={`Bỏ ${p.text}`} onClick={() => toggle(p)}>{p.text} ×</button>)}</div>}
-    <div className="acts"><p className="muted" role="status">{note || (picked.length > 1 ? 'App xếp các từ này vào Danh sách chờ và quét lần lượt.' : at === REAL ? 'Đây là chữ người làm video đã dùng. App không biết từ nào được tìm nhiều.' : who && list ? `${who} chỉ gợi ý, chưa chắc nhiều người gõ đúng như vậy. Quét để xem video thật.` : who ? `Chỉ gửi từ khóa và tên nước cho ${who}.${who === 'Claude' ? ' Anthropic tính phí theo lượt dùng.' : ''}` : '')}</p>
+    <div className="acts"><p className="muted" role="status">{note || (picked.length > 1 ? 'App xếp các từ này vào Danh sách chờ và quét lần lượt.' : at === REAL ? 'Đây là chữ người làm video đã dùng. App không biết từ nào được tìm nhiều.' : who && list ? `AI chỉ gợi ý, chưa chắc nhiều người gõ đúng như vậy. Quét để xem video thật.` : who ? `Chỉ gửi từ khóa và tên nước cho ${who}.${fee}` : '')}</p>
       <button type="button" onClick={onClose}>Đóng</button><button type="button" disabled={!picked.length || busy === 'viec'} onClick={() => void save()}><Icon n="save" />Lưu từ khóa</button>
       <button type="button" className="primary" disabled={!picked.length || busy === 'viec'} onClick={() => void scan()}><Icon n="play" />{picked.length ? `Quét ${picked.length} từ đã chọn` : 'Quét'}</button></div>
   </Dialog>

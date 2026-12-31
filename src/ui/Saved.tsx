@@ -5,7 +5,8 @@ import type { Idea, News, Niche, NicheItem, RatingKey, Row, Status } from '../co
 import { STAGES } from './Ideas.tsx'
 import { Menu } from './Menu.tsx'
 import { rowActions, VideoCard } from './Results.tsx'
-import { call, callLive, date, dateTime, Dialog, fmt, Icon, Link, Num, parseNum, useApp, useVisible, Switch } from './lib.tsx'
+import { AI_NAME } from '../core/prefs.ts'
+import { call, callLive, date, dateTime, Dialog, fmt, Icon, Link, Num, parseNum, useAi, useApp, useVisible, Switch } from './lib.tsx'
 
 const one = (v: number) => v.toLocaleString('vi-VN', { maximumFractionDigits: 1 })
 export function Saved() {
@@ -27,8 +28,8 @@ export function Saved() {
 }
 
 function Detail({ id, save, onChange, onDelete }: { id: number; save: { current: () => Promise<void> }; onChange(n: Niche): void; onDelete(): void }) {
-  const app = useApp(), [n, setN] = useState<Niche | null>(null), [items, setItems] = useState<NicheItem[]>([]), [ideas, setIdeas] = useState<Idea[]>([]), [news, setNews] = useState<News | null>(null), seen = useVisible(), [idea, setIdea] = useState(''), [ask, setAsk] = useState<'delete' | 'ai' | null>(null), [preview, setPreview] = useState(''), [busy, setBusy] = useState(false), [draft, setDraft] = useState(''), [tags, setTags] = useState('')
-  // Claude viết thêm thì trang đi theo chữ mới, trừ khi người dùng đã cuộn lên đọc phần trên.
+  const app = useApp(), { name: ai, want } = useAi(), [n, setN] = useState<Niche | null>(null), [items, setItems] = useState<NicheItem[]>([]), [ideas, setIdeas] = useState<Idea[]>([]), [news, setNews] = useState<News | null>(null), seen = useVisible(), [idea, setIdea] = useState(''), [ask, setAsk] = useState<'delete' | 'ai' | null>(null), [preview, setPreview] = useState(''), [busy, setBusy] = useState(false), [draft, setDraft] = useState(''), [tags, setTags] = useState('')
+  // AI viết thêm thì trang đi theo chữ mới, trừ khi người dùng đã cuộn lên đọc phần trên.
   const tip = useRef<HTMLParagraphElement>(null), tall = useRef(0)
   useLayoutEffect(() => { const m = busy && tip.current?.closest('main'); if (!m) return; if (!draft || tall.current - m.scrollTop - m.clientHeight < 48) m.scrollTop = m.scrollHeight; tall.current = m.scrollHeight }, [draft, busy])
   const pending = useRef<Partial<Niche>>({}), timer = useRef(0)
@@ -66,10 +67,10 @@ function Detail({ id, save, onChange, onDelete }: { id: number; save: { current:
     {n.query && <section><h2>Lần quét đã lưu</h2><p>{Object.entries(n.query.terms).filter(([, t]) => t).map(([c, t]) => `${countryName(c)}: ${t}`).join('; ')}</p><div className="acts"><button onClick={() => app.openQuery(n.query!)}>Mở kết quả</button></div>
       <Switch on={n.autoScan} disabled={n.status === 'bo'} set={autoScan => patch({ autoScan })}>Tự quét lại mỗi ngày</Switch>{n.status === 'bo' && n.autoScan && <p className="muted">Đang tạm ngưng vì ngách ở trạng thái Bỏ.</p>}<p className="muted">{!n.autoScan ? 'Bật để app quét mỗi ngày và chỉ ra video nào mới xuất hiện.' : `${n.lastAutoScan ? `Tự quét gần nhất: ${dateTime(n.lastAutoScan)}.` : 'Chưa tự quét lần nào.'}${news?.rows.length ? '' : ' Chưa có video nào mới xuất hiện trong 7 ngày qua.'}`}</p></section>}
 
-    <section><h2>Góp ý từ Claude</h2>{app.boot.hasClaude ? <button disabled={busy} onClick={() => app.run(async () => { await flush(); setPreview(await call<string>('aiPreview', id)); setAsk('ai') })}>{busy ? 'Claude đang trả lời…' : 'Xem trước nội dung gửi'}</button> : <p className="muted">Đang tắt. <button className="text" onClick={() => app.go('caidat', 'key')}>Thêm API key trong Cài đặt</button> để dùng.</p>}{busy ? <p className="ai" aria-busy="true" ref={tip}><span className="typing">{draft || 'Claude đang đọc ghi chú của bạn… '}</span></p> : n.aiText && <p className="ai">{n.aiText}</p>}</section>
+    <section><h2>Góp ý từ AI</h2>{ai ? <button disabled={busy} onClick={() => app.run(async () => { await flush(); setPreview(await call<string>('aiPreview', id)); setAsk('ai') })}>{busy ? `${ai} đang trả lời…` : 'Xem trước nội dung gửi'}</button> : <p className="muted">Đang tắt. <button className="text" onClick={() => app.go('caidat', 'key', want)}>Thêm key {AI_NAME[want]}</button> để dùng.</p>}{busy ? <p className="ai" aria-busy="true" ref={tip}><span className="typing">{draft || `${ai} đang đọc ghi chú của bạn… `}</span></p> : n.aiText && <p className="ai">{n.aiText}</p>}</section>
 
     {ask === 'delete' && <Dialog title="Xóa ngách này?" onClose={() => setAsk(null)}><p>Ghi chú, điểm tự chấm, mẫu và mốc báo của "{n.name}" sẽ mất và không lấy lại được.{ideas.length > 0 && ' Các ý tưởng vẫn còn ở trang Ý tưởng video.'}</p><div className="acts"><button autoFocus onClick={() => setAsk(null)}>Giữ lại</button><button className="danger" onClick={() => app.run(async () => { clearTimeout(timer.current); pending.current = {}; await call('deleteNiche', id); app.toast('Đã xóa ngách.'); onDelete() })}>Xóa ngách</button></div></Dialog>}
-    {ask === 'ai' && <Dialog title="Gửi nội dung này cho Claude?" onClose={() => setAsk(null)}><p>Chỉ có chữ và điểm bạn tự nhập. Kiểm tra để chắc rằng bạn không dán số liệu YouTube vào ghi chú. Lượt gửi này có tính phí.</p><pre>{preview}</pre><div className="acts"><button onClick={() => setAsk(null)}>Không gửi</button><button className="primary" onClick={async () => { setAsk(null); setDraft(''); setBusy(true); const t = await app.run(() => callLive<string, string>(`gopy:${id}`, setDraft, 'aiAsk', id, preview)); setBusy(false); if (t) setN(x => x && { ...x, aiText: t }) }}>Gửi</button></div></Dialog>}
+    {ask === 'ai' && <Dialog title={`Gửi nội dung này cho ${ai}?`} onClose={() => setAsk(null)}><p>Chỉ có chữ và điểm bạn tự nhập. Kiểm tra để chắc rằng bạn không dán số liệu YouTube vào ghi chú.{ai === 'Gemini' ? ' Với key miễn phí, Google có thể dùng nội dung này để cải thiện sản phẩm của họ.' : ' Lượt gửi này có tính phí.'}</p><pre>{preview}</pre><div className="acts"><button onClick={() => setAsk(null)}>Không gửi</button><button className="primary" onClick={async () => { setAsk(null); setDraft(''); setBusy(true); const t = await app.run(() => callLive<string, string>(`gopy:${id}`, setDraft, 'aiAsk', id, preview)); setBusy(false); if (t) setN(x => x && { ...x, aiText: t }) }}>Gửi</button></div></Dialog>}
   </article>
 }
 /** Video chưa từng có trong kết quả của ngách, do app thấy khi tự quét. */

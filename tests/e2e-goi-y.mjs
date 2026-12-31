@@ -1,6 +1,6 @@
 // Phần Chưa biết làm gì và Ghép ngách của bài chạy thử. Chạy riêng: node tests/e2e.mjs --goi-y
 import assert from 'node:assert/strict'
-import { hold, talk } from './e2e-ai.mjs'
+import { hold, putKey, talk } from './e2e-ai.mjs'
 
 const TOPICS = [['Đế chế kinh doanh sụp đổ', 'Hợp cả lịch sử lẫn tiền bạc. Mỗi công ty là một video, kể bằng giọng đọc được.'], ['Thành phố bị bỏ hoang', 'Có chất bí ẩn, dễ tìm hình tư liệu. Làm được nhiều video mà không lặp.'], ['Kho báu chưa ai tìm thấy', 'Vừa bí ẩn vừa có tiền bạc. Nhiều chuyện bịa nên phải kiểm tra kỹ nguồn.'], ['Vụ lừa đảo lớn trong lịch sử', 'Chuyện có mở đầu và kết thúc rõ. Cẩn thận khi nhắc tên người còn sống.'], ['Nghề từng có rồi biến mất', 'Ít người kể, hợp tranh vẽ và ảnh cũ đã hết bản quyền.'], ['Tàu đắm và hàng hóa mất tích', 'Kể được bằng bản đồ, mỗi con tàu một câu chuyện.'], ['Nước từng giàu rồi nghèo đi', 'Dễ giải thích bằng biểu đồ, cần nguồn số liệu chắc chắn.'], ['Phát minh bị lãng quên', 'Hợp giọng đọc và hình minh họa, nhiều chuyện lạ có thật.'], ['Đời thường thời xưa', 'Người xem thích chi tiết nhỏ, dùng tranh cổ làm hình.'], ['Quyết định sai làm mất cả gia tài', 'Vừa có tâm lý vừa có tiền, mỗi video rút ra một điều.']].map(([name, why]) => ({ name, why }))
 
@@ -16,8 +16,8 @@ export async function sparking({ app, p, shot, nav }) {
     return globalThis.say('gemini', JSON.stringify({ topics: ask.includes('<thu_nhat>') ? topics.map(t => ({ ...t, name: 'Ghép: ' + t.name })) : ask.includes('Đã có các chủ đề') ? topics.map((t, i) => ({ ...t, name: `Chủ đề thêm ${i + 1}` })) : topics }), { bits: 40 }) } }, TOPICS)
 
   // Trang đầu cũng có nút này. Chưa có key thì chỉ đường, không hỏi ai
-  await nav('Dành cho bạn'); await shot('h0-nut-o-trang-dau'); await open.click(); await main.getByRole('heading', { name: 'Tìm ngách', exact: true }).waitFor(); await box.getByText('Cần key Gemini để gợi ý').waitFor(); assert.ok(await go.isDisabled()); await fits('chưa có key'); await shot('h1-chua-co-key'); await box.getByRole('button', { name: 'Thêm key Gemini' }).click(); await box.waitFor({ state: 'detached' })
-  const sec = p.locator('.settings section', { hasText: 'Gemini:' }); await sec.getByLabel('API key Gemini').fill('AQ.khoa-gemini-gia-de-kiem-tra-0000'); await sec.getByRole('button', { name: 'Lưu key' }).click(); await p.getByText('Đã lưu key.').waitFor(); assert.equal((await asked()).length, 0)
+  await nav('Dành cho bạn'); await shot('h0-nut-o-trang-dau'); await open.click(); await main.getByRole('heading', { name: 'Tìm ngách', exact: true }).waitFor(); await box.getByText('Cần một key AI để gợi ý').waitFor(); assert.ok(await go.isDisabled()); await fits('chưa có key'); await shot('h1-chua-co-key'); await box.getByRole('button', { name: 'Thêm key Gemini' }).click(); await box.waitFor({ state: 'detached' })
+  await putKey(p, 'Gemini', 'AQ.khoa-gemini-gia-de-kiem-tra-0000'); await p.getByText('Đã lưu key.').waitFor(); assert.equal((await asked()).length, 0)
 
   // Bấm chọn, gõ thêm thứ khác, rồi hỏi. Chỉ gửi đúng những gì đã chọn
   await nav('Tìm ngách'); await open.click(); await box.getByText('Không chọn gì cũng được').waitFor(); await fits('mới mở'); await shot('h2-moi-mo'); for (const n of ['Lịch sử', 'Tiền bạc', 'Vụ án']) await chip('Bạn hay xem gì', n).click(); await chip('Bạn hay xem gì', 'Vụ án').click()

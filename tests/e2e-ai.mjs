@@ -1,26 +1,29 @@
-// Câu trả lời dần giả của Claude và Gemini, và phần thử chữ hiện dần ở góp ý, dịch từ khóa. Chạy riêng: node tests/e2e.mjs --chia-nho
+// Câu trả lời dần giả của Claude, Gemini và ChatGPT, cách thêm key, và phần thử chữ hiện dần ở góp ý, dịch từ khóa. Chạy riêng: node tests/e2e.mjs --chia-nho
 import assert from 'node:assert/strict'
 
 /** Cài vào app: globalThis.say(ai, chữ) trả lời từng mẩu đúng kiểu sự kiện thật. globalThis.hold = 0..1 thì dừng ở đoạn đó cho tới khi đặt lại null. */
 export const talk = app => app.evaluate(() => {
   const nap = n => new Promise(r => setTimeout(r, n)); globalThis.hold ??= null
   globalThis.say = (ai, text, { gap = 25, bits = 30, usage = { input_tokens: 1, output_tokens: 1 } } = {}) => {
-    const claude = ai === 'claude', size = Math.max(1, Math.ceil(text.length / bits)), cuts = Array.from({ length: Math.ceil(text.length / size) }, (_, i) => text.slice(i * size, i * size + size))
+    const claude = ai === 'claude', gpt = ai === 'chatgpt', size = Math.max(1, Math.ceil(text.length / bits)), cuts = Array.from({ length: Math.ceil(text.length / size) }, (_, i) => text.slice(i * size, i * size + size))
     return new Response(new ReadableStream({ async start(c) {
       const send = e => c.enqueue(new TextEncoder().encode(`event: ${e.type ?? e.event_type}\ndata: ${JSON.stringify(e)}\n\n`))
       if (claude) { send({ type: 'message_start', message: { id: 'm', type: 'message', role: 'assistant', model: 'x', content: [], stop_reason: null, stop_sequence: null, usage: { ...usage, output_tokens: 0 } } }); send({ type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }) }
-      for (const [i, t] of cuts.entries()) { while (globalThis.hold !== null && i / cuts.length >= globalThis.hold) await nap(20); send(claude ? { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: t } } : { event_type: 'step.delta', index: 0, delta: { type: 'text', text: t } }); await nap(gap) }
-      if (claude) { send({ type: 'content_block_stop', index: 0 }); send({ type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: usage.output_tokens } }); send({ type: 'message_stop' }) } else send({ event_type: 'interaction.completed', interaction: { id: 'x', status: 'completed' } })
+      for (const [i, t] of cuts.entries()) { while (globalThis.hold !== null && i / cuts.length >= globalThis.hold) await nap(20); send(gpt ? { type: 'response.output_text.delta', output_index: 0, content_index: 0, delta: t } : claude ? { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: t } } : { event_type: 'step.delta', index: 0, delta: { type: 'text', text: t } }); await nap(gap) }
+      if (claude) { send({ type: 'content_block_stop', index: 0 }); send({ type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: usage.output_tokens } }); send({ type: 'message_stop' }) } else if (gpt) send({ type: 'response.completed', response: { status: 'completed', error: null, incomplete_details: null, usage } }); else send({ event_type: 'interaction.completed', interaction: { id: 'x', status: 'completed' } })
       c.close()
     } }), { headers: { 'content-type': 'text/event-stream' } })
   }
 })
+/** Ô của một key trong Cài đặt, và cách thêm key vào đó. */
+export const keyCard = (p, kind) => p.locator('.opt-more').filter({ has: p.locator('summary', { hasText: `API key ${kind}` }) })
+export const putKey = async (p, kind, key) => { const c = keyCard(p, kind); if (!await c.evaluate(e => e.open)) await c.locator('summary').click(); await c.getByLabel(`API key ${kind}`).fill(key); await c.getByRole('button', { name: 'Lưu key' }).click(); return c }
 export const hold = (app, at) => app.evaluate((_e, at) => { globalThis.hold = at }, at)
 
 /** Góp ý và dịch từ khóa bằng Claude: chữ hiện dần, đang viết dở thì chưa dùng được, hỏng thì trả lại như cũ. */
 export async function answering({ app, p, shot, nav, cfg }) {
   await talk(app); const main = p.locator('main:not([inert])'), TIP = 'Câu hỏi nên tự trả lời\n1. Bạn có đủ tư liệu cho 50 video không?\n2. Người xem quay lại vì điều gì?\n\nRủi ro cần kiểm tra\n1. Nội dung làm hàng loạt, video nào cũng giống nhau.\n2. Dùng lại hình của người khác.\n\nÝ tưởng video\nVì sao thành phố này bị bỏ hoang\nKể qua lời một người từng sống ở đó.'
-  await cfg('API key'); const sec = p.locator('.settings section', { hasText: 'Claude: góp ý' }); await sec.getByLabel('API key Claude').fill('sk-ant-khoa-gia-de-kiem-tra-000000'); await sec.getByRole('button', { name: 'Lưu key' }).click(); await p.getByText('Đã lưu key.').waitFor()
+  await cfg('API key'); await putKey(p, 'Claude', 'sk-ant-khoa-gia-de-kiem-tra-000000'); await p.getByLabel('AI dùng trong app').selectOption('claude'); await p.getByText('Đã lưu key.').waitFor()
   await app.evaluate(({ net }, tip) => { const real = net.fetch; globalThis.claudeBad = false; net.fetch = async (u, o) => { if (!String(u?.url ?? u).startsWith('https://api.anthropic.com/')) return real(u, o); const f = JSON.parse(o.body).output_config.format; if (globalThis.claudeBad) return new Response(new ReadableStream({ async start(c) { const ok = globalThis.say('claude', '{"ja":"チェ', { bits: 2 }).body.getReader(); for (let i = 0; i < 4; i++) c.enqueue((await ok.read()).value); await new Promise(r => setTimeout(r, 400)); c.enqueue(new TextEncoder().encode('event: error\ndata: {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}\n\n')); c.close() } }), { headers: { 'content-type': 'text/event-stream' } })
     return globalThis.say('claude', f ? JSON.stringify(Object.fromEntries(f.schema.required.map(l => [l, `từ khóa tiếng ${l}`]))) : tip) } }, TIP)
 

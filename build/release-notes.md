@@ -2,6 +2,14 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.22.0
+- Dùng được ChatGPT. Vào Cài đặt, API key, chọn Gemini, ChatGPT hoặc Claude ở dòng AI dùng trong app rồi thêm key của AI đó.
+- AI bạn chọn làm mọi việc: gợi ý chủ đề, chia nhỏ ngách, dịch và góp ý. Đổi AI lúc nào cũng được. Nếu AI đang chọn chưa có key, app tạm dùng AI khác đã có key và nói rõ.
+- Riêng việc tự lấy kịch bản từ video vẫn dùng Gemini, vì ChatGPT không nhận link YouTube.
+- ChatGPT tính tiền theo lượt dùng, tách khỏi gói ChatGPT Plus. Với AI tính tiền, app báo giá ước tính và đợi bạn bấm rồi mới dịch kịch bản.
+- Trang Cài đặt có bố cục mới: danh sách nhóm bên trái, mỗi mục một dòng có biểu tượng, lời giải thích và nút chỉnh ở bên phải.
+- Phiên bản và quyền riêng tư chuyển sang nhóm Giới thiệu trong Cài đặt.
+
 ## 1.21.0
 - Nút mới Chưa biết làm gì ở trang Tìm ngách và Dành cho bạn, dùng khi bạn chưa nghĩ ra chủ đề nào.
 - Trả lời vài câu: bấm chọn bạn hay xem gì, người xem ở đâu, làm được kiểu video nào, muốn tránh gì. Gemini gợi ý khoảng 10 chủ đề, mỗi chủ đề kèm lý do hợp với bạn và điều cần cẩn thận.

@@ -2,7 +2,7 @@ import { Fragment, memo, type RefObject, useEffect, useMemo, useRef, useState } 
 import { gap, guessUsd, isVietnamese, type Line, type Paragraph, paragraphs, parts, prose, type Script } from '../core/script.ts'
 import { isVideoId } from '../core/player.ts'
 import type { Video } from '../core/types.ts'
-import { type Boot, call, callLive, dur, fmt, Icon, useApp } from './lib.tsx'
+import { type Boot, call, callLive, dur, fmt, Icon, type KeyKind, useAi, useApp } from './lib.tsx'
 
 const money = (n: number) => `${Math.max(n, 0.01).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} USD`
 const remain = (l: Line[]) => parts(l).reduce((a, p) => a + p.length, 0)
@@ -20,9 +20,10 @@ const Block = memo(function Block({ p, on, vi, seek }: { p: Paragraph; on: numbe
   return <p>{p.lines.map((l, i) => <Fragment key={i}>{i > 0 && gap(words[i - 1]!, words[i]!)}<span data-n={p.from + i} aria-current={on === i || undefined} {...(seek && { role: 'button', tabIndex: 0, title: `Xem từ ${dur(l.at)}`, onClick: e => go(l, e.currentTarget), onKeyDown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); seek(l.at) } } })}>{words[i]}</span></Fragment>)}</p>
 })
 
-/** Kịch bản nằm cạnh video. Có key Gemini thì mở ra là app tự lấy; không có, hoặc Gemini lỗi, thì người dùng sao chép từ YouTube rồi dán vào. */
-export function ScriptPanel({ video, start, tick, seek, broad, setBroad, onOpen, onKey }: { broad: boolean; setBroad(v: boolean): void; video: Video; start: number; tick: RefObject<((s: number) => void) | null>; seek: ((s: number) => void) | null; onOpen(): void; onKey(): void }) {
-  const app = useApp(), [script, setScript] = useState<Script | null | undefined>(undefined), [at, setAt] = useState(start), [text, setText] = useState(''), [error, setError] = useState(''), [note, setNote] = useState(''), [busy, setBusy] = useState<'' | 'lay' | 'doc' | 'dich'>(''), [vi, setVi] = useState(true), [sure, setSure] = useState(false)
+/** Kịch bản nằm cạnh video. Có key Gemini thì mở ra là app tự lấy; không có, hoặc Gemini lỗi, thì người dùng sao chép từ YouTube rồi dán vào.
+ * Dịch bằng AI đã chọn trong Cài đặt: miễn phí thì tự dịch luôn, có tính tiền thì báo giá và đợi bấm. */
+export function ScriptPanel({ video, start, tick, seek, broad, setBroad, onOpen, onKey }: { broad: boolean; setBroad(v: boolean): void; video: Video; start: number; tick: RefObject<((s: number) => void) | null>; seek: ((s: number) => void) | null; onOpen(): void; onKey(kind: KeyKind): void }) {
+  const app = useApp(), { who, name, payee, want } = useAi(), free = !!who && !payee, [script, setScript] = useState<Script | null | undefined>(undefined), [at, setAt] = useState(start), [text, setText] = useState(''), [error, setError] = useState(''), [note, setNote] = useState(''), [busy, setBusy] = useState<'' | 'lay' | 'doc' | 'dich'>(''), [vi, setVi] = useState(true), [sure, setSure] = useState(false)
   const box = useRef<HTMLElement>(null), live = useRef(true), stop = useRef(false), turn = useRef(0), writing = useRef(false), touched = useRef(0), lines = script?.lines ?? [], cur = spoken(lines, at), left = useMemo(() => remain(lines), [script]), native = useMemo(() => isVietnamese(lines), [script])
   const fail = (e: unknown) => { if (live.current) setError((e as Error).message) }
   const auto = app.boot.hasGemini && isVideoId(video.id), flow = app.boot.prefs.script === 'doan', blocks = useMemo(() => paragraphs(lines), [script]), known = useMemo(() => lines.some(l => l.vi && l.vi !== l.text), [script])
@@ -37,8 +38,8 @@ export function ScriptPanel({ video, start, tick, seek, broad, setBroad, onOpen,
   // Tự cuộn theo lời nói, trừ khi người dùng vừa động vào danh sách để đọc chỗ khác.
   useEffect(() => { const e = box.current, n = keep.current, fresh = was.current !== shape, li = e?.querySelector<HTMLElement>(n < 0 ? '[aria-current]' : `[data-n="${n}"]`); was.current = shape; keep.current = -1; if (e && li && (fresh || Date.now() - touched.current > 4000)) e.scrollTop = n < 0 ? li.offsetTop - (e.clientHeight - li.offsetHeight) / 2 : li.offsetTop }, [cur, script, shape])
   const hold = () => { touched.current = Date.now() }
-  /** Có key Gemini thì bài tiếng nước ngoài còn câu chưa dịch thì dịch luôn, không cần bấm. */
-  const finish = (s: Script, end?: string) => { const go = app.boot.hasGemini && s.until === undefined && remain(s.lines) > 0 && !isVietnamese(s.lines); if (go) void translate(s, end); return go }
+  /** Dịch miễn phí thì bài tiếng nước ngoài còn câu chưa dịch được dịch luôn, không cần bấm. */
+  const finish = (s: Script, end?: string) => { const go = free && s.until === undefined && remain(s.lines) > 0 && !isVietnamese(s.lines); if (go) void translate(s, end); return go }
   /** Hỏi Gemini kịch bản cả video. Thường một lần là đủ; video quá dài thì hỏi tiếp cho tới hết. Bài tiếng nước ngoài thì dịch luôn sau khi có đủ. */
   async function pull() {
     const t = ++turn.current, mine = () => live.current && t === turn.current; let s: Script; setBusy('lay'); setError(''); setNote(''); writing.current = true
@@ -58,11 +59,11 @@ export function ScriptPanel({ video, start, tick, seek, broad, setBroad, onOpen,
   /** Dán hoặc kéo thả cả trang vào thì nhận luôn, không cần bấm thêm nút. */
   const typed = (v: string) => { if (v.length - text.length > 20) void save(v); else setText(v) }
   async function translate(from: Script, end = 'Đã dịch xong.') {
-    setBusy('dich'); setError(''); setNote(''); setVi(true); stop.current = false; let spent = 0, rest = remain(from.lines); const all = fmt(from.lines.length), cost = () => app.boot.hasGemini ? '' : `, lần dịch này tốn khoảng ${money(spent)}`
+    setBusy('dich'); setError(''); setNote(''); setVi(true); stop.current = false; let spent = 0, rest = remain(from.lines); const all = fmt(from.lines.length), cost = () => free ? '' : `, lần dịch này tốn khoảng ${money(spent)}`
     try {
       while (rest && live.current && !stop.current) {
         const r = await callLive<{ script: Script; usd: number; error?: string }, Record<number, string>>(`dich:${video.id}`, done => { if (live.current) setScript(s => s && { ...s, lines: s.lines.map((l, i) => done[i] && done[i] !== l.vi ? { ...l, vi: done[i] } : l) }) }, 'translateScript', video.id), n = remain(r.script.lines); spent += r.usd; if (!live.current) return
-        setScript(r.script); setNote(n ? `Đã dịch ${fmt(from.lines.length - n)} trong ${all} câu${cost()}.` : app.boot.hasGemini ? end : `Đã dịch xong${cost()}.`)
+        setScript(r.script); setNote(n ? `Đã dịch ${fmt(from.lines.length - n)} trong ${all} câu${cost()}.` : free ? end : `Đã dịch xong${cost()}.`)
         if (r.error) throw new Error(r.error)
         if (n >= rest) throw new Error(`Còn ${fmt(n)} câu chưa dịch được. Bấm Dịch tiếp để thử lại.`)
         rest = n
@@ -72,16 +73,16 @@ export function ScriptPanel({ video, start, tick, seek, broad, setBroad, onOpen,
   }
   const copy = () => navigator.clipboard.writeText(flow ? prose(lines, vi) : lines.map(l => `${l.head ? '\n' : dur(l.at) + ' '}${l.text}${vi && l.vi && l.vi !== l.text ? '\n' + l.vi : ''}`).join('\n').trim()).then(() => setNote('Đã sao chép kịch bản.'), () => setError('Không sao chép được. Bấm vào app rồi thử lại.'))
   const drop = async () => { if (!sure) return setSure(true); setSure(false); try { await call('dropScript', video.id); setBroad(false); setScript(null); setNote(''); setError('') } catch (e) { fail(e) } }
-  const some = left < lines.length, half = script?.until, offer = !!script && !native && !busy && left > 0 && app.boot.hasClaude && !app.boot.hasGemini
-  const says = [busy === 'dich' && !stop.current ? `Đang dịch sang tiếng Việt, được ${fmt(lines.length - left)} trong ${fmt(lines.length)} câu…` : note || (busy === 'lay' ? lines.length ? `Gemini đang viết, đã tới ${dur(half ?? 0)} trong ${dur(video.durationSec)}…` : 'Đã gửi cho Gemini, đang chờ trả lời. Bạn cứ xem trong lúc chờ.' : busy === 'doc' ? 'Đang đọc kịch bản…' : script === null ? 'Video không có phụ đề thì trên YouTube không có Bản chép lời.' : ''),
-    !busy && half !== undefined && `Kịch bản mới có tới ${dur(half)} trong ${dur(video.durationSec)}.`, offer && `Dịch ${some ? 'phần còn lại' : 'cả bài'} ước tính khoảng ${money(guessUsd(lines))}, Anthropic tính vào tài khoản của bạn.`].filter(Boolean).join(' ')
+  const some = left < lines.length, half = script?.until, offer = !!script && !native && !busy && left > 0 && !!payee
+  const says = [busy === 'dich' && !stop.current ? `${name} đang dịch, được ${fmt(lines.length - left)} trong ${fmt(lines.length)} câu…` : note || (busy === 'lay' ? lines.length ? `Gemini đang viết, đã tới ${dur(half ?? 0)} trong ${dur(video.durationSec)}…` : 'Đã gửi cho Gemini, đang chờ trả lời. Bạn cứ xem trong lúc chờ.' : busy === 'doc' ? 'Đang đọc kịch bản…' : script === null ? 'Video không có phụ đề thì trên YouTube không có Bản chép lời.' : ''),
+    !busy && half !== undefined && `Kịch bản mới có tới ${dur(half)} trong ${dur(video.durationSec)}.`, offer && `Dịch ${some ? 'phần còn lại' : 'cả bài'} ước tính khoảng ${money(guessUsd(lines, who === 'chatgpt' ? who : 'claude'))}, ${payee} tính vào tài khoản của bạn.`].filter(Boolean).join(' ')
   const flip = known && !native && left === 0 && busy !== 'dich' && (flow ? <button aria-label={vi ? 'Xem bản gốc' : 'Xem bản dịch'} onClick={() => { mark(); setVi(!vi) }}><Icon n="dich" />{vi ? 'Bản gốc' : 'Bản dịch'}</button> : <button aria-pressed={vi} onClick={() => { mark(); setVi(!vi) }}><Icon n="dich" />{vi ? 'Ẩn bản dịch' : 'Hiện bản dịch'}</button>)
   const touch = { onWheel: hold, onPointerDown: hold, onPointerMove: hold, onKeyDown: hold }
   return <aside className={broad ? 'script broad' : 'script'} aria-label="Kịch bản" aria-busy={!!busy || script === undefined}><div className="script-top"><h2>Kịch bản</h2>
-    {busy === 'lay' ? <button onClick={() => void halt()}>Dừng</button> : script && half !== undefined ? app.boot.hasGemini ? <button onClick={() => void pull()}><Icon n="kichban" />Lấy tiếp</button> : <button className="text" onClick={onKey}>Thêm key Gemini để lấy tiếp</button>
-      : script && !native && (busy ? <button disabled={stop.current} onClick={() => { stop.current = true; setNote('Đang dừng sau phần này…') }}>Dừng</button> : left > 0 && (app.boot.hasGemini || app.boot.hasClaude ? <button onClick={() => void translate(script)}><Icon n="dich" />{some ? 'Dịch tiếp' : 'Dịch sang tiếng Việt'}</button> : <button className="text" onClick={onKey}>Thêm key để dịch</button>))}{flip}
+    {busy === 'lay' ? <button onClick={() => void halt()}>Dừng</button> : script && half !== undefined ? app.boot.hasGemini ? <button onClick={() => void pull()}><Icon n="kichban" />Lấy tiếp</button> : <button className="text" onClick={() => onKey('gemini')}>Thêm key Gemini để lấy tiếp</button>
+      : script && !native && (busy ? <button disabled={stop.current} onClick={() => { stop.current = true; setNote('Đang dừng sau phần này…') }}>Dừng</button> : left > 0 && (who ? <button onClick={() => void translate(script)}><Icon n="dich" />{some ? 'Dịch tiếp' : 'Dịch sang tiếng Việt'}</button> : <button className="text" onClick={() => onKey(want)}>Thêm key để dịch</button>))}{flip}
     {script && <div className="script-view"><div className="tabs" role="group" aria-label="Kiểu xem">{([['doan', 'Đoạn văn'], ['phut', 'Theo phút']] as const).map(([k, t]) => <button key={k} aria-pressed={flow === (k === 'doan')} onClick={() => { mark(); view(k) }}>{t}</button>)}</div><button aria-label={broad ? 'Thu gọn' : 'Mở rộng'} title={broad ? 'Thu gọn, video phát tiếp (Esc)' : 'Mở rộng để đọc, video tạm dừng'} onClick={() => { if (!broad) mark(); setBroad(!broad) }}><Icon n={broad ? 'thunho' : 'phongto'} /><span>{broad ? 'Thu gọn' : 'Mở rộng'}</span></button></div>}</div>
-    {script === null && busy !== 'lay' && <div className="script-new">{auto ? <button className="primary" disabled={!!busy} onClick={() => void pull()}><Icon n="kichban" />Tự lấy kịch bản</button> : !app.boot.hasGemini && <><p>Thêm key Gemini miễn phí thì app tự lấy kịch bản và dịch sẵn, bạn không phải làm gì.</p><button className="primary" onClick={onKey}>Thêm key Gemini</button></>}
+    {script === null && busy !== 'lay' && <div className="script-new">{auto ? <button className="primary" disabled={!!busy} onClick={() => void pull()}><Icon n="kichban" />Tự lấy kịch bản</button> : !app.boot.hasGemini && <><p>{name && want !== 'gemini' ? `${name} không nhận link YouTube. Thêm key Gemini miễn phí thì app tự lấy kịch bản, còn ${name} dịch.` : 'Thêm key Gemini miễn phí thì app tự lấy kịch bản và dịch sẵn, bạn không phải làm gì.'}</p><button className="primary" onClick={() => onKey('gemini')}>Thêm key Gemini</button></>}
       <h3>{auto || !app.boot.hasGemini ? 'Hoặc tự dán vào' : 'Tự dán vào'}</h3><ol><li>Bấm <button className="text" onClick={onOpen}>Mở trên YouTube</button></li><li>Dưới video, bấm <b>…thêm</b> (more), rồi <b>Bản chép lời</b> (Show transcript)</li><li>Bấm <kbd>Ctrl</kbd> <kbd>A</kbd> rồi <kbd>Ctrl</kbd> <kbd>C</kbd></li><li>Quay lại đây, bấm vào ô dưới rồi <kbd>Ctrl</kbd> <kbd>V</kbd></li></ol>
       <textarea aria-label="Dán kịch bản" rows={4} value={text} disabled={!!busy} onChange={e => typed(e.target.value)} placeholder="Dán vào đây, app tự lọc lấy phần kịch bản" /></div>}
     {script && flow && <div className="lines essay" ref={e => { box.current = e }} {...touch}>{blocks.map(p => <Block key={p.from} p={p} on={cur >= p.from && cur < p.from + p.lines.length ? cur - p.from : -1} vi={vi} seek={jump} />)}</div>}
