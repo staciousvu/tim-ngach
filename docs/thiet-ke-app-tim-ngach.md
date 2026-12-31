@@ -268,3 +268,14 @@ Các chỗ sửa cho hợp lý:
 - Kiểu đoạn văn chỉ hiện một thứ tiếng, có nút đổi giữa bản dịch và bản gốc. Sao chép ra đúng thứ đang hiện, không kèm số phút.
 - **Mở rộng**: ô kịch bản rộng tối đa 860 điểm ảnh. YouTube không cho che trình phát hay phát khi người xem không thấy, nên app dừng video rồi giấu khung, không đặt gì đè lên. Thu gọn thì chỉ phát tiếp nếu trước đó đang phát. Esc thu gọn trước, bấm lần nữa mới đóng khung xem.
 - Bấm vào câu thì tua video; đang bôi đen chữ để sao chép thì không tua.
+
+## Bổ sung 1.18.0: hỏi một lần cho cả video, chữ hiện dần
+
+- Mở ô Kịch bản thì app gửi **một** câu hỏi cho cả video, không chia đoạn 10 phút nữa. Câu trả lời là bài văn thường: các đoạn cách nhau một dòng trống, mỗi đoạn mở đầu bằng mốc `[phút:giây]`, chỉ có thứ tiếng gốc. Không bắt Gemini trả về JSON hay dịch cùng lúc, vì cả hai làm nó viết lâu hơn.
+- Nhận trả lời dần (`stream: true`, `listen` trong `src/core/gemini.ts`). Tối đa năm lần mỗi giây, app gửi phần đã có sang giao diện qua sự kiện `script`. Phần này chỉ để hiện, xong cả bài mới lưu.
+- Thứ tự cách gửi: chỉ đọc bản chép lời; nghe tiếng kèm bản chép; chỉ nghe tiếng; cả hình nhưng rất thưa. Chuyển sang cách sau khi Google không nhận kiểu gửi, hoặc khi cách đầu trả về `[NONE]`, trống, hay một câu không phải kịch bản. Tài liệu Google có kiểu chỉ đọc bản chép nhưng không ghi rõ có dùng được với link YouTube hay không.
+- `readSaid` đổi bài văn thành từng câu. Câu đầu mỗi đoạn có mốc thật, các câu sau được ước theo độ dài chữ giữa hai mốc. Mốc vô lý thì bỏ, không đổi thứ tự câu.
+- Bị cắt vì quá dài hoặc rớt mạng: bỏ đoạn đang viết dở, lưu phần trước đó kèm `until`, lần sau hỏi tiếp từ đó. Gemini báo xong mà còn thiếu hơn 2 phút và hơn một phần mười video thì hỏi tiếp một lần nữa. Bị từ chối giữa chừng thì ghi "Gemini không chép đoạn này", bỏ qua 30 giây rồi đi tiếp.
+- Dịch là bước riêng sau khi có đủ bài. `translateNext` nhận bên hỏi là Claude hoặc Gemini (`askGemini`); có key Gemini thì dùng Gemini, mỗi phần 8.000 ký tự, ba phần một lượt, chỉ gửi các câu trong bài. Không có key Gemini thì vẫn dùng Claude và vẫn báo số tiền.
+- Có key Gemini thì bài tiếng nước ngoài còn câu chưa dịch được dịch tự động khi lấy xong, khi mở lại và khi dán vào. Đóng rồi mở lại lúc đang lấy hoặc đang dịch thì đợi chung, không gửi trùng.
+- Đã thử đường mạng thật của Electron với một máy chủ trên máy này: chữ tới dần đúng nhịp, rớt giữa chừng thì phần đã có vẫn được lưu. Bài thử tự động dùng Gemini giả lập; tốc độ và độ đúng với Gemini thật do người dùng thử bằng key của mình trước khi đăng.

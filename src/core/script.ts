@@ -53,12 +53,17 @@ export function isVietnamese(lines: Line[]): boolean {
 
 /** Một đoạn văn. from: số thứ tự của câu đầu trong kịch bản. */
 export interface Paragraph { from: number; lines: Line[]; head?: true }
+/** Độ dài khi đọc lên: chữ Hán, Nhật tính gấp đôi. */
+export const weigh = (s: string) => s.length + (s.match(WIDE)?.length ?? 0)
+const CUT = new Intl.Segmenter(undefined, { granularity: 'sentence' })
+/** Tách một đoạn văn thành từng câu. Không có dấu câu thì cắt theo độ dài, ở chỗ có dấu cách. */
+export const sentences = (text: string) => [...CUT.segment(text)].flatMap(s => s.segment.length > 400 ? s.segment.match(/.{1,300}(?:\s|$)|.{1,300}/gs)! : [s.segment]).map(s => s.trim()).filter(Boolean)
 const WIDE = /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]/g, ENDS = /[.!?…。！？؟।]["'”’»」』)\]]*$/
 /** Ghép các câu thành đoạn văn để đọc liền mạch. Ưu tiên chỗ Gemini ngắt ý; không có thì ngắt ở cuối câu khi đoạn đã đủ dài. Không có dấu câu thì ngắt theo độ dài. */
 export function paragraphs(lines: Line[]): Paragraph[] {
   const [enough, full] = lines.some(l => l.p) ? [1500, 2200] : [600, 1000], out: Paragraph[] = []; let size = 0
   lines.forEach((l, i) => {
-    const last = out.at(-1), before = last?.lines.at(-1), n = l.text.length + (l.text.match(WIDE)?.length ?? 0), ended = !!before && ENDS.test(before.text)
+    const last = out.at(-1), before = last?.lines.at(-1), n = weigh(l.text), ended = !!before && ENDS.test(before.text)
     if (!last || !before || l.head || last.head || size + n > full || ended && (size >= enough || l.p && size >= 200)) { out.push({ from: i, lines: [l], ...(l.head && { head: true as const }) }); size = n } else { last.lines.push(l); size += n }
   })
   return out
@@ -70,9 +75,9 @@ export const prose = (lines: Line[], vi: boolean) => paragraphs(lines).map(p => 
 const PART = 3000
 const left = (lines: Line[]) => lines.flatMap((l, i) => l.vi ? [] : [i])
 /** Chia các câu chưa dịch thành từng phần vừa một lần gửi. */
-export function parts(lines: Line[]): number[][] {
-  const out: number[][] = []; let size = PART
-  for (const i of left(lines)) { const n = lines[i]!.text.length; if (size + n > PART) { out.push([]); size = 0 } out.at(-1)!.push(i); size += n }
+export function parts(lines: Line[], full = PART): number[][] {
+  const out: number[][] = []; let size = full
+  for (const i of left(lines)) { const n = lines[i]!.text.length; if (size + n > full) { out.push([]); size = 0 } out.at(-1)!.push(i); size += n }
   return out
 }
 /** Ước tính tiền dịch phần còn lại, tính dư một chút. Chữ Hán, Nhật, Hàn tốn gấp khoảng ba lần chữ Latinh. */

@@ -10,7 +10,7 @@ import { decode, guessSource, parseCsv, SOURCES, type Source } from '../core/csv
 import { channelsToExcel, nichesToExcel, nicheToHtml, rowsToExcel } from '../core/export.ts'
 import { type ChannelRow, type Filter, openFilter, packFilter, type StoredFilter } from '../core/filters.ts'
 import { cleanIdea, stamp } from '../core/ideas.ts'
-import { checkGemini, pullNext } from '../core/gemini.ts'
+import { askGemini, checkGemini, pullNext } from '../core/gemini.ts'
 import { APP_REFERER, isVideoId, PLAYER } from '../core/player.ts'
 import { refresh, runDaily } from '../core/monitor.ts'
 import { SampleYouTube } from '../core/sample.ts'
@@ -71,7 +71,7 @@ async function runQueue() {
 }
 const translated = (): Translated => { try { return JSON.parse(prefs.setting('dich') ?? '{}') } catch { return {} } }
 const terms = (id: string) => { const t = translated(); return Object.fromEntries([ANY, ...COUNTRIES.map(c => c.code)].map(c => [c, catTerm(id, c, t)])) }
-const pulling = new Map<string, Promise<Script>>()
+const pulling = new Map<string, Promise<Script>>(), turning = new Map<string, ReturnType<typeof translateNext>>()
 const videoId = (id: unknown): string => { const v = String(id); if (!/^[\w-]{1,40}$/.test(v)) throw new AppError('input', 'Video không hợp lệ.'); return v }
 const idea = (id: number): Idea => { const x = ctx.store.ideas().find(i => i.id === id); if (!x) throw new AppError('notfound', 'Ý tưởng này đã bị xóa.'); return x }
 const background = () => prefs.setting('background') === '1'
@@ -296,12 +296,13 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   script: (id: string) => ctx.store.script(videoId(id)),
   saveScript: (id: string, raw: string) => { const v = videoId(id), s: Script = { lines: readScript(String(raw).slice(0, 10_000_000), ctx.store.video(v)?.durationSec ?? 0), at: Date.now() }; ctx.store.putScript(v, s); return s },
   dropScript: (id: string) => ctx.store.dropScript(videoId(id)),
-  /** Đoạn đang nghe dở thì đợi chung, để đóng rồi mở lại ô Kịch bản không tốn thêm lượt. */
+  /** Đang lấy dở thì đợi chung, để đóng rồi mở lại ô Kịch bản không tốn thêm lượt. Gemini viết tới đâu báo cho giao diện tới đó. */
   pullScript: (id: string) => {
     const v = videoId(id), key = getKey('gemini'); if (!isVideoId(v)) throw new AppError('input', 'Video mẫu không có kịch bản thật.'); if (!key) throw new AppError('key', 'Chưa có API key Gemini. Thêm key trong Cài đặt.')
-    const p = pulling.get(v) ?? pullNext(ctx.store, key, v, ctx.store.video(v)?.durationSec ?? 0, http).finally(() => pulling.delete(v)); pulling.set(v, p); return p
+    const p = pulling.get(v) ?? pullNext(ctx.store, key, v, ctx.store.video(v)?.durationSec ?? 0, http, { tell: lines => win?.webContents.send('script', v, lines) }).finally(() => pulling.delete(v)); pulling.set(v, p); return p
   },
-  translateScript: (id: string) => { const key = getKey('claude'); if (!key) throw new AppError('key', 'Chưa có API key Claude. Thêm key trong Cài đặt.'); return translateNext(ctx.store, key, videoId(id), http) },
+  /** Có key Gemini thì dịch bằng Gemini vì miễn phí, không thì dùng Claude. */
+  translateScript: (id: string) => { const free = getKey('gemini'), key = getKey('claude'); if (!free && !key) throw new AppError('key', 'Chưa có key để dịch. Thêm key Gemini trong Cài đặt.'); const v = videoId(id), p = turning.get(v) ?? translateNext(ctx.store, free ? askGemini(free, http) : key!, v, http).finally(() => turning.delete(v)); turning.set(v, p); return p },
   comments: (video: string, cursor: string | null) => ctx.service.comments(String(video), cursor ? String(cursor) : null),
   categories: (r: string) => ctx.service.categories(r),
   popular: (r: string, c: string) => ctx.service.popular(r, c),

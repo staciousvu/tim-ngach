@@ -2,6 +2,13 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.18.0
+- Mở ô Kịch bản là app gửi ngay link video cho Gemini, hỏi một lần cho cả bài. Gemini viết tới đâu chữ hiện ra tới đó, không phải đợi từng đoạn 10 phút.
+- App cho Gemini đọc bản chép lời có sẵn của video trước. Video không có bản chép thì Gemini mới nghe tiếng.
+- Video nước ngoài: bài gốc hiện trước để bạn đọc luôn, rồi app tự dịch sang tiếng Việt.
+- Dịch dùng key Gemini, không cần key Claude nữa. Kịch bản tiếng nước ngoài bạn tự dán vào cũng được dịch luôn.
+- Số phút của từng câu nay là ước chừng, vì Gemini chỉ ghi phút ở đầu mỗi đoạn. Bấm vào câu có thể lệch vài giây.
+
 ## 1.17.0
 - Kịch bản hiện thành bài văn liền mạch, chia đoạn, không có số phút chen vào. Câu đang nói được tô sáng, bấm vào câu nào thì video nhảy tới câu đó.
 - Muốn xem từng câu kèm số phút như trước thì bấm Theo phút. App nhớ kiểu bạn chọn.
