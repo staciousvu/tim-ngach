@@ -106,6 +106,10 @@ Thêm, xóa key và chọn AI, như hai phần ở trên.
 
 Sao lưu và khôi phục có thư mục riêng, xem [phần dưới](#sao-lưu-và-khôi-phục).
 
+### Chấm điểm tự động
+
+Đang khóa. Mục này giải thích vì sao và cách xin Google cho phép. Lý do đầy đủ ở [Nghiệp vụ](03-nghiep-vu.md#vì-sao-phần-chấm-điểm-tự-động-bị-khóa).
+
 ### Giới thiệu
 
 Số bản, nút Kiểm tra bản mới, công tắc **Tự kiểm tra và tải bản mới**, phần quyền riêng tư và mục **App gửi gì ra ngoài**.
@@ -124,7 +128,7 @@ Mọi thứ bạn làm ra chỉ nằm trên máy này. Hỏng ổ đĩa là mấ
 | Từ khóa đã lưu, ý tưởng, kênh theo dõi | Số liệu YouTube (app tự lấy lại) |
 | Kịch bản và bản dịch | Vị trí cửa sổ, chế độ chạy nền, thư mục sao lưu, nơi lưu file tải về |
 | Danh sách chờ còn dở, bộ lọc đã lưu | Nhãn Mới của các video cũ |
-| Lựa chọn trong Cài đặt, bản dịch thể loại, file CSV đã nhập | |
+| Lựa chọn trong Cài đặt, bản dịch thể loại, file CSV đã nhập | Dấu Đã xem, danh sách Tìm gần đây |
 
 File không đặt mật khẩu: ai mở được thư mục thì đọc được ghi chú của bạn.
 

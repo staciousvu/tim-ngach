@@ -34,6 +34,12 @@ E:\Tim-ngach
 |---|---|---|---|
 | Quét, lấy thêm | `Search.tsx`, `Results.tsx`, `More.tsx`, `Options.tsx` | `service.ts`, `youtube.ts` | lấy thêm, bộ nhớ |
 | Bộ lọc, xếp, theo kênh | `Results.tsx`, `Channels.tsx` | `filters.ts` | bộ lọc, gom kênh |
+| Tìm gần đây | `Recent.tsx`, `Search.tsx` | `db.ts` (`putRecent`) | tìm gần đây |
+| Dấu Đã lưu, Đã xem | `Marks.tsx`, `index.tsx` (`see`, `web`) | `db.ts` (`saved`, `seen`, `see`) | đã lưu, đã xem |
+| Chọn nhiều video, kênh | `Pick.tsx`, `Results.tsx`, `Channels.tsx`, `index.tsx` (`SaveDialog`) | `filters.ts` (`span`), `db.ts` (`addItems`) | chọn cả dãy, lưu nhiều mục |
+| Hoàn tác | `index.tsx` (`undo`), `Saved.tsx`, `Ideas.tsx` | `db.ts` (`erase`), `main.ts` (`undoable`) | hoàn tác |
+| Bộ lọc và tên cột đứng yên | `Hold.tsx` | | |
+| Khung chờ, báo đang quét nước nào | `Waiting.tsx` | `service.ts` (`tell` của `scan`) | quét nhiều nước |
 | So ảnh, tiêu đề | `Titles.tsx` | `words.ts` | cụm chữ lặp lại |
 | Cây thể loại | `CategoryPicker.tsx` | `categories.ts` | cây thể loại |
 | Dịch từ khóa | `Translate.tsx` | `ai.ts` (`translate`) | dịch từ khóa |
@@ -41,7 +47,9 @@ E:\Tim-ngach
 | Danh sách chờ | `Queue.tsx` | `queue.ts` | danh sách chờ |
 | Từ khóa, file CSV | `Keywords.tsx` | `words.ts`, `csv.ts` | gợi ý từ khóa, CSV |
 | Độ bền chủ đề | `Durable.tsx`, `Chart.tsx` | `wiki.ts` | độ bền, Wikipedia |
-| So nước, Soi kênh, trang khóa | `Other.tsx` | `service.ts` | soi kênh |
+| So nước, Soi kênh | `Other.tsx`, `Channels.tsx` (`ChannelCard`) | `service.ts`, `db.ts` (`peeks`) | soi kênh, kênh vừa soi |
+| Ô Đi nhanh, Ctrl+K, Ctrl+F | `Jump.tsx` | `filters.ts` (`byName`) | ô Đi nhanh |
+| Chấm điểm tự động (đang khóa) | `Settings.tsx` (`Locked`) | | trang Chấm điểm tự động |
 | Kênh theo dõi | `Follow.tsx` | `service.ts`, `db.ts` | kênh theo dõi |
 | Tìm trong kho | `Stock.tsx` | `db.ts` | tìm trong kho |
 | Ngách đã lưu | `Saved.tsx` | `db.ts`, `review.ts`, `monitor.ts` | ngách tự quét, mốc |
@@ -74,7 +82,7 @@ E:\Tim-ngach
 | `service.ts` | Nghiệp vụ quét, bộ nhớ 24 giờ, Dành cho bạn, soi kênh, kênh theo dõi, video mới | `Service`, `Gate`, `parseChannelLink`, `LONG` |
 | `queue.ts` | Danh sách chờ | `Queue`, `nextReset`, `cleanQuery` |
 | `monitor.ts` | Việc hằng ngày, mốc báo | `runDaily`, `refresh`, `worthKeeping` |
-| `filters.ts` | Lọc và xếp video, kênh. Chạy trong cửa sổ | `applyFilter`, `sortRows`, `channelsOf`, `matcher` |
+| `filters.ts` | Lọc và xếp video, kênh. Chạy trong cửa sổ | `applyFilter`, `sortRows`, `channelsOf`, `matcher`, `span` |
 | `words.ts` | Tách chữ từ tiêu đề, thẻ. Kiểu tiêu đề, cụm lặp lại | `suggestions`, `phrases`, `STYLES`, `isQuestion` |
 | `similar.ts` | Chọn cụm chữ để tìm video tương tự, tìm chỗ tô chữ | `similarWords`, `hits` |
 | `categories.ts` | 304 thể loại, 17 nhóm, từ khóa theo ngôn ngữ | `TREE`, `CATS`, `catTerm`, `findCats`, `OLD` (tên cũ) |
@@ -127,7 +135,7 @@ E:\Tim-ngach
 |---|---|
 | `index.html` | Khung trang và CSP |
 | `index.tsx` | Khởi động, menu, đổi trang, trạng thái dùng chung (`Ctx`), lời báo |
-| `lib.tsx` | `call`, `callLive`, `useApp`, `useAi`, danh sách menu `NAV`, biểu tượng `Icon`, `Flag`, `Country`, `Dialog`, cách viết số và ngày |
+| `lib.tsx` | `call`, `callLive`, `useApp`, `useAi`, danh sách menu `NAV`, các nhóm của Cài đặt `PARTS`, biểu tượng `Icon`, `Flag`, `Country`, `Dialog`, cách viết số và ngày |
 | `style.css` | Toàn bộ kiểu dáng |
 | `motion.ts` | Phần hiệu ứng cần mã: vạch menu trượt, hộp thoại mờ dần |
 | `trx.ts` | Dịch câu có phần tử giao diện ở giữa |
@@ -138,8 +146,11 @@ E:\Tim-ngach
 | File | Việc |
 |---|---|
 | `ForYou.tsx`, `Search.tsx`, `Queue.tsx`, `Keywords.tsx`, `Durable.tsx`, `Follow.tsx`, `Stock.tsx`, `Saved.tsx`, `Ideas.tsx`, `ThumbTest.tsx`, `Settings.tsx` | Mỗi file một trang |
-| `Other.tsx` | Ba trang nhỏ: So nước, Soi kênh, Chấm điểm tự động |
+| `Other.tsx` | Hai trang nhỏ: So nước, Soi kênh |
+| `Jump.tsx` | Hộp Đi nhanh `Jump` và phím tắt chung của app `useKeyboard` |
 | `Results.tsx`, `Channels.tsx`, `Titles.tsx` | Bảng kết quả dùng ở nhiều trang; menu ba chấm nằm ở `rowActions` |
+| `Hold.tsx`, `Marks.tsx`, `Waiting.tsx`, `Recent.tsx` | Thanh lọc và khung bảng đứng yên khi cuộn, nút Đã lưu và nhãn Đã xem, khung chờ, Tìm gần đây |
+| `Pick.tsx` | Chọn nhiều mục: `usePicks`, ô chọn `Tick`, `TickAll`, thanh nút `Batch` |
 | `Options.tsx`, `CategoryPicker.tsx`, `Translate.tsx`, `More.tsx` | Ô chọn khi quét, cây thể loại, nút dịch, nút lấy thêm |
 | `Cover.tsx`, `Player.tsx`, `Script.tsx`, `Comments.tsx` | Khung xem ảnh, video, kịch bản, bình luận |
 | `Similar.tsx`, `Split.tsx`, `Spark.tsx` | Trang Video tương tự, hộp Chia nhỏ, hộp Chưa biết làm gì |

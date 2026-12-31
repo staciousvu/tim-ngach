@@ -5,6 +5,7 @@ import { isVideoId } from '../core/player.ts'
 import type { Row, Video } from '../core/types.ts'
 import { Comments } from './Comments.tsx'
 import { call, dur, fmt, Icon, type IconName, places, useApp, type ViewOptions } from './lib.tsx'
+import { Watched } from './Marks.tsx'
 import { useModal } from './motion.ts'
 import { type Fault, Player, type Remote } from './Player.tsx'
 import { ScriptPanel } from './Script.tsx'
@@ -13,8 +14,8 @@ import { tr } from '../core/lang.ts'
 const watch = (id: string) => `https://www.youtube.com/watch?v=${id}`
 /** Ảnh bìa trong danh sách. Bấm vào ảnh thì mở video ở trình duyệt, rê chuột thì hiện nút xem ảnh lớn và nút xem video trong app. rows: danh sách đang hiện, để xem ảnh trước và ảnh sau. */
 export function Shot({ r, rows }: { r: Row; rows?: Row[] }) {
-  const app = useApp(), v = r.video, play = () => void call('openLink', watch(v.id))
-  return <div className="shot"><a href={watch(v.id)} aria-label={tr`Mở trên YouTube: ${v.title}`} onClick={e => { e.preventDefault(); play() }}>{v.thumb ? <img src={v.thumb} alt="" loading="lazy" /> : <span className="noimg">{tr('Chưa có ảnh')}</span>}</a>
+  const app = useApp(), v = r.video, play = () => app.web(watch(v.id))
+  return <div className="shot"><a href={watch(v.id)} aria-label={tr`Mở trên YouTube: ${v.title}`} onClick={e => { e.preventDefault(); play() }}>{v.thumb ? <img src={v.thumb} alt="" loading="lazy" /> : <span className="noimg">{tr('Chưa có ảnh')}</span>}</a><Watched id={v.id} />
     {v.thumb && <div className="over"><button aria-label={tr`Xem ảnh bìa: ${v.title}`} onClick={() => app.cover(r, rows)}><Icon n="anh" />{tr('Xem ảnh')}</button><button aria-label={tr`Xem video: ${v.title}`} onClick={() => app.cover(r, rows, { film: true })}><Icon n="play" />{tr('Xem video')}</button></div>}</div>
 }
 /** Ảnh nhỏ, không đủ chỗ cho hai nút: bấm vào là xem ảnh lớn. */
@@ -40,6 +41,7 @@ export function Viewer({ show, onClose }: { show: Showing; onClose(): void }) {
   const src = pic?.id === v.id ? pic.src : '', found = facts?.id === v.id ? facts.look : null
   useModal(ref, true)
   useEffect(() => { window.api.onLeavePlayer(() => leave()); return () => window.api.onLeavePlayer(() => {}) }, [])
+  useEffect(() => { if (film) app.see(v.id) }, [v.id, film]) // xem ngay trong app cũng là đã xem
   useEffect(() => { if (film) return; let on = true; setError(''); call<string>('cover', v.id).then(s => { if (on) setPic({ id: v.id, src: s }) }, e => { if (on) setError((e as Error).message) }); return () => { on = false } }, [v.id, again, film])
   useEffect(() => { if (!read || !src || found) return; let on = true; measure(src).then(l => { if (on) setFacts({ id: v.id, look: l }) }, () => { if (on) setError(tr('Không đọc được ảnh này để phân tích.')) }); return () => { on = false } }, [read, src])
   const leave = () => flushSync(onClose) // đóng xong hẳn rồi mới làm việc tiếp theo, để con trỏ đã về đúng nút vừa bấm
@@ -68,7 +70,7 @@ export function Viewer({ show, onClose }: { show: Showing; onClose(): void }) {
         : <div className="frame" data-close="1" onWheel={wheel}><div className="sheet" data-zoomed={zoom.k > 1 || undefined}><img ref={image} key={v.id} src={src || v.thumb} alt={tr`Ảnh bìa của video ${v.title}`} draggable={false} style={{ transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.k})` }}
           onLoad={e => { if (src) setSize(`${e.currentTarget.naturalWidth} × ${e.currentTarget.naturalHeight}`) }} onDoubleClick={e => scale(zoom.k > 1 ? 1 : 2, ...spot(e))}
           onPointerDown={e => { if (zoom.k > 1 && e.button === 0) { e.currentTarget.setPointerCapture(e.pointerId); hold.current = { x: e.clientX - zoom.x, y: e.clientY - zoom.y } } }} onPointerMove={drag} onPointerUp={() => { hold.current = null }} onPointerCancel={() => { hold.current = null }} /></div></div>}
-      {film && side === 'kichban' && <ScriptPanel key={v.id} video={v} start={from.current} tick={tick} seek={fault || !isVideoId(v.id) ? null : seek} broad={broad} setBroad={setBroad} onOpen={() => void call('openLink', watch(v.id))} onKey={k => { leave(); app.go('caidat', 'key', k) }} />}{film && side === 'binhluan' && <Comments key={v.id} video={v} />}
+      {film && side === 'kichban' && <ScriptPanel key={v.id} video={v} start={from.current} tick={tick} seek={fault || !isVideoId(v.id) ? null : seek} broad={broad} setBroad={setBroad} onOpen={() => app.web(watch(v.id))} onKey={k => { leave(); app.go('caidat', 'key', k) }} />}{film && side === 'binhluan' && <Comments key={v.id} video={v} />}
       {!film && read && <aside aria-label={tr('Phân tích ảnh')} aria-busy={!found}><h2>{tr('Phân tích ảnh')}</h2>{found ? <>
         <ul className="tones" aria-label={tr('Màu chính')}>{found.colors.map((c, i) => <li key={i}><i style={{ background: `rgb(${c.r}, ${c.g}, ${c.b})` }} />{c.name}<b>{c.share}%</b></li>)}</ul>
         <dl>{lookLines(found).map(l => <div key={l.name}><dt>{l.name}</dt><dd>{l.value}</dd><dd className="muted">{l.note}</dd></div>)}</dl>
@@ -78,7 +80,7 @@ export function Viewer({ show, onClose }: { show: Showing; onClose(): void }) {
       {tool('anh', tr('Ảnh bìa'), () => mode(false), { on: !film, word: true })}{tool('play', 'Video', () => mode(true), { on: film, word: true })}<hr />
       {film ? <>{tool('kichban', tr('Kịch bản'), () => open('kichban'), { on: side === 'kichban', word: true })}{tool('binhluan', tr('Bình luận'), () => open('binhluan'), { on: side === 'binhluan', word: true })}</> : <>{tool('phantich', tr('Phân tích'), () => setRead(!read), { on: read, word: true })}{tool('capnhat', tr('Tải ảnh'), () => void save(), { word: true, off: busy })}
       {tool('chep', tr('Sao chép ảnh'), () => void copy(), { off: busy })}{tool('dienthoai', tr('Xem cỡ điện thoại'), () => { setSmall(!small); setZoom({ k: 1, x: 0, y: 0 }) }, { on: small })}{tool('thunho', tr('Thu nhỏ'), () => step(-1), { off: small || zoom.k === STEPS[0] })}{tool('phongto', tr('Phóng to'), () => step(1), { off: small || zoom.k === STEPS.at(-1) })}</>}<hr />
-      {tool('open', tr('Mở ở trình duyệt'), () => void call('openLink', watch(v.id)))}{tool('tim', tr('Tìm video tương tự'), () => { leave(); show.similar ? show.similar(v) : app.similar(v, places(r)[0] ?? '') })}</div>
-    <div className={`said${(film ? fault : note?.bad || error) ? ' bad' : ''}`} role={(film ? fault : note?.bad || error) ? 'alert' : 'status'}>{film ? fault && <p>{fault.text}{fault.retry ? <button className="text" onClick={() => { setFault(null); setRound(round + 1) }}>{tr('Thử lại')}</button> : <button className="text" onClick={() => void call('openLink', watch(v.id))}>{tr('Mở ở trình duyệt')}</button>}</p> : note ? <p>{note.text}{note.folder && <button className="text" onClick={() => void doIt(async () => { await call('coverShow'); return null })}>{tr('Mở thư mục')}</button>}</p>
+      {tool('open', tr('Mở ở trình duyệt'), () => app.web(watch(v.id)))}{tool('tim', tr('Tìm video tương tự'), () => { leave(); show.similar ? show.similar(v) : app.similar(v, places(r)[0] ?? '') })}</div>
+    <div className={`said${(film ? fault : note?.bad || error) ? ' bad' : ''}`} role={(film ? fault : note?.bad || error) ? 'alert' : 'status'}>{film ? fault && <p>{fault.text}{fault.retry ? <button className="text" onClick={() => { setFault(null); setRound(round + 1) }}>{tr('Thử lại')}</button> : <button className="text" onClick={() => app.web(watch(v.id))}>{tr('Mở ở trình duyệt')}</button>}</p> : note ? <p>{note.text}{note.folder && <button className="text" onClick={() => void doIt(async () => { await call('coverShow'); return null })}>{tr('Mở thư mục')}</button>}</p>
       : error && <p>{tr`${error} Đang hiện ảnh nhỏ.`} <button className="text" onClick={() => setAgain(again + 1)}>{tr('Thử lại')}</button></p>}</div></dialog>
 }

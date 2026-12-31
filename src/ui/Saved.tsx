@@ -3,6 +3,7 @@ import { countryName } from '../core/places.ts'
 import { CHECKLIST, ownIncome, ownScore, PRESETS, STATUS } from '../core/review.ts'
 import type { Idea, News, Niche, NicheItem, RatingKey, Row, Status } from '../core/types.ts'
 import { STAGES } from './Ideas.tsx'
+import { SaveButton } from './Marks.tsx'
 import { Menu } from './Menu.tsx'
 import { rowActions, VideoCard } from './Results.tsx'
 import { AI_NAME } from '../core/prefs.ts'
@@ -10,12 +11,14 @@ import { call, callLive, date, dateTime, Dialog, fmt, Icon, Link, Num, parseNum,
 import { lang, locale, tr, trs } from '../core/lang.ts'
 
 const one = (v: number) => v.toLocaleString(locale(), { maximumFractionDigits: 1 })
-export function Saved() {
+/** first: ngách cần mở ngay, khi đi tới từ hộp Đi nhanh. */
+export function Saved({ first, onOpened }: { first: number | null; onOpened(): void }) {
   const app = useApp(), [list, setList] = useState<Niche[] | null>(null), [id, setId] = useState<number | null>(null), [st, setSt] = useState<Status | ''>(''), [name, setName] = useState(''), [busy, setBusy] = useState(false)
   /** Lưu nốt những gì vừa sửa ở ngách đang mở, để danh sách và file xuất không lấy bản cũ. */
   const save = useRef<() => Promise<void>>(async () => {})
   const load = () => app.run(async () => { await save.current(); const l = await call<Niche[]>('niches'); setList(l); setId(i => l.some(n => n.id === i) ? i : l[0]?.id ?? null) })
   useEffect(() => { void load() }, [app.changed, app.boot.sample])
+  useEffect(() => { if (first === null) return; setSt(''); setId(first); onOpened() }, [first])
   const create = () => app.run(async () => { const n = await call<Niche>('createNiche', name); setName(''); setSt(''); setId(n.id); setList(l => [n, ...(l ?? [])]) })
   const shown = list?.filter(n => !st || n.status === st) ?? []
   return <><header className="head"><h1>{tr('Ngách đã lưu')}</h1><div className="acts"><button disabled={busy || !list?.length} onClick={async () => { setBusy(true); const n = await app.run(async () => { await save.current(); return call<number>('refreshNow') }); setBusy(false); if (n !== undefined) { app.toast(n ? tr`Đã cập nhật ${n} mục.` : tr('Chưa có kênh hoặc video mẫu để cập nhật.')); app.reload(true) } }}><Icon n="refresh" />{busy ? tr('Đang cập nhật…') : tr('Cập nhật số liệu')}</button>
@@ -25,10 +28,10 @@ export function Saved() {
       <label className="inline">{tr('Trạng thái')}<select value={st} onChange={e => setSt(e.target.value as Status | '')}><option value="">{tr('Tất cả')}</option>{Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{tr(v)}</option>)}</select></label>
       <ul>{shown.map(n => { const s = ownScore(n.ratings, n.weights); return <li key={n.id}><button aria-current={n.id === id} onClick={() => setId(n.id)}><b>{n.name}</b><span>{tr(STATUS[n.status])}{!!app.unseen.niches[n.id] && <em>{tr`${fmt(app.unseen.niches[n.id])} video mới`}</em>}{s.score !== null && <mark title={tr`Điểm bạn tự chấm, đã chấm ${s.rated} trong ${s.total} mục`}>{one(s.score)}/5{s.rated < s.total && tr` (${s.rated}/${s.total} mục)`}</mark>}</span></button></li> })}</ul>
       {list && !shown.length && <p className="muted">{list.length ? tr('Không có ngách ở trạng thái này.') : tr('Chưa có ngách nào. Đặt tên ở trên, hoặc bấm Lưu ở một video bạn tìm được.')}</p>}
-    </aside>{id !== null && list ? <Detail key={id} id={id} save={save} onChange={n => setList(l => l!.map(x => x.id === n.id ? n : x))} onDelete={() => { setId(null); void load() }} /> : <div />}</div></>
+    </aside>{id !== null && list ? <Detail key={id} id={id} save={save} onChange={n => setList(l => l!.map(x => x.id === n.id ? n : x))} onDelete={back => { setId(null); void load(); app.undo(tr('Đã xóa ngách.'), back, tr('Đã lấy lại ngách.'), () => setId(id)) }} /> : <div />}</div></>
 }
 
-function Detail({ id, save, onChange, onDelete }: { id: number; save: { current: () => Promise<void> }; onChange(n: Niche): void; onDelete(): void }) {
+function Detail({ id, save, onChange, onDelete }: { id: number; save: { current: () => Promise<void> }; onChange(n: Niche): void; onDelete(back: number): void }) {
   const app = useApp(), { name: ai, want } = useAi(), [n, setN] = useState<Niche | null>(null), [items, setItems] = useState<NicheItem[]>([]), [ideas, setIdeas] = useState<Idea[]>([]), [news, setNews] = useState<News | null>(null), seen = useVisible(), [idea, setIdea] = useState(''), [ask, setAsk] = useState<'delete' | 'ai' | null>(null), [preview, setPreview] = useState(''), [busy, setBusy] = useState(false), [draft, setDraft] = useState(''), [tags, setTags] = useState('')
   // AI viết thêm thì trang đi theo chữ mới, trừ khi người dùng đã cuộn lên đọc phần trên.
   const tip = useRef<HTMLParagraphElement>(null), tall = useRef(0)
@@ -70,7 +73,7 @@ function Detail({ id, save, onChange, onDelete }: { id: number; save: { current:
 
     <section><h2>{tr('Góp ý từ AI')}</h2>{ai ? <button disabled={busy} onClick={() => app.run(async () => { await flush(); setPreview(await call<string>('aiPreview', id)); setAsk('ai') })}>{busy ? tr`${ai} đang trả lời…` : tr('Xem trước nội dung gửi')}</button> : <p className="muted">{tr('Đang tắt.')} <button className="text" onClick={() => app.go('caidat', 'key', want)}>{tr`Thêm key ${AI_NAME[want]}`}</button> {tr('để dùng.')}</p>}{busy ? <p className="ai" aria-busy="true" ref={tip}><span className="typing">{draft || tr`${ai} đang đọc ghi chú của bạn… `}</span></p> : n.aiText && <p className="ai">{n.aiText}</p>}</section>
 
-    {ask === 'delete' && <Dialog title={tr('Xóa ngách này?')} onClose={() => setAsk(null)}><p>{tr`Ghi chú, điểm tự chấm, mẫu và mốc báo của "${n.name}" sẽ mất và không lấy lại được.`}{ideas.length > 0 && tr(' Các ý tưởng vẫn còn ở trang Ý tưởng video.')}</p><div className="acts"><button autoFocus onClick={() => setAsk(null)}>{tr('Giữ lại')}</button><button className="danger" onClick={() => app.run(async () => { clearTimeout(timer.current); pending.current = {}; await call('deleteNiche', id); app.toast(tr('Đã xóa ngách.')); onDelete() })}>{tr('Xóa ngách')}</button></div></Dialog>}
+    {ask === 'delete' && <Dialog title={tr('Xóa ngách này?')} onClose={() => setAsk(null)}><p>{tr`Ghi chú, điểm tự chấm, mẫu và mốc báo của "${n.name}" sẽ bị xóa. Lỡ tay thì bấm Hoàn tác ngay sau đó.`}{ideas.length > 0 && tr(' Các ý tưởng vẫn còn ở trang Ý tưởng video.')}</p><div className="acts"><button autoFocus onClick={() => setAsk(null)}>{tr('Giữ lại')}</button><button className="danger" onClick={() => app.run(async () => { await flush(); onDelete(await call<number>('deleteNiche', id)) })}>{tr('Xóa ngách')}</button></div></Dialog>}
     {ask === 'ai' && <Dialog title={tr`Gửi nội dung này cho ${ai}?`} onClose={() => setAsk(null)}><p>{tr`Chỉ có chữ và điểm bạn tự nhập. Kiểm tra để chắc rằng bạn không dán số liệu YouTube vào ghi chú.${ai === 'Gemini' ? tr(' Với key miễn phí, Google có thể dùng nội dung này để cải thiện sản phẩm của họ.') : tr(' Lượt gửi này có tính phí.')}`}</p><pre>{preview}</pre><div className="acts"><button onClick={() => setAsk(null)}>{tr('Không gửi')}</button><button className="primary" onClick={async () => { setAsk(null); setDraft(''); setBusy(true); const t = await app.run(() => callLive<string, string>(`gopy:${id}`, setDraft, 'aiAsk', id, preview)); setBusy(false); if (t) setN(x => x && { ...x, aiText: t }) }}>{tr('Gửi')}</button></div></Dialog>}
   </article>
 }
@@ -78,7 +81,7 @@ function Detail({ id, save, onChange, onDelete }: { id: number; save: { current:
 function Appeared({ news, query }: { news: News; query: Niche['query'] }) {
   const app = useApp(), [all, setAll] = useState(false), FEW = 3
   return <section className="appeared"><div className="part-head"><h2>{tr('Video mới xuất hiện')}</h2><p className="source-note">{tr`Chưa từng có ở các lần quét trước của ngách này. ${app.boot.sample ? tr('Số liệu mẫu') : tr('Số liệu từ YouTube')}${news.fetchedAt ? tr`, lấy lúc ${dateTime(news.fetchedAt)}` : ''}.`}</p></div>
-    <ul className="cards">{news.rows.slice(0, all ? undefined : FEW).map(r => <VideoCard key={r.video.id} r={r} rows={news.rows} spotted buttons={<div className="rowacts"><button onClick={() => app.save({ kind: 'video', ref: r.video.id, title: r.video.title }, query)}><Icon n="save" />{tr('Lưu')}</button><Menu label={tr`Thao tác khác với ${r.video.title}`} items={rowActions(app, r, false, news.rows)} /></div>} />)}</ul>
+    <ul className="cards">{news.rows.slice(0, all ? undefined : FEW).map(r => <VideoCard key={r.video.id} r={r} rows={news.rows} spotted buttons={<div className="rowacts"><SaveButton kind="video" id={r.video.id} title={r.video.title} q={query} /><Menu label={tr`Thao tác khác với ${r.video.title}`} items={rowActions(app, r, false, news.rows)} /></div>} />)}</ul>
     {news.rows.length > FEW && <button className="more" onClick={() => setAll(!all)}>{all ? tr('Thu gọn') : tr`Xem cả ${fmt(news.rows.length)} video`}</button>}</section>
 }
 /** RPM có phần thập phân; chấp nhận cả dấu phẩy và dấu chấm. */
@@ -94,5 +97,5 @@ function Item({ i, niche, country, reload }: { i: NicheItem; niche: number; coun
     {d && <dl>{i.previous && <div><dt>{date(i.previous.at)}</dt><dd>{fmt(i.previous.value)}</dd></div>}<div><dt>{date(d.fetchedAt)}</dt><dd><b>{fmt(v)}</b> {unit}</dd></div></dl>}
     <div className="alerts">{i.alerts.map(a => <span key={a.id} className={a.firedAt ? 'hit' : ''}>{a.firedAt ? tr`Đã chạm ${fmt(a.target)} ngày ${date(a.firedAt)}` : tr`Báo khi đạt ${fmt(a.target)} ${unit}`}<button aria-label={tr`Bỏ mốc ${fmt(a.target)}`} onClick={() => act('deleteAlert', a.id)}>×</button></span>)}
       <form className="join" onSubmit={e => { e.preventDefault(); const n = parseNum(t); if (n) { setT(''); void act('addAlert', i.kind, i.ref, i.kind === 'video' ? 'views' : 'subs', n) } }}><Num aria-label={tr`Mốc ${unit} cần báo`} value={parseNum(t)} onChange={x => setT(String(x ?? ''))} placeholder={tr`Mốc ${unit}`} /><button disabled={!parseNum(t)}>{tr('Đặt mốc')}</button></form></div>
-    <div className="rowacts"><button onClick={() => act('removeItem', niche, i.kind, i.ref)}>{tr('Bỏ mẫu')}</button>{i.video && <Menu label={tr`Thao tác khác với ${i.video.title}`} items={rowActions(app, { country, video: i.video, channel: i.channel })} />}</div></li>
+    <div className="rowacts"><button onClick={() => app.run(async () => { app.undo(tr('Đã bỏ mẫu.'), await call<number>('removeItem', niche, i.kind, i.ref), tr('Đã lấy lại mẫu.')); reload() })}>{tr('Bỏ mẫu')}</button>{i.video && <Menu label={tr`Thao tác khác với ${i.video.title}`} items={rowActions(app, { country, video: i.video, channel: i.channel })} />}</div></li>
 }

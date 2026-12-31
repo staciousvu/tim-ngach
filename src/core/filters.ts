@@ -66,6 +66,18 @@ export function sortRows(rows: Row[], key: SortKey, desc = true): Row[] {
   })
 }
 
+/** Giữ Shift bấm mục thứ hai thì chọn cả dãy: mọi mục từ lần bấm trước tới lần bấm này, theo thứ tự đang hiện. */
+export function span(ids: string[], from: string | null, to: string): string[] {
+  const a = from === null ? -1 : ids.indexOf(from), b = ids.indexOf(to)
+  return a < 0 ? [to] : ids.slice(Math.min(a, b), Math.max(a, b) + 1)
+}
+
+/** Tìm theo tên trong hộp Đi nhanh: có đủ các chữ đã gõ, không cần dấu. Tên bắt đầu bằng chữ đã gõ đứng trước, sau đó tới tên có một từ bắt đầu như vậy, còn lại giữ thứ tự cũ. */
+export function byName<T extends { text: string }>(list: T[], text: string): T[] {
+  const t = fold(text).replace(/\s+/g, ' ').trim(), rank = (s: string) => s.startsWith(t) ? 0 : s.includes(' ' + t) ? 1 : 2
+  return list.filter(x => matcher(text)(x.text)).sort((a, b) => rank(fold(a.text)) - rank(fold(b.text)))
+}
+
 /** Kênh xuất hiện trong kết quả quét, mỗi kênh một dòng, chỉ gồm số gốc. */
 export interface ChannelRow { channel: Channel; countries: string[] }
 export interface ChannelFilter { minSubs?: number | null; maxSubs?: number | null; minViews?: number | null; maxViews?: number | null; maxVideos?: number | null; after?: string; text?: string; country?: string }

@@ -72,7 +72,7 @@ Ví dụ bấm **Quét** ở Tìm ngách:
 1. `Search.tsx` gom lựa chọn thành một `Query` rồi gọi `call('scan', q)`.
 2. `call` (trong `lib.tsx`) gọi `window.api.call`, `preload.ts` chuyển qua kênh IPC tên `api`.
 3. `main.ts` kiểm tra lệnh đến từ đúng cửa sổ của app và tên có trong bảng `handlers`, rồi chạy `ctx.service.scan(q)`.
-4. `Service.scan` xem trong máy đã có kết quả 24 giờ chưa; chưa thì gọi `YouTubeApi`, ghi vào `Store`.
+4. `Service.scan` xem trong máy đã có kết quả 24 giờ chưa; chưa thì gọi `YouTubeApi`, ghi vào `Store`. Mỗi nước phải hỏi YouTube thì báo một lần qua kênh `ai`, để giao diện ghi đang quét nước nào.
 5. Kết quả về dạng `{ ok: true, data }`. Hỏng thì `{ ok: false, code, message }`.
 6. `call` ném lỗi có `message`; `app.run(...)` bắt lấy và hiện lời báo ở góc dưới.
 7. `Results.tsx` lọc và xếp ngay trong cửa sổ, không hỏi lại `main`.
@@ -88,21 +88,25 @@ Tất cả nằm trong đối tượng `handlers` ở [`src/main/main.ts`](../..
 | Chung | `boot` | Trạng thái ban đầu: có key nào, bản mẫu hay thật, lựa chọn cá nhân, số bản |
 | | `openLink` | Mở link ở trình duyệt. Chỉ `https` và chỉ các trang trong danh sách `LINKS` |
 | Quét | `scan`, `more` | Quét, lấy trang tiếp. Tham số `'cu'` mở kết quả cũ, `'moi'` lấy số mới |
+| | `recents`, `dropRecent` | Các lần tìm gần đây, bỏ một lần |
+| | `marks`, `see` | Video và kênh đã lưu, video đã xem; đặt hoặc bỏ dấu đã xem |
 | | `similar` | Video tương tự |
 | | `categories`, `popular` | Bảng video phổ biến của YouTube |
 | | `terms`, `gaps`, `translate` | Từ khóa của thể loại theo nước, nước nào thiếu bản dịch, nhờ AI dịch |
 | Dành cho bạn | `forYouPrefs`, `setForYouPrefs`, `trends`, `trending`, `trendingMore` | |
 | Danh sách chờ | `queue`, `queueAdd`, `queuePause`, `queueRetry`, `queueRemove`, `queueClear` | |
-| Kênh | `profile` | Soi kênh |
+| Kênh | `profile` | Soi kênh, và ghi kênh đó vào danh sách vừa soi |
+| | `peeks`, `dropPeek` | Kênh vừa soi và kênh theo dõi bằng số có sẵn trong máy, không gọi YouTube; bỏ một kênh |
 | | `follows`, `follow`, `followLink`, `feed`, `unseen` | Kênh theo dõi và số video mới chưa xem |
 | Kho | `stock` | Mọi video trong 30 ngày |
 | Ảnh bìa | `cover`, `coverSave`, `coverShow`, `coverCopy` | |
 | Kịch bản | `script`, `saveScript`, `dropScript`, `pullScript`, `translateScript` | |
 | Bình luận | `comments` | |
 | AI gợi ý | `split`, `spark`, `sparkLast` | Chia nhỏ, gợi ý chủ đề, câu trả lời lần trước |
-| Ngách | `niches`, `niche`, `createNiche`, `patchNiche`, `deleteNiche`, `addItem`, `removeItem`, `addAlert`, `deleteAlert`, `refreshNow` | |
+| Ngách | `niches`, `niche`, `createNiche`, `patchNiche`, `deleteNiche`, `addItems`, `removeItem`, `addAlert`, `deleteAlert`, `refreshNow` | `addItems` lưu một hay nhiều mục cùng loại |
 | | `aiPreview`, `aiAsk` | Xem trước và gửi góp ý. `aiAsk` từ chối nếu nội dung khác bản đã xem trước |
-| Ý tưởng | `ideas`, `addIdea`, `patchIdea`, `splitIdeas`, `addIdeaRef`, `deleteIdea` | |
+| Ý tưởng | `ideas`, `addIdea`, `patchIdea`, `splitIdeas`, `addIdeaRefs`, `deleteIdea` | |
+| Hoàn tác | `undo` | Nhận mã mà `deleteNiche`, `removeItem`, `deleteIdea` trả về, hoặc trường `undo` của `addItems`, `addIdeaRefs`. Chỉ việc gần nhất còn hoàn tác được |
 | Từ khóa | `keywords`, `addKeyword`, `deleteKeyword`, `imports`, `importCsv`, `setImportSource`, `deleteImport` | |
 | Bộ lọc | `filters`, `saveFilter`, `deleteFilter` | |
 | Wikipedia | `wikiSearch`, `wikiTopic`, `wikiOthers` | |
@@ -120,7 +124,7 @@ Lệnh nào cũng phải tự kiểm tra tham số, vì giao diện có thể g�
 |---|---|---|
 | `changed` | `onChanged` | Dữ liệu vừa đổi ở phía sau. Kèm một câu để hiện, hoặc `null` |
 | `queue` | `onQueue` | Danh sách chờ đổi trạng thái |
-| `ai` | `onAi` | AI viết thêm chữ. Kèm mã việc và phần đã có |
+| `ai` | `onAi` | AI viết thêm chữ, hoặc lần quét sang nước khác (mã việc `quet:…`). Kèm mã việc và phần đã có |
 | `script` | `onScript` | Gemini chép thêm kịch bản |
 | `update` | `onUpdate` | Trạng thái cập nhật app |
 | `go` | `onGo` | Bấm vào thông báo Windows, mở trang tương ứng |

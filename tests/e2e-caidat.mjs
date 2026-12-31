@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { hold, keyCard, putKey, talk } from './e2e-ai.mjs'
 
-const PARTS = ['Chung', 'Tìm kiếm', 'Thông báo', 'API key', 'Dữ liệu', 'Giới thiệu'], GPT = 'sk-khoa-openai-gia-de-kiem-tra-0000', GEM = 'AQ.khoa-gemini-gia-de-kiem-tra-0000'
+const PARTS = ['Chung', 'Tìm kiếm', 'Thông báo', 'API key', 'Dữ liệu', 'Chấm điểm tự động', 'Giới thiệu'], GPT = 'sk-khoa-openai-gia-de-kiem-tra-0000', GEM = 'AQ.khoa-gemini-gia-de-kiem-tra-0000'
 export async function setting({ app, p, data, shot, nav, cfg }) {
   const main = p.locator('main:not([inert])'), conf = main.locator('.settings'), pick = main.getByLabel('AI dùng trong app'), row = main.locator('.opt', { hasText: 'AI dùng trong app' }), opened = k => keyCard(p, k).evaluate(e => e.open)
   const size = async (w, h) => { await app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0].setSize(w, h), [w, h]); await p.waitForFunction(w => Math.abs(innerWidth - w) < 24, w); await p.waitForTimeout(200) }

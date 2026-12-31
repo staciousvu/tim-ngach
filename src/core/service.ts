@@ -3,7 +3,7 @@ import { category, catTerm } from './categories.ts'
 import { ANY, COUNTRIES } from './places.ts'
 import { clean } from './words.ts'
 import { MAX_WORDS } from './similar.ts'
-import { AppError, type Channel, type CommentPage, type Duration, type ErrorCode, type Feed, type ForYouPrefs, type News, type Niche, type Query, type Row, type ScanResult, type Video } from './types.ts'
+import { AppError, type Channel, type CommentPage, type Duration, type ErrorCode, type Feed, type ForYouPrefs, type News, type Niche, type Query, type Row, type ScanResult, type Step, type Video } from './types.ts'
 import type { YouTube } from './youtube.ts'
 import { tr } from './lang.ts'
 
@@ -54,9 +54,9 @@ export class Service {
   }
   private cached(j: Job, maxAge: number) { return this.store.search(j.key, this.clock() - Math.max(maxAge, DAY)) }
 
-  /** Kết quả mới hơn maxAge thì dùng lại, không gọi YouTube. Gọi hỏng thì vẫn giữ kết quả của 24 giờ qua nếu có. */
-  async scan(q: Query, maxAge = DAY, gate: Gate = { stop: null }, open = false): Promise<ScanResult> {
-    const jobs = this.jobs(q, open)
+  /** Kết quả mới hơn maxAge thì dùng lại, không gọi YouTube. Gọi hỏng thì vẫn giữ kết quả của 24 giờ qua nếu có. tell: báo mỗi khi sang một nước phải hỏi YouTube. */
+  async scan(q: Query, maxAge = DAY, gate: Gate = { stop: null }, open = false, tell?: (s: Step) => void): Promise<ScanResult> {
+    const jobs = this.jobs(q, open), places = [...new Set(jobs.map(j => j.country))]; let told = ''
     if (!jobs.length) throw new AppError('input', tr('Nhập từ khóa và chọn ít nhất một độ dài video.'))
     const ids = new Map<string, Set<string>>(), failed: ScanResult['failed'] = []
     let oldest: number | null = null, more = false, fresh = maxAge < DAY
@@ -64,6 +64,7 @@ export class Service {
       let hit = this.cached(j, maxAge)
       if ((!hit || hit.at <= this.clock() - maxAge) && !failed.some(f => f.country === j.country)) try {
         if (gate.stop) throw gate.stop
+        if (told !== j.country) tell?.({ country: told = j.country, at: places.indexOf(j.country) + 1, of: places.length })
         hit = { ...await this.page(q, j, null), at: this.clock() }
         this.store.putSearch(j.key, hit.ids, hit.next, hit.at); fresh = true
       } catch (e) {
@@ -76,6 +77,7 @@ export class Service {
       const set = ids.get(j.country) ?? new Set(); hit.ids.forEach(i => set.add(i)); ids.set(j.country, set)
     }
     if (!ids.size && gate.stop) throw gate.stop
+    tell?.(null)
     return this.collect(ids, failed, oldest, more, fresh ? HOUR : DAY, gate)
   }
   private page(q: Query, j: Job, cursor: string | null) {

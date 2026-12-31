@@ -19,28 +19,39 @@ export async function callLive<T, P>(id: string, show: (part: P) => void, name: 
   const off = window.api.onAi((i, part) => { if (i === id) show(part) }); try { return await call<T>(name, ...a) } finally { off() }
 }
 export type { Page }
-export type SettingsPart = 'chung' | 'tim' | 'bao' | 'key' | 'dulieu' | 'gioithieu'
+export type SettingsPart = 'chung' | 'tim' | 'bao' | 'key' | 'dulieu' | 'chamdiem' | 'gioithieu'
 export type KeyKind = 'youtube' | Ai
 /** Tên trong hai bảng này là tiếng Việt, chỗ hiện ra thì tra bằng tr. */
 export const NAV: { title: string; items: [Page, string][] }[] = [
   { title: 'Khám phá', items: [['danhcho', 'Dành cho bạn'], ['tim', 'Tìm ngách'], ['hangcho', 'Danh sách chờ'], ['tukhoa', 'Từ khóa'], ['doben', 'Độ bền chủ đề'], ['nuoc', 'So nước'], ['kenh', 'Soi kênh'], ['theodoi', 'Kênh theo dõi'], ['kho', 'Tìm trong kho']] },
-  { title: 'Quản lý', items: [['luu', 'Ngách đã lưu'], ['ytuong', 'Ý tưởng video'], ['thuanh', 'Thử ảnh bìa'], ['khoa', 'Chấm điểm tự động']] },
+  { title: 'Quản lý', items: [['luu', 'Ngách đã lưu'], ['ytuong', 'Ý tưởng video'], ['thuanh', 'Thử ảnh bìa']] },
   { title: '', items: [['caidat', 'Cài đặt']] },
 ]
+/** Các nhóm trong Cài đặt. */
+export const PARTS: [SettingsPart, string, IconName][] = [['chung', 'Chung', 'caidat'], ['tim', 'Tìm kiếm', 'tim'], ['bao', 'Thông báo', 'bao'], ['key', 'API key', 'chiakhoa'], ['dulieu', 'Dữ liệu', 'save'], ['chamdiem', 'Chấm điểm tự động', 'khoa'], ['gioithieu', 'Giới thiệu', 'info']]
 /** film: mở thẳng video. similar: thay cách mở Video tương tự. */
 export interface ViewOptions { film?: boolean; similar?(v: Video): void }
+export interface Item { kind: ItemKind; ref: string; title: string }
 export interface AppCtx {
   boot: Boot; setBoot(b: Boot): void; reload(data?: unknown): void; go(p: Page, part?: SettingsPart, key?: KeyKind): void; toast(m: string, bad?: boolean): void
+  /** Báo một việc vừa làm, kèm nút Hoàn tác. id: mã mà lệnh đó trả về, 0 thì không có nút. done: câu báo khi đã hoàn tác, after: việc làm thêm lúc đó. */
+  undo(m: string, id: number, done: string, after?: () => unknown): void
   /** Chạy một việc, hiện lỗi cho người dùng nếu hỏng. */
   run<T>(f: () => Promise<T>): Promise<T | undefined>
-  save(x: { kind: ItemKind; ref: string; title: string }, q?: Query | null): void
+  /** Mở hộp Lưu vào ngách cho một hay nhiều mục cùng loại. saved: việc làm thêm khi đã lưu xong. */
+  save(x: Item | Item[], q?: Query | null, saved?: () => void): void
+  /** Đang nằm ở những ngách nào, khóa dạng video:mã hoặc channel:mã. seen: các video bạn đã mở xem. */
+  saved: Record<string, string[]>; seen: ReadonlySet<string>; see(video: string, on?: boolean): void
+  /** Mở một link ở trình duyệt. Link video thì tính luôn là đã xem. */
+  web(href: string): void
   /** Các kênh đang theo dõi. */
   follows: string[]; setFollows(l: string[]): void; follow(id: string, title: string): void
   comments(v: Pick<Video, 'id' | 'title'>): void
-  openChannel(id: string): void; openQuery(q: Query, old?: boolean): void
+  openNiche(id: number): void; openChannel(id: string): void; openQuery(q: Query, old?: boolean): void
   /** Mở hộp Chưa biết làm gì ở Tìm ngách. */
   spark(): void
-  idea(v: Pick<Video, 'id' | 'title'>): void; openIdea(id: number): void
+  /** Mở hộp Lưu thành ý tưởng, một hay nhiều video làm mẫu. */
+  idea(v: Pick<Video, 'id' | 'title'> | Pick<Video, 'id' | 'title'>[], saved?: () => void): void; openIdea(id: number): void
   /** Mở trang Video tương tự đè lên trang đang xem. country rỗng: mọi nước. covered: trang đó đang mở. */
   similar(v: Video, country: string): void; covered: boolean
   /** Xem ảnh bìa cỡ lớn hoặc xem video ngay trong app. rows: danh sách đang hiện, để chuyển sang mục trước và sau. */
@@ -63,8 +74,8 @@ export function useAi() {
   const b = useApp().boot, who = writer(b.prefs.ai, { gemini: b.hasGemini, chatgpt: b.hasChatgpt, claude: b.hasClaude }), payee = who && PAID[who]
   return { who, name: who && AI_NAME[who], payee, fee: payee ? tr` ${payee} tính phí theo lượt dùng.` : '', want: b.prefs.ai }
 }
-/** Biểu tượng có sẵn trong Windows (Segoe Fluent Icons; Windows 10 dùng Segoe MDL2 Assets). */
-const ICONS = { ngonngu: 0xe775, hieuung: 0xe945, ai: 0xe99a, chiakhoa: 0xe8d7, nguon: 0xe7e8, mau: 0xe790, nguoi: 0xe716, co: 0xe7c1, yen: 0xe708, gio: 0xe823, phim: 0xe714, khien: 0xea18, chianho: 0xf003, kichban: 0xe7f0, phantich: 0xe9d2, chep: 0xe8c8, dienthoai: 0xe8ea, phongto: 0xe8a3, thunho: 0xe71f, left: 0xe76b, capnhat: 0xe896, doben: 0xeafc, thuanh: 0xeb9f, folder: 0xe8b7, lich: 0xe787, hangcho: 0xe823, ytuong: 0xea80, dich: 0xe775, anh: 0xe8b9, pause: 0xe769, theodoi: 0xea8f, kho: 0xe7b8, binhluan: 0xe90a, check: 0xe73e, right: 0xe76c, danhcho: 0xe80f, back: 0xe72b, menu: 0xe700, tim: 0xe721, nuoc: 0xe774, kenh: 0xe890, luu: 0xe8f1, khoa: 0xe9d9, caidat: 0xe713, lock: 0xe72e, save: 0xe74e, add: 0xe710, del: 0xe74d, refresh: 0xe72c, out: 0xede1, pdf: 0xe8a5, play: 0xe768, filter: 0xe71c, clear: 0xe711, info: 0xe946, tukhoa: 0xe8ec, more: 0xe712, open: 0xe8a7, list: 0xe8fd, grid: 0xf0e2, up: 0xe70e, down: 0xe70d, import: 0xe8b5 }
+/** Biểu tượng có sẵn trong Windows (Segoe Fluent Icons; Windows 10 dùng Segoe MDL2 Assets). Tên trùng với trang là hình của trang đó trong menu, mỗi trang một hình riêng. */
+const ICONS = { hoantac: 0xe7a7, mat: 0xe890, bao: 0xe91c, lichsu: 0xe81c, sua: 0xe70f, ngonngu: 0xe775, hieuung: 0xe945, ai: 0xe99a, chiakhoa: 0xe8d7, nguon: 0xe7e8, mau: 0xe790, nguoi: 0xe716, co: 0xe7c1, yen: 0xe708, gio: 0xe823, phim: 0xe714, khien: 0xea18, chianho: 0xf003, kichban: 0xe7f0, phantich: 0xe9d2, chep: 0xe8c8, dienthoai: 0xe8ea, phongto: 0xe8a3, thunho: 0xe71f, left: 0xe76b, capnhat: 0xe896, doben: 0xeafc, thuanh: 0xeb9f, folder: 0xe8b7, lich: 0xe787, hangcho: 0xf0e3, ytuong: 0xea80, dich: 0xe775, anh: 0xe8b9, pause: 0xe769, theodoi: 0xea8f, kho: 0xe7b8, binhluan: 0xe90a, check: 0xe73e, right: 0xe76c, danhcho: 0xe80f, back: 0xe72b, menu: 0xe700, tim: 0xe721, nuoc: 0xe774, kenh: 0xe779, luu: 0xe8f1, khoa: 0xe9d9, caidat: 0xe713, lock: 0xe72e, save: 0xe74e, add: 0xe710, del: 0xe74d, refresh: 0xe72c, out: 0xede1, pdf: 0xe8a5, play: 0xe768, filter: 0xe71c, clear: 0xe711, info: 0xe946, tukhoa: 0xe8ec, more: 0xe712, open: 0xe8a7, list: 0xe8fd, grid: 0xf0e2, up: 0xe70e, down: 0xe70d, import: 0xe8b5 }
 export type IconName = keyof typeof ICONS
 export const Icon = ({ n }: { n: IconName }) => <span className="ic" aria-hidden="true">{String.fromCodePoint(ICONS[n])}</span>
 /** Ảnh cờ chỉ để nhìn cho nhanh, tên nước luôn đi kèm. */
@@ -90,7 +101,7 @@ export const dur = (s: number) => { const h = Math.floor(s / 3600), m = Math.flo
 export const parseNum = (s: string): number | null => { const n = s.replace(/[^\d]/g, ''); return n ? Number(n) : null }
 
 export function Link({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
-  return <a href={href} className={className} onClick={e => { e.preventDefault(); void call('openLink', href) }}>{children}</a>
+  const app = useApp(); return <a href={href} className={className} onClick={e => { e.preventDefault(); app.web(href) }}>{children}</a>
 }
 /** Ô số có dấu ngăn hàng nghìn. */
 export function Num({ value, onChange, ...p }: { value: number | null; onChange(v: number | null): void; placeholder?: string; id?: string; 'aria-label'?: string }) {

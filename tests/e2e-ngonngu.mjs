@@ -5,8 +5,8 @@ import { join } from 'node:path'
 import { hold, keyCard, talk } from './e2e-ai.mjs'
 
 /** Nút của menu trái theo thứ tự hiện ra. */
-const VI = ['Dành cho bạn', 'Tìm ngách', 'Danh sách chờ', 'Từ khóa', 'Độ bền chủ đề', 'So nước', 'Soi kênh', 'Kênh theo dõi', 'Tìm trong kho', 'Ngách đã lưu', 'Ý tưởng video', 'Thử ảnh bìa', 'Chấm điểm tự động', 'Cài đặt']
-const EN = ['For you', 'Find niches', 'Queue', 'Keywords', 'Topic longevity', 'Compare countries', 'Inspect channel', 'Followed channels', 'Search the library', 'Saved niches', 'Video ideas', 'Thumbnail test', 'Auto scoring', 'Settings']
+const VI = ['Dành cho bạn', 'Tìm ngách', 'Danh sách chờ', 'Từ khóa', 'Độ bền chủ đề', 'So nước', 'Soi kênh', 'Kênh theo dõi', 'Tìm trong kho', 'Ngách đã lưu', 'Ý tưởng video', 'Thử ảnh bìa', 'Cài đặt']
+const EN = ['For you', 'Find niches', 'Queue', 'Keywords', 'Topic longevity', 'Compare countries', 'Inspect channel', 'Followed channels', 'Search the library', 'Saved niches', 'Video ideas', 'Thumbnail test', 'Settings']
 const feed = `<rss>${Array.from({ length: 10 }, (_, i) => `<item><title>topic ${i}</title><ht:approx_traffic>${i + 1}000+</ht:approx_traffic><pubDate>Tue, 29 Dec 2026 08:50:00 -0800</pubDate><ht:news_item><ht:news_item_title>Story ${i}</ht:news_item_title><ht:news_item_source>Daily</ht:news_item_source></ht:news_item></item>`).join('')}</rss>`
 
 export async function speaking({ app, p, data, shot, nav, out }) {
@@ -86,6 +86,7 @@ export async function speaking({ app, p, data, shot, nav, out }) {
   await pane.getByText('The Romans built road number 11.').waitFor(); await pane.getByText('Saved and translated.').waitFor(); await scan('28-transcript-translated'); assert.ok(await app.evaluate(() => globalThis.asks.filter(a => a.includes('<kich_ban>')).every(a => /into English/.test(a) && !/tiếng Việt/.test(a))), 'kịch bản phải được dịch sang tiếng Anh')
   await box.getByRole('button', { name: 'Comments', exact: true }).click(); await box.locator('.say').first().waitFor(); await scan('29-viewer-comments'); await shut()
   await menu(dots, 'Find similar videos'); await main.getByRole('heading', { name: 'Similar videos' }).waitFor(); await cards.nth(3).waitFor(); await scan('30-similar'); await btn('Back').click()
+  await main.evaluate(m => m.scrollTo(0, 0)); await btn('Edit').click(); await main.getByRole('heading', { name: 'Recent searches' }).waitFor(); await scan('30-recent')
   await btn('Need an idea?').click(); await scan('31-idea'); await box.getByRole('button', { name: 'History', exact: true }).click(); await box.getByRole('button', { name: 'Suggest topics' }).click(); await box.locator('.spark').nth(9).waitFor(); await box.locator('.typing').first().waitFor({ state: 'detached' }); await scan('32-topics'); await box.getByRole('button', { name: 'Combine two things' }).click(); await scan('33-combine'); await shut()
   assert.ok(await app.evaluate(() => globalThis.asks.some(a => a.includes('Often watches: History\\n') && /You help someone who wants to start/.test(a))), 'câu trả lời đã chọn phải gửi bằng tiếng Anh')
   for (const [i, n] of ['Category', 'Channel'].entries()) { await main.getByRole('group', { name: 'Start from' }).getByRole('button', { name: n }).click(); await scan(`34-from-${i}`) } await main.getByLabel('Link to a channel or to one of its videos').fill('youtube.com/@abc'); await btn('Read channel').click(); await main.getByText('Recent titles').or(main.getByText(/to find channels on the same topic/)).first().waitFor(); await scan('35-from-channel')
@@ -103,7 +104,7 @@ export async function speaking({ app, p, data, shot, nav, out }) {
   await app.evaluate((_e, f) => { globalThis.save = f }, join(data, 'x.pdf')); await btn('Export to PDF').click(); await p.getByText('PDF file saved.').waitFor()
   await go('Video ideas'); await scan('63-ideas'); await main.getByRole('button', { name: 'Actions for Why Rome fell' }).click(); await scan('64-idea-menu'); await p.keyboard.press('Escape'); await p.waitForTimeout(250); await main.getByRole('button', { name: 'Why Rome fell', exact: true }).click(); await scan('65-idea-edit'); await shut()
   await go('Thumbnail test'); await main.locator('.phone li').nth(3).waitFor(); await scan('66-thumb-empty'); const paint = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 500; c.height = 500; c.getContext('2d').fillRect(0, 0, 500, 500); return c.toDataURL('image/png').split(',')[1] }); await main.locator('input[type=file]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from(paint, 'base64') }); await main.locator('.drop li').first().waitFor(); await main.getByRole('textbox', { name: 'Title', exact: true }).fill('WHY SUCH AN ENORMOUS EMPIRE AS ROME COMPLETELY COLLAPSED WITHIN ONLY A FEW DECADES, MAPPED OUT'); await main.getByText('Cut off at this size').waitFor(); await scan('67-thumb')
-  await go('Auto scoring'); await scan('68-locked')
+  await cfg('Auto scoring'); await scan('68-locked')
 
   // Cửa sổ nhỏ nhất vẫn vừa chữ tiếng Anh; giao diện tối
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(900, 600)); await p.waitForTimeout(500); for (const n of EN) { await go(n); await scan('70-small-' + n.toLowerCase().replace(/\W+/g, '-')) } await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1320, 880)); await p.waitForTimeout(400)

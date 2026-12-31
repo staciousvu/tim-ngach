@@ -75,7 +75,7 @@ Dùng Claude với API key riêng của bạn. Chỉ gửi ghi chú, checklist v
 Excel cho bảng kết quả và ngách đã lưu; PDF cho từng ngách. File ghi ngày lấy số, nguồn YouTube và nhắc xóa hoặc xuất lại sau 30 ngày.
 
 ### 8. Chấm điểm tự động: khóa
-Chỉ có một trang giải thích và link xin phép Google. Bản này không chứa công thức chấm điểm ẩn, cũng không có nút mở khóa. Khi được duyệt, phần này sẽ được thiết kế theo đúng phạm vi Google cho phép. Google có thể không duyệt app cá nhân.
+Chỉ có lời giải thích và link xin phép Google (từ 1.27.0 nằm trong Cài đặt). Bản này không chứa công thức chấm điểm ẩn, cũng không có nút mở khóa. Khi được duyệt, phần này sẽ được thiết kế theo đúng phạm vi Google cho phép. Google có thể không duyệt app cá nhân.
 
 ## Xử lý lỗi
 
@@ -384,3 +384,24 @@ Các chỗ sửa cho hợp lý:
 - Giữ `appId`, `name`, `TimNgach.exe`, thư mục `%APPDATA%\TimNgach`, tên file sao lưu và địa chỉ kho mã. Bộ cài lấy tên file chạy làm tên thư mục cài, nên app nâng cấp tại chỗ, lối tắt cũ được đổi tên và mục khởi động cùng Windows vẫn đúng.
 - Không tự chuyển ảnh từ `Ảnh\Tìm Ngách` sang thư mục mới, vì đó là file của người dùng.
 - `tests/update.mjs` cài bản mang tên cũ rồi cập nhật lên bản mang tên mới, kiểm tra chỗ cài và lối tắt.
+
+## Bổ sung 1.27.0: trang kết quả gọn hơn
+
+- Người dùng hỏi cách cải thiện giao diện, được đưa 10 ý, chọn làm 4 ý đầu, rồi thêm Chọn nhiều và Hoàn tác, cuối cùng là 4 ý còn lại (menu, hai cột, thẻ đều nhau và Soi kênh, phím tắt).
+- **Ô tìm thu gọn.** Trước đây ô tìm và bộ lọc chiếm hơn nửa màn hình, phải cuộn mới thấy video. Giờ có kết quả là ô tìm còn một dòng, thêm nút Chia nhỏ và Sửa. Ô tìm mở lại khi bấm Sửa hoặc khi lần quét hỏng, và từ đang gõ dở không mất.
+- **Đứng yên khi cuộn.** Bộ lọc bám ở trên cùng, tên cột ngay dưới. Hai trường hợp cố ý không bám: thanh lọc cao hơn một phần ba vùng nội dung (cửa sổ thấp), và bảng phải cuộn ngang (cửa sổ hẹp).
+- **Đã lưu** tính từ mẫu trong các ngách nên luôn đúng, không có bản ghi riêng để lệch. Nút vẫn bấm được vì một video có thể nằm ở nhiều ngách.
+- **Đã xem** ghi khi mở ở trình duyệt hoặc phát trong app, không ghi khi chỉ xem ảnh bìa, vì xem ảnh là để cân nhắc có mở hay không. Bỏ dấu được. Giữ 365 ngày.
+- **Tìm gần đây** giữ 8 lần, bấm là mở kết quả đã lưu nên không tốn lượt. Chỉ ghi lần tìm thành công do chính người dùng bấm; Danh sách chờ có trang riêng.
+- Hai thứ này là dấu vết sử dụng trên máy, không phải công sức của người dùng, nên không đưa vào file sao lưu.
+- **Khung chờ** có hình gần giống nội dung sắp hiện để trang không nhảy. Câu báo ghi đang quét nước thứ mấy; nước nào đã có sẵn trong máy thì không đếm, để con số khớp với việc thật sự đang làm.
+- **Chọn nhiều mục.** Ô chọn nằm trong cột đầu, trước ảnh bìa, nên không thêm cột làm bảng rộng ra. Thanh nút nổi ở đáy để danh sách không nhảy. Mục bị lọc ẩn thì không bị đụng tới nhưng vẫn được nhớ, để có thể lọc theo từ này đánh dấu vài video, đổi sang từ khác đánh dấu tiếp, rồi bỏ lọc và lưu một lần.
+- **Lưu thành ý tưởng** với nhiều video là gộp thành mẫu của **một** ý tưởng, không tạo mỗi video một ý tưởng.
+- **Hoàn tác** ghi lại đúng các dòng vừa mất trong bộ nhớ, không thêm bảng thùng rác. Chỉ giữ việc gần nhất vì lời báo cũng chỉ có một. Hộp hỏi lại trước khi xóa ngách, xóa ý tưởng vẫn giữ, vì hết lời báo là hết đường lấy lại.
+- **Menu** tách làm hai: các trang cuộn được, còn Cài đặt ghim ở đáy. Chấm điểm tự động đang khóa thì không đáng một chỗ trong menu, nên thành một nhóm của Cài đặt. Lựa chọn cũ trỏ tới trang này tự về mặc định. Ở cửa sổ 900 × 600 cả menu vừa khít.
+- **Biểu tượng** đổi ở những chỗ một hình mang hai nghĩa: đồng hồ là độ dài video nên Danh sách chờ dùng bảng kẹp giấy; con mắt là số view nên Soi kênh dùng thẻ người.
+- **Từ khóa đang lên** ở trang tổng là ô gọn hai cột, 6 từ, để thấy video sớm hơn. Bảng đầy đủ kèm tin tức vẫn ở Xem tất cả. Cửa sổ hẹp giữ hai cột bằng cách cho nút chỉ còn hình.
+- **Thẻ video** cho số view đứng riêng một dòng. Trước đây view, độ dài, ngày đăng xếp nối nhau nên thẻ có số dài thì ngày đăng rớt dòng, các thẻ lệch nhau.
+- **Soi kênh** lúc trống hiện kênh vừa soi và kênh theo dõi bằng số có sẵn trong máy, không gọi YouTube. Chỉ nhớ mã kênh, số liệu vẫn theo hạn 30 ngày.
+- **Đi nhanh (Ctrl+K)** tìm trang, nhóm cài đặt, ngách, ý tưởng, kênh; dòng cuối đưa chữ đang gõ vào ô tìm chứ không quét ngay, vì quét tốn lượt. Có nút trên thanh tiêu đề để người không nhớ phím vẫn thấy. **Ctrl+F** tới ô lọc; chỗ đó cũng ghi sẵn "Ctrl+F" làm chữ mờ.
+- Bài thử: `node tests/e2e.mjs --ket-qua`, `--chon` và `--menu`.

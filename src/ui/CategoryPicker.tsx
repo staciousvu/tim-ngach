@@ -22,7 +22,7 @@ export function CategoryPicker({ now, max, none, onClose, onPick }: { now: strin
     <span><b>{c.general && !where ? tr`${nodeName(c)} (chung)` : nodeName(c)}</b>{where ? <small>{where.map(p => tr(p)).join(' › ')}</small> : lang() === 'vi' && <small>{c.id}</small>}</span>{has && <Icon n="check" />}</button> }
   const columns: { title: string; nodes: Node[] }[] = [{ title: tr('Nhóm lớn'), nodes: TREE }, ...path.map(g => ({ title: nodeName(g), nodes: g.items }))]
   return <Dialog title={tr('Chọn thể loại')} wide onClose={onClose}>
-    <input aria-label={tr('Tìm thể loại')} value={text} onChange={e => setText(e.target.value)} placeholder={tr`Tìm trong ${CATS.length} thể loại, tiếng Việt hoặc tiếng Anh`} />
+    <input data-find aria-label={tr('Tìm thể loại')} value={text} onChange={e => setText(e.target.value)} placeholder={tr`Tìm trong ${CATS.length} thể loại, tiếng Việt hoặc tiếng Anh`} />
     {!one && <div className="picked"><p className="muted" aria-live="polite">{on.length >= max ? tr`Đã chọn ${on.length}/${max}, bỏ bớt một mục để chọn mục khác` : on.length ? tr`Đã chọn ${on.length}/${max}` : none ?? tr`Chưa chọn thể loại nào, tối đa ${max}.`}</p>{on.map(id => <button type="button" key={id} aria-label={tr`Bỏ ${catName(id)}`} onClick={() => setOn(on.filter(x => x !== id))}>{catName(id)} ×</button>)}</div>}
     {hits ? <div className="found">{hits.length ? hits.map(x => item(x.cat, x.path)) : <p className="empty">{tr('Không có thể loại nào khớp. Thử chữ ngắn hơn.')}</p>}</div>
       : <div className="cols">{columns.map((col, d) => <div key={d + col.title} role="group" aria-label={col.title} ref={e => { if (e && d === columns.length - 1 && d > 1) e.scrollIntoView({ inline: 'nearest', block: 'nearest' }) }}>{order(col.nodes).map(n => {

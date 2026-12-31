@@ -40,7 +40,7 @@ export function Keywords({ result }: { result: { data: ScanResult; query: Query 
 }
 
 export type Adder = { add(text: string, country: string): void; isSaved(text: string, country: string): boolean }
-export const SaveKey = ({ text, country, add, isSaved }: { text: string; country: string } & Adder) => isSaved(text, country) ? <button disabled><Icon n="check" />{tr('Đã lưu')}</button> : <button onClick={() => add(text, country)}><Icon n="save" />{tr('Lưu')}</button>
+export const SaveKey = ({ text, country, add, isSaved }: { text: string; country: string } & Adder) => isSaved(text, country) ? <button disabled><Icon n="check" />{tr('Đã lưu')}</button> : <button onClick={() => add(text, country)} title={tr('Lưu')}><Icon n="save" />{tr('Lưu')}</button>
 export const Go = ({ text, country }: { text: string; country: string }) => { const app = useApp(); return <button onClick={() => app.fillSearch(text, country || ANY)} title={tr('Đưa vào ô tìm')}><Icon n="tim" />{tr('Tìm')}</button> }
 
 function Suggest({ result, add, isSaved }: { result: { data: ScanResult; query: Query | null } } & Adder) {
@@ -54,7 +54,7 @@ function Suggest({ result, add, isSaved }: { result: { data: ScanResult; query: 
       <label>{tr('Lấy từ')}<select value={from} onChange={e => reset(setFrom)(e.target.value as typeof from)}><option value="the">{tr('Thẻ video')}</option><option value="tieude">{tr('Tiêu đề')}</option><option value="">{tr('Cả hai')}</option></select></label>
       <label>{tr('Loại')}<select value={kind} onChange={e => reset(setKind)(e.target.value as typeof kind)}><option value="">{tr('Tất cả')}</option>{terms.length > 0 && <option value="khop">{tr('Chứa từ khóa vừa quét')}</option>}<option value="hoi">{tr('Dạng câu hỏi')}</option></select></label>
       <label>{tr('Số chữ')}<select value={words} onChange={e => reset(setWords)(+e.target.value)}><option value={0}>{tr('Bất kỳ')}</option>{[3, 4, 6].map(n => <option key={-n} value={-n}>{tr`Từ ${n} trở lên`}</option>)}{[2, 3, 4, 6].map(n => <option key={n} value={n}>{tr`Tối đa ${n}`}</option>)}</select></label>
-      <label className="grow">{tr('Có chữ')}<input value={text} onChange={e => reset(setText)(e.target.value)} /></label></div>
+      <label className="grow">{tr('Có chữ')}<input data-find placeholder="Ctrl+F" value={text} onChange={e => reset(setText)(e.target.value)} /></label></div>
     <div className="bar"><p aria-live="polite">{tr`Hiện ${fmt(shown.length)} trong ${fmt(all.length)} gợi ý`}</p></div>
     {shown.length ? <div className="scroll"><table className="keys"><thead><tr><th>{tr('Từ khóa')}</th><th>{tr('Lấy từ')}</th><th>{tr('Nước')}</th><th className="r">{tr('Số chữ')}</th><th><span className="sr">{tr('Thao tác')}</span></th></tr></thead>
       <tbody>{shown.slice(0, max).map(s => <tr key={s.text}><td>{s.text}</td><td>{tr(FROM[s.from])}</td><td><Country list={[s.country].filter(Boolean)} /></td><td className="r">{s.words}</td><td><div className="rowacts"><Go text={s.text} country={s.country} /><SaveKey text={s.text} country={s.country} add={add} isSaved={isSaved} /></div></td></tr>)}</tbody></table></div>
@@ -80,7 +80,7 @@ function FileTable({ t, add, isSaved }: { t: Imported } & Adder) {
   const shown = useMemo(() => { const m = matcher(text), r = t.rows.filter(x => t.keyword === null ? x.some(m) : m(x[t.keyword]!)); return sort ? sortTable(r, ...sort) : r }, [t, text, sort])
   const k = t.keyword, order = k === null ? t.columns.map((_, i) => i) : [k, ...t.columns.map((_, i) => i).filter(i => i !== k)]
   return <><p className="source-note outside"><b>{t.source === 'khac' ? tr('Số từ file bạn nhập, không phải từ YouTube.') : tr`Số từ ${SOURCES[t.source]}, không phải từ YouTube.`}</b> {tr('App hiện đúng như trong file và không kiểm tra lại được.')}</p>
-    <div className="filters"><label className="grow">{k === null ? tr('Tìm trong bảng') : tr('Có chữ trong từ khóa')}<input value={text} onChange={e => { setText(e.target.value); setMax(100) }} /></label></div>
+    <div className="filters"><label className="grow">{k === null ? tr('Tìm trong bảng') : tr('Có chữ trong từ khóa')}<input data-find placeholder="Ctrl+F" value={text} onChange={e => { setText(e.target.value); setMax(100) }} /></label></div>
     <div className="bar"><p aria-live="polite">{tr`Hiện ${fmt(shown.length)} trong ${fmt(t.rows.length)} dòng`}</p></div>
     {shown.length ? <div className="scroll"><table className="keys file"><thead><tr>{order.map(i => <th key={i} aria-sort={sort?.[0] === i ? (sort[1] ? 'descending' : 'ascending') : 'none'}><button className="sort" onClick={() => setSort([i, sort?.[0] === i ? !sort[1] : i !== k])}>{t.columns[i]}<i>{sort?.[0] === i ? (sort[1] ? '▼' : '▲') : ''}</i></button></th>)}{k !== null && <th><span className="sr">{tr('Thao tác')}</span></th>}</tr></thead>
       <tbody>{shown.slice(0, max).map((r, n) => <tr key={n}>{order.map(i => <td key={i}>{r[i]}</td>)}{k !== null && <td>{r[k] && <div className="rowacts"><Go text={r[k]!} country="" /><SaveKey text={r[k]!} country="" add={add} isSaved={isSaved} /></div>}</td>}</tr>)}</tbody></table></div>

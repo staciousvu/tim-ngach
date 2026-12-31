@@ -2,6 +2,22 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.27.0
+- Quét xong, ô tìm thu lại còn một dòng; bộ lọc và tên cột đứng yên khi cuộn. Trong lúc quét, app báo đang quét tới nước nào.
+- Video, kênh đã lưu và video đã xem có dấu riêng ở mọi danh sách. Mục Tìm gần đây ở Tìm ngách mở lại 8 lần tìm mới nhất.
+- Đánh dấu nhiều video hoặc kênh rồi lưu, xuất Excel một lần. Giữ Shift để chọn cả dãy.
+- Lỡ xóa ngách, xóa ý tưởng, bỏ mẫu hay lưu nhầm thì bấm Hoàn tác ở lời báo góc dưới.
+- Ctrl+K đi nhanh tới trang, ngách, ý tưởng hoặc kênh bất kỳ, gõ không dấu cũng ra. Ctrl+F tới ô lọc của trang.
+- Soi kênh mở ra là thấy kênh vừa soi và kênh đang theo dõi, bấm tên là xem.
+- Menu gọn hơn: Cài đặt luôn nằm ở đáy, Chấm điểm tự động dời vào Cài đặt. Từ khóa đang lên xếp hai cột.
+* After a scan, the search box folds into one line, and the filters and column names stay in place as you scroll. While scanning, the app tells you which country it is on.
+* Saved videos and channels, and videos you have watched, are marked in every list. Recent searches in Find niches reopens your last 8 searches.
+* Tick several videos or channels, then save or export them to Excel in one go. Hold Shift to select a whole range.
+* If you delete a niche or an idea, remove a sample or save something by mistake, press Undo in the message at the bottom corner.
+* Ctrl+K jumps to any page, niche, idea or channel, even if you type without accents. Ctrl+F goes to the filter box on the page.
+* Inspect channel now opens with the channels you looked at recently and the ones you follow. Click a name to view it.
+* A tidier menu: Settings always stays at the bottom, and Auto scoring has moved into Settings. Rising keywords are shown in two columns.
+
 ## 1.26.0
 - App đổi tên thành Creator Manager. Tên mới hiện ở cửa sổ, menu Start, màn hình chính, thông báo và khay hệ thống.
 - Ngách, key, ghi chú, lịch sao lưu và mọi lựa chọn của bạn giữ nguyên. App vẫn tự cập nhật như trước.

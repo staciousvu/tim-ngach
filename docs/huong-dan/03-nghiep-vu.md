@@ -47,7 +47,7 @@ Câu tự hỏi trước khi thêm một con số lên màn hình: *số này c�
 
 ### Vì sao phần chấm điểm tự động bị khóa
 
-Trang **Chấm điểm tự động** chỉ có lời giải thích và link xin phép. Trong mã **không có** công thức ẩn nào và không có công tắc mở. Khi Google duyệt, phần này phải được thiết kế mới theo đúng phạm vi được cho phép. Google có thể không duyệt app cá nhân. Trong lúc chờ, người dùng chấm tay sáu mục.
+Mục **Chấm điểm tự động** trong Cài đặt chỉ có lời giải thích và link xin phép. Trong mã **không có** công thức ẩn nào và không có công tắc mở. Khi Google duyệt, phần này phải được thiết kế mới theo đúng phạm vi được cho phép. Google có thể không duyệt app cá nhân. Trong lúc chờ, người dùng chấm tay sáu mục.
 
 ## Những điều chủ app đã chốt
 
@@ -88,13 +88,29 @@ Mã: [`src/core/service.ts`](../../src/core/service.ts).
 
 1. Một lần quét được chẻ thành **việc nhỏ**: mỗi nước × mỗi độ dài là một việc. Khóa nhớ của mỗi việc là `[từ khóa viết thường, nước, độ dài, số ngày, cách ưu tiên]`.
 2. Kết quả của mỗi việc được nhớ và dùng lại trong **24 giờ**. Bấm **Lấy số mới** thì chỉ lấy lại phần cũ hơn **1 giờ**.
-3. Mở lại kết quả cũ (từ Danh sách chờ, từ ngách) thì chấp nhận dữ liệu tới 30 ngày, không gọi YouTube.
+3. Mở lại kết quả cũ (từ Danh sách chờ, từ ngách, từ Tìm gần đây) thì chấp nhận dữ liệu tới 30 ngày, không gọi YouTube. Phần nào đã bị xóa thì mới phải hỏi lại.
 4. Nước nào hỏng thì ghi lại, nước khác vẫn chạy tiếp. Kết quả đã có không bao giờ bị mất vì một nước hỏng.
 5. **Cổng chặn (`Gate`)**: gặp lỗi key, hết lượt, gọi quá nhanh hoặc mất mạng thì dừng **mọi** lượt gọi còn lại trong lần đó, vì gọi nữa cũng gặp đúng lỗi ấy.
 6. Lấy số video, kênh bị chặn nhưng trong máy còn số cũ thì hiện số cũ kèm dòng "Đang hiện số đã lưu trong máy".
 7. Có chọn nước thì gửi mã nước và ngôn ngữ của nước đó. Không chọn nước (`ANY = 'ALL'`) thì không gửi gì về nước hay ngôn ngữ, và dòng kết quả không gắn nước.
 8. Trang sau phải dùng đúng mốc ngày của trang đầu, nên dấu trang được lưu dạng `mốc ngày|mã trang`.
 9. Mỗi trang của YouTube tối đa 50 video. YouTube tự quyết khi nào hết, thường sớm hơn con số tổng họ báo.
+
+### Tìm gần đây, Đã lưu, Đã xem, Kênh vừa soi
+
+- **Tìm gần đây** giữ 8 lần tìm **thành công** mới nhất (`RECENTS`). Tìm lại đúng như cũ thì đưa lên đầu, không thêm dòng. Mục do Danh sách chờ tự quét không vào đây, trừ khi bạn bấm **Mở kết quả**.
+- **Đã lưu** tính ngay từ mẫu đang có trong các ngách, không lưu riêng. Xóa ngách hay bỏ mẫu là hết dấu.
+- **Đã xem** được ghi khi mở video ở trình duyệt hoặc phát trong app. Chỉ giữ mã video và lúc xem, 365 ngày (`SEEN_DAYS`). Đây là dấu của người dùng, không phải số liệu YouTube, nên không theo hạn 30 ngày.
+- **Kênh vừa soi** giữ 8 kênh gần nhất (`PEEKS`), chỉ nhớ mã kênh. Tên, ảnh, số đọc từ dữ liệu đang có trong máy, nên quá 30 ngày không gặp lại thì kênh tự biến khỏi danh sách. Mở trang này không gọi YouTube.
+- Cả bốn chỉ nằm trên máy, không gửi đi đâu, không dùng để chấm điểm hay đổi thứ tự xếp.
+
+### Chọn nhiều mục và Hoàn tác
+
+- Việc hàng loạt **chỉ đụng tới mục đang khớp bộ lọc**. Mục đã đánh dấu mà bị lọc ẩn thì chờ, thanh nút ghi số còn ẩn. Không bao giờ làm lặng lẽ trên thứ không có trong danh sách.
+- Lưu nhiều mục: mục đã có sẵn trong ngách thì giữ nguyên và lời báo nói có mấy mục như vậy.
+- **Hoàn tác** chép lại đúng những dòng đã mất, giữ nguyên mã và thứ tự. Mốc báo của một video còn nằm ở ngách khác thì không mất khi xóa ngách này, nên cũng không bị chép thành hai.
+- Hoàn tác một lần lưu chỉ bỏ các mục vừa thêm. Nếu lần lưu đó cũng gắn lần quét vào ngách thì lần quét cũ của ngách được trả lại.
+- App chỉ nhớ **một** việc gần nhất, trong lúc app đang mở. Đổi giữa dữ liệu mẫu và thật, khôi phục sao lưu hay tắt app là quên. Vì vậy xóa ngách và xóa ý tưởng vẫn hỏi lại trước.
 
 ## Danh sách chờ
 

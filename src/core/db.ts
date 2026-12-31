@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { ANY } from './places.ts'
-import type { Alert, Channel, Idea, ItemKind, Metric, Niche, NicheItem, Query, QueueItem, Row, Unseen, Video } from './types.ts'
+import { AppError, type Alert, type Channel, type Idea, type ItemKind, type Metric, type Niche, type NicheItem, type Query, type QueueItem, type Recent, type Row, type Unseen, type Video } from './types.ts'
+import { tr } from './lang.ts'
 import type { Own, Saved, Shared } from './backup.ts'
 import type { Imported, Source, Table } from './csv.ts'
 import { PRESETS } from './review.ts'
@@ -10,6 +11,10 @@ import type { Keyword } from './words.ts'
 export const DAY = 86_400_000
 export const KEEP_DAYS = 30
 const SITTING = 3_600_000
+/** Số lần tìm gần đây được giữ, và số ngày nhớ dấu Đã xem. */
+const RECENTS = 8, PEEKS = 8, SEEN_DAYS = 365
+/** Hai lần tìm chỉ khác chữ hoa, khoảng trắng hay thứ tự nước là một. */
+export const queryKey = (q: Query) => JSON.stringify([Object.entries(q.terms).map(([c, t]) => [c, t.trim().replace(/\s+/g, ' ').toLowerCase()]).filter(([, t]) => t).sort(), q.days, [...q.durations].sort(), q.order])
 /** Tên các chỗ app nhớ video đã thấy và lần xem. */
 export const FOLLOWS = 'theodoi', channelScope = (id: string) => 'kenh:' + id, nicheScope = (id: number) => 'ngach:' + id
 
@@ -31,6 +36,8 @@ create table if not exists spotted(scope text not null, video text not null, fir
 create table if not exists looked(scope text primary key, cut integer not null, at integer not null);
 create table if not exists script(video text primary key, json text not null, at integer not null);
 create table if not exists script_until(video text primary key, sec integer not null);
+create table if not exists seen(video text primary key, at integer not null);
+create table if not exists recent(key text primary key, json text not null, at integer not null);
 create table if not exists wiki(key text primary key, month text not null, json text not null);
 `
 type Raw = Record<string, any>
@@ -51,6 +58,7 @@ export class Store {
     const min = now - KEEP_DAYS * DAY
     for (const t of ['video', 'channel', 'search', 'prev']) this.run(`delete from ${t} where at <= ?`, min)
     this.run('delete from spotted where last <= ?', min)
+    this.run('delete from seen where at <= ?', now - SEEN_DAYS * DAY)
   }
 
   putVideo(v: Video) { this.run('insert or replace into video values(?,?,?)', v.id, JSON.stringify(v), v.fetchedAt) }
@@ -90,7 +98,22 @@ export class Store {
     return { ...n, id }
   }
   saveNiche(n: Niche) { const { id, ...rest } = n; this.run('update niche set json=? where id=?', JSON.stringify(rest), id) }
-  deleteNiche(id: number) { this.run('delete from niche where id=?', id); this.dropOrphans(); this.forget(nicheScope(id)) }
+  /** Xóa ngách cùng mọi thứ đi theo nó. Gọi hàm trả về để hoàn tác. */
+  deleteNiche(id: number): () => void {
+    const mine = (t: string) => `exists(select 1 from item i where i.niche=? and i.kind=${t}.kind and i.ref=${t}.ref)`, scope = nicheScope(id)
+    return this.erase([['niche', 'id=?', id], ['item', 'niche=?', id], ['alert', mine('alert'), id], ['prev', mine('prev'), id], ['spotted', 'scope=?', scope], ['looked', 'scope=?', scope]],
+      () => { this.run('delete from niche where id=?', id); this.dropOrphans(); this.forget(scope) })
+  }
+  /** Làm việc xóa f rồi trả về hàm chép lại đúng những dòng đã mất, giữ nguyên mã và thứ tự. parts: các dòng có thể bị xóa ở từng bảng. */
+  private erase(parts: [table: string, where: string, ...any[]][], f: () => void): () => void {
+    const had = parts.flatMap(([t, where, ...p]) => this.all(`select ${t === 'item' ? 'rowid, ' : ''}* from ${t} where ${where}`, ...p).map(r => ({ t, r, k: Object.keys(r) })))
+    this.whole(f)
+    const lost = had.filter(({ t, r, k }) => !this.get(`select 1 from ${t} where ${k.map(c => `${c} is ?`).join(' and ')}`, ...Object.values(r)))
+    return () => this.whole(() => { for (const { t, r, k } of lost) {
+      this.run(`insert or ignore into ${t}(${k.join()}) values(${k.map(() => '?').join()})`, ...Object.values(r))
+      if (t === 'item') this.addItem(r.niche, r.kind, r.ref) // chỗ cũ đã có mẫu khác thì xếp xuống cuối, còn hơn là mất
+    } })
+  }
 
   // Video mới: app nhớ mã video đã từng thấy ở mỗi kênh, mỗi ngách. first = 0 là video có sẵn từ đầu, không tính là mới.
   known(scope: string): Set<string> { return new Set(this.all('select video from spotted where scope=?', scope).map(r => r.video as string)) }
@@ -118,8 +141,17 @@ export class Store {
   }
 
   addItem(niche: number, kind: ItemKind, ref: string) { this.run('insert or ignore into item values(?,?,?)', niche, kind, ref) }
-  removeItem(niche: number, kind: ItemKind, ref: string) {
-    this.run('delete from item where niche=? and kind=? and ref=?', niche, kind, ref); this.dropOrphans()
+  /** Lưu nhiều mục một lúc. back chỉ bỏ những mục vừa thêm, mục có sẵn từ trước thì còn nguyên. */
+  addItems(niche: number, kind: ItemKind, refs: string[]): { added: number; back(): void } {
+    const fresh = [...new Set(refs)].filter(r => !this.get('select 1 from item where niche=? and kind=? and ref=?', niche, kind, r))
+    this.whole(() => { for (const r of fresh) this.addItem(niche, kind, r) })
+    return { added: fresh.length, back: () => this.whole(() => { for (const r of fresh) this.run('delete from item where niche=? and kind=? and ref=?', niche, kind, r); this.dropOrphans() }) }
+  }
+  /** Gọi hàm trả về để hoàn tác. Mốc báo và số cũ của mẫu cũng về theo. */
+  removeItem(niche: number, kind: ItemKind, ref: string): () => void {
+    const back = this.erase([['item', 'niche=? and kind=? and ref=?', niche, kind, ref], ['alert', 'kind=? and ref=?', kind, ref], ['prev', 'kind=? and ref=?', kind, ref]],
+      () => { this.run('delete from item where niche=? and kind=? and ref=?', niche, kind, ref); this.dropOrphans() })
+    return () => { if (!this.niche(niche)) throw new AppError('notfound', tr('Ngách này đã bị xóa.')); back() }
   }
   private dropOrphans() {
     for (const t of ['alert', 'prev'])
@@ -136,6 +168,21 @@ export class Store {
       }
     })
   }
+  /** Video, kênh đang nằm ở những ngách nào. Khóa là loại và mã, ví dụ video:abc. */
+  saved(): Record<string, string[]> {
+    const out: Record<string, string[]> = {}
+    for (const r of this.all("select i.kind, i.ref, json_extract(n.json, '$.name') name from item i join niche n on n.id=i.niche order by i.rowid")) (out[`${r.kind}:${r.ref}`] ??= []).push(r.name)
+    return out
+  }
+  /** Video người dùng đã mở xem. Đây là dấu của người dùng, không phải số liệu YouTube. */
+  seen(): string[] { return this.all('select video from seen order by video').map(r => r.video as string) }
+  see(video: string, on: boolean, now: number) { if (on) this.run('insert or replace into seen values(?,?)', video, now); else this.run('delete from seen where video=?', video) }
+  recents(): Recent[] { return this.all('select json, at from recent order by at desc').map(r => ({ query: JSON.parse(r.json), at: r.at })) }
+  putRecent(q: Query, now: number) {
+    this.run('insert or replace into recent values(?,?,?)', queryKey(q), JSON.stringify(q), now)
+    this.run('delete from recent where key not in (select key from recent order by at desc limit ?)', RECENTS)
+  }
+  dropRecent(q: Query) { this.run('delete from recent where key=?', queryKey(q)) }
   /** Mục cần cập nhật hằng ngày: thuộc một ngách chưa bỏ, hoặc là video mẫu của ý tưởng chưa đăng. */
   watched(kind: ItemKind): string[] {
     const live = new Set(this.niches().filter(n => n.status !== 'bo').map(n => n.id))
@@ -177,7 +224,7 @@ export class Store {
   ideas(): Idea[] { return this.rows<Idea>('idea').sort((a, b) => b.updatedAt - a.updatedAt) }
   addIdea(x: Omit<Idea, 'id'>): Idea { return { ...x, id: Number(this.run('insert into idea(json) values(?)', JSON.stringify(x)).lastInsertRowid) } }
   saveIdea(x: Idea) { this.write('idea', x) }
-  deleteIdea(id: number) { this.run('delete from idea where id=?', id) }
+  deleteIdea(id: number): () => void { return this.erase([['idea', 'id=?', id]], () => { this.run('delete from idea where id=?', id) }) }
 
   /** Kịch bản do người dùng dán vào nên không theo hạn 30 ngày của dữ liệu YouTube. */
   script(video: string): Script | null { const r = this.get('select json, at, sec from script left join script_until using(video) where video=?', video); return r ? { lines: JSON.parse(r.json), at: r.at, ...(r.sec !== null && { until: r.sec }) } : null }
@@ -233,6 +280,12 @@ export class Store {
       for (const [k, v] of Object.entries(s.settings)) this.setSetting(k, v)
     })
   }
+
+  /** Các kênh vừa soi, mới nhất đứng trước. Chỉ nhớ mã kênh, số liệu đọc từ bảng channel; quá hạn 30 ngày thì kênh không hiện nữa. */
+  peeks(): Channel[] { return this.peeked().map(i => this.channel(i)).filter(c => c !== null) }
+  peek(id: string) { this.setSetting('vuasoi', JSON.stringify([id, ...this.peeked().filter(i => i !== id)].slice(0, PEEKS))) }
+  dropPeek(id: string) { this.setSetting('vuasoi', JSON.stringify(this.peeked().filter(i => i !== id))) }
+  private peeked(): string[] { return JSON.parse(this.setting('vuasoi') ?? '[]') }
 
   /** Lượt đọc Wikipedia là số mở, chỉ đổi mỗi tháng một lần nên giữ lại để đỡ phải hỏi lại. */
   wiki<T>(key: string, month: string): T | null { const r = this.get('select json from wiki where key=? and month=?', key, month); return r ? JSON.parse(r.json) : null }

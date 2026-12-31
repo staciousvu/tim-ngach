@@ -5,7 +5,7 @@ Dành cho người dùng app. Tên nút viết đúng như trên màn hình ti�
 - [Làm quen với màn hình](#làm-quen-với-màn-hình)
 - [Quy trình gợi ý từ đầu tới cuối](#quy-trình-gợi-ý-từ-đầu-tới-cuối)
 - Khám phá: [Dành cho bạn](#dành-cho-bạn), [Tìm ngách](#tìm-ngách), [Danh sách chờ](#danh-sách-chờ), [Từ khóa](#từ-khóa), [Độ bền chủ đề](#độ-bền-chủ-đề), [So nước](#so-nước), [Soi kênh](#soi-kênh), [Kênh theo dõi](#kênh-theo-dõi), [Tìm trong kho](#tìm-trong-kho)
-- Quản lý: [Ngách đã lưu](#ngách-đã-lưu), [Ý tưởng video](#ý-tưởng-video), [Thử ảnh bìa](#thử-ảnh-bìa), [Chấm điểm tự động](#chấm-điểm-tự-động)
+- Quản lý: [Ngách đã lưu](#ngách-đã-lưu), [Ý tưởng video](#ý-tưởng-video), [Thử ảnh bìa](#thử-ảnh-bìa)
 - Hộp và khung dùng chung: [bảng kết quả](#bảng-kết-quả-và-bộ-lọc), [dấu ba chấm](#dấu-ba-chấm-cạnh-mỗi-video), [xem ảnh bìa và video](#xem-ảnh-bìa-và-video), [kịch bản](#kịch-bản), [Video tương tự](#video-tương-tự), [bình luận](#đọc-bình-luận), [Chia nhỏ ngách](#chia-nhỏ-ngách), [Chưa biết làm gì](#chưa-biết-làm-gì-và-ghép-ngách)
 - [Phím tắt](#phím-tắt)
 
@@ -13,7 +13,8 @@ Cài app, lấy key và trang Cài đặt nằm ở [file 1](01-cai-dat-va-key.m
 
 ## Làm quen với màn hình
 
-- **Menu trái** có hai nhóm: Khám phá (tìm) và Quản lý (cất giữ, làm tiếp), cuối cùng là Cài đặt. Nút ở góc trên thu gọn menu còn biểu tượng; app nhớ lựa chọn này.
+- **Menu trái** có hai nhóm: Khám phá (tìm) và Quản lý (cất giữ, làm tiếp), và **Cài đặt** luôn nằm ở đáy, cửa sổ nhỏ cũng thấy. Nút ở góc trên thu gọn menu còn biểu tượng; app nhớ lựa chọn này.
+- **Ô Đi nhanh tới…** ở giữa thanh tiêu đề (hoặc phím Ctrl+K): xem [Đi nhanh](#đi-nhanh).
 - **Con số cạnh tên trang:** ở Danh sách chờ là số mục còn đợi; ở Kênh theo dõi và Ngách đã lưu là số video mới chưa xem.
 - **Dòng dưới cùng** nhắc trang đang mở dùng để làm gì.
 - **Góc dưới bên phải** hiện lời báo ngắn: lời thường tự tắt sau khoảng 4 giây, lời báo lỗi khoảng 9 giây.
@@ -45,11 +46,13 @@ Mở app là có, không cần gõ gì. Ba phần:
 - **Nước** và **Thể loại** (tối đa 4) để trống cũng được: trống nước là lấy từ mọi nơi, trống thể loại là lấy mọi chủ đề.
 - **Xem tất cả** mở danh sách đầy đủ, có bộ lọc và nút **Lấy thêm video** hoặc **Lấy thêm kênh**.
 - **Làm mới** bỏ hết thể loại đang chọn rồi lấy số mới. Phần nào vừa lấy trong vòng một giờ thì không gọi lại YouTube.
-- Bấm một từ khóa thì từ đó được đưa vào ô tìm của Tìm ngách.
+- Từ khóa đang lên hiện 6 từ đầu, xếp hai cột. **Tìm** đưa từ đó vào ô tìm của Tìm ngách, **Lưu** cất vào trang Từ khóa. **Xem tất cả** có thêm tin tức đi kèm từng từ. Cửa sổ hẹp thì hai nút này chỉ còn hình.
 
 ## Tìm ngách
 
-Trang chính. Chọn cách bắt đầu ở ba thẻ đầu trang:
+Trang chính. Có kết quả rồi thì ô tìm **thu lại còn một dòng** (từ khóa, nước, khoảng ngày) để nhường chỗ cho video. Bấm **Sửa** để mở lại, **Thu gọn ô tìm** để thu về.
+
+Chọn cách bắt đầu ở ba thẻ đầu trang:
 
 - **Từ khóa:** gõ từ, bấm Quét. Cạnh ô có **Chia nhỏ** và **Chưa biết làm gì**.
 - **Link kênh:** dán link kênh hoặc link một video. App đọc thẻ và tiêu đề gần đây của kênh để bạn chọn làm từ khóa. Nhận: `youtube.com/@tenkenh`, link có `/channel/` hay `/user/`, link video, `youtu.be`. Không nhận link dạng `/c/` vì YouTube không cho tra.
@@ -68,6 +71,9 @@ Các lựa chọn khi quét:
 - **Quét** tìm ngay. **Thêm vào danh sách chờ** để app quét sau.
 - Mỗi lần quét, YouTube trả tối đa 50 video cho mỗi cặp nước và độ dài. Bấm **Lấy thêm video** ở cuối bảng để lấy trang tiếp theo; bộ lọc giữ nguyên.
 - Quét lại đúng như cũ trong 24 giờ thì app dùng kết quả đã lưu. Bấm **Lấy số mới** nếu cần số mới hơn.
+- Trong lúc quét, app ghi đang ở nước thứ mấy và hiện khung xám thay cho bảng. Quét hỏng thì ô tìm mở lại với từ vừa gõ, kết quả lần trước vẫn còn ở dưới.
+
+**Tìm gần đây** nằm dưới ô tìm, giữ 8 lần tìm mới nhất. Bấm một lần là có lại từ khóa, nước, khoảng ngày và kết quả đã lưu, không tốn lượt YouTube nếu kết quả còn trong 30 ngày. Dấu × bỏ một lần tìm khỏi danh sách.
 
 ## Bảng kết quả và bộ lọc
 
@@ -77,13 +83,27 @@ Các lựa chọn khi quét:
 - **Kênh mới, nhỏ, view cao** đặt sẵn ba mốc theo Cài đặt.
 - **Lưu bộ lọc** giữ lại các điều kiện (trừ nước). Ngày được nhớ theo khoảng cách tới hôm nay, nên "12 tháng qua" luôn đúng.
 - Số nào kênh **ẩn** thì hiện chữ Ẩn, luôn xếp cuối, và bị loại khi bạn lọc theo số đó. App không coi số ẩn là 0.
-- **Dạng bảng** hoặc **Dạng lưới**; bấm tên cột để xếp.
+- **Dạng bảng** hoặc **Dạng lưới**; bấm tên cột để xếp. Cuộn xuống thì bộ lọc và tên cột đứng yên ở trên. Cửa sổ quá thấp hoặc quá hẹp thì chúng cuộn đi theo trang, để còn chỗ cho video.
+- **Đã lưu:** nút **Lưu** đổi thành **Đã lưu** khi video hay kênh đang nằm trong một ngách. Rê chuột để xem ngách nào; bấm vẫn lưu thêm được vào ngách khác.
+- **Đã xem:** video bạn đã mở, ở trình duyệt hay ngay trong app, được làm mờ nhẹ và ghi chữ này. Chỉ xem ảnh bìa thì chưa tính. Bỏ dấu: menu ba chấm, **Bỏ dấu đã xem**.
 - **So ảnh, tiêu đề:** chỉ xem ảnh và tiêu đề cạnh nhau. Lọc theo kiểu tiêu đề (có con số, câu hỏi, có chữ VIẾT HOA, có ngoặc hoặc gạch đứng), đổi cỡ ảnh, và bấm một **cụm chữ lặp lại** để xem các video dùng cụm đó.
 - **Xuất Excel** lưu đúng những dòng đang lọc. Hộp lưu mở ở Tài liệu, hoặc [nơi bạn chọn trong Cài đặt](01-cai-dat-va-key.md#dữ-liệu).
 
+### Chọn nhiều video, kênh một lúc
+
+- Đánh dấu ô vuông đầu mỗi dòng. Ở **Dạng lưới**, ô này nằm ở góc ảnh, hiện khi rê chuột vào thẻ hoặc khi đang chọn dở.
+- Giữ **Shift** rồi bấm ô thứ hai để chọn cả dãy ở giữa. Ô ở tên cột, hoặc **Chọn cả** trên thanh nút, chọn hết mọi mục đang khớp bộ lọc, kể cả phần chưa cuộn tới.
+- Thanh nút hiện ở đáy: **Lưu vào ngách**, **Lưu thành ý tưởng** (gộp các video thành mẫu của một ý tưởng, chỉ có ở thẻ Video), **Xuất Excel** đúng các mục đã chọn, **Bỏ chọn**.
+- Mục đã chọn mà bị bộ lọc ẩn đi thì tạm không tính, thanh nút ghi rõ còn mấy mục như vậy. Bỏ lọc là chúng hiện lại, vẫn được chọn.
+- Lưu nhầm ngách thì bấm **Hoàn tác** ở lời báo: app chỉ bỏ những mục vừa thêm.
+
+## Hoàn tác khi lỡ tay
+
+**Bỏ mẫu**, **Xóa ngách**, **Xóa ý tưởng** và lưu vào ngách hay ý tưởng có sẵn đều có nút **Hoàn tác** ở lời báo góc dưới, trong khoảng 10 giây (để chuột trên lời báo thì nó chờ). Ngách lấy lại còn đủ ghi chú, điểm tự chấm, mẫu đúng thứ tự, mốc báo và các video mới đã thấy. Chỉ hoàn tác được **việc gần nhất**; lời báo mất rồi thì phải lấy từ [bản sao lưu](01-cai-dat-va-key.md#sao-lưu-và-khôi-phục).
+
 ## Dấu ba chấm cạnh mỗi video
 
-Tìm video tương tự, Đọc bình luận, Xem video, Xem ảnh bìa, Lưu thành ý tưởng, Soi kênh này, Theo dõi kênh này, Mở trên YouTube. Nút **Lưu** bên cạnh dùng để cất video hoặc kênh vào một ngách.
+Tìm video tương tự, Đọc bình luận, Xem video, Xem ảnh bìa, Lưu thành ý tưởng, Soi kênh này, Theo dõi kênh này, Mở trên YouTube, và Bỏ dấu đã xem nếu video đã xem. Nút **Lưu** bên cạnh dùng để cất video hoặc kênh vào một ngách.
 
 ## Danh sách chờ
 
@@ -125,6 +145,8 @@ Phần **Cùng chủ đề ở ngôn ngữ khác** cho tên gọi bản xứ, d�
 Đặt kết quả của lần quét gần nhất cạnh nhau, mỗi nước một cột, 25 dòng đầu. Cần quét từ hai nước trở lên. App chỉ bày số ra, bạn tự nhận xét.
 
 ## Soi kênh
+
+Chưa soi kênh nào thì trang hiện hai danh sách để bấm luôn: **Kênh vừa soi** (8 kênh gần nhất, dấu × để bỏ khỏi danh sách) và **Kênh theo dõi** (12 kênh đầu). Số trên thẻ là số của lần gần nhất app đọc kênh đó; bấm tên kênh để lấy số mới. Đang xem một kênh mà muốn quay lại hai danh sách này thì bấm **Kênh vừa soi** ở góc trên.
 
 Dán link kênh hoặc link video. App đọc các video gần nhất cho tới khi đủ 50 video dài (tối đa 200 video) để bạn nhìn lịch đăng, kiểu tiêu đề, video nổi. Có nút ẩn video từ 3 phút trở xuống, **Lưu kênh**, **Theo dõi kênh**. Số ở trang này không cũ hơn một giờ.
 
@@ -168,10 +190,6 @@ Bảng bốn cột: Ý tưởng, Kịch bản, Dựng, Đã đăng. Kéo thẻ s
 - Gõ tiêu đề: app đếm trên 100 ký tự và báo nếu bị cắt ở khổ đang xem.
 - **Đặt cạnh video từ:** lần quét gần nhất, kho 30 ngày, hoặc video mẫu của một ngách.
 - App nhắc khi ảnh không phải tỉ lệ 16:9 hoặc hẹp hơn 640 điểm ảnh.
-
-## Chấm điểm tự động
-
-Đang khóa. Trang này giải thích vì sao và cách xin Google cho phép. Lý do đầy đủ ở [Nghiệp vụ](03-nghiep-vu.md#vì-sao-phần-chấm-điểm-tự-động-bị-khóa).
 
 ## Xem ảnh bìa và video
 
@@ -223,10 +241,23 @@ Thẻ **Chữ trên YouTube** cho cụm dài lấy từ lần quét gần nhất
 
 Mỗi lần 10 chủ đề, **Gợi ý thêm** tới tối đa 40. Mỗi chủ đề có nút chia nhỏ tiếp.
 
+## Đi nhanh
+
+Bấm **Ctrl+K** ở bất kỳ trang nào, hoặc bấm ô **Đi nhanh tới…** trên thanh tiêu đề.
+
+- Chưa gõ gì thì hiện đủ các trang, kể cả trang bạn đã bỏ khỏi menu.
+- Gõ vài chữ để tới trang, nhóm trong Cài đặt, ngách đã lưu, ý tưởng video, kênh vừa soi hoặc kênh theo dõi. Không cần gõ dấu: "de che" ra "Đế chế La Mã".
+- ↑ ↓ để chọn, Enter để mở. Dòng cuối luôn là **Đưa "…" vào ô tìm**, dùng khi thứ bạn gõ là một từ khóa muốn quét.
+- Bấm Ctrl+K lần nữa hoặc Esc để đóng. Đang mở một hộp khác thì phím này không làm gì.
+
+**Ctrl+F** đưa con trỏ tới ô lọc theo chữ của trang hoặc hộp đang mở: bảng video, bảng kênh, Từ khóa, Thử ảnh bìa, bình luận, chọn thể loại. Trang không có ô lọc thì app báo.
+
 ## Phím tắt
 
 | Ở đâu | Phím | Việc |
 |---|---|---|
+| Mọi trang | Ctrl+K | Mở, đóng ô [Đi nhanh](#đi-nhanh) |
+| Trang, hộp có ô lọc | Ctrl+F | Tới ô lọc theo chữ, bôi đen chữ cũ để gõ đè |
 | Khung xem ảnh, video | ← → | Video trước, video sau |
 | | Esc | Đóng (đang gõ chữ thì chỉ rời ô chữ) |
 | Khung xem ảnh | + − | Phóng to, thu nhỏ |
@@ -234,3 +265,4 @@ Mỗi lần 10 chủ đề, **Gợi ý thêm** tới tối đa 40. Mỗi chủ �
 | Biểu đồ Wikipedia | ← → Home End | Xem từng tháng, về đầu, về cuối |
 | Mọi hộp | Esc | Đóng |
 | Danh sách trong menu ba chấm | ↑ ↓ | Chọn mục |
+| Ô chọn video, kênh | Shift + bấm | Chọn cả dãy từ lần bấm trước |

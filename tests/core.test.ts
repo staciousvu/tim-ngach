@@ -6,7 +6,7 @@ import ExcelJS from 'exceljs'
 import { DAY, Store } from '../src/core/db.ts'
 import { YouTubeApi, seconds, toChannel, toVideo, type YouTube } from '../src/core/youtube.ts'
 import { Service, parseChannelLink } from '../src/core/service.ts'
-import { applyChannelFilter, applyFilter, channelsOf, matcher, openFilter, packFilter, sortChannels, sortRows } from '../src/core/filters.ts'
+import { byName, applyChannelFilter, applyFilter, channelsOf, matcher, openFilter, packFilter, sortChannels, sortRows, span } from '../src/core/filters.ts'
 import { ownIncome, ownScore, PRESETS } from '../src/core/review.ts'
 import { refresh, runDaily } from '../src/core/monitor.ts'
 import { channelsToExcel, rowsToExcel, nichesToExcel, nicheToHtml } from '../src/core/export.ts'
@@ -879,3 +879,76 @@ test('hiệu ứng chuyển động: luật tắt phủ hết các phần vẽ r
   for (const part of new Set([...css.matchAll(/::?(before|after|backdrop|picker\(select\)|details-content)[^{}]*\{[^{}]*(?:transition|animation):/g)].map(m => m[1]!))) assert.ok(covers.includes(part), part)
 })
 test('kiểu xem kịch bản: nhớ lựa chọn, mặc định là đoạn văn', () => { assert.equal(cleanPrefs({}).script, 'doan'); assert.equal(cleanPrefs({ script: 'phut' }).script, 'phut'); assert.equal(cleanPrefs({ script: 'lạ' }).script, 'doan') })
+test('đã xem: nhớ video đã mở, bỏ dấu được, quá một năm thì tự quên', () => {
+  const { store } = setup(); store.see('a', true, T0); store.see('b', true, T0 + DAY); store.see('a', true, T0 + 2 * DAY); assert.deepEqual(store.seen(), ['a', 'b'])
+  store.see('b', false, T0); assert.deepEqual(store.seen(), ['a'])
+  store.purge(T0 + 40 * DAY); assert.deepEqual(store.seen(), ['a'], 'dấu do người dùng tạo ra, không theo hạn 30 ngày của số liệu YouTube')
+  store.purge(T0 + 400 * DAY); assert.deepEqual(store.seen(), [])
+})
+test('đã lưu: biết video và kênh đang nằm ở những ngách nào', () => {
+  const { store } = setup(), a = store.createNiche('Lịch sử', T0), b = store.createNiche('Bí ẩn', T0)
+  store.addItem(a.id, 'video', 'v1'); store.addItem(b.id, 'video', 'v1'); store.addItem(b.id, 'channel', 'v1')
+  assert.deepEqual(store.saved(), { 'video:v1': ['Lịch sử', 'Bí ẩn'], 'channel:v1': ['Bí ẩn'] })
+  store.saveNiche({ ...a, name: 'Lịch sử La Mã' }); store.deleteNiche(b.id); assert.deepEqual(store.saved(), { 'video:v1': ['Lịch sử La Mã'] })
+})
+test('tìm gần đây: mới nhất đứng trước, không trùng, chỉ giữ 8 lần, bỏ được từng lần', () => {
+  const { store } = setup(); store.putRecent(q({ US: 'rome', JP: 'ローマ' }), T0); store.putRecent(q({ US: 'space' }), T0 + 1)
+  store.putRecent(q({ JP: 'ローマ', US: ' Rome ' }), T0 + 2); assert.deepEqual(store.recents().map(r => [Object.keys(r.query.terms).sort().join(), r.at - T0]), [['JP,US', 2], ['US', 1]], 'khác chữ hoa, khoảng trắng hay thứ tự nước vẫn là một lần tìm')
+  store.putRecent(q({ US: 'space' }, { days: 7 }), T0 + 3); assert.equal(store.recents().length, 3, 'khác khoảng ngày là lần tìm khác')
+  for (let i = 0; i < 10; i++) store.putRecent(q({ US: 'x' + i }), T0 + 10 + i); assert.equal(store.recents().length, 8); assert.equal(store.recents()[0]!.query.terms.US, 'x9')
+  store.dropRecent(q({ US: 'X9' })); assert.equal(store.recents().length, 7); assert.equal(store.recents()[0]!.query.terms.US, 'x8')
+})
+test('quét nhiều nước: báo đang ở nước thứ mấy, nước có sẵn trong máy thì không báo', async () => {
+  const { svc } = setup(), said: unknown[] = [], go = (x: Query) => svc.scan(x, undefined, undefined, undefined, s => said.push(s && `${s.country} ${s.at}/${s.of}`))
+  await go(q({ US: 'x' })); assert.deepEqual(said.splice(0), ['US 1/1', null], 'null: tìm xong, đang đọc số của từng video')
+  await go(q({ US: 'x', JP: 'y', VN: 'z' }, { durations: ['medium', 'long'] })); assert.deepEqual(said, ['US 1/3', 'JP 2/3', 'VN 3/3', null], 'mỗi nước báo một lần dù quét hai độ dài')
+})
+test('hoàn tác xóa ngách: mẫu, thứ tự mẫu, mốc báo, số lần trước và video đã thấy đều y như cũ', () => {
+  const { store } = setup(), a = store.createNiche('Lịch sử', T0), b = store.createNiche('Bí ẩn', T0); store.saveNiche({ ...a, notes: 'ghi chú dài', ratings: { doben: 4 } })
+  for (const [n, k, r] of [[a, 'video', 'v3'], [a, 'channel', 'c1'], [b, 'video', 'v3'], [a, 'video', 'v1']] as const) store.addItem(n.id, k, r)
+  store.addAlert('channel', 'c1', 'subs', 100); store.addAlert('video', 'v3', 'views', 500); store.fireAlert(2, T0); store.setPrev('channel', 'c1', 40, T0 - DAY)
+  store.spot([{ scope: 'ngach:' + a.id, id: 'v3', first: 0 }, { scope: 'ngach:' + a.id, id: 'v9', first: T0 }], T0); store.look('ngach:' + a.id, T0)
+  const shot = () => [store.niches(), store.items(a.id), store.items(b.id), store.allAlerts(), store.spots('ngach:' + a.id, -1), store.lookedAt('ngach:' + a.id)], was = shot()
+  const back = store.deleteNiche(a.id); assert.equal(store.niche(a.id), null); assert.deepEqual(store.allAlerts().map(x => x.ref), ['v3'], 'v3 còn ở ngách kia nên mốc của nó vẫn còn'); assert.equal(store.known('ngach:' + a.id).size, 0)
+  back(); assert.deepEqual(shot(), was); back(); assert.deepEqual(shot(), was, 'gọi hai lần cũng không nhân đôi')
+})
+test('hoàn tác bỏ mẫu: về đúng chỗ cũ, không đụng tới mẫu mới thêm sau đó', () => {
+  const { store } = setup(), n = store.createNiche('Lịch sử', T0), refs = () => store.items(n.id).map(i => i.ref); for (const r of ['v1', 'v2', 'v3']) store.addItem(n.id, 'video', r); store.addAlert('video', 'v2', 'views', 9)
+  const back = store.removeItem(n.id, 'video', 'v2'); assert.deepEqual(refs(), ['v1', 'v3']); assert.equal(store.allAlerts().length, 0); back(); assert.deepEqual(refs(), ['v1', 'v2', 'v3']); assert.equal(store.alerts('video', 'v2')[0]!.target, 9)
+  const last = store.removeItem(n.id, 'video', 'v3'); store.addItem(n.id, 'video', 'v4'); last(); assert.deepEqual(refs().sort(), ['v1', 'v2', 'v3', 'v4'], 'mẫu mới chiếm chỗ cũ thì mẫu lấy lại vẫn không mất')
+  const again = store.removeItem(n.id, 'video', 'v1'); store.addItem(n.id, 'video', 'v1'); again(); assert.equal(refs().length, 4, 'đã tự lưu lại rồi thì không nhân đôi')
+  const lost = store.removeItem(n.id, 'video', 'v1'); store.deleteNiche(n.id); assert.throws(lost, /Ngách này đã bị xóa/); assert.equal(store.links().length, 0)
+})
+test('hoàn tác xóa ý tưởng: đủ ghi chú, video mẫu và ngách', () => {
+  const { store } = setup(), x = store.addIdea({ title: 'La Mã', stage: 'dung', notes: 'dàn ý', niche: 3, refs: ['v1', 'v2'], createdAt: T0, updatedAt: T0 }), was = store.ideas()
+  const back = store.deleteIdea(x.id); assert.equal(store.ideas().length, 0); store.addIdea({ title: 'Khác', stage: 'ytuong', notes: '', niche: null, refs: [], createdAt: T0, updatedAt: T0 - 1 }); back(); assert.deepEqual(store.ideas().filter(i => i.id === x.id), was); assert.equal(store.ideas().length, 2)
+})
+test('lưu nhiều mục một lúc: chỉ đếm mục mới, giữ thứ tự, hoàn tác không đụng tới mục có sẵn', () => {
+  const { store } = setup(), n = store.createNiche('Lịch sử', T0), refs = () => store.items(n.id).map(i => i.ref); store.addItem(n.id, 'video', 'v2'); store.addAlert('video', 'v2', 'views', 9)
+  const r = store.addItems(n.id, 'video', ['v3', 'v2', 'v1', 'v3']); assert.equal(r.added, 2); assert.deepEqual(refs(), ['v2', 'v3', 'v1'])
+  store.addAlert('video', 'v3', 'views', 5); r.back(); assert.deepEqual(refs(), ['v2']); assert.deepEqual(store.allAlerts().map(a => a.ref), ['v2'])
+  assert.equal(store.addItems(n.id, 'video', ['v2']).added, 0)
+})
+test('chọn cả dãy: lấy mọi mục nằm giữa hai lần bấm, theo thứ tự đang hiện', () => {
+  const l = ['a', 'b', 'c', 'd', 'b']; assert.deepEqual(span(l, 'b', 'd'), ['b', 'c', 'd']); assert.deepEqual(span(l, 'd', 'b'), ['b', 'c', 'd']); assert.deepEqual(span(l, 'a', 'a'), ['a'])
+  assert.deepEqual(span(l, 'x', 'c'), ['c'], 'mục bấm lần trước đã bị lọc mất thì chỉ chọn mục vừa bấm'); assert.deepEqual(span(l, null, 'c'), ['c'])
+})
+test('trang Chấm điểm tự động đã dời vào Cài đặt: lựa chọn cũ trỏ tới nó thì về mặc định', () => {
+  const p = cleanPrefs({ start: 'khoa', hidden: ['khoa', 'nuoc'] }); assert.equal(p.start, 'danhcho'); assert.deepEqual(p.hidden, ['nuoc'])
+})
+test('kênh vừa soi: mới nhất đứng trước, không trùng, chỉ giữ 8 kênh, bỏ được từng kênh, hết số liệu thì không hiện', () => {
+  const { store } = setup(), put = (id: string, at = T0) => store.putChannel({ ...ch(id), fetchedAt: at }), ids = () => store.peeks().map(c => c.id)
+  assert.deepEqual(ids(), []); for (const i of ['a', 'b', 'c']) { put(i); store.peek(i) } assert.deepEqual(ids(), ['c', 'b', 'a']); store.peek('a'); assert.deepEqual(ids(), ['a', 'c', 'b'])
+  store.dropPeek('c'); assert.deepEqual(ids(), ['a', 'b']); for (let i = 0; i < 10; i++) { put('x' + i); store.peek('x' + i) } assert.equal(ids().length, 8); assert.equal(ids()[0], 'x9')
+  put('x9', T0 + 20 * DAY); store.purge(T0 + 31 * DAY); assert.deepEqual(ids(), ['x9'], 'số liệu quá 30 ngày đã xóa thì kênh đó không hiện')
+})
+test('ô Đi nhanh: đủ mọi chữ, không cần dấu, tên bắt đầu bằng chữ đã gõ đứng trước', () => {
+  const l = ['Tìm ngách', 'Từ khóa', 'Ngách đã lưu', 'Dành cho bạn', 'Lịch sử La Mã'].map(text => ({ text })), find = (s: string) => byName(l, s).map(x => x.text)
+  assert.deepEqual(find('ngach'), ['Ngách đã lưu', 'Tìm ngách']); assert.deepEqual(find('  LA  mã '), ['Lịch sử La Mã']); assert.deepEqual(find('ma'), ['Lịch sử La Mã']); assert.deepEqual(find('xyz'), [])
+  assert.deepEqual(find('T'), ['Tìm ngách', 'Từ khóa', 'Ngách đã lưu', 'Lịch sử La Mã'].filter(x => /t/i.test(x))); assert.equal(find('').length, 5)
+})
+test('biểu tượng: mỗi mục trong menu một hình riêng, không trùng hình của số view hay độ dài', () => {
+  const lib = readFileSync(new URL('../src/ui/lib.tsx', import.meta.url), 'utf8'), code = Object.fromEntries([.../const ICONS = \{([^}]*)\}/.exec(lib)![1]!.matchAll(/(\w+): (0x\w+)/g)].map(m => [m[1]!, m[2]!]))
+  const pages = [.../const NAV[^=]*= \[([\s\S]*?)\n\]/.exec(lib)![1]!.matchAll(/\['(\w+)', '/g)].map(m => m[1]!), used = [...pages, 'mat', 'gio', 'lich']; assert.ok(pages.length >= 12); assert.ok(!pages.includes('khoa'))
+  for (const k of used) assert.ok(code[k], `thiếu hình ${k}`); assert.equal(new Set(used.map(k => code[k])).size, used.length, used.map(k => `${k} ${code[k]}`).join(', '))
+})

@@ -38,6 +38,10 @@ export interface ScanResult {
   /** Lời báo khi YouTube không cho lấy số mới và app đang hiện số đã lưu trong máy. */
   stale?: string
 }
+/** Một lần quét ở Tìm ngách, để mở lại. */
+export interface Recent { query: Query; at: number }
+/** Đang hỏi YouTube về nước nào, là nước thứ mấy. null: tìm xong, đang đọc số của từng video. */
+export type Step = { country: string; at: number; of: number } | null
 /** Mục trong danh sách chờ quét. count: số video khác nhau tìm được. */
 export interface QueueItem { id: number; query: Query; state: 'cho' | 'xong' | 'loi'; note: string; count: number | null; at: number; doneAt: number | null }
 export interface QueueStatus { items: QueueItem[]; running: number | null; paused: boolean; wait: { until: number; message: string } | null }

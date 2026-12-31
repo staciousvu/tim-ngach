@@ -19,7 +19,7 @@ export function Comments({ video, onClose }: { video: Pick<Video, 'id' | 'title'
   useEffect(() => { void load(null) }, [])
   const shown = useMemo(() => { const m = matcher(text), l = list.filter(c => (!ask || isQuestion(c.text)) && m(c.text)); return sort === 'thich' ? l.sort((a, b) => b.likes - a.likes) : sort === 'moi' ? l.sort((a, b) => b.at.localeCompare(a.at)) : l }, [list, text, ask, sort])
   const body = <>{onClose && <p className="muted">{video.title}</p>}
-    <div className="bar"><input className="grow" aria-label={tr('Chữ trong bình luận')} value={text} onChange={e => setText(e.target.value)} placeholder={tr('Tìm chữ trong bình luận')} />
+    <div className="bar"><input data-find className="grow" aria-label={tr('Chữ trong bình luận')} value={text} onChange={e => setText(e.target.value)} placeholder={tr('Tìm chữ trong bình luận')} />
       <label className="inline"><input type="checkbox" checked={ask} onChange={e => setAsk(e.target.checked)} />{tr('Chỉ câu hỏi')}</label>
       <label className="inline">{tr('Xếp theo')}<select value={sort} onChange={e => setSort(e.target.value as Sort)}><option value="noibat">{tr('YouTube xếp nổi bật')}</option><option value="thich">{tr('Nhiều lượt thích')}</option><option value="moi">{tr('Mới nhất')}</option></select></label></div>
     <div className="found talk" tabIndex={0} role="region" aria-label={tr('Danh sách bình luận')}>{error && <p className="warn">{error}</p>}

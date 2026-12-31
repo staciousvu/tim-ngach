@@ -29,6 +29,7 @@
 - Việc hằng ngày và danh sách chờ chỉ chạy khi app đang mở hoặc chạy nền.
 - Bộ cài không có chữ ký số.
 - Chỉ có tiếng Việt và tiếng Anh. Bản dịch kịch bản cũng theo hai ngôn ngữ này.
+- Cửa sổ hẹp tới mức bảng phải cuộn ngang thì tên cột không đứng yên khi cuộn dọc. Dạng lưới không bị.
 
 ## Điểm cần để mắt
 
@@ -92,3 +93,4 @@ Chưa cái nào được duyệt để dựng. Trước khi làm phải hỏi l�
 | 1.24.0 | Tiếng Anh |
 | 1.25.0 | Chọn nơi lưu file tải về |
 | 1.26.0 | Đổi tên thành Creator Manager (trước là Tìm Ngách) |
+| 1.27.0 | Ô tìm thu gọn, bộ lọc và tên cột đứng yên, dấu Đã lưu và Đã xem, Tìm gần đây, khung chờ, chọn nhiều video, Hoàn tác, menu sắp lại, ô Đi nhanh và phím tắt, kênh vừa soi |

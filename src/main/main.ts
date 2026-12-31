@@ -18,7 +18,7 @@ import { type Branch, splitId, splitNext } from '../core/split.ts'
 import { APP_REFERER, isVideoId, PLAYER } from '../core/player.ts'
 import { refresh, runDaily } from '../core/monitor.ts'
 import { SampleYouTube } from '../core/sample.ts'
-import { Queue } from '../core/queue.ts'
+import { cleanQuery, Queue } from '../core/queue.ts'
 import { readScript, type Script } from '../core/script.ts'
 import { HOUR, Service } from '../core/service.ts'
 import { AppError, type ForYouPrefs, type Idea, type ItemKind, type Metric, type Niche, type Query, type Row } from '../core/types.ts'
@@ -68,7 +68,7 @@ interface Ctx { sample: boolean; store: Store; yt: YouTube; service: Service; qu
 let ctx: Ctx, prefs: Store, win: BrowserWindow | null = null, tray: Tray | null = null, quitting = false, busy = false
 function open() {
   const key = getKey('youtube'), sample = !key
-  ctx?.queue.stop(); ctx?.store.close()
+  ctx?.queue.stop(); ctx?.store.close(); last = null
   const store = new Store(join(dataDir, sample ? 'mau.db' : 'data.db')); store.purge(Date.now())
   const yt = key ? new YouTubeApi(key, http) : new SampleYouTube()
   const service = new Service(store, yt)
@@ -87,6 +87,9 @@ const sparkAsks = (): { way?: Way } & Partial<Record<Way, Ask>> => { try { retur
 const live = (id: string) => paced((part: unknown) => win?.webContents.send('ai', id, part), 80)
 const videoId = (id: unknown): string => { const v = String(id); if (!/^[\w-]{1,40}$/.test(v)) throw new AppError('input', tr('Video không hợp lệ.')); return v }
 const idea = (id: number): Idea => { const x = ctx.store.ideas().find(i => i.id === id); if (!x) throw new AppError('notfound', tr('Ý tưởng này đã bị xóa.')); return x }
+/** Việc vừa làm còn hoàn tác được. Chỉ giữ một việc, vì lời báo có nút Hoàn tác cũng chỉ hiện một cái. Đổi kho dữ liệu thì bỏ. */
+let last: { id: number; back(): void } | null = null, undos = 0
+const undoable = (back: () => void): number => { last = { id: ++undos, back }; return undos }
 const background = () => prefs.setting('background') === '1'
 // Khởi động cùng Windows là một mục chung của cả máy, nên app chạy thử với thư mục dữ liệu riêng không được đụng vào.
 const HIDDEN = ['--hidden']
@@ -271,7 +274,16 @@ async function trends(country: string, fresh = false): Promise<Trend[]> {
 const handlers: Record<string, (...a: any[]) => unknown> = {
   boot,
   /** 'cu': mở lại kết quả đã quét. 'moi': lấy số mới dù vừa quét hôm nay. */
-  scan: (q: Query, how?: 'cu' | 'moi') => ctx.service.scan(q, how === 'cu' ? KEEP_DAYS * DAY : how === 'moi' ? HOUR : undefined),
+  scan: async (q: Query, how?: 'cu' | 'moi') => {
+    const { store, service } = ctx, id = `quet:${JSON.stringify(q)}`
+    const r = await service.scan(q, how === 'cu' ? KEEP_DAYS * DAY : how === 'moi' ? HOUR : undefined, undefined, undefined, s => win?.webContents.send('ai', id, s))
+    if (store === ctx.store) store.putRecent(cleanQuery(q), Date.now()); return r
+  },
+  recents: () => ctx.store.recents(),
+  dropRecent: (q: Query) => { ctx.store.dropRecent(cleanQuery(q)); return ctx.store.recents() },
+  /** Dấu trên thẻ video: đã lưu ở ngách nào, đã mở xem chưa. */
+  marks: () => ({ saved: ctx.store.saved(), seen: ctx.store.seen() }),
+  see: (id: string, on: boolean) => ctx.store.see(videoId(id), on !== false, Date.now()),
   more: (q: Query) => ctx.service.more(q),
   forYouPrefs,
   setForYouPrefs: (p: ForYouPrefs) => prefs.setSetting('danhcho', JSON.stringify(cleanForYou(p))),
@@ -307,9 +319,16 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
     for (const l of lines) if (!had.has(l.slice(0, 200))) ctx.store.addIdea({ title: l.slice(0, 200), stage: 'ytuong', notes: l.length > 200 ? l : '', niche: id, refs: [], createdAt: now, updatedAt: now })
     ctx.store.saveNiche({ ...n, ideas: '', updatedAt: now }); return lines.length
   },
-  addIdeaRef: (id: number, ref: string) => { const x = idea(id); ctx.store.saveIdea({ ...x, ...cleanIdea({ refs: [...x.refs, ref] }), updatedAt: Date.now() }); return x.title },
-  deleteIdea: (id: number) => ctx.store.deleteIdea(id),
-  profile: (link: string) => ctx.service.profile(link),
+  /** undo: mã để hoàn tác, 0 là không có gì mới. */
+  addIdeaRefs: (id: number, refs: string[]) => {
+    const x = idea(id), all = cleanIdea({ refs: [...x.refs, ...refs] }).refs!, fresh = all.filter(r => !x.refs.includes(r)); ctx.store.saveIdea({ ...x, refs: all, updatedAt: Date.now() })
+    return { title: x.title, undo: fresh.length ? undoable(() => { const y = idea(id); ctx.store.saveIdea({ ...y, refs: y.refs.filter(r => !fresh.includes(r)) }) }) : 0 }
+  },
+  deleteIdea: (id: number) => undoable(ctx.store.deleteIdea(id)),
+  profile: async (link: string) => { const store = ctx.store, r = await ctx.service.profile(link); if (store === ctx.store) store.peek(r.channel.id); return r },
+  /** Kênh vừa soi và kênh theo dõi, bằng số đang có trong máy. Không gọi YouTube. */
+  peeks: () => { ctx.store.purge(Date.now()); return { peeks: ctx.store.peeks(), follows: ctx.store.follows().map(i => ctx.store.channel(i)).filter(c => c !== null) } },
+  dropPeek: (id: string) => ctx.store.dropPeek(String(id)),
   follows: () => ctx.store.follows(),
   follow: (id: string, on: boolean) => { if (!/^UC[\w-]{22}$/.test(String(id))) throw new AppError('input', tr('Kênh không hợp lệ.')); on ? ctx.store.follow(id, Date.now()) : ctx.store.unfollow(id); return ctx.store.follows() },
   followLink: async (link: string) => {
@@ -360,9 +379,11 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
     if (JSON.stringify(old.query) !== JSON.stringify(n.query)) ctx.store.forget(nicheScope(id)) // lần quét khác thì kết quả cũ không còn để so
     return n
   },
-  deleteNiche: (id: number) => ctx.store.deleteNiche(id),
-  addItem: (id: number, k: ItemKind, ref: string) => { niche(id); ctx.store.addItem(id, k, ref) },
-  removeItem: (id: number, k: ItemKind, ref: string) => ctx.store.removeItem(id, k, ref),
+  deleteNiche: (id: number) => undoable(ctx.store.deleteNiche(id)),
+  addItems: (id: number, k: ItemKind, refs: string[]) => { niche(id); const { added, back } = ctx.store.addItems(id, k, refs); return { added, undo: added ? undoable(back) : 0 } },
+  removeItem: (id: number, k: ItemKind, ref: string) => undoable(ctx.store.removeItem(id, k, ref)),
+  /** Hoàn tác việc vừa làm. id là mã mà lệnh đó trả về. */
+  undo: (id: number) => { if (last?.id !== id) throw new AppError('notfound', tr('Không hoàn tác được nữa.')); last.back(); last = null },
   addAlert: (k: ItemKind, ref: string, m: Metric, t: number) => {
     if (!(Number.isFinite(t) && t > 0)) throw new AppError('input', tr('Nhập một mốc lớn hơn 0.'))
     const target = Math.round(t), now = k === 'video' ? ctx.store.video(ref)?.views : ctx.store.channel(ref)?.subs

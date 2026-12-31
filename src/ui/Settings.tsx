@@ -4,13 +4,12 @@ import { GPT_MODEL } from '../core/openai.ts'
 import { type Ai, AI_NAME, AIS, DEFAULTS, freshText, HOURS, MONTHS, type NewChannel, type Page, type Prefs, type Tell } from '../core/prefs.ts'
 import { Options } from './Options.tsx'
 import { Version } from './Update.tsx'
-import { type Boot, call, date, dateTime, Dialog, fmt, Icon, type IconName, type KeyKind, Link, NAV, Num, type SettingsPart, useAi, useApp } from './lib.tsx'
+import { type Boot, call, date, dateTime, Dialog, fmt, Icon, type KeyKind, Link, NAV, Num, PARTS, type SettingsPart, useAi, useApp } from './lib.tsx'
 import { useSlide } from './motion.ts'
 import { Row, Toggle } from './Row.tsx'
 import { type Lang, LANG_NAME, lang, locale, tr, trs } from '../core/lang.ts'
 import { trx } from './trx.ts'
 
-const PARTS: [SettingsPart, string, IconName][] = [['chung', 'Chung', 'caidat'], ['tim', 'Tìm kiếm', 'tim'], ['bao', 'Thông báo', 'theodoi'], ['key', 'API key', 'chiakhoa'], ['dulieu', 'Dữ liệu', 'save'], ['gioithieu', 'Giới thiệu', 'info']]
 /** Danh sách nhóm bên trái, các dòng cài đặt của nhóm bên phải. need: key người dùng vừa bấm để thêm. */
 export function Settings({ part, setPart, need }: { part: SettingsPart; setPart(p: SettingsPart): void; need: KeyKind | null }) {
   const side = useRef<HTMLDivElement>(null); useSlide(side, '[aria-pressed=true]', part)
@@ -18,7 +17,7 @@ export function Settings({ part, setPart, need }: { part: SettingsPart; setPart(
   return <div className="config"><div className="config-side"><h1>{tr('Cài đặt')}</h1>
     <div className="side" ref={side} role="group" aria-label={tr('Nhóm cài đặt')}>{PARTS.map(([k, t, n]) => <button key={k} aria-pressed={part === k} onClick={() => pick(k)}><Icon n={n} />{tr(t)}</button>)}</div></div>
     <div className="settings"><h2 className="part">{tr(PARTS.find(([k]) => k === part)![1])}</h2>
-      {part === 'chung' ? <General /> : part === 'tim' ? <Finding /> : part === 'bao' ? <Telling /> : part === 'key' ? <Keys need={need} /> : part === 'dulieu' ? <><Downloads /><Backup /></> : <About />}</div></div>
+      {part === 'chung' ? <General /> : part === 'tim' ? <Finding /> : part === 'bao' ? <Telling /> : part === 'key' ? <Keys need={need} /> : part === 'dulieu' ? <><Downloads /><Backup /></> : part === 'chamdiem' ? <Locked /> : <About />}</div></div>
 }
 
 /** Lưu ngay khi đổi. Màn hình đổi trước rồi mới lưu, để bấm nhanh hai chỗ liền nhau không mất lần bấm trước. */
@@ -59,7 +58,7 @@ function Finding() {
         <Reset show={!same(p.scan, DEFAULTS.scan)} onClick={() => save({ scan: DEFAULTS.scan })} /></div></section>
     <section><h3>{tr('Thế nào là kênh mới, nhỏ')}</h3>
       <Row icon="nguoi" title={tr('Sub đến')} note={tr('Để trống thì không giới hạn.')}><Num aria-label={tr('Sub đến')} value={f.subs} onChange={subs => set({ subs })} placeholder={tr('Không giới hạn')} /></Row>
-      <Row icon="kenh" title={tr('View của video từ')} note={tr('Để trống thì không giới hạn.')}><Num aria-label={tr('View của video từ')} value={f.views} onChange={views => set({ views })} placeholder={tr('Không giới hạn')} /></Row>
+      <Row icon="mat" title={tr('View của video từ')} note={tr('Để trống thì không giới hạn.')}><Num aria-label={tr('View của video từ')} value={f.views} onChange={views => set({ views })} placeholder={tr('Không giới hạn')} /></Row>
       <Row icon="lich" title={tr('Kênh tạo trong')}><select aria-label={tr('Kênh tạo trong')} value={f.months} onChange={e => set({ months: +e.target.value })}>{MONTHS.map(m => <option key={m} value={m}>{tr`${m} tháng qua`}</option>)}</select></Row>
       <p className="muted">{tr`${freshText(f, true)}. Dùng cho nút "Kênh mới, nhỏ, view cao", nút "Kênh mới, ít sub" và phần Kênh mới nhiều view ở trang Dành cho bạn.`}</p>
       <Reset show={!same(f, DEFAULTS.fresh)} onClick={() => set(DEFAULTS.fresh)} /></section></>
@@ -152,6 +151,14 @@ function Backup() {
     {ask && <Dialog title={tr('Khôi phục bản này?')} onClose={() => setAsk(null)}><p>{tr`Bản lưu lúc ${new Date(ask.at).toLocaleString(locale(), lang() === 'en' ? { dateStyle: 'medium', timeStyle: 'short' } : undefined)}: ${parts!.length ? parts!.join(', ') : tr('không có ngách, từ khóa hay ý tưởng nào')}.`}</p><p>{tr('Nội dung này sẽ thay cho ngách, từ khóa, ý tưởng, kênh theo dõi, danh sách chờ, bộ lọc và lựa chọn trong Cài đặt đang có. App giữ lại một bản của dữ liệu hiện tại để bạn quay về được.')}</p>
       <div className="acts"><button autoFocus onClick={() => setAsk(null)}>{tr('Không khôi phục')}</button><button className="primary" disabled={busy} onClick={async () => { setBusy(true); const ok = await app.run(async () => { await call('backupRestore'); return true }); if (ok) sessionStorage.told = tr('Đã khôi phục dữ liệu.'); else setBusy(false) }}>{tr('Khôi phục')}</button></div></Dialog>}</section>
 }
+/** Phần chấm điểm từ số của YouTube, khóa tới khi Google cho phép. */
+const Locked = () => <section><h3>{tr('Phần này đang khóa')}</h3><div className="opt-body alone prose">
+    <p>{tr('Chính sách API của YouTube không cho app tự tạo chỉ số mới từ dữ liệu của họ. Vì vậy app không tính view mỗi ngày, điểm bùng nổ, khả năng bật kiếm tiền hay doanh thu từ số của YouTube.')}</p>
+    <p>{tr('Trong lúc chờ, bạn chấm tay bằng checklist trong từng ngách đã lưu.')}</p>
+    <h4>{tr('Nếu bạn muốn xin phép')}</h4><p>{tr('Từ ngày 1/6/2026, bên đã qua kiểm duyệt có thể xin phép tạo chỉ số riêng cho mục đích phân tích. Google có thể không duyệt app cá nhân.')}</p>
+    <ol><li>{tr('Đọc phần chỉ số tự tạo và lưu dữ liệu trong chính sách.')}</li><li>{tr('Gửi đơn kiểm duyệt và mô tả đúng cách bạn dùng app.')}</li><li>{tr('Khi được duyệt, phần chấm điểm mới được thiết kế theo đúng phạm vi Google cho phép.')}</li></ol>
+    <p><Link href="https://developers.google.com/youtube/terms/developer-policies">{tr('Đọc chính sách dành cho nhà phát triển')}</Link></p>
+    <p><Link href="https://developers.google.com/youtube/v3/guides/quota_and_compliance_audits">{tr('Xem cách gửi đơn kiểm duyệt')}</Link></p></div></section>
 function About() {
   const { p, save } = usePrefs()
   return <><Version auto={p.update} setAuto={update => save({ update })} />

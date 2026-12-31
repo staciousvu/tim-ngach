@@ -2,7 +2,7 @@ import { COUNTRIES } from './places.ts'
 import type { Duration, Order, Unseen } from './types.ts'
 import { type Lang, LANG_NAME, locale, tr } from './lang.ts'
 
-export const PAGES = ['danhcho', 'tim', 'hangcho', 'tukhoa', 'doben', 'nuoc', 'kenh', 'theodoi', 'kho', 'luu', 'ytuong', 'thuanh', 'khoa', 'caidat'] as const
+export const PAGES = ['danhcho', 'tim', 'hangcho', 'tukhoa', 'doben', 'nuoc', 'kenh', 'theodoi', 'kho', 'luu', 'ytuong', 'thuanh', 'caidat'] as const
 export type Page = typeof PAGES[number]
 export interface ScanOptions { countries: string[]; days: number; durations: Duration[]; order: Order }
 /** Thế nào là kênh mới, nhỏ, view cao. null là không đặt mốc đó. */

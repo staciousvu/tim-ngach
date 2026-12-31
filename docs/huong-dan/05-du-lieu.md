@@ -61,6 +61,13 @@ Cả ba file `.db` dùng chung một lược đồ (`SCHEMA` trong [`src/core/db
 | `script_until` | video, sec | Mới lấy tới giây nào. Không có dòng nghĩa là đã đủ |
 | `looked` | scope, cut, at | Lần xem gần nhất của Kênh theo dõi và từng ngách |
 
+**Dấu vết sử dụng, tự dọn và không có trong bản sao lưu:**
+
+| Bảng | Cột | Ý nghĩa |
+|---|---|---|
+| `seen` | video, at | Video đã xem. Giữ 365 ngày |
+| `recent` | key, json, at | 8 lần tìm mới nhất. `json` là `Query` |
+
 **Chỉ dùng trong `prefs.db`:**
 
 | Bảng | Cột | Ý nghĩa |
@@ -90,6 +97,7 @@ Bảng `wiki` xóa hết dòng của tháng cũ mỗi khi ghi dòng của tháng
 | `phienban` | prefs | Bản app lần mở trước, để báo "Đã cập nhật" một lần |
 | `goiy` | prefs | Câu trả lời lần trước ở hộp Chưa biết làm gì |
 | `lastDaily` | data | Ngày đã cập nhật gần nhất theo giờ máy. Tháng và ngày một chữ số thì không thêm số 0, ví dụ `2027-1-5` |
+| `vuasoi` | data, mau | Mã của các kênh vừa soi, mới nhất đứng trước. Không có trong file sao lưu |
 | `hangcho.dung` | data, mau | `1` là đang tạm dừng danh sách chờ |
 | `hangcho.doi` | data, mau | `{until, message}`: đang đợi tới lúc nào và vì sao |
 
@@ -112,7 +120,7 @@ Kiểu `Prefs` trong [`src/core/prefs.ts`](../../src/core/prefs.ts). Đọc luô
 
 ## Hạn 30 ngày
 
-`Store.purge` xóa các dòng `video`, `channel`, `search`, `prev` có `at` quá 30 ngày và các dòng `spotted` không còn thấy trong 30 ngày. Nó chạy lúc mở kho, mỗi lần tới lượt cập nhật hằng ngày, và trước khi hiện hay xuất ngách, ý tưởng, kho.
+`Store.purge` xóa các dòng `video`, `channel`, `search`, `prev` có `at` quá 30 ngày và các dòng `spotted` không còn thấy trong 30 ngày. Dòng `seen` thì sau 365 ngày. Nó chạy lúc mở kho, mỗi lần tới lượt cập nhật hằng ngày, và trước khi hiện hay xuất ngách, ý tưởng, kho.
 
 Ngách, ghi chú, mã video mẫu vẫn còn. Mẫu hết số thì hiện "Không còn dữ liệu", bấm **Cập nhật số liệu** để lấy lại.
 
@@ -124,7 +132,8 @@ App **không có** bước nâng cấp cơ sở dữ liệu. Để bản cũ v�
 2. Thông tin mới của ngách, ý tưởng, video thì thêm **trường tùy chọn** trong JSON. Mã đọc phải chịu được khi trường đó không có.
 3. Thông tin mới gắn với một dòng cũ mà bản cũ không hiểu thì để bảng riêng. Ví dụ `script_until` đứng ngoài `script`.
 4. Ghi nhiều dòng liên quan nhau thì bọc trong `whole` để làm trọn vẹn hoặc không làm gì.
-5. Nội dung người dùng mới thêm phải vào cả sao lưu: xem [công thức thêm bảng](12-cong-thuc-sua-app.md#thêm-một-loại-dữ-liệu-của-người-dùng).
+5. Lệnh xóa nội dung người dùng thì đi qua `erase` trong `db.ts` và trả về hàm hoàn tác. Khai đủ các bảng có thể mất dòng theo, kể cả bảng bị xóa dây chuyền; thiếu bảng nào thì hoàn tác sẽ thiếu phần đó.
+6. Nội dung người dùng mới thêm phải vào cả sao lưu: xem [công thức thêm bảng](12-cong-thuc-sua-app.md#thêm-một-loại-dữ-liệu-của-người-dùng).
 
 ## File sao lưu
 

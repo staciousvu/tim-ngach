@@ -95,6 +95,9 @@ Chỉ chạy một phần:
 | `--hieu-ung` | Hiệu ứng chuyển động | `e2e-hieuung.mjs` |
 | `--ngon-ngu` | Đi hết app bằng tiếng Anh | `e2e-ngonngu.mjs` |
 | `--tai-ve` | Chọn nơi lưu, tải ảnh bìa, xuất Excel và PDF | `e2e-taive.mjs` |
+| `--ket-qua` | Ô tìm thu gọn, bộ lọc và tên cột đứng yên, Đã lưu, Đã xem, Tìm gần đây, khung chờ | `e2e-ketqua.mjs` |
+| `--chon` | Chọn nhiều video, kênh; Hoàn tác khi bỏ mẫu, xóa ngách, xóa ý tưởng. Phần nào hỏng vẫn chạy tiếp phần sau rồi báo gộp | `e2e-chon.mjs` |
+| `--menu` | Menu trái ở ba cỡ cửa sổ, từ khóa đang lên hai cột, thẻ video cao bằng nhau, trang Soi kênh lúc chưa soi, Ctrl+K, Ctrl+F | `e2e-menu.mjs` |
 
 Thử đúng bản đã đóng gói thì thêm đường dẫn:
 
@@ -105,6 +108,7 @@ node tests/e2e.mjs release/win-unpacked/TimNgach.exe --cai-dat
 - Ảnh chụp nằm ở `%TEMP%\timngach-shots`, hoặc thư mục trong biến `SHOTS`. **Nên mở ra xem**: bài thử không biết thế nào là xấu.
 - Mỗi lần chụp, bài thử báo lỗi nếu menu hay trang bị tràn ngang. Có lỗi nào trong console của cửa sổ thì cả bài hỏng.
 - Bài thử tìm nút theo **chữ hiện trên màn hình**, nên đổi chữ của nút thì phải sửa bài thử.
+- Sau một lần quét, ô tìm ở Tìm ngách đang thu gọn. Bước nào cần gõ từ khóa hay chọn nước thì bấm **Sửa** trước (hàm `form` trong `e2e.mjs`).
 - Đừng chạy `npm run build` trong lúc bài này đang chạy: nó xóa `dist`.
 - Bài thử không đụng mục khởi động cùng Windows, và tự xóa lối tắt mà Windows tạo ra trong menu Start khi app thử bật thông báo.
 
@@ -136,6 +140,9 @@ node tests/update.mjs
 | Gợi ý chủ đề | `--goi-y` |
 | Cài đặt, key, chọn AI | `--cai-dat` |
 | Nơi lưu, tải ảnh, xuất file | `--tai-ve` |
+| Trang kết quả, Đã lưu, Đã xem | `--ket-qua` |
+| Chọn nhiều, Hoàn tác | `--chon` |
+| Menu trái, ô Đi nhanh, phím tắt, Soi kênh, thẻ video | `--menu` |
 | `style.css`, ô chọn, nút | `--giao-dien`, rồi cả bài vì ảnh hưởng mọi trang |
 | `motion.ts`, hiệu ứng | `--hieu-ung` |
 | Câu chữ, bản dịch | `--ngon-ngu` |

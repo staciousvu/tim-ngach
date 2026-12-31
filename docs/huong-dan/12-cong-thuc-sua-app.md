@@ -49,13 +49,13 @@ Mỗi công thức liệt kê **mọi chỗ** phải sửa. Bỏ sót chỗ nào
 ## Thêm một trang
 
 1. `src/core/prefs.ts`: thêm mã trang vào `PAGES`.
-2. `src/ui/lib.tsx`: thêm vào `NAV` (đúng nhóm) và thêm biểu tượng **cùng tên mã trang** vào `ICONS`.
+2. `src/ui/lib.tsx`: thêm vào `NAV` (đúng nhóm) và thêm biểu tượng **cùng tên mã trang** vào `ICONS`. Hình phải khác mọi trang khác, bài thử sẽ báo nếu trùng.
 3. `src/ui/index.tsx`: thêm câu vào `HINT`, và chỗ hiện trang. Trang cần giữ nguyên khi chuyển đi chuyển lại thì dùng `<div hidden={page !== '...'}>`; không thì `{page === '...' && <Trang />}`.
 4. Viết trang trong file riêng ở `src/ui`.
 5. Bản dịch cho tên trang và câu gợi ý.
-6. `tests/e2e.mjs`: mở trang, chụp ảnh. `tests/e2e-ngonngu.mjs`: thêm vào lượt đi bằng tiếng Anh.
+6. `tests/e2e.mjs`: mở trang, chụp ảnh. `tests/e2e-ngonngu.mjs`: thêm vào lượt đi bằng tiếng Anh. Chạy `--menu` để chắc menu vẫn vừa cửa sổ nhỏ nhất; bài này đếm số trang nên phải sửa con số.
 
-Ẩn trang khỏi menu, chọn làm trang mở đầu: tự có, vì hai chỗ đó đọc từ `NAV` và `PAGES`.
+Ẩn trang khỏi menu, chọn làm trang mở đầu, tìm bằng Ctrl+K: tự có, vì hai chỗ đó đọc từ `NAV` và `PAGES`.
 
 ## Thêm một lựa chọn trong Cài đặt
 

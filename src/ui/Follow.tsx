@@ -4,6 +4,7 @@ import type { Feed } from '../core/types.ts'
 import { Channels, type ChannelView } from './Channels.tsx'
 import { call, dateTime, fmt, Icon, useApp, useVisible } from './lib.tsx'
 import { Results } from './Results.tsx'
+import { usual, Waiting } from './Waiting.tsx'
 import { tr, trs } from '../core/lang.ts'
 
 const DAY = 86_400_000
@@ -33,6 +34,6 @@ export function Follow({ on }: { on: boolean }) {
       <p className="source-note">{tr`${app.boot.sample ? tr('Số liệu mẫu, không phải từ YouTube') : tr('Số liệu từ YouTube')}${feed?.fetchedAt ? tr`, lấy lúc ${dateTime(feed.fetchedAt)}` : ''}. App đọc tối đa 200 video gần nhất của mỗi kênh.`}{!!feed && tr` Mới: thấy sau ${feed.since ? tr`lần xem trước, ${dateTime(feed.since)}` : tr('khi bạn theo dõi kênh')}.`}</p>
       {(error || feed?.error) && <p className="warn">{error || tr`Chưa cập nhật xong: ${feed!.error}`}</p>}
       {gone.length > 0 && <p className="warn">{tr`${fmt(gone.length)} kênh không còn trên YouTube.`} <button className="text" onClick={() => app.run(async () => { let l = ids; for (const i of gone) l = await call<string[]>('follow', i, false); app.setFollows(l) })}>{tr('Bỏ theo dõi các kênh này')}</button></p>}
-      {!feed ? !error && <p className="empty">{tr('Đang lấy dữ liệu…')}</p> : tab === 'kenh' ? <Channels list={list} view={cv} setView={setCv} />
-        : rows.length ? <Results rows={rows} noCountry videoOnly sortBy="published" /> : <p className="empty">{busy ? tr('Đang lấy dữ liệu…') : tr('Các kênh này chưa đăng video dài nào trong khoảng ngày đã chọn. Chọn khoảng dài hơn.')}</p>}</>}</>
+      {!feed ? !error && <Waiting text={tr('Đang lấy dữ liệu…')} look={tab === 'kenh' ? 'dong' : usual()} /> : tab === 'kenh' ? <Channels list={list} view={cv} setView={setCv} />
+        : rows.length ? <Results rows={rows} noCountry videoOnly sortBy="published" /> : busy ? <Waiting text={tr('Đang lấy dữ liệu…')} look={usual()} /> : <p className="empty">{tr('Các kênh này chưa đăng video dài nào trong khoảng ngày đã chọn. Chọn khoảng dài hơn.')}</p>}</>}</>
 }

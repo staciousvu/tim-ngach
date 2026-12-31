@@ -4,6 +4,7 @@
 - [Màu và chữ](#màu-và-chữ)
 - [Những con số bị bài thử canh](#những-con-số-bị-bài-thử-canh)
 - [Nút và ô nhập](#nút-và-ô-nhập)
+- [Khung chờ, dấu trên thẻ, phần đứng yên](#khung-chờ-dấu-trên-thẻ-phần-đứng-yên)
 - [Biểu tượng và cờ](#biểu-tượng-và-cờ)
 - [Hiệu ứng chuyển động](#hiệu-ứng-chuyển-động)
 - [Hai ngôn ngữ](#hai-ngôn-ngữ)
@@ -17,7 +18,7 @@
 - Ưu tiên thứ trình duyệt có sẵn: `select`, `dialog`, `details`, `popover`. App chạy trên Chromium đi kèm nên dùng được tính năng CSS mới.
 - Luôn thử cả nền sáng lẫn nền tối, cả tiếng Việt lẫn tiếng Anh, và cửa sổ nhỏ nhất 900 × 600.
 
-Khung app: thanh tiêu đề 40px, menu trái 210px (thu gọn còn 48px), dòng trạng thái 28px.
+Khung app: thanh tiêu đề 40px, menu trái 210px (thu gọn còn 48px), dòng trạng thái 28px. Menu gồm phần cuộn được (`.pages`) và phần ghim ở đáy (nút cập nhật, Cài đặt). Ở cửa sổ nhỏ nhất cả menu phải vừa, không phải cuộn; thêm trang mà chật thì xem lại luật `max-height:660px` trong `style.css`.
 
 ## Màu và chữ
 
@@ -64,9 +65,21 @@ Bài chạy app thật còn báo lỗi khi menu hay trang nào **tràn ngang**.
 - Dòng trong Cài đặt dùng `Row` và `Toggle` trong `Row.tsx`.
 - Menu ba chấm dùng `Menu`, truyền danh sách `{icon, text, run}`.
 
+## Khung chờ, dấu trên thẻ, phần đứng yên
+
+- **Đang tải** thì dùng `Waiting` với kiểu gần giống nội dung sắp hiện (`luoi`, `bang`, `kenh`, `doi`, `dong`), luôn kèm một câu chữ. Khung chờ là `div`, không phải `li` hay `tr`, để bài thử và trình đọc màn hình không nhầm với dữ liệu thật.
+- **Nút lưu** ở danh sách video, kênh luôn dùng `SaveButton`, đừng tự viết nút Lưu mới: nó tự đổi thành Đã lưu. Mở video ở trình duyệt thì gọi `app.web` để được ghi là đã xem.
+- **Đã xem** làm mờ ảnh và tiêu đề, nhưng chữ vẫn phải đạt độ tương phản 4,5 và luôn có nhãn chữ đi kèm.
+- **Đứng yên khi cuộn:** bọc bộ lọc trong `Hold`, bảng trong `Sheet`. `Hold` đo chiều cao của mình và đặt vào biến `--hold`; tên cột nằm ngay dưới đó. `Hold` chỉ bám khi cao dưới một phần ba vùng nội dung; `Sheet` chỉ cho tên cột bám khi bảng vừa bề ngang (`data-fit`), vì bảng phải cuộn ngang thì trình duyệt không cho tên cột bám theo trang.
+- **Chọn nhiều mục:** dùng `usePicks` với `Tick`, `TickAll` và `Batch` trong `Pick.tsx`. Thanh nút nổi ở **đáy**, vì chen vào phía trên thì danh sách bị đẩy xuống ngay dưới con trỏ. Lời báo tự dời lên trên thanh này (`:has(.batch)` trong `style.css`).
+- **Việc xóa hay làm hàng loạt** thì báo bằng `app.undo(câu báo, mã, câu báo khi đã hoàn tác)` thay cho `app.toast`. Lời báo có nút Hoàn tác ở lại 10 giây và chờ khi chuột đang ở trên. Trong hộp thoại thì đặt nút Hoàn tác ngay trong hộp, vì hộp che lời báo.
+- **Thẻ video** có số dòng cố định để các thẻ cùng hàng cao bằng nhau: tiêu đề hai dòng, tên kênh một dòng (dài thì cắt, rê chuột thấy đủ), số view một dòng riêng, độ dài và ngày đăng chung một dòng. Thêm thông tin vào thẻ thì giữ quy tắc này.
+- **Danh sách trong thẻ hẹp** (`.hot`, `.chcards`): cửa sổ dưới 1040px thì nút chỉ còn hình, chữ vẫn có cho trình đọc màn hình, nên nút phải có `title`.
+- Vùng nội dung có lề trên 16px mà `position:sticky` tính cả lề đó, nên các số `-16px`, `-17px` trong `style.css` là cố ý.
+
 ## Biểu tượng và cờ
 
-- Biểu tượng là chữ của phông Segoe Fluent Icons có sẵn trong Windows 11 (Windows 10 dùng Segoe MDL2 Assets). Thêm biểu tượng: tra mã ở [trang của Microsoft](https://learn.microsoft.com/windows/apps/design/style/segoe-fluent-icons-font), thêm một dòng vào `ICONS` trong `lib.tsx`. Chọn mã có trong **cả hai** phông.
+- Biểu tượng là chữ của phông Segoe Fluent Icons có sẵn trong Windows 11 (Windows 10 dùng Segoe MDL2 Assets). Thêm biểu tượng: tra mã ở [trang của Microsoft](https://learn.microsoft.com/windows/apps/design/style/segoe-fluent-icons-font), thêm một dòng vào `ICONS` trong `lib.tsx`. Chọn mã có trong **cả hai** phông. Mỗi trang trong menu một hình riêng, không trùng hình số view (`mat`), độ dài (`gio`), ngày (`lich`); bài thử "biểu tượng" canh việc này.
 - Cờ là file SVG của flag-icons, chép vào `dist/flags` khi build. Tên nước luôn đi kèm cờ.
 - Biểu tượng app: `assets/icon.png`. Đổi xong thì build và đóng gói lại; Windows có thể nhớ hình cũ một lúc.
 
@@ -77,6 +90,14 @@ Bài chạy app thật còn báo lỗi khi menu hay trang nào **tràn ngang**.
 - CSS làm được thì viết trong CSS. Chỉ dùng `motion.ts` khi phải đo vị trí hoặc khi phần tử đã bị React gỡ.
 - Tắt được bằng hai cách: công tắc **Hiệu ứng chuyển động** trong Cài đặt, hoặc Windows tắt hiệu ứng. Cả hai đặt dấu `data-still` trên thẻ `html`; CSS tắt hết theo dấu này. Mã thì hỏi `moving()` trước.
 - Đóng hộp thoại là đóng **thật ngay**; phần mờ dần chỉ là hình còn lại, không nhận chuột hay bàn phím.
+
+## Phím tắt chung
+
+Nằm ở `useKeyboard` trong `Jump.tsx`. Xét theo **vị trí phím** (`e.code`), nên bộ gõ tiếng Việt không làm sai.
+
+- Trang hay hộp có ô lọc theo chữ thì thêm `data-find` vào `input` đó là Ctrl+F tự tìm ra. Ưu tiên hộp đang mở, rồi tới trang đang xem.
+- Ctrl+K không mở chồng lên hộp khác. Thêm loại mục mới vào ô Đi nhanh: thêm vào danh sách `mine` trong `Jump`.
+- Đặt phím mới thì tránh Ctrl+A, C, V, X, Z và ghi vào bảng ở [file 2](02-su-dung.md#phím-tắt).
 
 ## Hai ngôn ngữ
 

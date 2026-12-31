@@ -8,6 +8,7 @@ import { call, date, dateTime, Flag, fmt, Icon, Link, useApp, Nation } from './l
 import { Peek } from './Cover.tsx'
 import { tell } from './More.tsx'
 import { Results } from './Results.tsx'
+import { usual, Waiting } from './Waiting.tsx'
 import { tr } from '../core/lang.ts'
 
 /** Một lần mở trang Video tương tự. from: nút vừa bấm, để khi quay lại con trỏ về đúng chỗ. */
@@ -47,5 +48,5 @@ export function SimilarPage({ near: { video: v, country: at }, onBack }: { near:
     {res && res.data.failed.map(f => <p className="warn" key={f.country}>{tr`Chưa tìm xong: ${f.message}`}</p>)}{res?.data.stale && <p className="warn">{tr`Đang hiện số đã lưu trong máy. ${res.data.stale}`}</p>}
     {res && <><p className="source-note">{tr`Video trên 4 phút, tìm theo ${res.ask.words.map(w => `"${w}"`).join(tr(' hoặc '))}. ${app.boot.sample ? tr('Số liệu mẫu, không phải từ YouTube') : tr('Số liệu từ YouTube')}${res.data.fetchedAt ? tr`, lấy lúc ${dateTime(res.data.fetchedAt)}` : ''}.`}</p>
       <Results key={res.seq} rows={res.data.rows} near={res.ask.words} gridFirst fetch={{ more: res.data.more, busy, adding, run: () => void more(), note: tr('Lấy trang kết quả tiếp theo từ YouTube cho mỗi cụm chữ. Bộ lọc giữ nguyên.') }} /></>}
-    {!res && !error && <p className="empty" aria-live="polite">{busy ? tr('Đang tìm video tương tự…') : tr('Video này không có thẻ hay tiêu đề đủ rõ. Gõ chữ bạn muốn tìm ở trên rồi bấm Tìm.')}</p>}</>
+    {busy && !res ? <Waiting text={tr('Đang tìm video tương tự…')} look={usual(true)} /> : !res && !error && <p className="empty" aria-live="polite">{tr('Video này không có thẻ hay tiêu đề đủ rõ. Gõ chữ bạn muốn tìm ở trên rồi bấm Tìm.')}</p>}</>
 }
