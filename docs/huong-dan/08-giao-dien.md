@@ -1,0 +1,120 @@
+# 8. Giao diện, hiệu ứng và hai ngôn ngữ
+
+- [Nguyên tắc](#nguyên-tắc)
+- [Màu và chữ](#màu-và-chữ)
+- [Những con số bị bài thử canh](#những-con-số-bị-bài-thử-canh)
+- [Nút và ô nhập](#nút-và-ô-nhập)
+- [Biểu tượng và cờ](#biểu-tượng-và-cờ)
+- [Hiệu ứng chuyển động](#hiệu-ứng-chuyển-động)
+- [Hai ngôn ngữ](#hai-ngôn-ngữ)
+- [Cách viết câu chữ](#cách-viết-câu-chữ)
+- [Dễ tiếp cận](#dễ-tiếp-cận)
+
+## Nguyên tắc
+
+- Theo phong cách Windows 11: nền khung chuyển màu nhẹ, vùng nội dung nổi lên, xanh dương cho hành động, chữ Segoe UI Variable có sẵn trong Windows.
+- Không dùng thư viện giao diện. Toàn bộ kiểu dáng ở [`src/ui/style.css`](../../src/ui/style.css).
+- Ưu tiên thứ trình duyệt có sẵn: `select`, `dialog`, `details`, `popover`. App chạy trên Chromium đi kèm nên dùng được tính năng CSS mới.
+- Luôn thử cả nền sáng lẫn nền tối, cả tiếng Việt lẫn tiếng Anh, và cửa sổ nhỏ nhất 900 × 600.
+
+Khung app: thanh tiêu đề 40px, menu trái 210px (thu gọn còn 48px), dòng trạng thái 28px.
+
+## Màu và chữ
+
+Màu là biến CSS trong hai khối `:root`: khối đầu cho nền sáng, khối trong `@media(prefers-color-scheme:dark)` cho nền tối. Công tắc màu trong Cài đặt đổi `nativeTheme.themeSource`, nên CSS chỉ cần theo `prefers-color-scheme`.
+
+| Biến | Dùng cho |
+|---|---|
+| `--frame`, `--content`, `--panel`, `--raised` | Nền khung, vùng nội dung, khối phụ, thẻ và ô nhập |
+| `--ink`, `--soft` | Chữ chính, chữ phụ |
+| `--line`, `--edge`, `--field`, `--under` | Vạch ngăn, viền, viền đậm dần |
+| `--act`, `--acthover`, `--actink`, `--tint` | Hành động chính, chữ trên nút xanh, nền xanh nhạt |
+| `--sel`, `--hover` | Đang chọn, đang rê chuột |
+| `--mark`, `--markink` | Vàng, **chỉ** cho điểm và đánh giá của người dùng |
+| `--bad`, `--badbg` | Lỗi, việc xóa |
+| `--tip`, `--tipink` | Lời báo ở góc dưới |
+
+Không viết mã màu thẳng trong phần khác của file. Thêm màu thì thêm vào cả hai khối.
+
+## Những con số bị bài thử canh
+
+`tests/core.test.ts` đọc thẳng `style.css` và báo lỗi khi:
+
+- Khoảng cách (`margin`, `padding`, `gap`) không phải bội số của 4. Ngoại lệ: phần tử có `border:1px` được trừ 1px cho viền, vì vậy nút có `padding:3px 11px`.
+- Cỡ chữ khác 12, 14, 16, 20, 28.
+- Có nhiều hơn hoặc ít hơn hai khối `:root{`.
+- Chữ trên nền có độ tương phản dưới 4,5, hoặc viền ô nhập dưới 3, ở nền sáng hay tối.
+- Thiếu luật tắt hiệu ứng cho các phần trình duyệt vẽ riêng.
+
+Bài chạy app thật còn báo lỗi khi menu hay trang nào **tràn ngang**.
+
+## Nút và ô nhập
+
+| Kiểu | Khi nào |
+|---|---|
+| `className="primary"` | Việc chính của màn hình. Mỗi vùng một nút |
+| nút thường | Việc phụ. Lớp `soft` còn thấy trong mã là tên cũ, hiện trông y như nút thường |
+| `ghost` | Việc ít dùng, chỉ có chữ xanh |
+| `text` | Nằm trong câu, trông như link |
+| `danger` | Xóa hẳn, luôn sau một bước hỏi lại |
+| `quiet` | Nút vuông chỉ có biểu tượng, như bỏ một mục. Phải có `aria-label` |
+
+- Ô đánh dấu (`checkbox`) để **chọn nhiều thứ**; công tắc (`Switch`, `Toggle`) để **bật tắt một việc**.
+- Hộp thoại dùng `Dialog` trong `lib.tsx`, hoặc `useModal` khi cần khung riêng.
+- Dòng trong Cài đặt dùng `Row` và `Toggle` trong `Row.tsx`.
+- Menu ba chấm dùng `Menu`, truyền danh sách `{icon, text, run}`.
+
+## Biểu tượng và cờ
+
+- Biểu tượng là chữ của phông Segoe Fluent Icons có sẵn trong Windows 11 (Windows 10 dùng Segoe MDL2 Assets). Thêm biểu tượng: tra mã ở [trang của Microsoft](https://learn.microsoft.com/windows/apps/design/style/segoe-fluent-icons-font), thêm một dòng vào `ICONS` trong `lib.tsx`. Chọn mã có trong **cả hai** phông.
+- Cờ là file SVG của flag-icons, chép vào `dist/flags` khi build. Tên nước luôn đi kèm cờ.
+- Biểu tượng app: `assets/icon.png`. Đổi xong thì build và đóng gói lại; Windows có thể nhớ hình cũ một lúc.
+
+## Hiệu ứng chuyển động
+
+- Ngắn (khoảng 0,12 đến 0,28 giây), chỉ để thấy cái gì vừa đổi, **không bao giờ bắt người dùng chờ**.
+- Dùng chung nhịp `--ease`. Kiểu có sẵn: `rise` (nổi lên), `sink`, `fade`, `pop` (hộp thoại).
+- CSS làm được thì viết trong CSS. Chỉ dùng `motion.ts` khi phải đo vị trí hoặc khi phần tử đã bị React gỡ.
+- Tắt được bằng hai cách: công tắc **Hiệu ứng chuyển động** trong Cài đặt, hoặc Windows tắt hiệu ứng. Cả hai đặt dấu `data-still` trên thẻ `html`; CSS tắt hết theo dấu này. Mã thì hỏi `moving()` trước.
+- Đóng hộp thoại là đóng **thật ngay**; phần mờ dần chỉ là hình còn lại, không nhận chuột hay bàn phím.
+
+## Hai ngôn ngữ
+
+Câu tiếng Việt viết thẳng trong mã chính là khóa. Bản tiếng Anh nằm ở [`src/core/en.ts`](../../src/core/en.ts), chia nhóm theo tên file.
+
+| Cần | Viết |
+|---|---|
+| Câu thường | `tr('Lưu bộ lọc')` |
+| Câu có số, có chữ điền vào | `` tr`Đã lưu ${n} video.` `` khớp với khóa `'Đã lưu {0} video.'` |
+| Câu có phần tử giao diện | `` trx`Đang xem ${<b>{ten}</b>}` `` |
+| Số ít, số nhiều trong tiếng Anh | `'Saved {0} {0|video|videos}.'` ở bên phải |
+| Một từ Việt có hai cách nói tiếng Anh | `trs('Từ khóa')`, khóa `'Từ khóa (nhiều)'` |
+| Hai bản viết riêng hẳn (lời dặn AI) | `pick({ vi: ..., en: ... })` |
+| Ngày, số | `dayText`, `locale()`, `fmt`, `date` |
+
+Quy tắc:
+
+1. **Không gọi `tr` lúc nạp file.** Hằng số ở đầu file giữ tiếng Việt, tới lúc hiện mới `tr(...)`. Gọi sớm thì chữ bị kẹt ở ngôn ngữ ban đầu.
+2. Sửa một câu tiếng Việt là đổi khóa: phải sửa cả bên trái trong `en.ts`.
+3. Chưa dịch thì app hiện tiếng Việt chứ không để trống, nhưng bài thử sẽ báo thiếu.
+4. Tên nước, thể loại, bảng từ có sẵn hai thứ tiếng ngay trong file của chúng.
+5. Nội dung người dùng tự viết và dữ liệu đã lưu không được dịch.
+
+`tests/lang.test.ts` báo lỗi khi có câu chưa dịch, có chữ Việt nằm ngoài `tr`, bản tiếng Anh còn sót chữ Việt, thừa câu không ai dùng, hoặc số chỗ điền không khớp. Vài câu được để nguyên có chủ đích thì khai trong `KEPT` của bài thử.
+
+## Cách viết câu chữ
+
+- Nói như người thường: "Hết lượt tìm hôm nay", không phải "quota exceeded".
+- Lỗi gồm hai phần: chuyện gì xảy ra, làm gì tiếp.
+- Nút là động từ và nói đúng việc sẽ làm. Lời báo sau đó dùng lại chữ của nút: bấm **Lưu bộ lọc** thì báo "Đã lưu bộ lọc".
+- Trang trống thì chỉ cách bắt đầu.
+- Số liệu luôn kèm nguồn và giờ lấy.
+- Không hứa điều app không biết: không nói "từ khóa này nhiều người tìm" khi không có số.
+
+## Dễ tiếp cận
+
+- Mọi thứ bấm được là `button`, `a`, `select`, `input` thật, đi tới được bằng phím Tab, có viền khi được chọn bằng bàn phím.
+- Nút chỉ có biểu tượng phải có `aria-label` và `title`.
+- Không dùng riêng màu để nói một điều; luôn có chữ hoặc biểu tượng.
+- Lỗi dùng `role="alert"`, lời báo thường dùng `role="status"`.
+- Chế độ tương phản cao của Windows vẫn thấy ô đánh dấu và nút chính.

@@ -1,0 +1,167 @@
+# 7. Bản đồ mã nguồn
+
+Muốn sửa một thứ mà chưa biết mở file nào thì xem ở đây. Cách các phần nối với nhau nằm ở [Công nghệ và kiến trúc](04-cong-nghe-va-kien-truc.md).
+
+- [Cây thư mục](#cây-thư-mục)
+- [Tra nhanh theo tính năng](#tra-nhanh-theo-tính-năng)
+- [src/core](#srccore)
+- [src/main](#srcmain)
+- [src/ui](#srcui)
+- [Các file ở ngoài src](#các-file-ở-ngoài-src)
+- [Cách viết mã trong dự án](#cách-viết-mã-trong-dự-án)
+
+## Cây thư mục
+
+```
+E:\Tim-ngach
+├─ src
+│  ├─ core      xử lý thuần, chạy thử được bằng Node
+│  ├─ main      tiến trình chính của Electron
+│  └─ ui        giao diện React
+├─ tests        bài thử nhanh (*.test.ts) và bài chạy app thật (*.mjs)
+├─ assets       biểu tượng app
+├─ build        release-notes.md: phần "Có gì mới"
+├─ docs         tài liệu
+├─ .github      quy trình phát hành tự động
+├─ build.mjs    gộp mã vào dist
+├─ dist         kết quả gộp mã, tạo lại mỗi lần build, không đưa vào Git
+└─ release      bộ cài đã đóng gói, không đưa vào Git
+```
+
+## Tra nhanh theo tính năng
+
+| Tính năng | Giao diện | Xử lý | Bài thử nhanh có chữ |
+|---|---|---|---|
+| Quét, lấy thêm | `Search.tsx`, `Results.tsx`, `More.tsx`, `Options.tsx` | `service.ts`, `youtube.ts` | lấy thêm, bộ nhớ |
+| Bộ lọc, xếp, theo kênh | `Results.tsx`, `Channels.tsx` | `filters.ts` | bộ lọc, gom kênh |
+| So ảnh, tiêu đề | `Titles.tsx` | `words.ts` | cụm chữ lặp lại |
+| Cây thể loại | `CategoryPicker.tsx` | `categories.ts` | cây thể loại |
+| Dịch từ khóa | `Translate.tsx` | `ai.ts` (`translate`) | dịch từ khóa |
+| Dành cho bạn | `ForYou.tsx` | `service.ts`, `trends.ts` | Dành cho bạn |
+| Danh sách chờ | `Queue.tsx` | `queue.ts` | danh sách chờ |
+| Từ khóa, file CSV | `Keywords.tsx` | `words.ts`, `csv.ts` | gợi ý từ khóa, CSV |
+| Độ bền chủ đề | `Durable.tsx`, `Chart.tsx` | `wiki.ts` | độ bền, Wikipedia |
+| So nước, Soi kênh, trang khóa | `Other.tsx` | `service.ts` | soi kênh |
+| Kênh theo dõi | `Follow.tsx` | `service.ts`, `db.ts` | kênh theo dõi |
+| Tìm trong kho | `Stock.tsx` | `db.ts` | tìm trong kho |
+| Ngách đã lưu | `Saved.tsx` | `db.ts`, `review.ts`, `monitor.ts` | ngách tự quét, mốc |
+| Ý tưởng video | `Ideas.tsx` | `ideas.ts`, `db.ts` | ý tưởng |
+| Thử ảnh bìa | `ThumbTest.tsx` | | |
+| Xem ảnh bìa, phân tích ảnh | `Cover.tsx` | `cover.ts` | ảnh bìa, phân tích ảnh |
+| Xem video trong app | `Player.tsx`, `Cover.tsx` | `player.ts` | trình phát |
+| Kịch bản | `Script.tsx` | `script.ts`, `gemini.ts`, `ai.ts` | kịch bản, Gemini |
+| Video tương tự | `Similar.tsx` | `similar.ts` | video tương tự |
+| Bình luận | `Comments.tsx` | `youtube.ts` | bình luận |
+| Chia nhỏ ngách | `Split.tsx` | `split.ts` | tests/split.test.ts |
+| Chưa biết làm gì | `Spark.tsx` | `spark.ts` | tests/spark.test.ts |
+| Cài đặt, key | `Settings.tsx`, `Row.tsx` | `prefs.ts`, `main.ts` | cá nhân hóa |
+| Sao lưu | `Settings.tsx` | `backup.ts`, `main.ts` | sao lưu |
+| Cập nhật app | `Update.tsx` | `update.ts`, `main.ts` | cập nhật app |
+| Xuất Excel, PDF | | `export.ts`, `main.ts` | Excel, PDF |
+| Hai ngôn ngữ | `trx.ts` | `lang.ts`, `en.ts` | tests/lang.test.ts |
+| Hiệu ứng | `motion.ts`, `style.css` | | hiệu ứng chuyển động |
+| Thông báo Windows | | `monitor.ts`, `prefs.ts`, `main.ts` | tests/notice.mjs |
+
+## src/core
+
+| File | Việc | Hàm, lớp chính |
+|---|---|---|
+| `types.ts` | Mọi kiểu dữ liệu dùng chung và `AppError` | `Video`, `Channel`, `Row`, `Query`, `ScanResult`, `Niche`, `Idea` |
+| `db.ts` | Cơ sở dữ liệu. Nơi duy nhất viết SQL | `Store`, `KEEP_DAYS`, `FOLLOWS` |
+| `youtube.ts` | Gọi YouTube Data API, đổi lỗi của họ thành lời dễ hiểu | `YouTube` (khuôn chung), `YouTubeApi`, `toVideo`, `toChannel` |
+| `sample.ts` | YouTube giả để chạy không cần key | `SampleYouTube` |
+| `service.ts` | Nghiệp vụ quét, bộ nhớ 24 giờ, Dành cho bạn, soi kênh, kênh theo dõi, video mới | `Service`, `Gate`, `parseChannelLink`, `LONG` |
+| `queue.ts` | Danh sách chờ | `Queue`, `nextReset`, `cleanQuery` |
+| `monitor.ts` | Việc hằng ngày, mốc báo | `runDaily`, `refresh`, `worthKeeping` |
+| `filters.ts` | Lọc và xếp video, kênh. Chạy trong cửa sổ | `applyFilter`, `sortRows`, `channelsOf`, `matcher` |
+| `words.ts` | Tách chữ từ tiêu đề, thẻ. Kiểu tiêu đề, cụm lặp lại | `suggestions`, `phrases`, `STYLES`, `isQuestion` |
+| `similar.ts` | Chọn cụm chữ để tìm video tương tự, tìm chỗ tô chữ | `similarWords`, `hits` |
+| `categories.ts` | 304 thể loại, 17 nhóm, từ khóa theo ngôn ngữ | `TREE`, `CATS`, `catTerm`, `findCats`, `OLD` (tên cũ) |
+| `places.ts` | 30 nước và mã `ANY` | `COUNTRIES`, `countryName` |
+| `trends.ts` | Đọc RSS của Google Trends | `fetchTrends`, `parseTrends` |
+| `wiki.ts` | Lượt đọc Wikipedia và nhận xét | `Wiki`, `read`, `yearly` |
+| `csv.ts` | Đọc file CSV đủ kiểu | `decode`, `parseCsv`, `guessSource` |
+| `review.ts` | Sáu mục tự chấm, trọng số, thu nhập thử | `CHECKLIST`, `PRESETS`, `ownScore`, `ownIncome` |
+| `ideas.ts` | Bốn bước của ý tưởng, ngày đăng | `STAGES`, `cleanIdea`, `stamp` |
+| `cover.ts` | Tải ảnh bìa, tên file an toàn, tả điểm ảnh | `fetchCover`, `look`, `lookLines` |
+| `player.ts` | Địa chỉ trình phát, đọc lời báo của trình phát | `playerUrl`, `hear`, `playerFault` |
+| `script.ts` | Đọc kịch bản dán vào, chia đoạn, ước tính tiền dịch | `readScript`, `paragraphs`, `parts`, `guessUsd` |
+| `ai.ts` | Claude, dịch từ khóa, dịch kịch bản, góp ý ngách, kiểu `Asker` | `askClaude`, `translate`, `translateNext`, `aiPrompt`, `askAi` |
+| `gemini.ts` | Gemini và lấy kịch bản | `askGemini`, `pullNext`, `checkGemini` |
+| `openai.ts` | ChatGPT | `askChatgpt`, `checkChatgpt` |
+| `split.ts` | Chia nhỏ ngách | `splitNext`, `splitId`, `DEPTH` |
+| `spark.ts` | Gợi ý chủ đề, Ghép ngách | `sparkNext`, `LIKES`, `MAKES`, `AVOID` |
+| `live.ts` | Đọc JSON viết dở, gửi thưa ra | `loose`, `paced` |
+| `prefs.ts` | Lựa chọn cá nhân, chọn AI, giờ yên tĩnh, chỗ đặt cửa sổ | `cleanPrefs`, `DEFAULTS`, `writer`, `isQuiet`, `place` |
+| `backup.ts` | Gói và mở file sao lưu | `pack`, `unpack`, `tooOld` |
+| `export.ts` | Excel và HTML để in PDF | `rowsToExcel`, `nichesToExcel`, `nicheToHtml` |
+| `update.ts` | Trạng thái cập nhật, đọc phần Có gì mới | `Updates`, `newer`, `changes` |
+| `lang.ts` | Tra bản dịch, kiểu số và ngày | `tr`, `trs`, `fill`, `pick`, `locale` |
+| `en.ts` | Bảng dịch tiếng Anh, chia nhóm theo file | `EN` |
+
+## src/main
+
+`preload.ts` chỉ 12 dòng: đưa `window.api` sang giao diện.
+
+`main.ts` theo thứ tự từ trên xuống:
+
+1. Thư mục dữ liệu, ngôn ngữ lúc mở, mã ứng dụng Windows, khóa một phiên.
+2. `http`, đọc và ghi key (`getKey`, `storeKey`).
+3. `ctx` và `open()`: mở đúng kho dữ liệu, tạo `Service` và `Queue`.
+4. Các hàm phụ: thể loại đã dịch, việc AI đang chạy, chạy nền, màu nền, chọn AI (`chosen`, `asker`, `helper`).
+5. `EDITABLE` (trường của ngách được phép sửa), `LINKS` (trang được phép mở).
+6. Cập nhật (`shelf`, `updates`), lưu file, ảnh bìa, nhập CSV, bộ lọc.
+7. Wikipedia và bộ nhớ theo tháng (`kept`).
+8. Sao lưu, khôi phục.
+9. PDF, Dành cho bạn, Google Trends.
+10. **`handlers`**: mọi lệnh giao diện gọi được, rồi `ipcMain.handle('api')`.
+11. Thông báo (`pop`, `deliver`, `tell`, `goals`), `daily`.
+12. Cửa sổ, khay hệ thống, luật trình phát, `app.whenReady` với các lịch chạy nền.
+
+## src/ui
+
+**Khung:**
+
+| File | Việc |
+|---|---|
+| `index.html` | Khung trang và CSP |
+| `index.tsx` | Khởi động, menu, đổi trang, trạng thái dùng chung (`Ctx`), lời báo |
+| `lib.tsx` | `call`, `callLive`, `useApp`, `useAi`, danh sách menu `NAV`, biểu tượng `Icon`, `Flag`, `Country`, `Dialog`, cách viết số và ngày |
+| `style.css` | Toàn bộ kiểu dáng |
+| `motion.ts` | Phần hiệu ứng cần mã: vạch menu trượt, hộp thoại mờ dần |
+| `trx.ts` | Dịch câu có phần tử giao diện ở giữa |
+| `css.d.ts` | Cho TypeScript biết file `.css` là hợp lệ |
+
+**Trang và phần dùng lại:**
+
+| File | Việc |
+|---|---|
+| `ForYou.tsx`, `Search.tsx`, `Queue.tsx`, `Keywords.tsx`, `Durable.tsx`, `Follow.tsx`, `Stock.tsx`, `Saved.tsx`, `Ideas.tsx`, `ThumbTest.tsx`, `Settings.tsx` | Mỗi file một trang |
+| `Other.tsx` | Ba trang nhỏ: So nước, Soi kênh, Chấm điểm tự động |
+| `Results.tsx`, `Channels.tsx`, `Titles.tsx` | Bảng kết quả dùng ở nhiều trang; menu ba chấm nằm ở `rowActions` |
+| `Options.tsx`, `CategoryPicker.tsx`, `Translate.tsx`, `More.tsx` | Ô chọn khi quét, cây thể loại, nút dịch, nút lấy thêm |
+| `Cover.tsx`, `Player.tsx`, `Script.tsx`, `Comments.tsx` | Khung xem ảnh, video, kịch bản, bình luận |
+| `Similar.tsx`, `Split.tsx`, `Spark.tsx` | Trang Video tương tự, hộp Chia nhỏ, hộp Chưa biết làm gì |
+| `Menu.tsx`, `Row.tsx`, `Chart.tsx`, `Update.tsx` | Menu ba chấm, dòng cài đặt, biểu đồ, nút và hộp cập nhật |
+
+Các trang Dành cho bạn, Tìm ngách, Soi kênh, Kênh theo dõi, Tìm trong kho, Độ bền chủ đề, Thử ảnh bìa được giữ nguyên khi chuyển trang (chỉ ẩn đi). Các trang khác dựng lại mỗi lần mở.
+
+## Các file ở ngoài src
+
+| File | Việc |
+|---|---|
+| `package.json` | Số bản, các lệnh `npm`, cấu hình đóng gói (phần `build`) |
+| `build.mjs` | Gộp mã, chép ảnh cờ của đúng các nước đang có, chép biểu tượng |
+| `tsconfig.json` | Luật kiểm tra kiểu |
+| `build/release-notes.md` | Phần "Có gì mới", đọc cả trong app lẫn khi đăng GitHub |
+| `.github/workflows/phat-hanh.yml` | Đẩy thẻ `v1.2.3` thì tự kiểm tra, đóng gói, đăng |
+| `docs/thiet-ke-app-tim-ngach.md` | Nhật ký thiết kế: vì sao từng tính năng được làm như vậy, theo từng bản |
+| `docs/ke-hoach-dung.md` | Kế hoạch dựng bản đầu, chỉ để tham khảo |
+
+## Cách viết mã trong dự án
+
+- Chú thích và tên hiển thị bằng tiếng Việt; tên hàm, biến bằng tiếng Anh ngắn.
+- Dòng dài, ít xuống dòng, không chấm phẩy cuối dòng. Giữ đúng kiểu này khi sửa để dễ xem khác biệt.
+- Chú thích nói **vì sao**, nhất là chỗ né lỗi của Windows, Chromium hay YouTube. Đừng xóa những chú thích đó khi dọn mã.
+- Không thêm thư viện nếu vài dòng mã làm được.
+- Lỗi cho người dùng thì ném `AppError` với câu đã bọc trong `tr`.

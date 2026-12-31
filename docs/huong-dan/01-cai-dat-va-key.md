@@ -1,0 +1,134 @@
+# 1. Cài app, thêm key và trang Cài đặt
+
+Dành cho người dùng app. Không cần biết lập trình.
+
+- [Cài app](#cài-app)
+- [Lần mở đầu tiên](#lần-mở-đầu-tiên)
+- [Lấy key YouTube](#lấy-key-youtube)
+- [Lấy key AI](#lấy-key-ai)
+- [Trang Cài đặt, từng nhóm](#trang-cài-đặt-từng-nhóm)
+- [Sao lưu và khôi phục](#sao-lưu-và-khôi-phục)
+- [Cập nhật app](#cập-nhật-app)
+- [Về lại bản cũ, gỡ app, chuyển máy](#về-lại-bản-cũ-gỡ-app-chuyển-máy)
+
+## Cài app
+
+1. Mở [trang phát hành trên GitHub](https://github.com/staciousvu/tim-ngach/releases/latest).
+2. Tải file `TimNgach-Setup-<số bản>.exe`.
+3. Mở file vừa tải. Windows có thể hiện khung xanh "Windows protected your PC" vì bộ cài chưa có chữ ký số trả tiền. Bấm **More info**, rồi **Run anyway**.
+4. Chọn thư mục cài, bấm Install. Nếu cài vào `C:\Program Files`, Windows sẽ hỏi quyền: bấm **Yes**.
+
+App chỉ chạy trên Windows. Cài đè lên bản cũ thì dữ liệu còn nguyên, vì dữ liệu nằm ở thư mục riêng `%APPDATA%\TimNgach`, không nằm trong thư mục cài.
+
+## Lần mở đầu tiên
+
+- Chưa có key YouTube, app chạy bằng **dữ liệu mẫu**. Đầu trang có dòng "Dữ liệu mẫu. Kênh, video và số liệu đều là giả." Bạn bấm thử mọi nút được, không tốn gì.
+- App hỏi một lần **"Theo dõi ngách hằng ngày?"**. Chọn **Bật chạy nền** thì app khởi động cùng Windows và khi đóng cửa sổ sẽ thu về khay hệ thống (góc phải thanh tác vụ). Chọn **Không chạy nền** thì app vẫn cập nhật mỗi ngày một lần, nhưng chỉ lúc bạn mở app.
+- Ngách, từ khóa lưu trong lúc dùng dữ liệu mẫu **không chuyển sang** phần dữ liệu thật. Thêm key xong là một kho mới, trống. Xóa key thì kho mẫu hiện lại.
+
+## Lấy key YouTube
+
+Miễn phí. Làm một lần, mất khoảng 5 phút. Trong app: **Cài đặt**, nhóm **API key**, mục YouTube cũng có các bước này kèm link bấm được.
+
+1. Mở [trang tạo dự án của Google Cloud](https://console.cloud.google.com/projectcreate), đăng nhập, đặt tên tùy ý, bấm Create.
+2. Mở [YouTube Data API v3](https://console.cloud.google.com/apis/library/youtube.googleapis.com), nhìn góc trên xem đã chọn đúng dự án vừa tạo chưa, rồi bấm **Enable**.
+3. Mở [Credentials](https://console.cloud.google.com/apis/credentials), bấm **Create credentials**, chọn **API key**. Sao chép key.
+4. Nên làm thêm: bấm vào key, phần **API restrictions**, chọn chỉ dùng cho **YouTube Data API v3**. Lỡ lộ key thì người khác cũng không dùng được vào việc khác.
+5. Quay lại app, dán key, bấm **Lưu key**. App gọi thử một lệnh nhẹ; key sai hoặc chưa bật API thì app nói rõ.
+
+Key được mã hóa bằng tài khoản Windows của bạn và chỉ nằm trên máy này. Không gửi key cho ai, không dán vào ghi chú, không đưa vào file sao lưu.
+
+### Hạn mức của key
+
+Mỗi key được Google cho một số lượt mỗi ngày, tính cho cả dự án. Hết lượt thì YouTube từ chối tới **nửa đêm giờ California, khoảng 14 đến 15 giờ chiều giờ Việt Nam**. App không tự đặt giới hạn nào; mọi lời báo "hết hạn mức" đều do YouTube trả về. Việc nào tốn lượt xem ở [bảng tốn lượt](03-nghiep-vu.md#việc-nào-tốn-lượt-của-youtube).
+
+## Lấy key AI
+
+Không bắt buộc. Có ít nhất một key AI thì dùng được: gợi ý chủ đề, chia nhỏ ngách, dịch, góp ý. Riêng **tự lấy kịch bản video** luôn cần key Gemini, vì hai AI kia không nhận link YouTube.
+
+| | Gemini | ChatGPT | Claude |
+|---|---|---|---|
+| Tiền | Có mức miễn phí | Nạp trước, ít nhất 5 USD | Tính theo lượt dùng |
+| Lấy key ở | [Google AI Studio](https://aistudio.google.com/api-keys) | [OpenAI, trang API keys](https://platform.openai.com/settings/organization/api-keys) | [Claude Console](https://platform.claude.com/settings/keys) |
+| Tự lấy kịch bản | Được | Không | Không |
+| Lưu ý | Mức miễn phí: tối đa 8 giờ video YouTube mỗi ngày; Google có thể dùng nội dung gửi lên để cải thiện sản phẩm | Gói ChatGPT Plus **không** gồm tiền dùng API | Dữ liệu được lưu 30 ngày phía Anthropic |
+
+Các bước:
+
+- **Gemini:** mở AI Studio, đồng ý điều khoản, bấm **Create API key**, chọn tạo dự án mới nếu được hỏi. Key này khác key YouTube.
+- **ChatGPT:** vào trang [Billing](https://platform.openai.com/settings/organization/billing/overview) nạp tiền trước, rồi vào trang API keys bấm **Create new secret key**. Trang đó chỉ hiện key một lần, nên sao chép ngay.
+- **Claude:** đăng nhập Claude Console, nạp tiền, tạo key.
+
+Ở nhóm API key có ô **AI dùng trong app** để chọn AI làm việc. AI đã chọn mà chưa có key thì app tạm dùng AI khác đã có key, theo thứ tự Gemini, ChatGPT, Claude, và ghi rõ điều đó.
+
+## Trang Cài đặt, từng nhóm
+
+Bên trái là danh sách nhóm, bên phải là nội dung. Mọi lựa chọn được lưu ngay, không có nút Lưu chung.
+
+### Chung
+
+| Mục | Ý nghĩa |
+|---|---|
+| Trang hiện ra đầu tiên | Trang nào mở ra khi bật app. Ban đầu là Dành cho bạn |
+| Khởi động cùng Windows và chạy nền | Bật thì đóng cửa sổ là app thu về khay hệ thống. Muốn tắt hẳn: bấm chuột phải biểu tượng ở khay, chọn Thoát |
+| Màu nền | Theo Windows, Sáng, Tối |
+| Ngôn ngữ (Language) | Tiếng Việt hoặc English. Cả app đổi ngay, riêng ô chọn ngày đổi ở lần mở app sau |
+| Hiệu ứng chuyển động | Tắt thì mọi thứ hiện ra ngay. Khi Windows tắt hiệu ứng thì app cũng tắt theo |
+| Mục hiện trong menu | Bỏ chọn trang không dùng. Dữ liệu trang đó vẫn còn. Trang hiện ra đầu tiên và Cài đặt không ẩn được |
+
+### Tìm kiếm
+
+- **Mặc định khi quét:** nước, khoảng ngày, độ dài, cách ưu tiên mà Tìm ngách và Danh sách chờ mở ra sẵn. Ban đầu: Mỹ, 30 ngày, cả hai độ dài, Nhiều view.
+- **Thế nào là kênh mới, nhỏ:** sub đến, view của video từ, kênh tạo trong mấy tháng. Ban đầu: 10.000 sub, 50.000 view, 12 tháng. Để trống ô sub hoặc view thì không giới hạn. Mốc này dùng cho nút "Kênh mới, nhỏ, view cao", nút "Kênh mới, ít sub" và phần Kênh mới nhiều view ở Dành cho bạn.
+
+### Thông báo
+
+- Ba công tắc: video hoặc kênh chạm mốc bạn đặt; kênh theo dõi có video mới; ngách tự quét có video mới. Tắt báo thì nhãn **Mới** và con số trong menu vẫn còn.
+- **Gửi thử một thông báo:** nếu không thấy, mở Cài đặt của Windows, vào Hệ thống, Thông báo, bật cho Tìm Ngách.
+- **Giờ yên tĩnh:** thông báo tới trong khung giờ này được giữ lại, hết giờ mới hiện. Khung giờ vắt qua nửa đêm được (ví dụ 22 giờ đến 7 giờ).
+
+### API key
+
+Thêm, xóa key và chọn AI, như hai phần ở trên.
+
+### Dữ liệu
+
+Sao lưu và khôi phục, xem [phần dưới](#sao-lưu-và-khôi-phục).
+
+### Giới thiệu
+
+Số bản, nút Kiểm tra bản mới, công tắc **Tự kiểm tra và tải bản mới**, phần quyền riêng tư và mục **App gửi gì ra ngoài**.
+
+## Sao lưu và khôi phục
+
+Mọi thứ bạn làm ra chỉ nằm trên máy này. Hỏng ổ đĩa là mất, nên bật tự lưu.
+
+1. Cài đặt, nhóm **Dữ liệu**, mục **Thư mục tự lưu**, bấm **Chọn thư mục**. Chọn thư mục trong OneDrive thì có luôn một bản ngoài máy.
+2. App lưu một bản mỗi tuần, tên `TimNgach-YYYY-MM-DD.json`, giữ 5 bản mới nhất.
+3. Muốn lưu ngay: bấm **Lưu một bản ngay**. Chưa chọn thư mục tự lưu thì app hỏi chỗ để lưu file.
+
+| Có trong file | Không có trong file |
+|---|---|
+| Ngách, điểm tự chấm, ghi chú, mẫu, mốc báo | API key |
+| Từ khóa đã lưu, ý tưởng, kênh theo dõi | Số liệu YouTube (app tự lấy lại) |
+| Kịch bản và bản dịch | Vị trí cửa sổ, chế độ chạy nền, thư mục sao lưu |
+| Danh sách chờ còn dở, bộ lọc đã lưu | Nhãn Mới của các video cũ |
+| Lựa chọn trong Cài đặt, bản dịch thể loại, file CSV đã nhập | |
+
+File không đặt mật khẩu: ai mở được thư mục thì đọc được ghi chú của bạn.
+
+**Khôi phục:** bấm **Khôi phục từ file**, xem trong file có gì, rồi xác nhận. Nội dung trong file **thay toàn bộ** ngách, từ khóa, ý tưởng đang có, không gộp. Trước khi thay, app giữ lại một bản của dữ liệu hiện tại, nên có nút **Quay về trước lần khôi phục**.
+
+## Cập nhật app
+
+- App hỏi GitHub vài giờ một lần (6 giờ), tự tải bản mới ở phía sau, rồi hiện nút **Cập nhật lên bản …** ở cuối menu trái.
+- App chỉ đóng để cài khi bạn bấm nút đó rồi chọn **Cập nhật ngay**. Nó đóng, cài, tự mở lại, khoảng nửa phút. Windows hỏi quyền thì bấm Có (Yes).
+- Không thấy nút: vào Cài đặt, Giới thiệu, bấm **Kiểm tra bản mới**. Vẫn không được thì tải file cài từ trang phát hành rồi cài đè.
+
+## Về lại bản cũ, gỡ app, chuyển máy
+
+**Về bản cũ.** Sao lưu ra một file trước. Tắt công tắc tự kiểm tra bản mới, tải file cài của bản cũ ở [trang phát hành](https://github.com/staciousvu/tim-ngach/releases), cài đè. App được viết để bản cũ vẫn mở được dữ liệu của bản mới; tính năng chưa có ở bản cũ thì chỉ không hiện ra.
+
+**Gỡ app.** Gỡ trong Cài đặt của Windows như app thường. Dữ liệu **vẫn còn** ở `%APPDATA%\TimNgach`, cài lại là thấy. Muốn xóa sạch thì xóa thêm thư mục đó.
+
+**Chuyển sang máy khác.** Máy cũ: Lưu một bản ngay, chép file `.json`. Máy mới: cài app, thêm lại key YouTube **trước**, rồi Khôi phục từ file. Key phải nhập lại vì được mã hóa riêng cho từng máy.

@@ -1,0 +1,161 @@
+# 9. Chuẩn bị máy và kiểm thử
+
+- [Chuẩn bị máy để sửa mã](#chuẩn-bị-máy-để-sửa-mã)
+- [Các lệnh hay dùng](#các-lệnh-hay-dùng)
+- [Bài thử nhanh](#bài-thử-nhanh)
+- [Bài chạy app thật](#bài-chạy-app-thật)
+- [Bài báo video mới](#bài-báo-video-mới)
+- [Bài cập nhật thật](#bài-cập-nhật-thật)
+- [Sửa phần nào thì chạy phần nào](#sửa-phần-nào-thì-chạy-phần-nào)
+- [Phần không tự thử được](#phần-không-tự-thử-được)
+- [Viết bài thử mới](#viết-bài-thử-mới)
+
+## Chuẩn bị máy để sửa mã
+
+Cần Windows 10 hoặc 11, [Node.js](https://nodejs.org/) 26 trở lên và [Git](https://git-scm.com/).
+
+```powershell
+git clone https://github.com/staciousvu/tim-ngach.git E:\Tim-ngach
+```
+
+```powershell
+npm ci
+```
+
+```powershell
+npx install-electron
+```
+
+```powershell
+npm start
+```
+
+- Đặt dự án ở thư mục có đường dẫn **ngắn**, như `E:\Tim-ngach`. Đường dẫn dài làm công cụ đóng gói báo "could not open file".
+- `npx install-electron` tải phần chạy của Electron. Bỏ qua cũng chạy được `npm start` (tự tải ở lần đầu), nhưng `npm run dist` thì cần có sẵn.
+- `npm start` dùng **cùng thư mục dữ liệu** với app đã cài, và cùng khóa một phiên: app thật đang mở thì cửa sổ của nó hiện lên thay vì bản đang sửa. Muốn chạy riêng, không đụng dữ liệu thật:
+
+```powershell
+$env:TIMNGACH_DATA="$env:TEMP\timngach-thu"; npm start
+```
+
+Biến này còn hiệu lực tới khi đóng cửa sổ PowerShell đó.
+
+## Các lệnh hay dùng
+
+| Lệnh | Việc |
+|---|---|
+| `npm run check` | Kiểm tra kiểu |
+| `npm test` | Mọi bài thử nhanh. Không cần mạng, không cần key |
+| `npm run build` | Gộp mã vào `dist` |
+| `npm start` | Build rồi mở app |
+| `node tests/e2e.mjs` | Chạy app thật bằng dữ liệu mẫu. **Phải build trước** |
+| `npm run dist` | Build rồi đóng gói bộ cài vào `release` |
+
+Chạy riêng một nhóm bài thử nhanh:
+
+```powershell
+node --test --test-name-pattern="danh sách chờ" "tests/*.test.ts"
+```
+
+## Bài thử nhanh
+
+| File | Canh giữ |
+|---|---|
+| `core.test.ts` | Quét, bộ nhớ, lọc, danh sách chờ, video mới, sao lưu, kịch bản, Gemini, cập nhật, và các quy tắc giao diện trong `style.css` |
+| `lang.test.ts` | Đủ bản dịch, không sót chữ Việt, đúng chỗ điền |
+| `live.test.ts` | Đọc JSON viết dở, chữ hiện dần |
+| `openai.test.ts` | ChatGPT: lỗi, thử lại, tính tiền, không lộ key |
+| `spark.test.ts`, `split.test.ts` | Gợi ý chủ đề, chia nhỏ ngách |
+| `fakes.ts` | Không phải bài thử: câu trả lời giả của ba AI |
+
+Đây là hàng rào chính. Luôn chạy **trọn bộ** trước khi lưu vào Git. GitHub cũng chạy lại trước khi đăng bản mới.
+
+## Bài chạy app thật
+
+`tests/e2e.mjs` mở app thật trong một thư mục dữ liệu tạm, bấm qua các trang bằng dữ liệu mẫu, chụp ảnh và kiểm tra.
+
+```powershell
+npm run build
+```
+
+```powershell
+node tests/e2e.mjs
+```
+
+Chỉ chạy một phần:
+
+| Thêm vào lệnh | Phần | File |
+|---|---|---|
+| (không thêm) | Cả app, tiếng Việt | `e2e.mjs` |
+| `--kich-ban` | Xem video, kịch bản, dịch | `e2e-video.mjs` |
+| `--giao-dien` | Ô chọn, ô đánh dấu, công tắc | `e2e-nut.mjs` |
+| `--chia-nho` | Chia nhỏ ngách, chữ hiện dần | `e2e-chia.mjs`, `e2e-ai.mjs` |
+| `--goi-y` | Chưa biết làm gì, Ghép ngách | `e2e-goi-y.mjs` |
+| `--cai-dat` | Trang Cài đặt | `e2e-caidat.mjs` |
+| `--hieu-ung` | Hiệu ứng chuyển động | `e2e-hieuung.mjs` |
+| `--ngon-ngu` | Đi hết app bằng tiếng Anh | `e2e-ngonngu.mjs` |
+
+Thử đúng bản đã đóng gói thì thêm đường dẫn:
+
+```powershell
+node tests/e2e.mjs release/win-unpacked/TimNgach.exe --cai-dat
+```
+
+- Ảnh chụp nằm ở `%TEMP%\timngach-shots`, hoặc thư mục trong biến `SHOTS`. **Nên mở ra xem**: bài thử không biết thế nào là xấu.
+- Mỗi lần chụp, bài thử báo lỗi nếu menu hay trang bị tràn ngang. Có lỗi nào trong console của cửa sổ thì cả bài hỏng.
+- Bài thử tìm nút theo **chữ hiện trên màn hình**, nên đổi chữ của nút thì phải sửa bài thử.
+- Đừng chạy `npm run build` trong lúc bài này đang chạy: nó xóa `dist`.
+- Bài thử không đụng mục khởi động cùng Windows, và tự xóa lối tắt mà Windows tạo ra trong menu Start khi app thử bật thông báo.
+
+## Bài báo video mới
+
+```powershell
+node tests/notice.mjs
+```
+
+Dùng key giả và YouTube giả lập, không có gì ra mạng. Kiểm tra thông báo khi kênh theo dõi hoặc ngách tự quét có video mới, và giờ yên tĩnh.
+
+## Bài cập nhật thật
+
+```powershell
+node tests/update.mjs
+```
+
+Đóng gói hai bản của một app thử tên khác, cài bản cũ, cho nó tự cập nhật từ một máy chủ trên máy này, rồi kiểm tra app mở lại ở bản mới. App thật không bị đụng tới. Lâu hơn các bài khác nhiều vì phải đóng gói hai lần; thêm `--giu` để dùng lại hai bản đã đóng gói. Chỉ cần chạy khi sửa phần cập nhật, `package.json` phần `build`, hoặc lên bản mới của electron-builder, electron-updater.
+
+## Sửa phần nào thì chạy phần nào
+
+`npm run check` và `npm test` thì lần nào cũng chạy trọn. Bài chạy app thật chỉ cần phần liên quan:
+
+| Vừa sửa | Chạy thêm |
+|---|---|
+| Quét, bộ lọc, danh sách chờ, kênh, ngách, ý tưởng, thử ảnh bìa, sao lưu | `node tests/e2e.mjs` |
+| Xem video, kịch bản | `--kich-ban` |
+| Chia nhỏ, AI hiện dần | `--chia-nho` |
+| Gợi ý chủ đề | `--goi-y` |
+| Cài đặt, key, chọn AI | `--cai-dat` |
+| `style.css`, ô chọn, nút | `--giao-dien`, rồi cả bài vì ảnh hưởng mọi trang |
+| `motion.ts`, hiệu ứng | `--hieu-ung` |
+| Câu chữ, bản dịch | `--ngon-ngu` |
+| Thông báo, việc hằng ngày, video mới | `node tests/notice.mjs` |
+| Cập nhật app, đóng gói | `node tests/update.mjs` |
+
+Trước khi phát hành, chạy ít nhất một phần bằng **bản đã đóng gói**. Báo lại phần nào không chạy.
+
+## Phần không tự thử được
+
+Cần người dùng thật với key thật:
+
+- Trả lời thật của Gemini, ChatGPT, Claude. Bài thử dùng câu trả lời giả đúng kiểu của họ.
+- Video YouTube phát được trong app.
+- Hạn mức thật của YouTube.
+- Thông báo bấm từ Trung tâm thông báo của Windows.
+
+Không dùng key thật của người dùng trong bài thử, và không ghi key vào mã hay vào Git.
+
+## Viết bài thử mới
+
+- Phần xử lý ở `src/core`: viết trong `*.test.ts`, dùng `new Store(':memory:')`, truyền `http` giả và giờ giả. Không gọi mạng thật.
+- Sửa lỗi thì viết bài thử tái hiện lỗi **trước**, thấy nó hỏng, rồi mới sửa.
+- Tên bài thử là một câu tiếng Việt nói điều phải đúng, không nói cách làm.
+- Dịch xong nhớ trả về tiếng Việt (`setLang('vi')`) để không ảnh hưởng bài sau.

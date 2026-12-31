@@ -1,0 +1,197 @@
+# 4. Công nghệ và kiến trúc
+
+Dành cho người sửa mã. Nên đọc [Nghiệp vụ](03-nghiep-vu.md) trước.
+
+- [Bộ công nghệ](#bộ-công-nghệ)
+- [Ba lớp của app](#ba-lớp-của-app)
+- [Đường đi của một cú bấm](#đường-đi-của-một-cú-bấm)
+- [Các lệnh giao diện gọi được](#các-lệnh-giao-diện-gọi-được)
+- [Các sự kiện gửi ngược về giao diện](#các-sự-kiện-gửi-ngược-về-giao-diện)
+- [Lỗi](#lỗi)
+- [Khi app khởi động](#khi-app-khởi-động)
+- [Việc chạy nền](#việc-chạy-nền)
+- [Chữ của AI hiện dần](#chữ-của-ai-hiện-dần)
+- [Bảo mật](#bảo-mật)
+- [Biến môi trường](#biến-môi-trường)
+
+## Bộ công nghệ
+
+| Thứ | Bản đang dùng | Dùng để | Vì sao chọn |
+|---|---|---|---|
+| [Electron](https://www.electronjs.org/docs/latest) | 45 | Vỏ app Windows, mang theo Chromium và Node | Một mã cho cả giao diện lẫn phần đọc ghi máy |
+| TypeScript | 7 | Kiểm tra kiểu | Chỉ kiểm tra, không sinh file; esbuild và Node tự bỏ phần kiểu |
+| React | 19 | Giao diện | Không dùng thư viện giao diện nào khác, không có router hay kho trạng thái |
+| esbuild | 0.28 | Gộp mã thành ba file | Nhanh, không cần cấu hình dài |
+| `node:sqlite` | có sẵn trong Electron | Cơ sở dữ liệu | Không phải biên dịch thư viện riêng cho Windows |
+| exceljs | 4 | Xuất Excel | |
+| `@anthropic-ai/sdk` | 1 | Gọi Claude | Gemini và ChatGPT gọi bằng `fetch` thường |
+| electron-builder | 26 | Đóng gói bộ cài NSIS | |
+| electron-updater | 6 | Tải và cài bản mới | |
+| flag-icons | 7.10.0 | Ảnh cờ các nước | Windows không hiện cờ dạng emoji |
+| playwright-core | 1 | Chạy thử app thật | Chỉ dùng khi kiểm thử |
+
+Tất cả nằm trong `devDependencies`: esbuild gộp hết vào `dist`, nên bộ cài **không** mang theo `node_modules`. Số bản chính xác xem `package.json` và `package-lock.json`.
+
+Node 26 trở lên để chạy bài thử (Node đọc thẳng file `.ts`). GitHub Actions cũng dùng Node 26.
+
+### Các luật của TypeScript trong dự án
+
+`tsconfig.json` bật những thứ ảnh hưởng cách viết:
+
+- `erasableSyntaxOnly`: không dùng `enum`, `namespace`, hay `constructor(private x)`. Khai báo trường riêng rồi gán.
+- `verbatimModuleSyntax`: kiểu thì phải `import type` hoặc `import { type X }`.
+- `allowImportingTsExtensions`: import phải ghi đủ đuôi, `./types.ts`, `./lib.tsx`.
+- `strict`, `noEmit`.
+
+## Ba lớp của app
+
+```
+src/ui      React, chạy trong cửa sổ. Không đọc file, không gọi mạng, không biết key
+   |  window.api.call('tên lệnh', ...)        ^  sự kiện: ai, script, queue, update, changed, go
+   v                                          |
+src/main    main.ts + preload.ts, chạy trong Node của Electron.
+            Giữ key, cửa sổ, khay hệ thống, hộp chọn file, thông báo, lịch chạy nền
+   |
+   v
+src/core    Phần xử lý thuần: quét, lọc, cơ sở dữ liệu, AI, Wikipedia, dịch.
+            Không import Electron, nên chạy thử được bằng Node trong vài giây
+```
+
+Quy tắc phân lớp:
+
+1. `src/core` **không** được import từ `electron`, `src/main` hay `src/ui`. Cần giờ, mạng hay chờ thì nhận qua tham số (`clock`, `http`, `wait`), để bài thử điều khiển được.
+2. `src/ui` được import từ `src/core` phần tính toán nhẹ và kiểu dữ liệu (lọc, xếp, dịch chữ), **không** import `src/main`, và không import file nào của core có dùng `node:` (như `db.ts`, `sample.ts`), vì phần đó không chạy được trong cửa sổ.
+3. Mọi thứ chạm tới máy (file, key, mạng, mở link) đi qua một lệnh trong `main.ts`.
+
+Ba file sau khi gộp nằm ở `dist`: `main.cjs`, `preload.cjs`, `ui.js`, kèm `ui.css`, `index.html`, `icon.png`, `flags/`.
+
+## Đường đi của một cú bấm
+
+Ví dụ bấm **Quét** ở Tìm ngách:
+
+1. `Search.tsx` gom lựa chọn thành một `Query` rồi gọi `call('scan', q)`.
+2. `call` (trong `lib.tsx`) gọi `window.api.call`, `preload.ts` chuyển qua kênh IPC tên `api`.
+3. `main.ts` kiểm tra lệnh đến từ đúng cửa sổ của app và tên có trong bảng `handlers`, rồi chạy `ctx.service.scan(q)`.
+4. `Service.scan` xem trong máy đã có kết quả 24 giờ chưa; chưa thì gọi `YouTubeApi`, ghi vào `Store`.
+5. Kết quả về dạng `{ ok: true, data }`. Hỏng thì `{ ok: false, code, message }`.
+6. `call` ném lỗi có `message`; `app.run(...)` bắt lấy và hiện lời báo ở góc dưới.
+7. `Results.tsx` lọc và xếp ngay trong cửa sổ, không hỏi lại `main`.
+
+`ctx` trong `main.ts` là bộ bốn thứ đang dùng: `store`, `yt`, `service`, `queue`. Có key YouTube thì `yt` là `YouTubeApi` với `data.db`; không có thì là `SampleYouTube` với `mau.db`. Thêm hay xóa key thì `open()` dựng lại cả bộ. Việc nào chờ lâu phải kiểm tra lại `store !== ctx.store` trước khi ghi, vì kho có thể đã đổi trong lúc chờ.
+
+## Các lệnh giao diện gọi được
+
+Tất cả nằm trong đối tượng `handlers` ở [`src/main/main.ts`](../../src/main/main.ts).
+
+| Nhóm | Lệnh | Việc |
+|---|---|---|
+| Chung | `boot` | Trạng thái ban đầu: có key nào, bản mẫu hay thật, lựa chọn cá nhân, số bản |
+| | `openLink` | Mở link ở trình duyệt. Chỉ `https` và chỉ các trang trong danh sách `LINKS` |
+| Quét | `scan`, `more` | Quét, lấy trang tiếp. Tham số `'cu'` mở kết quả cũ, `'moi'` lấy số mới |
+| | `similar` | Video tương tự |
+| | `categories`, `popular` | Bảng video phổ biến của YouTube |
+| | `terms`, `gaps`, `translate` | Từ khóa của thể loại theo nước, nước nào thiếu bản dịch, nhờ AI dịch |
+| Dành cho bạn | `forYouPrefs`, `setForYouPrefs`, `trends`, `trending`, `trendingMore` | |
+| Danh sách chờ | `queue`, `queueAdd`, `queuePause`, `queueRetry`, `queueRemove`, `queueClear` | |
+| Kênh | `profile` | Soi kênh |
+| | `follows`, `follow`, `followLink`, `feed`, `unseen` | Kênh theo dõi và số video mới chưa xem |
+| Kho | `stock` | Mọi video trong 30 ngày |
+| Ảnh bìa | `cover`, `coverSave`, `coverShow`, `coverCopy` | |
+| Kịch bản | `script`, `saveScript`, `dropScript`, `pullScript`, `translateScript` | |
+| Bình luận | `comments` | |
+| AI gợi ý | `split`, `spark`, `sparkLast` | Chia nhỏ, gợi ý chủ đề, câu trả lời lần trước |
+| Ngách | `niches`, `niche`, `createNiche`, `patchNiche`, `deleteNiche`, `addItem`, `removeItem`, `addAlert`, `deleteAlert`, `refreshNow` | |
+| | `aiPreview`, `aiAsk` | Xem trước và gửi góp ý. `aiAsk` từ chối nếu nội dung khác bản đã xem trước |
+| Ý tưởng | `ideas`, `addIdea`, `patchIdea`, `splitIdeas`, `addIdeaRef`, `deleteIdea` | |
+| Từ khóa | `keywords`, `addKeyword`, `deleteKeyword`, `imports`, `importCsv`, `setImportSource`, `deleteImport` | |
+| Bộ lọc | `filters`, `saveFilter`, `deleteFilter` | |
+| Wikipedia | `wikiSearch`, `wikiTopic`, `wikiOthers` | |
+| Xuất | `exportRows`, `exportNiches`, `exportPdf`, `exportChannels` | |
+| Sao lưu | `backups`, `backupDir`, `backupOff`, `backupNow`, `backupPick`, `backupUndo`, `backupRestore` | |
+| Cài đặt | `setKey`, `clearKey`, `setBackground`, `setTheme`, `setPrefs`, `tryNotice` | |
+| Cập nhật | `update`, `updateCheck`, `updateInstall` | |
+
+Lệnh nào cũng phải tự kiểm tra tham số, vì giao diện có thể gửi sai. Trả về `null` nghĩa là người dùng bấm Hủy ở hộp chọn file.
+
+## Các sự kiện gửi ngược về giao diện
+
+| Tên kênh | Hàm nghe trong `window.api` | Khi nào |
+|---|---|---|
+| `changed` | `onChanged` | Dữ liệu vừa đổi ở phía sau. Kèm một câu để hiện, hoặc `null` |
+| `queue` | `onQueue` | Danh sách chờ đổi trạng thái |
+| `ai` | `onAi` | AI viết thêm chữ. Kèm mã việc và phần đã có |
+| `script` | `onScript` | Gemini chép thêm kịch bản |
+| `update` | `onUpdate` | Trạng thái cập nhật app |
+| `go` | `onGo` | Bấm vào thông báo Windows, mở trang tương ứng |
+| `leavePlayer` | `onLeavePlayer` | Bấm Esc khi con trỏ đang ở trong trình phát YouTube |
+
+## Lỗi
+
+Mọi lỗi dự kiến là `AppError(code, message)` trong `src/core/types.ts`. `message` là câu tiếng Việt (hoặc bản dịch) hiện thẳng cho người dùng, nên phải nói chuyện gì xảy ra **và** làm gì tiếp.
+
+| Mã | Nghĩa | Hành vi kèm theo |
+|---|---|---|
+| `key` | Key sai, chưa bật API, thiếu quyền | Dừng mọi lượt gọi trong lần đó |
+| `quota` | Hết lượt, hết tiền | Dừng; danh sách chờ đợi tới giờ mở lại |
+| `slow` | Gọi quá nhanh, máy chủ bận | Dừng; đợi rồi thử lại |
+| `network` | Mất mạng | Dừng |
+| `notfound` | Không còn, hoặc không có | Chỉ hỏng riêng mục đó |
+| `input` | Người dùng nhập sai | |
+| `other` | Còn lại | |
+
+Lỗi không phải `AppError` thì người dùng chỉ thấy "Có lỗi trong app…", còn chi tiết ghi ra console của tiến trình chính (chạy từ mã nguồn mới thấy).
+
+Không đưa nguyên lời lỗi của OpenAI ra màn hình, vì trong đó có thể có một phần key.
+
+## Khi app khởi động
+
+Thứ tự trong `main.ts`:
+
+1. Chọn thư mục dữ liệu, đặt `userData`, đọc ngôn ngữ thẳng từ `prefs.db` để đặt tiếng cho ô chọn ngày của Chromium.
+2. Đặt mã ứng dụng Windows: `vn.timngach.app` cho app đã cài, `vn.timngach.thu` cho bản chạy thử. Hai mã phải khác nhau, nếu không Windows lấy nhầm biểu tượng.
+3. Xin khóa một phiên duy nhất. Mở app lần hai thì cửa sổ cũ hiện lên.
+4. Đặt luật cho trình phát YouTube, mở `prefs.db`, áp màu nền và ngôn ngữ, ghi nhận bản mới, `open()`, tạo biểu tượng khay, sửa mục khởi động cùng Windows nếu bị mất, tạo cửa sổ.
+5. Có tham số `--hidden` (khởi động cùng Windows) thì cửa sổ được tạo nhưng không hiện.
+
+Cửa sổ nhỏ nhất 900 × 600, ban đầu 1320 × 860, nhớ chỗ và cỡ lần trước. Màn hình cũ đã tháo thì quay về màn hình chính.
+
+## Việc chạy nền
+
+| Việc | Lần đầu | Lặp lại | Điều kiện |
+|---|---|---|---|
+| Danh sách chờ | 15 giây | 60 giây | Không tạm dừng, không đang đợi |
+| Cập nhật hằng ngày | 15 giây | 30 phút | Chưa chạy hôm nay, có key thật |
+| Phát thông báo đang giữ | 10 giây | 60 giây | Ngoài giờ yên tĩnh |
+| Kiểm tra bản mới | 5 giây | 30 phút | Đã qua 6 giờ từ lần trước, hoặc lần trước lỗi; công tắc đang bật |
+| Tự sao lưu | 20 giây | 30 phút | Đã chọn thư mục, đã qua 7 ngày |
+
+"Lần đầu" tính từ lúc app mở xong. Bật chạy nền thì đóng cửa sổ chỉ ẩn đi, các việc này vẫn chạy.
+
+## Chữ của AI hiện dần
+
+1. Lệnh nhận mã việc, ví dụ `chia:[["finance"],"US",false]`.
+2. `live(id)` trong `main.ts` trả về một hàm; mỗi lần AI viết thêm thì hàm này gửi phần đã có qua kênh `ai`, thưa ra 80 mili giây một lần (`paced`).
+3. AI trả JSON theo khuôn, đang viết dở thì chưa đọc được bằng `JSON.parse`, nên dùng `loose` để lấy phần đã đủ.
+4. Giao diện nghe bằng `callLive` hoặc `useAi`, khớp theo mã việc.
+5. Phần dở chỉ để hiện. **Chỉ kết quả cuối** mới được lưu.
+
+Đang hỏi dở mà đóng hộp rồi mở lại thì dùng chung lần hỏi đó: `main.ts` giữ các lời hứa đang chạy trong `pulling`, `turning`, `splitting`, `sparking`.
+
+## Bảo mật
+
+- Cửa sổ chạy với `contextIsolation`, `sandbox`, không có Node. Giao diện chỉ có đúng những gì `preload.ts` đưa ra.
+- `index.html` đặt CSP chặt: mã, kiểu và phông chữ chỉ từ app; ảnh từ app, `i.ytimg.com`, `ggpht.com`, `googleusercontent.com`; khung nhúng chỉ `youtube.com`; không được gọi mạng. CSP cấm `style="..."` viết trong HTML; `style={{...}}` của React thì được vì gán bằng mã.
+- Cấm chuyển trang (`will-navigate`), cửa sổ mới thì đẩy ra trình duyệt.
+- Key mã hóa bằng `safeStorage` (DPAPI của Windows), chỉ giải mã trong tiến trình chính, không bao giờ gửi sang giao diện. Giao diện chỉ biết "có key hay chưa".
+- Key YouTube đi trong header `X-goog-api-key`, không nằm trong URL.
+- Lệnh hỏi số liệu không gửi cookie. Kiểm tra bản mới không gửi mã nhận diện máy.
+- `openLink` chỉ mở các trang trong danh sách `LINKS`. Thêm link sang trang mới thì phải thêm tên miền vào đó.
+- PDF được dựng trong cửa sổ ẩn đã tắt JavaScript, chữ của người dùng được thoát ký tự.
+
+## Biến môi trường
+
+| Biến | Dùng để |
+|---|---|
+| `TIMNGACH_DATA` | Đổi thư mục dữ liệu. Có biến này thì app coi là bản chạy thử: không đụng mục khởi động của Windows, không tự cập nhật, ảnh bìa lưu vào thư mục dữ liệu |
+| `TIMNGACH_UPDATE` | Cho bản chạy thử được cập nhật. Chỉ `tests/update.mjs` dùng |
+| `SHOTS` | Thư mục lưu ảnh chụp của bài chạy thử |

@@ -1,0 +1,153 @@
+# 5. Dữ liệu: cái gì nằm ở đâu
+
+- [Các file trên máy](#các-file-trên-máy)
+- [Các bảng trong cơ sở dữ liệu](#các-bảng-trong-cơ-sở-dữ-liệu)
+- [Các khóa trong bảng setting](#các-khóa-trong-bảng-setting)
+- [Lựa chọn cá nhân](#lựa-chọn-cá-nhân)
+- [Hạn 30 ngày](#hạn-30-ngày)
+- [Quy tắc đổi cấu trúc](#quy-tắc-đổi-cấu-trúc)
+- [File sao lưu](#file-sao-lưu)
+- [Mở dữ liệu ra xem](#mở-dữ-liệu-ra-xem)
+
+## Các file trên máy
+
+Thư mục `%APPDATA%\TimNgach` (thường là `C:\Users\<tên>\AppData\Roaming\TimNgach`):
+
+| File | Bên trong |
+|---|---|
+| `data.db` | Dữ liệu khi có key YouTube thật |
+| `mau.db` | Dữ liệu khi chạy bản mẫu. Không bao giờ trộn với `data.db` |
+| `prefs.db` | Phần dùng chung cho cả hai: lựa chọn cá nhân, bộ lọc đã lưu, file CSV đã nhập, số Wikipedia, kết quả AI đã nhớ |
+| `keys.json` | Bốn key: `youtube`, `gemini`, `chatgpt`, `claude`. Mã hóa bằng tài khoản Windows, chép sang máy khác không dùng được |
+| `truoc-khi-khoi-phuc.json` | Dữ liệu trước lần khôi phục gần nhất |
+| `*.db-wal`, `*.db-shm` | File phụ của SQLite. **Đừng xóa khi app đang mở** |
+| `Local State` | Của Chromium, có chứa khóa để giải mã `keys.json`. **Xóa file này là mất key** |
+| Các file và thư mục khác | Của Chromium: bộ nhớ tạm, cookie của trình phát YouTube, `localStorage` |
+
+Ngoài thư mục đó:
+
+- Ảnh bìa tải về: `Ảnh\Tìm Ngách`.
+- Bản sao lưu: thư mục người dùng chọn.
+- Bản cập nhật đang tải: `%LOCALAPPDATA%\tim-ngach-youtube-updater`.
+
+Trong cửa sổ, giao diện nhớ vài thứ nhỏ bằng `localStorage`: `slim` (menu thu gọn), `grid` (dạng lưới), `wiki` (ngôn ngữ Wikipedia), `chude` (8 chủ đề xem gần đây). `sessionStorage.told` giữ một câu báo qua lần tải lại trang sau khi khôi phục.
+
+## Các bảng trong cơ sở dữ liệu
+
+Cả ba file `.db` dùng chung một lược đồ (`SCHEMA` trong [`src/core/db.ts`](../../src/core/db.ts)); file nào không dùng bảng nào thì bảng đó trống.
+
+**Dữ liệu từ YouTube, tự xóa sau 30 ngày:**
+
+| Bảng | Cột | Ý nghĩa |
+|---|---|---|
+| `video` | id, json, at | Một video. `at` là lúc lấy số |
+| `channel` | id, json, at | Một kênh |
+| `prev` | kind, ref, value, at | Số view hoặc sub của lần trước, để đặt cạnh số mới |
+| `search` | key, ids, at | Kết quả một lượt tìm: `{ids, next}`. Khóa là `[từ, nước, độ dài, ngày, cách ưu tiên]`, hoặc `uploads:<mã kênh>` cho danh sách video của kênh theo dõi |
+| `spotted` | scope, video, first, last | Video đã từng thấy ở một kênh (`kenh:<mã>`) hay một ngách (`ngach:<số>`). `first = 0` là có sẵn từ đầu, không tính là mới |
+
+**Nội dung người dùng, không tự xóa:**
+
+| Bảng | Cột | Ý nghĩa |
+|---|---|---|
+| `niche` | id, json | Ngách, xem kiểu `Niche` trong `types.ts` |
+| `item` | niche, kind, ref | Video hoặc kênh mẫu của ngách. Xóa ngách thì tự xóa theo |
+| `alert` | id, kind, ref, metric, target, fired | Mốc báo. `fired` là lúc đã báo |
+| `idea` | id, json | Ý tưởng video |
+| `keyword` | id, text, country, at | Từ khóa đã lưu |
+| `follow` | channel, at | Kênh theo dõi, chỉ giữ mã kênh |
+| `queue` | id, json | Danh sách chờ |
+| `script` | video, json, at | Kịch bản: mảng các câu `{at, text, vi, en, p, head}` |
+| `script_until` | video, sec | Mới lấy tới giây nào. Không có dòng nghĩa là đã đủ |
+| `looked` | scope, cut, at | Lần xem gần nhất của Kênh theo dõi và từng ngách |
+
+**Chỉ dùng trong `prefs.db`:**
+
+| Bảng | Cột | Ý nghĩa |
+|---|---|---|
+| `imported` | id, name, source, at, json | File CSV đã nhập |
+| `wiki` | key, month, json | Bộ nhớ theo tháng. Khóa `bai:`, `tong:`, `tieng:` là Wikipedia; `chia:` là Chia nhỏ ngách; `goiy:` là Chưa biết làm gì |
+| `setting` | k, v | Các lựa chọn, xem dưới |
+
+Bảng `wiki` xóa hết dòng của tháng cũ mỗi khi ghi dòng của tháng mới. Vì vậy kết quả AI được nhớ tới hết tháng.
+
+`setting` có ở mọi file, mỗi file giữ các khóa khác nhau.
+
+## Các khóa trong bảng setting
+
+| Khóa | File | Giá trị |
+|---|---|---|
+| `canhan` | prefs | Lựa chọn cá nhân, JSON |
+| `danhcho` | prefs | Lựa chọn của Dành cho bạn: `{country, topics, days}` |
+| `dich` | prefs | Từ khóa thể loại đã nhờ AI dịch: `{thể loại: {ngôn ngữ: từ}}` |
+| `filters` | prefs | Bộ lọc đã lưu |
+| `theme` | prefs | `auto`, `light`, `dark` |
+| `background` | prefs | `1` hoặc `0`. Chưa có nghĩa là chưa hỏi người dùng |
+| `saoluu` | prefs | `{dir, last, error}` |
+| `cuaso` | prefs | Chỗ và cỡ cửa sổ, đang phóng to hay không |
+| `chobao` | prefs | Thông báo đang giữ trong giờ yên tĩnh |
+| `phienban` | prefs | Bản app lần mở trước, để báo "Đã cập nhật" một lần |
+| `goiy` | prefs | Câu trả lời lần trước ở hộp Chưa biết làm gì |
+| `lastDaily` | data | Ngày đã cập nhật gần nhất theo giờ máy. Tháng và ngày một chữ số thì không thêm số 0, ví dụ `2027-1-5` |
+| `hangcho.dung` | data, mau | `1` là đang tạm dừng danh sách chờ |
+| `hangcho.doi` | data, mau | `{until, message}`: đang đợi tới lúc nào và vì sao |
+
+## Lựa chọn cá nhân
+
+Kiểu `Prefs` trong [`src/core/prefs.ts`](../../src/core/prefs.ts). Đọc luôn qua `cleanPrefs`: thiếu hoặc sai thì dùng mặc định, nên thêm trường mới không làm hỏng bản cũ.
+
+| Trường | Mặc định | Nghĩa |
+|---|---|---|
+| `lang` | `vi` | Ngôn ngữ app |
+| `scan` | Mỹ, 30 ngày, cả hai độ dài, `viewCount` | Mặc định khi quét |
+| `fresh` | 10.000 sub, 50.000 view, 12 tháng | Thế nào là kênh mới nhỏ |
+| `start` | `danhcho` | Trang mở đầu |
+| `hidden` | trống | Trang ẩn khỏi menu. Trang mở đầu và Cài đặt không bao giờ bị ẩn |
+| `tell` | mốc, kênh, ngách đều bật; yên tĩnh tắt, 22 đến 7 | Thông báo |
+| `update` | bật | Tự kiểm tra bản mới |
+| `script` | `doan` | Xem kịch bản theo đoạn văn, hoặc `phut` |
+| `ai` | `gemini` | AI đã chọn |
+| `motion` | bật | Hiệu ứng chuyển động |
+
+## Hạn 30 ngày
+
+`Store.purge` xóa các dòng `video`, `channel`, `search`, `prev` có `at` quá 30 ngày và các dòng `spotted` không còn thấy trong 30 ngày. Nó chạy lúc mở kho, mỗi lần tới lượt cập nhật hằng ngày, và trước khi hiện hay xuất ngách, ý tưởng, kho.
+
+Ngách, ghi chú, mã video mẫu vẫn còn. Mẫu hết số thì hiện "Không còn dữ liệu", bấm **Cập nhật số liệu** để lấy lại.
+
+## Quy tắc đổi cấu trúc
+
+App **không có** bước nâng cấp cơ sở dữ liệu. Để bản cũ vẫn mở được dữ liệu của bản mới (người dùng có thể quay về bản cũ), theo các quy tắc sau:
+
+1. Chỉ thêm bảng bằng `create table if not exists`. Không xóa bảng, không đổi tên, không thêm cột vào bảng cũ.
+2. Thông tin mới của ngách, ý tưởng, video thì thêm **trường tùy chọn** trong JSON. Mã đọc phải chịu được khi trường đó không có.
+3. Thông tin mới gắn với một dòng cũ mà bản cũ không hiểu thì để bảng riêng. Ví dụ `script_until` đứng ngoài `script`.
+4. Ghi nhiều dòng liên quan nhau thì bọc trong `whole` để làm trọn vẹn hoặc không làm gì.
+5. Nội dung người dùng mới thêm phải vào cả sao lưu: xem [công thức thêm bảng](12-cong-thuc-sua-app.md#thêm-một-loại-dữ-liệu-của-người-dùng).
+
+## File sao lưu
+
+JSON, kiểu `Backup` trong [`src/core/backup.ts`](../../src/core/backup.ts):
+
+```
+{
+  app: "timngach", format: 1, version: "1.24.0", at: <mili giây>,
+  real:   { niches, items, alerts, keywords, follows, queue, ideas, scripts } hoặc null,
+  sample: { ...như trên } hoặc null,
+  shared: { settings: { filters, danhcho, dich, theme, canhan }, files: [CSV đã nhập] }
+}
+```
+
+- `real` là phần của `data.db`, `sample` là phần của `mau.db`.
+- Đọc file thì đi qua `unpack`: bỏ phần sai, từ chối file lạ. `format` khác 1 thì báo cần cập nhật app.
+- Chỉ tăng `format` khi bản cũ đọc file mới sẽ **hiểu sai**. Thêm trường tùy chọn thì không tăng.
+
+## Mở dữ liệu ra xem
+
+Tắt hẳn app trước (bấm chuột phải biểu tượng ở khay, chọn Thoát), chép file ra chỗ khác rồi mở bản chép bằng [DB Browser for SQLite](https://sqlitebrowser.org/). Hoặc xem nhanh số dòng của từng bảng bằng Node:
+
+```powershell
+node -e "const {DatabaseSync}=require('node:sqlite');const d=new DatabaseSync(process.env.APPDATA+'/TimNgach/data.db',{readOnly:true});for(const t of d.prepare('select name,type from sqlite_master').all().filter(t=>t.type=='table'))console.log(t.name,d.prepare('select count(*) n from '+t.name).get().n)"
+```
+
+Sửa tay dữ liệu thật thì luôn sao lưu trước.

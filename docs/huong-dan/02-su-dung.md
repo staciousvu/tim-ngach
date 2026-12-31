@@ -1,0 +1,236 @@
+# 2. Cách dùng từng trang
+
+Dành cho người dùng app. Tên nút viết đúng như trên màn hình tiếng Việt.
+
+- [Làm quen với màn hình](#làm-quen-với-màn-hình)
+- [Quy trình gợi ý từ đầu tới cuối](#quy-trình-gợi-ý-từ-đầu-tới-cuối)
+- Khám phá: [Dành cho bạn](#dành-cho-bạn), [Tìm ngách](#tìm-ngách), [Danh sách chờ](#danh-sách-chờ), [Từ khóa](#từ-khóa), [Độ bền chủ đề](#độ-bền-chủ-đề), [So nước](#so-nước), [Soi kênh](#soi-kênh), [Kênh theo dõi](#kênh-theo-dõi), [Tìm trong kho](#tìm-trong-kho)
+- Quản lý: [Ngách đã lưu](#ngách-đã-lưu), [Ý tưởng video](#ý-tưởng-video), [Thử ảnh bìa](#thử-ảnh-bìa), [Chấm điểm tự động](#chấm-điểm-tự-động)
+- Hộp và khung dùng chung: [bảng kết quả](#bảng-kết-quả-và-bộ-lọc), [dấu ba chấm](#dấu-ba-chấm-cạnh-mỗi-video), [xem ảnh bìa và video](#xem-ảnh-bìa-và-video), [kịch bản](#kịch-bản), [Video tương tự](#video-tương-tự), [bình luận](#đọc-bình-luận), [Chia nhỏ ngách](#chia-nhỏ-ngách), [Chưa biết làm gì](#chưa-biết-làm-gì-và-ghép-ngách)
+- [Phím tắt](#phím-tắt)
+
+Cài app, lấy key và trang Cài đặt nằm ở [file 1](01-cai-dat-va-key.md).
+
+## Làm quen với màn hình
+
+- **Menu trái** có hai nhóm: Khám phá (tìm) và Quản lý (cất giữ, làm tiếp), cuối cùng là Cài đặt. Nút ở góc trên thu gọn menu còn biểu tượng; app nhớ lựa chọn này.
+- **Con số cạnh tên trang:** ở Danh sách chờ là số mục còn đợi; ở Kênh theo dõi và Ngách đã lưu là số video mới chưa xem.
+- **Dòng dưới cùng** nhắc trang đang mở dùng để làm gì.
+- **Góc dưới bên phải** hiện lời báo ngắn: lời thường tự tắt sau khoảng 4 giây, lời báo lỗi khoảng 9 giây.
+- **Màu vàng** chỉ dùng cho điểm và đánh giá do **bạn** nhập, để không lẫn với số của YouTube.
+- **Nhãn "Mới"**: video app thấy lần đầu kể từ lần xem trước của bạn.
+- Rê chuột lên ảnh video thì hiện hai nút **Xem ảnh** và **Xem video**. Bấm thẳng vào ảnh hoặc tiêu đề thì mở video ở trình duyệt.
+
+## Quy trình gợi ý từ đầu tới cuối
+
+1. Chưa có ý gì: bấm **Chưa biết làm gì** ở Dành cho bạn hoặc Tìm ngách, chọn vài câu, nhận 10 chủ đề.
+2. Chọn một chủ đề, **Chia nhỏ** để ra ngách nhỏ và cụm từ người xem hay gõ.
+3. Chọn vài cụm, **Quét**. Bật lọc **Kênh mới, nhỏ, view cao** để xem kênh nhỏ có ăn được view không.
+4. Vào **Độ bền chủ đề** xem chủ đề đều hay chỉ bùng một lần.
+5. **Soi kênh** vài kênh nhỏ đang làm tốt. **Đọc bình luận** để biết người xem hỏi gì.
+6. **Lưu** vào một ngách, chấm sáu mục, ghi chú. Bật **Tự quét lại mỗi ngày** nếu muốn theo dõi.
+7. Lưu video hay thành **Ý tưởng video**, kéo thẻ qua các cột khi làm xong từng bước.
+8. Trước khi đăng, **Thử ảnh bìa** đặt cạnh video thật trong ngách.
+
+## Dành cho bạn
+
+Mở app là có, không cần gõ gì. Ba phần:
+
+| Phần | Lấy từ đâu |
+|---|---|
+| Từ khóa đang lên | Google Trends của nước đang chọn, theo tin tức trong ngày. Không chọn nước thì phần này trống |
+| Video đang nhiều view | YouTube, video trên 4 phút đăng trong 7 hoặc 30 ngày qua |
+| Kênh mới nhiều view | Kênh có trong các video ở phần trên, tạo trong số tháng bạn đặt ở Cài đặt |
+
+- **Nước** và **Thể loại** (tối đa 4) để trống cũng được: trống nước là lấy từ mọi nơi, trống thể loại là lấy mọi chủ đề.
+- **Xem tất cả** mở danh sách đầy đủ, có bộ lọc và nút **Lấy thêm video** hoặc **Lấy thêm kênh**.
+- **Làm mới** bỏ hết thể loại đang chọn rồi lấy số mới. Phần nào vừa lấy trong vòng một giờ thì không gọi lại YouTube.
+- Bấm một từ khóa thì từ đó được đưa vào ô tìm của Tìm ngách.
+
+## Tìm ngách
+
+Trang chính. Chọn cách bắt đầu ở ba thẻ đầu trang:
+
+- **Từ khóa:** gõ từ, bấm Quét. Cạnh ô có **Chia nhỏ** và **Chưa biết làm gì**.
+- **Link kênh:** dán link kênh hoặc link một video. App đọc thẻ và tiêu đề gần đây của kênh để bạn chọn làm từ khóa. Nhận: `youtube.com/@tenkenh`, link có `/channel/` hay `/user/`, link video, `youtu.be`. Không nhận link dạng `/c/` vì YouTube không cho tra.
+- **Thể loại:** chọn trong cây 304 thể loại, app điền từ khóa cho từng nước. Có thêm bảng video phổ biến của YouTube theo nước.
+
+Các lựa chọn khi quét:
+
+| Ô | Ý nghĩa |
+|---|---|
+| Nước | Chọn bao nhiêu nước cũng được, hoặc không chọn nước nào. Nước là **nơi tìm thấy video**, không phải nơi ở của người xem |
+| Đăng trong | 7 ngày, 30 ngày, 3 tháng, 6 tháng, 1 năm, 3 năm |
+| Độ dài | 4 đến 20 phút, trên 20 phút. Giữ ít nhất một. App không tìm video dưới 4 phút |
+| Ưu tiên lấy | Nhiều view, Sát từ khóa, Mới đăng. Đây là cách YouTube chọn kết quả, khác với cách xếp bảng |
+
+- **Từ khóa riêng cho từng nước:** mở ra để sửa từ cho mỗi nước. **Dịch sang tiếng của từng nước** nhờ AI viết như người bản xứ gõ; xem lại trước khi quét.
+- **Quét** tìm ngay. **Thêm vào danh sách chờ** để app quét sau.
+- Mỗi lần quét, YouTube trả tối đa 50 video cho mỗi cặp nước và độ dài. Bấm **Lấy thêm video** ở cuối bảng để lấy trang tiếp theo; bộ lọc giữ nguyên.
+- Quét lại đúng như cũ trong 24 giờ thì app dùng kết quả đã lưu. Bấm **Lấy số mới** nếu cần số mới hơn.
+
+## Bảng kết quả và bộ lọc
+
+- Thẻ **Video** và **Kênh**: cùng một lần quét, xem theo video hoặc gom theo kênh.
+- Bộ lọc luôn hiện: View từ, Sub đến, Kênh tạo từ, Đăng từ, Nước, Chữ trong tiêu đề hoặc tên kênh. **Thêm bộ lọc**: View đến, Sub từ, Số video đến, Dài từ, Dài đến (phút).
+- Tìm chữ không cần dấu, không cần đúng thứ tự. Bật **Đúng cụm từ** thì chữ phải liền nhau và đúng dấu.
+- **Kênh mới, nhỏ, view cao** đặt sẵn ba mốc theo Cài đặt.
+- **Lưu bộ lọc** giữ lại các điều kiện (trừ nước). Ngày được nhớ theo khoảng cách tới hôm nay, nên "12 tháng qua" luôn đúng.
+- Số nào kênh **ẩn** thì hiện chữ Ẩn, luôn xếp cuối, và bị loại khi bạn lọc theo số đó. App không coi số ẩn là 0.
+- **Dạng bảng** hoặc **Dạng lưới**; bấm tên cột để xếp.
+- **So ảnh, tiêu đề:** chỉ xem ảnh và tiêu đề cạnh nhau. Lọc theo kiểu tiêu đề (có con số, câu hỏi, có chữ VIẾT HOA, có ngoặc hoặc gạch đứng), đổi cỡ ảnh, và bấm một **cụm chữ lặp lại** để xem các video dùng cụm đó.
+- **Xuất Excel** lưu đúng những dòng đang lọc.
+
+## Dấu ba chấm cạnh mỗi video
+
+Tìm video tương tự, Đọc bình luận, Xem video, Xem ảnh bìa, Lưu thành ý tưởng, Soi kênh này, Theo dõi kênh này, Mở trên YouTube. Nút **Lưu** bên cạnh dùng để cất video hoặc kênh vào một ngách.
+
+## Danh sách chờ
+
+Xếp nhiều từ khóa để app quét dần, không cần ngồi đợi.
+
+- Thẻ **Từ khóa**: mỗi dòng một từ. Thẻ **Thể loại**: tối đa 30 thể loại mỗi lần. Tổng số mục đang đợi tối đa 500.
+- App quét lần lượt, nghỉ 2 giây giữa hai mục, khi app đang mở hoặc chạy nền.
+- **Hết lượt trong ngày:** app dừng, hiện giờ chạy tiếp, hôm sau tự chạy. Đóng mở app không mất danh sách.
+- **Tạm dừng**, **Chạy tiếp**, **Thử lại ngay**, **Dọn mục đã xong**, và từng mục có **Mở kết quả** hoặc **Quét lại**. Kết quả quá 30 ngày đã bị xóa nên chỉ còn nút Quét lại.
+
+## Từ khóa
+
+- **Gợi ý:** chữ lấy từ thẻ và tiêu đề của lần quét gần nhất. Lọc theo nguồn, dạng câu hỏi, số chữ. Đây chỉ là chữ có sẵn, app **không biết** từ nào được tìm nhiều.
+- **Đã lưu:** từ bạn giữ lại. **Xếp tất cả vào danh sách chờ** quét cả danh sách với video 30 ngày.
+- **Số liệu từ file:** nhập file CSV xuất từ vidIQ, Google Trends hoặc công cụ khác (tối đa 10 MB, 20.000 dòng). App giữ nguyên số trong file và để riêng, không trộn với số YouTube.
+
+## Độ bền chủ đề
+
+Cho biết chủ đề được đọc trên Wikipedia nhiều hay ít mỗi tháng, từ tháng 7/2015.
+
+1. Gõ chủ đề, chọn ngôn ngữ của Wikipedia (gõ đúng thứ tiếng đó), bấm **Xem**.
+2. Chọn đúng bài trong danh sách.
+3. Đọc nhận xét, biểu đồ và bảng theo năm. Rê chuột hoặc dùng phím mũi tên trên biểu đồ để xem từng tháng.
+
+| Nhận xét | Hiểu là |
+|---|---|
+| Bền | Có người đọc đều nhiều năm. Hợp làm lâu dài |
+| Đều, nhưng còn mới | Đều, nhưng chưa đủ 5 năm số liệu |
+| Đang tăng, Đang giảm | So 12 tháng qua với 3 năm trước đó |
+| Theo mùa | Năm nào cũng tăng vào đúng vài tháng. Nên làm trước mùa |
+| Đang bùng lên | 3 tháng qua cao hơn hẳn. Chưa biết có giữ được không |
+| Bùng lên rồi tắt | Đã qua thời đông |
+| Ít người đọc, Chưa đủ dữ liệu | Không nhận xét được. Thử chủ đề rộng hơn |
+
+Phần **Cùng chủ đề ở ngôn ngữ khác** cho tên gọi bản xứ, dùng làm từ khóa rất tốt. Lượt đọc Wikipedia nói lên sự quan tâm, **không** nói có nhiều người xem video hay không.
+
+## So nước
+
+Đặt kết quả của lần quét gần nhất cạnh nhau, mỗi nước một cột, 25 dòng đầu. Cần quét từ hai nước trở lên. App chỉ bày số ra, bạn tự nhận xét.
+
+## Soi kênh
+
+Dán link kênh hoặc link video. App đọc các video gần nhất cho tới khi đủ 50 video dài (tối đa 200 video) để bạn nhìn lịch đăng, kiểu tiêu đề, video nổi. Có nút ẩn video từ 3 phút trở xuống, **Lưu kênh**, **Theo dõi kênh**. Số ở trang này không cũ hơn một giờ.
+
+## Kênh theo dõi
+
+Video dài mới của các kênh bạn chọn. Không dùng lượt tìm.
+
+- Thêm kênh bằng link, hoặc dấu ba chấm cạnh video rồi **Theo dõi kênh này**.
+- Thẻ **Video** và thẻ **Kênh đang theo dõi**. Lọc 7, 30, 90 ngày hoặc mọi lúc. **Chỉ xem … video mới** để chỉ xem phần chưa xem.
+- **Cập nhật** lấy lại phần cũ hơn một giờ. App đọc tối đa 200 video gần nhất của mỗi kênh.
+- Kênh bị xóa khỏi YouTube thì app báo và cho bỏ theo dõi một lần.
+
+## Tìm trong kho
+
+Lọc lại mọi video và kênh app đã gặp trong 30 ngày qua, từ mọi trang. Không gọi YouTube, nên không tốn gì. Số có thể đã cũ; bấm tên kênh để xem số mới.
+
+## Ngách đã lưu
+
+Nơi quyết định làm hay bỏ. Danh sách lọc được theo trạng thái: Đang xem, Thử, Làm, Bỏ. Bấm vào một ngách để mở:
+
+- **Trạng thái và nhãn.** Ngách ở trạng thái Bỏ thì app ngừng cập nhật và ngừng báo mốc.
+- **Bạn tự chấm:** sáu mục từ 1 đến 5 (An toàn, Nhu cầu, Độ bền, Dễ chen chân, Khả năng bật kiếm tiền, Dễ làm không lộ mặt), mỗi mục có câu gợi ý. Điểm chung tính theo trọng số: chọn **An toàn, lâu dài**, **Bắt trend nhanh**, hoặc tự chỉnh.
+- **Tính thử thu nhập:** nhập view mục tiêu và RPM bạn tự đặt ra. App không điền số từ YouTube vào đây.
+- **Ghi chú** và **Ý tưởng video** của ngách.
+- **Kênh và video mẫu:** số mới nhất, số lần trước, và **Đặt mốc** để app báo khi đạt số view hoặc sub.
+- **Lần quét đã lưu:** mở lại kết quả, hoặc bật **Tự quét lại mỗi ngày**. App chỉ ra video chưa từng xuất hiện ở các lần trước, trong mục **Video mới xuất hiện**.
+- **Góp ý từ AI:** bấm **Xem trước nội dung gửi**, đọc, rồi mới gửi. Chỉ có chữ và điểm bạn tự nhập.
+- **Xuất PDF** một ngách, **Xuất Excel** cả danh sách.
+
+Mọi ô tự lưu khoảng nửa giây sau khi bạn ngừng gõ.
+
+## Ý tưởng video
+
+Bảng bốn cột: Ý tưởng, Kịch bản, Dựng, Đã đăng. Kéo thẻ sang cột kế tiếp, hoặc dùng dấu ba chấm trên thẻ. Bấm vào thẻ để ghi dàn ý, gắn ngách, thêm link và ngày đăng, xem video mẫu, mở Thử ảnh bìa. Chuyển sang Đã đăng thì app tự ghi ngày hôm nay nếu bạn chưa ghi, và ngừng cập nhật số của video mẫu.
+
+## Thử ảnh bìa
+
+Đặt ảnh và tiêu đề của bạn giữa 5 video khác, ở cỡ người xem thấy trên điện thoại, cả nền sáng lẫn tối.
+
+- Kéo thả hoặc chọn tối đa 4 ảnh JPG, PNG. Ảnh **không rời khỏi máy**.
+- Gõ tiêu đề: app đếm trên 100 ký tự và báo nếu bị cắt ở khổ đang xem.
+- **Đặt cạnh video từ:** lần quét gần nhất, kho 30 ngày, hoặc video mẫu của một ngách.
+- App nhắc khi ảnh không phải tỉ lệ 16:9 hoặc hẹp hơn 640 điểm ảnh.
+
+## Chấm điểm tự động
+
+Đang khóa. Trang này giải thích vì sao và cách xin Google cho phép. Lý do đầy đủ ở [Nghiệp vụ](03-nghiep-vu.md#vì-sao-phần-chấm-điểm-tự-động-bị-khóa).
+
+## Xem ảnh bìa và video
+
+Rê chuột lên ảnh video, bấm **Xem ảnh** hoặc **Xem video**. Trong khung lớn đổi qua lại giữa hai kiểu.
+
+**Kiểu ảnh bìa:**
+
+- **Phân tích ảnh:** màu chính, độ sáng, tương phản, độ rực, chi tiết dồn về đâu, góc dưới bên phải có bị ô thời lượng che không. App chỉ tả ảnh, không chấm điểm, không đoán view.
+- **Tải ảnh** lưu vào thư mục `Ảnh\Tìm Ngách`, tên file theo tiêu đề. **Sao chép ảnh** rồi Ctrl+V vào Canva, Photoshop.
+- **Xem cỡ điện thoại**, phóng to, thu nhỏ (cuộn chuột cũng được).
+
+**Kiểu video:** trình phát chính thức của YouTube, có quảng cáo như trên web. Cạnh video mở được **Kịch bản** và **Bình luận**. Một số video chủ kênh không cho phát ngoài YouTube; khi đó bấm **Mở ở trình duyệt**.
+
+## Kịch bản
+
+Mở video trong app rồi bấm **Kịch bản**.
+
+- **Có key Gemini:** app tự gửi link cho Gemini, chữ hiện dần thành bài văn. Bản tiếng nước ngoài được dịch luôn nếu AI đang dùng miễn phí; AI tính tiền thì app hiện số tiền ước tính và đợi bạn bấm.
+- **Dừng** được giữa chừng, **Lấy tiếp** từ chỗ dở. Đóng khung rồi mở lại không tốn thêm lượt.
+- **Đoạn văn** để đọc liền mạch, **Theo phút** để dò mốc. Bấm một câu thì video nhảy tới câu đó.
+- **Bản gốc**, **Bản dịch**, **Mở rộng** (video tạm dừng), **Sao chép**, **Xóa** (bấm hai lần).
+- **Không có key Gemini:** trên YouTube bấm "…thêm", rồi "Bản chép lời", Ctrl+A, Ctrl+C, quay lại app dán vào ô. App tự lọc lấy phần lời.
+
+Kịch bản do AI chép có thể sai vài chữ, mốc phút là ước chừng. Kịch bản được giữ lâu dài, không theo hạn 30 ngày.
+
+## Video tương tự
+
+YouTube không cho app xem danh sách gợi ý của họ. App lấy tối đa hai cụm chữ từ thẻ và tiêu đề của video gốc rồi tìm. Bạn đổi được cụm chữ, gõ chữ khác, đổi nước và khoảng ngày rồi bấm **Tìm lại**. Chữ trùng trong tiêu đề được tô để nhìn cho nhanh. Mở tiếp video tương tự của một video trong trang này cũng được, bấm **Quay lại** để về đúng chỗ.
+
+## Đọc bình luận
+
+100 bình luận mỗi lần, bấm **Lấy thêm bình luận** để đọc tiếp. Lọc chữ, **Chỉ câu hỏi**, xếp theo YouTube xếp nổi bật, Nhiều lượt thích hoặc Mới nhất. App không lưu bình luận.
+
+## Chia nhỏ ngách
+
+Cho lúc chỉ nhớ được chủ đề lớn, như "finance". Cần một key AI.
+
+1. Gõ chủ đề, chọn nước (cụm từ viết bằng tiếng nước đó), bấm **Chia nhỏ**.
+2. App hiện 8 ngách nhỏ, mỗi ngách có một câu nói ai xem và 6 cụm từ người xem hay gõ, kèm nghĩa tiếng Việt.
+3. **Chia nhỏ tiếp** đi sâu hơn, tối đa 5 cấp. **Thêm ngách khác** xin thêm, tối đa 32 ngách mỗi cấp.
+4. Chọn cụm, bấm **Quét … từ đã chọn** (vào Danh sách chờ) hoặc **Lưu từ khóa**.
+
+Thẻ **Chữ trên YouTube** cho cụm dài lấy từ lần quét gần nhất, không cần AI. Kết quả được nhớ tới hết tháng nên mở lại không hỏi lại AI. AI chỉ gợi ý, không biết số lượt tìm thật: quét để kiểm chứng.
+
+## Chưa biết làm gì và Ghép ngách
+
+- **Trả lời vài câu:** bạn hay xem gì, làm được kiểu nào, muốn tránh gì, người xem ở đâu. Bỏ trống cũng được.
+- **Ghép ngách:** chọn hai thứ, AI tìm chủ đề nằm đúng chỗ hai thứ gặp nhau. Để trống một ô thì AI tự chọn.
+
+Mỗi lần 10 chủ đề, **Gợi ý thêm** tới tối đa 40. Mỗi chủ đề có nút chia nhỏ tiếp.
+
+## Phím tắt
+
+| Ở đâu | Phím | Việc |
+|---|---|---|
+| Khung xem ảnh, video | ← → | Video trước, video sau |
+| | Esc | Đóng (đang gõ chữ thì chỉ rời ô chữ) |
+| Khung xem ảnh | + − | Phóng to, thu nhỏ |
+| Khung xem video | Phím cách | Phát, dừng |
+| Biểu đồ Wikipedia | ← → Home End | Xem từng tháng, về đầu, về cuối |
+| Mọi hộp | Esc | Đóng |
+| Danh sách trong menu ba chấm | ↑ ↓ | Chọn mục |

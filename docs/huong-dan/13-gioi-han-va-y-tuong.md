@@ -1,0 +1,93 @@
+# 13. Giới hạn đang có và ý tưởng để dành
+
+- [Giới hạn do bên ngoài](#giới-hạn-do-bên-ngoài)
+- [Giới hạn do cách dựng app](#giới-hạn-do-cách-dựng-app)
+- [Điểm cần để mắt](#điểm-cần-để-mắt)
+- [Ý tưởng đã nêu, chưa làm](#ý-tưởng-đã-nêu-chưa-làm)
+- [Đã làm rồi bỏ](#đã-làm-rồi-bỏ)
+- [Các mốc phát triển](#các-mốc-phát-triển)
+
+## Giới hạn do bên ngoài
+
+| Giới hạn | Vì sao |
+|---|---|
+| Không biết một từ được tìm bao nhiêu lần | YouTube không cho số này qua API. vidIQ và các bên tương tự tự gom hoặc tự ước tính |
+| Không có view mỗi ngày, điểm bùng nổ, khả năng bật kiếm tiền tự động | Chính sách API cấm tạo chỉ số mới. Chờ Google cho phép |
+| Không biết kênh đã bật kiếm tiền chưa, thu nhập bao nhiêu | YouTube không công bố |
+| Không lấy được danh sách video gợi ý của YouTube | API đã bỏ phần này. App tìm theo cụm chữ thay thế |
+| Không lấy thẳng được phụ đề của video người khác | API chỉ cho chủ kênh. App nhờ Gemini đọc |
+| Mỗi trang tìm tối đa 50 video, tổng thường ít hơn con số YouTube báo | Cách API hoạt động |
+| Số sub là số làm tròn, có kênh ẩn | YouTube làm tròn và cho ẩn |
+| Google Trends chỉ có từ đang lên trong ngày theo nước | Nguồn RSS công khai chỉ có vậy |
+| Số Wikipedia bắt đầu từ tháng 7/2015 | Wikipedia chỉ có từ đó |
+
+## Giới hạn do cách dựng app
+
+- Chỉ chạy trên Windows. Biểu tượng, phông chữ, thông báo, mã hóa key đều dựa vào Windows.
+- Một người dùng, một máy. Không đồng bộ; chuyển máy bằng file sao lưu.
+- Chỉ video dài.
+- Việc hằng ngày và danh sách chờ chỉ chạy khi app đang mở hoặc chạy nền.
+- Bộ cài không có chữ ký số.
+- Chỉ có tiếng Việt và tiếng Anh. Bản dịch kịch bản cũng theo hai ngôn ngữ này.
+
+## Điểm cần để mắt
+
+Những chỗ có thể hỏng mà không do ai sửa mã:
+
+| Chỗ | Vì sao dễ hỏng | Dấu hiệu |
+|---|---|---|
+| Lấy kịch bản bằng Gemini | Google còn đang thử nghiệm phần đọc link YouTube | Mọi video đều báo "không đọc được" |
+| Google Trends | Không phải API chính thức | Phần Từ khóa đang lên trống ở mọi nước |
+| Tên model của ba AI | Hãng ngừng model cũ | Báo không dùng được model |
+| Trình phát YouTube | YouTube đổi yêu cầu với app nhúng | Lỗi 153 ở mọi video |
+| `node:sqlite` | Còn mới trong Node | Bài thử hỏng sau khi lên bản Electron |
+| Mức miễn phí của Gemini | Google đổi chính sách | Hết lượt sớm hơn trước |
+
+## Ý tưởng đã nêu, chưa làm
+
+Chưa cái nào được duyệt để dựng. Trước khi làm phải hỏi lại chủ app.
+
+- **Số liệu kênh của bạn:** đăng nhập kênh của chính mình để xem số thật. Cần đăng nhập Google, là một phần việc lớn.
+- **Soát kịch bản bằng AI** trước khi thu tiếng.
+- **Lịch đăng:** xem ý tưởng theo ngày.
+- **Cây ý tưởng:** từ một video hay, đẻ ra nhiều ý tưởng con.
+- **Kho tư liệu miễn phí:** tìm ảnh, phim tư liệu dùng được cho video không lộ mặt.
+- **Người xem đang hỏi gì:** gom câu hỏi trong bình luận của nhiều video. Cần xét lại luật YouTube trước.
+- **Báo khi kênh theo dõi đổi tiêu đề hay ảnh bìa.**
+- **Danh sách kiểm tra trước khi đăng.**
+- **Trọng số tự chấm mặc định**, **màu nhấn**, **cỡ chữ** trong Cài đặt.
+- **Đổi tên app** thành Youtube Manager System. Nếu làm, xem [cách đổi tên](12-cong-thuc-sua-app.md#đổi-tên-app) và quy định của YouTube về dùng tên của họ trong tên app.
+
+## Đã làm rồi bỏ
+
+- **Ghi chú theo phút** trong khung xem video: bỏ theo yêu cầu của chủ app. Không đưa lại.
+- **Shorts:** bỏ hẳn khỏi tìm kiếm và danh sách kênh.
+- **Đếm lượt và chặn khi gần hết:** bỏ vì app chỉ một người dùng.
+- **Nghe video theo từng đoạn để lấy kịch bản:** thay bằng một câu hỏi cho cả video.
+
+## Các mốc phát triển
+
+Đầy đủ ở [`build/release-notes.md`](../../build/release-notes.md) và lý do thiết kế ở [`docs/thiet-ke-app-tim-ngach.md`](../thiet-ke-app-tim-ngach.md).
+
+| Bản | Có thêm |
+|---|---|
+| 1.0.0 | Quét, lọc, so nước, soi kênh, ngách, cập nhật hằng ngày, xuất file |
+| 1.3.0 | Lấy thêm video, bỏ phần đếm lượt |
+| 1.4.0 | Trang Dành cho bạn |
+| 1.5.0 | Cây thể loại nhiều cấp |
+| 1.6.0 | Kênh theo dõi, Tìm trong kho, đọc bình luận |
+| 1.7.0 | Danh sách chờ, dịch từ khóa, Ý tưởng video, So ảnh và tiêu đề |
+| 1.9.0 | Độ bền chủ đề, Thử ảnh bìa, sao lưu |
+| 1.10.0 | Nhãn Mới cho video chưa từng thấy |
+| 1.11.0 | Cá nhân hóa trong Cài đặt |
+| 1.12.0 | Lấy thêm ở Dành cho bạn, trang Video tương tự |
+| 1.13.0 | Tự báo và cài bản mới |
+| 1.14.0 | Xem ảnh bìa lớn, phân tích ảnh |
+| 1.15.0 | Xem video trong app, kịch bản dán tay, dịch |
+| 1.16.0 đến 1.18.0 | Gemini tự lấy kịch bản |
+| 1.19.0 | Ô chọn, ô đánh dấu, công tắc kiểu mới |
+| 1.20.0 | Chia nhỏ ngách, chữ AI hiện dần |
+| 1.21.0 | Chưa biết làm gì, Ghép ngách |
+| 1.22.0 | ChatGPT, trang Cài đặt mới |
+| 1.23.0 | Hiệu ứng chuyển động |
+| 1.24.0 | Tiếng Anh |

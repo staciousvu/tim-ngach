@@ -1,0 +1,257 @@
+# 3. Nghiệp vụ: app được làm gì, không được làm gì, tính toán ra sao
+
+Đọc file này **trước khi thêm hay sửa tính năng**. Đa số quy tắc ở đây là quyết định của chủ app hoặc điều khoản của YouTube, không phải thói quen lập trình.
+
+- [App dành cho ai](#app-dành-cho-ai)
+- [Luật YouTube: phần không được phá](#luật-youtube-phần-không-được-phá)
+- [Những điều chủ app đã chốt](#những-điều-chủ-app-đã-chốt)
+- [Việc nào tốn lượt của YouTube](#việc-nào-tốn-lượt-của-youtube)
+- [Quy tắc quét](#quy-tắc-quét)
+- [Danh sách chờ](#danh-sách-chờ)
+- [Cập nhật hằng ngày và mốc báo](#cập-nhật-hằng-ngày-và-mốc-báo)
+- [Thế nào là video mới](#thế-nào-là-video-mới)
+- [Thông báo](#thông-báo)
+- [Dành cho bạn](#dành-cho-bạn)
+- [Video tương tự](#video-tương-tự)
+- [Bộ lọc và số bị ẩn](#bộ-lọc-và-số-bị-ẩn)
+- [Tự chấm điểm và tính thử thu nhập](#tự-chấm-điểm-và-tính-thử-thu-nhập)
+- [Độ bền chủ đề](#độ-bền-chủ-đề)
+- [Kịch bản](#kịch-bản)
+- [Chia nhỏ ngách, Chưa biết làm gì](#chia-nhỏ-ngách-chưa-biết-làm-gì)
+- [Sao lưu](#sao-lưu)
+- [Từ điển](#từ-điển)
+
+## App dành cho ai
+
+Một người dùng, tự làm kênh YouTube **video dài, không lộ mặt, có dùng AI**, ở nhiều nước. App không bán, không có tài khoản, không có máy chủ riêng, không thu thập gì.
+
+Thành công là: từ một từ khóa, một kênh hoặc một chủ đề, xem được video và kênh ở từng nước, lọc nhanh, soi đối thủ, rồi quyết định làm hay bỏ và ghi lại lý do.
+
+## Luật YouTube: phần không được phá
+
+App dùng YouTube Data API nên phải theo [chính sách dành cho nhà phát triển](https://developers.google.com/youtube/terms/developer-policies). Vi phạm thì có thể mất key. Các điểm dưới đây là cách hiểu của app khi đọc chính sách vào tháng 12/2026. **Chính sách có thể đổi**, nên đọc lại trang gốc trước khi nới bất kỳ điểm nào.
+
+| Quy tắc | Nghĩa trong app |
+|---|---|
+| Không tạo chỉ số mới từ số của YouTube | Không có view mỗi ngày, điểm bùng nổ, tỉ lệ view trên sub, trung bình, tăng trưởng, xác suất bật kiếm tiền, doanh thu tính từ view. Kể cả trong file Excel, PDF và thông báo |
+| Chỉ hiện số gốc, kèm giờ lấy | Cạnh số luôn ghi lấy lúc nào. Giờ hiện ra không được mới hơn số thật |
+| Số công khai giữ tối đa 30 ngày | `Store.purge` xóa trước khi hiện. File Excel có dòng nhắc xóa hoặc xuất lại trong 30 ngày |
+| Tách số YouTube với nội dung khác | Phần tự chấm có nhãn "Đánh giá của bạn, không phải từ YouTube" và màu vàng riêng. Số từ Wikipedia, Google Trends, file CSV đều ghi rõ nguồn |
+| Không cào trang YouTube | Chỉ dùng API chính thức, ảnh từ `i.ytimg.com` do API trả địa chỉ, và trình phát nhúng chính thức |
+| Không đụng vào trình phát | Không che, không chặn quảng cáo, không lấy tiếng hay hình. Trình phát bị khuất thì app cho dừng |
+| Không đưa số YouTube cho AI | Lời gửi AI chỉ có chữ người dùng gõ, lựa chọn, tên nước. Xem [file 6](06-ai-va-dich-vu-ngoai.md#gửi-gì-cho-ai) |
+
+**Được phép:** xếp theo số gốc, lọc theo số gốc, đặt hai số gốc của hai thời điểm cạnh nhau, báo khi số gốc chạm mốc người dùng đặt, tô chữ trùng trong tiêu đề, tả điểm ảnh của ảnh bìa, tính toán trên số **người dùng tự nhập** và trên **số mở của Wikipedia**.
+
+Câu tự hỏi trước khi thêm một con số lên màn hình: *số này có đúng y như YouTube trả về không?* Nếu phải cộng, chia, so phần trăm thì không được làm.
+
+### Vì sao phần chấm điểm tự động bị khóa
+
+Trang **Chấm điểm tự động** chỉ có lời giải thích và link xin phép. Trong mã **không có** công thức ẩn nào và không có công tắc mở. Khi Google duyệt, phần này phải được thiết kế mới theo đúng phạm vi được cho phép. Google có thể không duyệt app cá nhân. Trong lúc chờ, người dùng chấm tay sáu mục.
+
+## Những điều chủ app đã chốt
+
+Đừng đảo lại các điểm này nếu chủ app chưa nói.
+
+- **Chỉ video dài, không Shorts.** Tìm kiếm chỉ dùng hai mức độ dài của YouTube: 4 đến 20 phút và trên 20 phút. Danh sách kênh đăng thì bỏ video từ 3 phút trở xuống (`LONG = 181` giây).
+- **Không đếm lượt, không tự chặn.** App chỉ một người dùng. Chỉ khi YouTube báo hết lượt thì app mới dừng.
+- **Không bắt chọn nước hay thể loại.** Để trống là một lựa chọn hợp lệ.
+- **Bỏ phần ghi chú theo phút trong khung xem video.** Đã làm rồi bỏ theo yêu cầu, không đưa lại.
+- **Giao diện kiểu Windows 11**, chữ tiếng Việt thường ngày, không thuật ngữ. Mọi lời báo lỗi phải nói cách xử lý.
+- **App không tự đóng để cập nhật.** Chỉ cài khi người dùng bấm.
+- **Kịch bản tự lấy** khi mở ô Kịch bản và đã có key Gemini; vẫn giữ cách dán tay.
+- **AI tính tiền thì hỏi trước**, AI miễn phí thì tự chạy.
+- Tính năng mới do người viết đề xuất phải được duyệt trước khi dựng. Mỗi bản phát hành cần chủ app đồng ý riêng.
+
+## Việc nào tốn lượt của YouTube
+
+Google tính hai loại hạn mức cho mỗi dự án: **lượt tìm** (mặc định 100 mỗi ngày) và **đơn vị** cho các lệnh còn lại (mặc định 10.000 mỗi ngày). Con số do Google đặt và có thể đổi; xem số thật của mình ở trang Quotas trong Google Cloud. Mở lại lúc nửa đêm giờ California.
+
+| Việc | Lượt tìm | Đơn vị |
+|---|---|---|
+| Quét 1 từ khóa ở 1 nước, 1 độ dài | 1 | 1 cho mỗi 50 video, 1 cho mỗi 50 kênh |
+| Quét 1 từ, 3 nước, cả hai độ dài | 6 | như trên |
+| Lấy thêm video | 1 cho mỗi cặp nước và độ dài còn trang sau | như trên |
+| Dành cho bạn, mỗi thể loại | 2 | như trên |
+| Dành cho bạn, không chọn thể loại | 2 | như trên |
+| Video tương tự, mỗi cụm chữ | 2 (tối đa 2 cụm là 4) | như trên |
+| Soi kênh, Kênh theo dõi | 0 | 1 cho mỗi trang 50 video, tối đa 4 trang mỗi kênh, cộng số liệu |
+| Cập nhật mẫu hằng ngày | 0 | 1 cho mỗi 50 mục |
+| Tự quét ngách hằng ngày | như một lần quét | như trên |
+| Đọc 100 bình luận | 0 | 1 |
+| Bảng video phổ biến | 0 | 1, cộng kênh |
+| Tìm trong kho, So nước, xếp, lọc, xuất file | 0 | 0 |
+
+## Quy tắc quét
+
+Mã: [`src/core/service.ts`](../../src/core/service.ts).
+
+1. Một lần quét được chẻ thành **việc nhỏ**: mỗi nước × mỗi độ dài là một việc. Khóa nhớ của mỗi việc là `[từ khóa viết thường, nước, độ dài, số ngày, cách ưu tiên]`.
+2. Kết quả của mỗi việc được nhớ và dùng lại trong **24 giờ**. Bấm **Lấy số mới** thì chỉ lấy lại phần cũ hơn **1 giờ**.
+3. Mở lại kết quả cũ (từ Danh sách chờ, từ ngách) thì chấp nhận dữ liệu tới 30 ngày, không gọi YouTube.
+4. Nước nào hỏng thì ghi lại, nước khác vẫn chạy tiếp. Kết quả đã có không bao giờ bị mất vì một nước hỏng.
+5. **Cổng chặn (`Gate`)**: gặp lỗi key, hết lượt, gọi quá nhanh hoặc mất mạng thì dừng **mọi** lượt gọi còn lại trong lần đó, vì gọi nữa cũng gặp đúng lỗi ấy.
+6. Lấy số video, kênh bị chặn nhưng trong máy còn số cũ thì hiện số cũ kèm dòng "Đang hiện số đã lưu trong máy".
+7. Có chọn nước thì gửi mã nước và ngôn ngữ của nước đó. Không chọn nước (`ANY = 'ALL'`) thì không gửi gì về nước hay ngôn ngữ, và dòng kết quả không gắn nước.
+8. Trang sau phải dùng đúng mốc ngày của trang đầu, nên dấu trang được lưu dạng `mốc ngày|mã trang`.
+9. Mỗi trang của YouTube tối đa 50 video. YouTube tự quyết khi nào hết, thường sớm hơn con số tổng họ báo.
+
+## Danh sách chờ
+
+Mã: [`src/core/queue.ts`](../../src/core/queue.ts).
+
+- Tối đa 500 mục **đang đợi**. Mục y hệt đang đợi thì không thêm lần nữa.
+- Chạy lần lượt, nghỉ 2 giây giữa hai mục.
+- Bị chặn thì đợi rồi tự chạy tiếp từ đúng mục đó:
+
+| Lỗi | Đợi |
+|---|---|
+| Hết lượt ngày | Tới nửa đêm California, cộng 2 phút |
+| Gọi quá nhanh, mất mạng | 10 phút |
+| Key sai | 1 giờ |
+
+- Mục hỏng vì lý do riêng (từ khóa lạ) thì ghi lỗi và đi tiếp mục sau.
+- Trạng thái nằm trong cơ sở dữ liệu nên tắt app không mất.
+- Thêm key YouTube mới thì bỏ thời gian đợi và chạy ngay.
+
+## Cập nhật hằng ngày và mốc báo
+
+Mã: [`src/core/monitor.ts`](../../src/core/monitor.ts). Chạy một lần mỗi **ngày theo giờ máy**, khi app đang mở hoặc chạy nền, chỉ với dữ liệu thật.
+
+Thứ tự: xóa dữ liệu quá hạn, cập nhật mẫu, ghi "hôm nay đã chạy", đọc kênh theo dõi, tự quét các ngách đã bật, lấy lại số của các video mới đã rơi khỏi kết quả. Lỗi ở bước cập nhật mẫu thì **không** ghi "đã chạy", để lần sau thử lại.
+
+**Mục được cập nhật:** video, kênh mẫu của ngách chưa ở trạng thái Bỏ, và video mẫu của ý tưởng chưa Đã đăng.
+
+**Số lần trước** (để đặt cạnh số mới): chỉ thay khi số cũ đã cách đây ít nhất khoảng một ngày. Bấm cập nhật liên tiếp không làm mất số của hôm qua. App đặt hai số cạnh nhau, **không tính hiệu số**.
+
+**Mốc báo:** mỗi mốc báo đúng một lần. Không cho đặt mốc thấp hơn số hiện có. Video dùng view, kênh dùng sub.
+
+**Nội dung bị gỡ:** YouTube không trả về nữa thì xóa số liệu, giữ mục và ghi chú.
+
+## Thế nào là video mới
+
+"Mới" là **app chưa từng thấy** ở chỗ đó, không phải "đăng gần đây".
+
+- **Kênh theo dõi:** video dài chưa từng thấy ở kênh đó và đăng sau video cũ nhất app đã biết. Lần đầu theo dõi thì video có sẵn không tính là mới. Video cũ lọt vào danh sách vì một video khác bị gỡ cũng không tính.
+- **Ngách tự quét:** video chưa từng có trong kết quả các lần trước của ngách đó. Nước nào quét được lần đầu thì chỉ ghi nhớ, chưa tính là mới. Đổi lần quét đã lưu thì quên hết và bắt đầu lại.
+- **Hết mới khi nào:** khi bạn mở trang xem. Quay lại trong vòng một giờ vẫn tính là cùng một lần xem, để nhãn không mất khi đang xem dở.
+- Trang ngách hiện video mới trong **7 ngày** qua và mọi video chưa xem.
+- App tắt hơn 30 ngày thì trí nhớ về video cũ hết hạn; khi đó app so với ngày đăng và lần đọc trước.
+
+## Thông báo
+
+- Ba loại, tắt mở riêng: chạm mốc, kênh theo dõi có video mới, ngách tự quét có video mới.
+- Đang nhìn vào app thì tin có video mới chỉ hiện trong app, không bật thông báo Windows.
+- Chỉ báo khi có **thêm** video mới so với lần trước, không nhắc lại mỗi ngày.
+- Giờ yên tĩnh: giữ lại, kể cả khi tắt app, hết giờ mới hiện. Tin chạm mốc giữ quá 7 ngày thì bỏ.
+- Bấm thông báo thì mở đúng trang.
+
+## Dành cho bạn
+
+- Tối đa 4 thể loại. Lần đầu tiên gợi ý sẵn: Lịch sử, Bí ẩn chưa lời giải, Không gian & khám phá (mã `History`, `Unsolved mysteries`, `Space & exploration`). Người dùng đã bỏ hết thì giữ đúng là không chọn.
+- Dùng tìm kiếm theo view, không dùng bảng phổ biến của YouTube, vì bảng đó từ 21/7/2025 chỉ còn Nhạc, Phim và Game.
+- Google Trends chỉ có số theo từng nước, nên không chọn nước thì phần từ khóa trống. Số nhớ 1 giờ trong bộ nhớ.
+- "Kênh mới" là kênh trong các video vừa lấy, tạo trong số tháng ở Cài đặt. App không tìm kênh riêng.
+
+## Video tương tự
+
+Mã: [`src/core/similar.ts`](../../src/core/similar.ts). API không còn cho xem video liên quan, nên app tìm theo chữ:
+
+1. Bỏ ngoặc, hashtag, tên kênh và chữ để hỏi ở đầu tiêu đề.
+2. Ưu tiên thẻ nhiều chữ có mặt trong tiêu đề, rồi cụm chữ rõ nhất của tiêu đề, rồi thẻ khác.
+3. Lấy tối đa 2 cụm. Tìm cả hai độ dài, ưu tiên Sát từ khóa, 1 năm qua, cùng nước với video gốc.
+4. Giữ thứ tự của YouTube: hạng nhất của mỗi lần tìm, rồi hạng nhì. Bỏ video gốc và video trùng.
+
+Chữ trùng trong tiêu đề được tô để nhìn. Không đếm, không chấm độ giống.
+
+## Bộ lọc và số bị ẩn
+
+Mã: [`src/core/filters.ts`](../../src/core/filters.ts).
+
+- Chủ kênh có thể ẩn sub, ẩn like. App lưu là `null`, hiện chữ "Ẩn". **Không bao giờ coi là 0.** Đang lọc theo số đó thì dòng bị loại; xếp thì luôn ở cuối, cả khi xếp tăng dần.
+- Tìm chữ: đủ các chữ là khớp, không cần dấu và thứ tự. Đúng cụm từ: liền nhau, đúng dấu, không phân biệt hoa thường.
+- Bộ lọc đã lưu nhớ ngày dưới dạng "cách đây bao nhiêu ngày", và không nhớ nước.
+
+## Tự chấm điểm và tính thử thu nhập
+
+Mã: [`src/core/review.ts`](../../src/core/review.ts). Đây là số **của người dùng**, nên được phép tính.
+
+`điểm = tổng(điểm từng mục × trọng số) / tổng trọng số của các mục đã chấm`
+
+| Mục | An toàn, lâu dài | Bắt trend nhanh |
+|---|---|---|
+| An toàn | 5 | 3 |
+| Nhu cầu | 3 | 5 |
+| Độ bền | 5 | 1 |
+| Dễ chen chân | 3 | 5 |
+| Khả năng bật kiếm tiền | 4 | 2 |
+| Dễ làm không lộ mặt | 3 | 4 |
+
+Mục chưa chấm không kéo điểm xuống; app ghi rõ đã chấm mấy mục trên sáu.
+
+Thu nhập thử: `view mục tiêu / 1000 × RPM`, từ RPM thấp đến RPM cao. Cả ba số do người dùng gõ. Không điền sẵn view từ YouTube.
+
+## Độ bền chủ đề
+
+Mã: [`src/core/wiki.ts`](../../src/core/wiki.ts). Lượt đọc Wikipedia là số mở nên được phép tính. Xét **lần lượt từ trên xuống**, khớp dòng nào thì dừng:
+
+| Thứ tự | Nhận xét | Quy tắc |
+|---|---|---|
+| 1 | Chưa đủ dữ liệu | Dưới 24 tháng |
+| 2 | Ít người đọc | Trung bình dưới 200 lượt mỗi tháng, cả gần đây lẫn cả quãng |
+| 3 | Bùng lên rồi tắt | Một quãng 6 tháng cao hơn 5 lần mức 12 tháng qua và chiếm hơn 30% tổng lượt đọc, đã kết thúc ít nhất 6 tháng trước |
+| 4 | Theo mùa | Từ 1 đến 4 tháng trong năm, mỗi tháng cao từ 1,5 lần mức giữa quanh nó ở ít nhất 75% số năm, và có từ 3 năm số liệu |
+| 5 | Đang bùng lên | 3 tháng qua hơn 3 lần mức giữa của 24 tháng trước đó |
+| 6 | Đang tăng, Đang giảm | 12 tháng qua cao hoặc thấp hơn 30% so với 3 năm trước đó |
+| 7 | Đang giảm | Dưới một nửa mức giữa của cả quãng |
+| 8 | Đều, nhưng còn mới | Còn lại, dưới 5 năm số liệu |
+| 9 | Bền | Còn lại, từ 5 năm trở lên |
+
+- Từ dòng 4, số được chia cho tổng lượt đọc của **cả Wikipedia** thứ tiếng đó, để khỏi nhầm "cả Wikipedia giảm" thành "chủ đề giảm".
+- Bài từng đổi tên thì số cũ nằm ở tên cũ. App đọc lịch sử bài để tìm tên cũ (tối đa 2 tên) và cộng vào.
+- Chỉ lấy tới tháng đã trọn. Hai ngày đầu tháng vẫn coi tháng trước là chưa xong.
+
+## Kịch bản
+
+- Lấy bằng Gemini, vì Google cho gửi link video công khai cho Gemini. API của YouTube chỉ cho chủ kênh tải phụ đề của mình.
+- **Một câu hỏi cho cả video.** Đọc bản chép có sẵn trước; không có thì mới nghe tiếng; cuối cùng là cả hình nhưng lấy rất thưa.
+- Bị cắt, rớt mạng thì giữ phần đã có và ghi đã tới giây nào. Lần sau lấy tiếp từ đó.
+- Gemini từ chối một đoạn thì ghi "Gemini không chép đoạn này" và đi tiếp.
+- Người dùng dán kịch bản trong lúc app đang lấy thì giữ bản đã dán.
+- Kịch bản không theo hạn 30 ngày: đó là chữ do người dùng dán vào hoặc AI chép lại, không phải số liệu của YouTube Data API.
+- Dịch: ba phần một lượt, xong phần nào lưu phần đó. Kịch bản đã là ngôn ngữ của app thì không mời dịch.
+
+## Chia nhỏ ngách, Chưa biết làm gì
+
+- AI **không biết** lượt tìm hay view thật. Lời dặn cấm AI nêu số, và app nói rõ điều này trên màn hình.
+- Chia nhỏ: 8 ngách mỗi lần, 6 cụm mỗi ngách, tối đa 5 cấp và 32 ngách mỗi cấp.
+- Gợi ý: 10 chủ đề mỗi lần, tối đa 40 cho một bộ câu trả lời.
+- Kết quả được nhớ tới hết tháng, riêng cho từng nước, từng cấp, từng ngôn ngữ của app. Hỏi lại y như cũ thì lấy từ máy, không tốn lượt AI.
+- Trả lời hỏng hoặc đứt giữa chừng thì báo lỗi và **không nhớ** phần dở.
+
+## Sao lưu
+
+Mã: [`src/core/backup.ts`](../../src/core/backup.ts).
+
+- Chỉ gồm nội dung người dùng làm ra. Không có key, không có số YouTube.
+- Khôi phục là **thay toàn bộ**, làm trọn vẹn hoặc không làm gì. Trước khi thay phải lưu được bản dự phòng, không lưu được thì không khôi phục.
+- App trống thì không tự lưu, để không đẩy mất các bản cũ còn dữ liệu.
+- Trong thư mục người dùng chọn, app chỉ xóa file đúng tên `TimNgach-YYYY-MM-DD.json`, và luôn giữ 5 bản mới nhất.
+- File có thể bị sửa tay: phần nào sai thì bỏ phần đó, file lạ thì từ chối.
+
+## Từ điển
+
+| Từ | Nghĩa |
+|---|---|
+| Ngách | Một chủ đề hẹp để làm kênh |
+| Quét | Hỏi YouTube tìm video theo từ khóa, nước, độ dài, khoảng ngày |
+| Lượt tìm | Đơn vị Google đếm riêng cho lệnh tìm kiếm |
+| Kho | Mọi video, kênh app đã gặp và còn giữ trong 30 ngày |
+| Mẫu | Video hoặc kênh được lưu vào một ngách |
+| Mốc | Số view hoặc sub người dùng muốn được báo khi đạt |
+| Số ẩn | Số chủ kênh không cho xem |
+| BKT | Bật kiếm tiền |
+| RPM | Tiền nhận được trên mỗi 1.000 view |
+| Thẻ | Tags người đăng gắn cho video |
+| Kịch bản | Toàn bộ lời nói trong video |
+| Dữ liệu mẫu | Số giả để thử app khi chưa có key |
