@@ -10,7 +10,8 @@ import { decode, guessSource, parseCsv, SOURCES, type Source } from '../core/csv
 import { channelsToExcel, nichesToExcel, nicheToHtml, rowsToExcel } from '../core/export.ts'
 import { type ChannelRow, type Filter, openFilter, packFilter, type StoredFilter } from '../core/filters.ts'
 import { cleanIdea, stamp } from '../core/ideas.ts'
-import { APP_REFERER, PLAYER } from '../core/player.ts'
+import { checkGemini, pullNext } from '../core/gemini.ts'
+import { APP_REFERER, isVideoId, PLAYER } from '../core/player.ts'
 import { refresh, runDaily } from '../core/monitor.ts'
 import { SampleYouTube } from '../core/sample.ts'
 import { Queue } from '../core/queue.ts'
@@ -36,7 +37,7 @@ app.setAppUserModelId(installed ? 'vn.timngach.app' : 'vn.timngach.thu')
 // Dùng kết nối mạng của Chromium: theo proxy của Windows và ổn định hơn fetch của Node.
 // Không gửi kèm cookie: trình phát YouTube trong app có thể để lại cookie, các lệnh hỏi số liệu không cần tới.
 const http = ((u: any, o: any) => net.fetch(u, { ...o, credentials: 'omit' })) as typeof fetch
-type KeyName = 'youtube' | 'claude'
+type KeyName = 'youtube' | 'claude' | 'gemini'
 const keyFile = join(dataDir, 'keys.json')
 const readKeys = (): Partial<Record<KeyName, string>> => { try { return JSON.parse(readFileSync(keyFile, 'utf8')) } catch { return {} } }
 function getKey(k: KeyName): string | null {
@@ -70,6 +71,7 @@ async function runQueue() {
 }
 const translated = (): Translated => { try { return JSON.parse(prefs.setting('dich') ?? '{}') } catch { return {} } }
 const terms = (id: string) => { const t = translated(); return Object.fromEntries([ANY, ...COUNTRIES.map(c => c.code)].map(c => [c, catTerm(id, c, t)])) }
+const pulling = new Map<string, Promise<Script>>()
 const videoId = (id: unknown): string => { const v = String(id); if (!/^[\w-]{1,40}$/.test(v)) throw new AppError('input', 'Video không hợp lệ.'); return v }
 const idea = (id: number): Idea => { const x = ctx.store.ideas().find(i => i.id === id); if (!x) throw new AppError('notfound', 'Ý tưởng này đã bị xóa.'); return x }
 const background = () => prefs.setting('background') === '1'
@@ -82,12 +84,12 @@ const theme = () => prefs.setting('theme') ?? 'auto'
 const applyTheme = () => { nativeTheme.themeSource = theme() === 'auto' ? 'system' : theme() as 'light' | 'dark' }
 // Nút thu nhỏ, phóng to, đóng là nút thật của Windows, chỉ đổi màu theo nền.
 const overlay = () => ({ color: '#00000000', symbolColor: nativeTheme.shouldUseDarkColors ? '#f5f5f5' : '#1b1b1b', height: 39 })
-const boot = () => ({ sample: ctx.sample, hasClaude: !!getKey('claude'), aiModel: AI_MODEL, background: background(), askedBackground: prefs.setting('background') !== null, theme: theme(), version: app.getVersion(), prefs: personal() })
+const boot = () => ({ sample: ctx.sample, hasClaude: !!getKey('claude'), hasGemini: !!getKey('gemini'), aiModel: AI_MODEL, background: background(), askedBackground: prefs.setting('background') !== null, theme: theme(), version: app.getVersion(), prefs: personal() })
 const personal = (): Prefs => { try { return cleanPrefs(JSON.parse(prefs.setting('canhan') ?? '{}')) } catch { return cleanPrefs({}) } }
 const niche = (id: number): Niche => { const n = ctx.store.niche(id); if (!n) throw new AppError('notfound', 'Ngách này đã bị xóa.'); return n }
 const detail = (id: number) => { ctx.store.purge(Date.now()); return { niche: niche(id), items: ctx.store.items(id), ideas: ideasOf(id) } }
 const EDITABLE = ['name', 'status', 'tags', 'notes', 'ideas', 'ratings', 'preset', 'weights', 'targetViews', 'rpmLow', 'rpmHigh', 'query', 'autoScan'] as const
-const LINKS = ['www.youtube.com', 'console.cloud.google.com', 'developers.google.com', 'support.google.com', 'policies.google.com', 'myaccount.google.com', 'platform.claude.com', 'trends.google.com', 'github.com', ...LANGS.map(l => `${l}.wikipedia.org`)]
+const LINKS = ['www.youtube.com', 'console.cloud.google.com', 'developers.google.com', 'support.google.com', 'policies.google.com', 'myaccount.google.com', 'platform.claude.com', 'aistudio.google.com', 'trends.google.com', 'github.com', ...LANGS.map(l => `${l}.wikipedia.org`)]
 
 // Bản mới lấy từ trang phát hành trên GitHub (địa chỉ nằm trong package.json, mục publish). Bản chạy thử không tự cập nhật, trừ khi bài thử bật lên.
 function shelf(): Shelf | null {
@@ -294,6 +296,11 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   script: (id: string) => ctx.store.script(videoId(id)),
   saveScript: (id: string, raw: string) => { const v = videoId(id), s: Script = { lines: readScript(String(raw).slice(0, 10_000_000), ctx.store.video(v)?.durationSec ?? 0), at: Date.now() }; ctx.store.putScript(v, s); return s },
   dropScript: (id: string) => ctx.store.dropScript(videoId(id)),
+  /** Đoạn đang nghe dở thì đợi chung, để đóng rồi mở lại ô Kịch bản không tốn thêm lượt. */
+  pullScript: (id: string) => {
+    const v = videoId(id), key = getKey('gemini'); if (!isVideoId(v)) throw new AppError('input', 'Video mẫu không có kịch bản thật.'); if (!key) throw new AppError('key', 'Chưa có API key Gemini. Thêm key trong Cài đặt.')
+    const p = pulling.get(v) ?? pullNext(ctx.store, key, v, ctx.store.video(v)?.durationSec ?? 0, http).finally(() => pulling.delete(v)); pulling.set(v, p); return p
+  },
   translateScript: (id: string) => { const key = getKey('claude'); if (!key) throw new AppError('key', 'Chưa có API key Claude. Thêm key trong Cài đặt.'); return translateNext(ctx.store, key, videoId(id), http) },
   comments: (video: string, cursor: string | null) => ctx.service.comments(String(video), cursor ? String(cursor) : null),
   categories: (r: string) => ctx.service.categories(r),
@@ -371,9 +378,10 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   backupRestore: restore,
   setKey: async (k: KeyName, value: string) => {
     const v = String(value).trim()
-    if (k !== 'youtube' && k !== 'claude') throw new AppError('input', 'Loại key không đúng.')
+    if (k !== 'youtube' && k !== 'claude' && k !== 'gemini') throw new AppError('input', 'Loại key không đúng.')
     if (!/^[\x21-\x7e]{20,}$/.test(v)) throw new AppError('input', 'Key này không đúng dạng. Sao chép lại toàn bộ key.')
     if (k === 'youtube') await new YouTubeApi(v, http).categories('US') // thử bằng một lệnh nhẹ
+    if (k === 'gemini') await checkGemini(v, http)
     storeKey(k, v); if (k === 'youtube') { open(); if (!ctx.queue.paused) ctx.queue.pause(false); void runQueue() } return boot()
   },
   clearKey: (k: KeyName) => { storeKey(k, null); if (k === 'youtube') open(); return boot() },

@@ -21,6 +21,7 @@ import { empty, fileName, own, pack, summary, tooOld, unpack, worthSaving } from
 import { cleanIdea, stamp } from '../src/core/ideas.ts'
 import { hear, isVideoId, playerFault, playerUrl } from '../src/core/player.ts'
 import { guessUsd, isVietnamese, parts, readScript } from '../src/core/script.ts'
+import { checkGemini, pullNext, span } from '../src/core/gemini.ts'
 import { lastMonth, type Month, read, Wiki, wikiLang, yearly } from '../src/core/wiki.ts'
 import { SampleYouTube } from '../src/core/sample.ts'
 import { colorName, fetchCover, look, lookLines, safeName } from '../src/core/cover.ts'
@@ -724,4 +725,84 @@ test('dịch kịch bản: gửi ba phần một lượt, ghi đúng câu, tính
   // Đang dịch mà người dùng xóa hoặc dán kịch bản khác: không ghi đè
   s.putScript(V, { lines: lines.slice(0, 2), at: 7 }); tweak = l => { s.putScript(V, { lines: [{ at: 0, text: 'mới' }], at: 8 }); return l }; await assert.rejects(translateNext(s, 'k', V, http), /đã đổi/); assert.deepEqual(s.script(V), { lines: [{ at: 0, text: 'mới' }], at: 8 })
   s.dropScript(V); await assert.rejects(translateNext(s, 'k', V, http), /chưa có kịch bản/); s.close()
+})
+
+type Said = { t: string; s: string; v?: string }
+/** Gemini giả: ghi lại từng yêu cầu, trả lời theo hàm đưa vào. */
+function gemini(answer: (from: number, to: number, body: any, turn: number) => Said[] | Response) {
+  const sent: any[] = [], heads: any[] = [], urls: string[] = [], off = (v?: string) => parseFloat(v ?? '0')
+  const http = (async (u: any, o: any) => { const b = JSON.parse(o.body), p = b.input[0].processing; sent.push(b); heads.push(o.headers); urls.push(String(u)); const r = answer(off(p?.start_offset), off(p?.end_offset), b, sent.length); return r instanceof Response ? r : heard(r) }) as typeof fetch
+  return { sent, heads, urls, http }
+}
+const heard = (lines: Said[], more: object = {}) => new Response(JSON.stringify({ id: 'x', status: 'completed', steps: [{ type: 'thought', signature: 'a' }, { type: 'model_output', content: [{ type: 'text', text: JSON.stringify({ lines }) }] }], ...more }))
+const wrong = (status: number, code: string, message = 'x') => new Response(JSON.stringify({ error: { code, message } }), { status })
+const FILM = 'aaaaaaaaaaa', nap = async () => {}
+
+test('Gemini chép lời: chia video thành từng đoạn đều nhau, không để dư một mẩu cuối', () => {
+  assert.deepEqual(span(300), [0, 300]); assert.deepEqual(span(600), [0, 600]); assert.deepEqual(span(610), [0, 305]); assert.deepEqual(span(610, 305), [305, 610]); assert.deepEqual(span(0), [0, undefined]); assert.deepEqual(span(0, 40), [40, undefined])
+  let at = 0, n = 0; while (at < 7201) { const [a, b] = span(7201, at); assert.equal(a, at); assert.ok(b! - a <= 601 && b! > a); at = b!; n++ } assert.equal(at, 7201); assert.equal(n, 13)
+})
+test('Gemini chép lời: chỉ gửi link video và lời dặn, lưu từng đoạn, xong thì không hỏi lại', async () => {
+  const s = new Store(':memory:'), g = gemini((from, to) => from ? [{ t: '0:05', s: 'third', v: 'ba' }, { t: '9:58', s: 'last', v: 'cuối' }] : [{ t: '0:01', s: ' first ', v: 'một' }, { t: '0:04.5', s: 'second', v: 'hai' }])
+  const a = await pullNext(s, 'khoa-bi-mat', FILM, 1200, g.http, nap); assert.equal(a.until, 600); assert.deepEqual(a.lines, [{ at: 1, text: 'first', vi: 'một' }, { at: 4, text: 'second', vi: 'hai' }]); assert.deepEqual(s.script(FILM), a)
+  // Đoạn sau: Gemini đếm phút từ đầu đoạn thì app cộng thêm phần đã qua
+  const b = await pullNext(s, 'khoa-bi-mat', FILM, 1200, g.http, nap); assert.equal(b.until, undefined); assert.deepEqual(b.lines.slice(2), [{ at: 605, text: 'third', vi: 'ba' }, { at: 1198, text: 'last', vi: 'cuối' }]); assert.deepEqual(s.script(FILM), b); assert.ok(b.at > a.at)
+  assert.deepEqual(await pullNext(s, 'khoa-bi-mat', FILM, 1200, g.http, nap), b); assert.equal(g.sent.length, 2)
+  assert.equal(g.urls[0], 'https://generativelanguage.googleapis.com/v1beta/interactions'); assert.equal(g.heads[0]['x-goog-api-key'], 'khoa-bi-mat'); assert.equal(JSON.stringify(g.sent).includes('khoa-bi-mat'), false)
+  assert.equal(g.sent[0].model, 'gemini-helium'); assert.equal(g.sent[0].store, false); assert.equal(g.sent[0].input[0].uri, `https://www.youtube.com/watch?v=${FILM}`); assert.equal(g.sent[0].input[0].type, 'video')
+  assert.deepEqual([g.sent[1].input[0].processing.type, g.sent[1].input[0].processing.start_offset, g.sent[1].input[0].processing.end_offset], ['static', '600s', '1200s']); s.close()
+})
+test('Gemini chép lời: hiểu cả mốc phút đếm từ đầu video, mốc sai thì không làm lộn thứ tự', async () => {
+  const s = new Store(':memory:'), g = gemini(from => from ? [{ t: '10:05', s: 'c' }, { t: '99:00', s: 'd' }, { t: '0:00', s: 'e' }, { t: 'chịu', s: 'f' }, { t: '[19:00]', s: 'g' }, { t: '18:00', s: 'h' }] : [{ t: '0:10', s: 'a' }, { t: '0:12', s: '  ' }, { t: '9:00', s: 'b' }])
+  await pullNext(s, 'k', FILM, 1200, g.http, nap); const r = await pullNext(s, 'k', FILM, 1200, g.http, nap)
+  assert.deepEqual(r.lines.map(l => [l.at, l.text]), [[10, 'a'], [540, 'b'], [605, 'c'], [605, 'd'], [605, 'e'], [605, 'f'], [1140, 'g'], [1140, 'h']]); s.close()
+})
+test('Gemini chép lời: video tiếng Việt không có bản dịch, tên riêng trong video nước ngoài không bị coi là chưa dịch', async () => {
+  const s = new Store(':memory:'), vn = gemini(() => [{ t: '0:01', s: 'Xin chào các bạn', v: '' }, { t: '0:03', s: 'Hôm nay', v: 'Hôm nay' }]); assert.deepEqual((await pullNext(s, 'k', FILM, 60, vn.http, nap)).lines, [{ at: 1, text: 'Xin chào các bạn' }, { at: 3, text: 'Hôm nay' }])
+  s.dropScript(FILM); const en = gemini(() => [{ t: '0:01', s: 'Steve Jobs', v: '' }, { t: '0:03', s: 'was here', v: 'đã ở đây' }]); const r = await pullNext(s, 'k', FILM, 60, en.http, nap); assert.deepEqual(r.lines.map(l => l.vi), ['Steve Jobs', 'đã ở đây']); assert.deepEqual(parts(r.lines), []); s.close()
+})
+test('Gemini chép lời: kiểu gửi nào Google chưa nhận thì đổi kiểu khác, riêng lỗi key thì báo ngay', async () => {
+  const s = new Store(':memory:'), g = gemini((_a, _b, body) => body.input[0].processing.content_layers ? wrong(400, 'invalid_request') : [{ t: '0:01', s: 'ok' }])
+  assert.equal((await pullNext(s, 'k', FILM, 60, g.http, nap)).lines.length, 1); assert.deepEqual(g.sent.map(b => b.input[0].processing.content_layers), [['audio', 'transcript'], ['audio'], undefined]); assert.ok(g.sent[2].input[0].processing.fps < 1, 'phải gửi thưa hình để đỡ tốn'); s.dropScript(FILM)
+  const bad = gemini(() => wrong(400, 'invalid_request', 'Video is private khoa-bi-mat')); await assert.rejects(pullNext(s, 'khoa-bi-mat', FILM, 60, bad.http, nap), (e: AppError) => /không đọc được video/.test(e.message) && /Video is private/.test(e.message) && !/khoa-bi-mat/.test(e.message)); assert.equal(s.script(FILM), null)
+  for (const [status, code, message, want, times] of [[401, 'authentication', 'x', /key Gemini/, 1], [400, 'invalid_argument', 'API key not valid', /key Gemini/, 1], [403, 'permission_denied', 'x', /key Gemini/, 1], [402, 'payment_required', 'x', /hết tiền/, 1], [429, 'quota_exceeded', 'x', /ngày mai/, 1], [404, 'model_not_found', 'x', /Gemini/, 1]] as const) {
+    const e = gemini(() => wrong(status, code, message)); await assert.rejects(pullNext(s, 'khoa-bi-mat', FILM, 60, e.http, nap), want, code); assert.equal(e.sent.length, times, code)
+  }
+  await assert.rejects(pullNext(s, 'k', FILM, 60, (async () => { throw new TypeError('net::ERR') }) as typeof fetch, nap), /Kiểm tra mạng/); s.close()
+})
+test('Gemini chép lời: đang bận thì đợi rồi thử lại, bận mãi thì báo', async () => {
+  const s = new Store(':memory:'), waits: number[] = [], wait = async (n: number) => { waits.push(n) }, g = gemini((_a, _b, _c, turn) => turn < 3 ? wrong(turn === 1 ? 429 : 503, turn === 1 ? 'rate_limit_exceeded' : 'service_unavailable') : [{ t: '0:01', s: 'ok' }])
+  assert.equal((await pullNext(s, 'k', FILM, 60, g.http, wait)).lines.length, 1); assert.equal(waits.length, 2); assert.ok(waits[1]! > waits[0]!); s.dropScript(FILM)
+  const busy = gemini(() => wrong(503, 'service_unavailable')); await assert.rejects(pullNext(s, 'k', FILM, 60, busy.http, nap), /đang bận/); assert.equal(busy.sent.length, 3); s.close()
+})
+test('Gemini chép lời: đoạn bị từ chối thì ghi rõ và đi tiếp, cả video không có lời thì không lưu', async () => {
+  const s = new Store(':memory:'), g = gemini(from => from ? [{ t: '10:01', s: 'ok' }] : heard([], { status: 'failed', steps: [], errors: [{ code: 'recitation', message: 'x' }] }))
+  const a = await pullNext(s, 'k', FILM, 1200, g.http, nap); assert.equal(a.lines.length, 1); assert.equal(a.lines[0]!.head, true); assert.match(a.lines[0]!.text, /không chép/); assert.equal((await pullNext(s, 'k', FILM, 1200, g.http, nap)).lines.length, 2); s.dropScript(FILM)
+  await assert.rejects(pullNext(s, 'k', FILM, 60, gemini(() => wrong(400, 'safety')).http, nap), /từ chối/); assert.equal(s.script(FILM), null)
+  await assert.rejects(pullNext(s, 'k', FILM, 60, gemini(() => []).http, nap), /không nghe thấy lời/); assert.equal(s.script(FILM), null)
+  // Trả lời dở hoặc không đọc được: báo lỗi, phần đã lưu vẫn còn
+  await pullNext(s, 'k', FILM, 1200, gemini(() => [{ t: '0:01', s: 'giữ' }]).http, nap); const kept = s.script(FILM)
+  for (const r of [() => heard([{ t: '0:01', s: 'x' }], { status: 'incomplete' }), () => heard([], { steps: [{ type: 'model_output', content: [{ type: 'text', text: '{"lines":[{' }] }] }), () => new Response('<html>')]) await assert.rejects(pullNext(s, 'k', FILM, 1200, gemini(r).http, nap), /Thử lại/)
+  assert.deepEqual(s.script(FILM), kept); s.close()
+})
+test('Gemini chép lời: người dùng dán kịch bản trong lúc app đang lấy thì giữ bản đã dán', async () => {
+  const s = new Store(':memory:'), mine = { lines: [{ at: 0, text: 'của tôi' }], at: 9 }, g = gemini(() => { s.putScript(FILM, mine); return [{ t: '0:01', s: 'x' }] })
+  await assert.rejects(pullNext(s, 'k', FILM, 60, g.http, nap), /đã đổi/); assert.deepEqual(s.script(FILM), mine)
+  // Kịch bản đã đủ, hoặc do người dùng dán: không hỏi Gemini nữa
+  assert.deepEqual(await pullNext(s, 'k', FILM, 60, g.http, nap), mine); assert.equal(g.sent.length, 1)
+  // Phần đang lấy dở đi theo bản sao lưu, và dán đè thì hết dở
+  s.putScript(FILM, { ...mine, until: 600 }); assert.equal(s.script(FILM)!.until, 600); const b = own(s); assert.equal(b.scripts![0]!.until, 600)
+  const file = (x: object) => unpack(JSON.stringify({ app: 'timngach', format: 1, at: T0, real: x, sample: null, shared: {} })).real!; assert.equal(file(b).scripts![0]!.until, 600); assert.equal('until' in file({ scripts: [{ video: FILM, lines: mine.lines, at: 1, until: -4 }] }).scripts![0]!, false)
+  s.replaceOwn(file(b), T0); assert.equal(s.script(FILM)!.until, 600); s.putScript(FILM, mine); assert.deepEqual(s.script(FILM), mine); s.putScript(FILM, { ...mine, until: 600 }); s.dropScript(FILM); s.putScript(FILM, mine); assert.deepEqual(s.script(FILM), mine); s.close()
+})
+test('Gemini chép lời: đọc được lỗi đúng kiểu máy chủ thật của Google trả về, bọc trong một danh sách', async () => {
+  const s = new Store(':memory:'), real = (status: number, name: string, message: string, details: object[] = []) => gemini(() => new Response(JSON.stringify([{ error: { code: status, message, status: name, details } }]), { status })), ask = (g: ReturnType<typeof gemini>) => pullNext(s, 'khoa-bi-mat', FILM, 60, g.http, nap)
+  const key = real(400, 'INVALID_ARGUMENT', 'API key not valid. Please pass a valid API key.'); await assert.rejects(ask(key), /không nhận key Gemini/); assert.equal(key.sent.length, 1)
+  const day = real(429, 'RESOURCE_EXHAUSTED', 'You exceeded your current quota', [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] }]); await assert.rejects(ask(day), /ngày mai/); assert.equal(day.sent.length, 1)
+  const minute = real(429, 'RESOURCE_EXHAUSTED', 'You exceeded your current quota', [{ violations: [{ quotaId: 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier' }] }]); await assert.rejects(ask(minute), /đang bận/); assert.equal(minute.sent.length, 3); s.close()
+})
+test('Gemini: thử key bằng một lệnh nhẹ, không gửi gì khác', async () => {
+  const asked: [string, any][] = [], ok = (async (u: any, o: any) => { asked.push([String(u), o]); return new Response('{"models":[]}') }) as typeof fetch
+  await checkGemini('khoa-moi', ok); assert.match(asked[0]![0], /^https:\/\/generativelanguage\.googleapis\.com\/v1beta\/models\?pageSize=1$/); assert.equal(asked[0]![1].headers['x-goog-api-key'], 'khoa-moi'); assert.equal(asked[0]![1].body, undefined)
+  await assert.rejects(checkGemini('k', (async () => wrong(401, 'authentication')) as typeof fetch), /một phút/); await assert.rejects(checkGemini('khoa-bi-mat', (async () => new Response(JSON.stringify({ error: { code: 400, status: 'INVALID_ARGUMENT', message: 'API key not valid. Please pass a valid API key.' } }), { status: 400 })) as typeof fetch), /key Gemini/)
 })

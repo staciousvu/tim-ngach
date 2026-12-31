@@ -4,7 +4,7 @@ import { type Page, type Prefs } from '../core/prefs.ts'
 import type { ItemKind, Query, QueueStatus, Row, Unseen, Video } from '../core/types.ts'
 import type { UpdateStatus } from '../core/update.ts'
 
-export interface Boot { sample: boolean; hasClaude: boolean; aiModel: string; background: boolean; askedBackground: boolean; theme: string; version: string; prefs: Prefs }
+export interface Boot { sample: boolean; hasClaude: boolean; hasGemini: boolean; aiModel: string; background: boolean; askedBackground: boolean; theme: string; version: string; prefs: Prefs }
 declare global { interface Window { api: { call(name: string, ...a: unknown[]): Promise<any>; onChanged(f: (m: string | null) => void): void; onUpdate(f: (s: UpdateStatus) => void): void; onQueue(f: () => void): void; onLeavePlayer(f: () => void): void; onGo(f: (p: Page) => void): void } } }
 export async function call<T = void>(name: string, ...a: unknown[]): Promise<T> {
   const r = await window.api.call(name, ...a)

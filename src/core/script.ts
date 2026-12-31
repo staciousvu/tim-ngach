@@ -2,8 +2,8 @@ import { AppError } from './types.ts'
 
 /** Một câu trong kịch bản. at: giây bắt đầu. head: tên phân cảnh, không phải lời nói. vi: bản dịch. */
 export interface Line { at: number; text: string; head?: true; vi?: string }
-/** at: lúc lưu. */
-export interface Script { lines: Line[]; at: number }
+/** at: lúc lưu. until: app đang lấy dở, mới nghe tới giây này; không có nghĩa là đã đủ. */
+export interface Script { lines: Line[]; at: number; until?: number }
 
 /** nhan: có chữ dành cho máy đọc màn hình dính sau mốc phút. lien: câu nằm cùng dòng với mốc phút. rieng: câu nằm ở dòng dưới. */
 type Style = 'nhan' | 'lien' | 'rieng'

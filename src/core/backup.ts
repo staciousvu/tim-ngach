@@ -52,7 +52,7 @@ function cleanOwn(o: any): Own | null {
     keywords: list(o.keywords).filter(k => text(k?.text).trim()).map(k => ({ text: text(k.text, 200).trim(), country: COUNTRIES.some(c => c.code === k.country) ? k.country : '', at: when(k.at) })),
     follows: list(o.follows).filter(c => typeof c === 'string' && /^UC[\w-]{22}$/.test(c)), queue: list(o.queue).flatMap(q => { try { return [cleanQuery(q)] } catch { return [] } }),
     ideas: list(o.ideas).flatMap((x): Idea[] => { const c = cleanIdea(x ?? {}); return c.title && Number.isInteger(x.id) ? [{ stage: 'ytuong', notes: '', refs: [], ...c, title: c.title, niche: known.has(c.niche!) ? c.niche! : null, id: x.id, createdAt: when(x.createdAt), updatedAt: when(x.updatedAt) }] : [] }),
-    ...(Array.isArray(o.scripts) && { scripts: list(o.scripts).flatMap((x): Saved[] => { const lines = cleanLines(x?.lines); return id(x?.video) && lines.length ? [{ video: x.video, at: when(x.at), lines }] : [] }) }) }
+    ...(Array.isArray(o.scripts) && { scripts: list(o.scripts).flatMap((x): Saved[] => { const lines = cleanLines(x?.lines); return id(x?.video) && lines.length ? [{ video: x.video, at: when(x.at), lines, ...(Number.isInteger(x.until) && x.until > 0 && { until: x.until as number }) }] : [] }) }) }
 }
 function cleanSettings(s: any): Record<string, string> {
   const o: Record<string, string> = {}, json = (k: string) => { try { return JSON.parse(s?.[k]) } catch { return null } }

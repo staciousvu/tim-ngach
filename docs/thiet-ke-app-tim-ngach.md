@@ -245,3 +245,17 @@ Các chỗ sửa cho hợp lý:
 - Tiền dịch: ước tính theo số ký tự, khoảng 0,2 USD cho 13.000 ký tự (video nói liên tục 14 phút). Số báo sau khi dịch tính từ lượng chữ Anthropic trả về, theo bảng giá tháng 12/2026.
 - Ghi chú theo phút đã làm thử rồi bỏ theo yêu cầu, không có trong bản phát hành nào.
 - `tests/e2e.mjs` dùng trình phát giả nói cùng kiểu với YouTube, nên thử được khi không có mạng.
+
+## Bổ sung 1.16.0: app tự lấy kịch bản
+
+- Mở ô Kịch bản thì app tự gửi link video cho Gemini của Google, Gemini nghe rồi trả về từng câu có mốc phút và bản dịch tiếng Việt (`src/core/gemini.ts`). Đây là tính năng chính thức của Google cho video YouTube công khai. App không đọc trang YouTube, không dùng dịch vụ lấy phụ đề của bên thứ ba, vì điều khoản YouTube cấm cả hai.
+- Cần key Gemini riêng của người dùng, nhập ở Cài đặt, mã hóa trên máy như hai key kia. Khi lưu, app thử key bằng lệnh hỏi danh sách model.
+- **Chỉ gửi** link video và lời dặn chép lời, kèm `store: false`. Không gửi tên hay số liệu video. Ở gói miễn phí, Google có thể dùng nội dung gửi lên để cải thiện sản phẩm; phần Cài đặt có ghi rõ.
+- Video dài được chia đều thành đoạn tối đa 10 phút, lấy lần lượt, xong đoạn nào lưu đoạn đó. Bảng `script_until` ghi đã nghe tới giây nào; không có dòng nào nghĩa là đã đủ. Để ở bảng riêng thì bản app cũ vẫn đọc được bảng `script`.
+- Gemini có thể đếm phút từ đầu đoạn hoặc từ đầu video, app tự nhận ra theo mốc nằm giữa. Mốc vô lý thì lấy theo câu trước, không đổi thứ tự câu.
+- Kiểu gửi: nghe tiếng kèm bản chép có mốc phút; Google không nhận thì chỉ nghe tiếng; cuối cùng là cả hình nhưng lấy rất thưa.
+- Lỗi: đang bận thì đợi 5 giây rồi 30 giây; hết lượt trong ngày, key sai, hết tiền thì báo ngay. Đoạn bị từ chối vì bản quyền hoặc nội dung nhạy cảm thì ghi "Gemini không chép đoạn này" và đi tiếp. Video không có lời thì báo, không lưu gì.
+- Kịch bản đã có thì không lấy lại. Người dùng dán hoặc xóa trong lúc app đang lấy thì giữ theo người dùng. Bấm Dừng là dừng ngay, đoạn đang nghe dở vẫn được lưu cho lần sau.
+- Cách dán tay của 1.15.0 vẫn còn, và phần dịch bằng Claude vẫn dùng cho kịch bản dán vào.
+- Mức miễn phí lúc viết (tháng 12/2026): tối đa 8 giờ video YouTube mỗi ngày. Google ghi tính năng này đang thử nghiệm, có thể đổi giá và giới hạn.
+- Đã thử với máy chủ thật bằng key bịa để kiểm tra cách đọc lỗi. Bài thử tự động dùng Gemini giả lập; phần chép lời thật do người dùng chạy thử bằng key của mình trước khi đăng.
