@@ -4,7 +4,7 @@ import { matcher } from '../core/filters.ts'
 import { ANY, COUNTRIES } from '../core/places.ts'
 import type { Query, ScanResult } from '../core/types.ts'
 import { isQuestion, type Keyword, suggestions, wordCount } from '../core/words.ts'
-import { call, Country, date, Dialog, fmt, Icon, useApp } from './lib.tsx'
+import { call, Country, date, Dialog, fmt, Icon, useApp, Nation } from './lib.tsx'
 
 type Tab = 'goiy' | 'luu' | 'file'
 const FROM = { the: 'Thẻ video', tieude: 'Tiêu đề' }
@@ -66,7 +66,7 @@ function SavedKeys({ list, add, remove }: { list: Keyword[]; add: Adder['add']; 
   const all = () => app.enqueue(list.map(k => ({ terms: { [k.country || ANY]: k.text }, days: 30, durations: ['medium', 'long'], order: 'viewCount' })))
   return <><form className="join wide" onSubmit={e => { e.preventDefault(); if (text.trim()) { add(text.trim(), country); setText('') } }}>
       <input aria-label="Từ khóa mới" value={text} maxLength={200} onChange={e => setText(e.target.value)} placeholder="Nhập từ khóa muốn giữ lại" />
-      <select aria-label="Nước của từ khóa" value={country} onChange={e => setCountry(e.target.value)}><option value="">Mọi nước</option>{COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select>
+      <select aria-label="Nước của từ khóa" value={country} onChange={e => setCountry(e.target.value)}><option value="">Mọi nước</option>{COUNTRIES.map(c => <Nation key={c.code} c={c.code} />)}</select>
       <button className="primary" disabled={!text.trim()}><Icon n="add" />Thêm</button></form>
     {list.length > 0 && <div className="bar pick"><p className="muted">Quét cả danh sách với video đăng trong 30 ngày.</p><span className="grow" /><button onClick={() => void all()}><Icon n="hangcho" />Xếp tất cả vào danh sách chờ</button></div>}
     {list.length ? <div className="scroll"><table className="keys"><thead><tr><th>Từ khóa</th><th>Nước</th><th className="r">Số chữ</th><th className="r">Ngày lưu</th><th><span className="sr">Thao tác</span></th></tr></thead>

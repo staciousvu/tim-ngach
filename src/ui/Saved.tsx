@@ -5,7 +5,7 @@ import type { Idea, News, Niche, NicheItem, RatingKey, Row, Status } from '../co
 import { STAGES } from './Ideas.tsx'
 import { Menu } from './Menu.tsx'
 import { rowActions, VideoCard } from './Results.tsx'
-import { call, date, dateTime, Dialog, fmt, Icon, Link, Num, parseNum, useApp, useVisible } from './lib.tsx'
+import { call, date, dateTime, Dialog, fmt, Icon, Link, Num, parseNum, useApp, useVisible, Switch } from './lib.tsx'
 
 const one = (v: number) => v.toLocaleString('vi-VN', { maximumFractionDigits: 1 })
 export function Saved() {
@@ -61,7 +61,7 @@ function Detail({ id, save, onChange, onDelete }: { id: number; save: { current:
     <section><h2>Kênh và video mẫu</h2>{items.length ? <><p className="source-note">{app.boot.sample ? 'Số liệu mẫu. ' : 'Số liệu từ YouTube. '}{n.status === 'bo' ? 'Ngách này ở trạng thái Bỏ nên app không cập nhật và không báo mốc nữa.' : app.boot.sample ? 'Với key thật, app cập nhật mỗi ngày khi đang chạy.' : 'Cập nhật mỗi ngày khi app chạy.'}</p><ul className="items">{items.map(i => <Item key={i.kind + i.ref} i={i} niche={id} country={places.length === 1 ? places[0]! : ''} reload={load} />)}</ul></> : <p className="muted">Chưa có mẫu. Bấm Lưu ở một video trong Tìm ngách, hoặc Lưu kênh trong Soi kênh.</p>}</section>
 
     {n.query && <section><h2>Lần quét đã lưu</h2><p>{Object.entries(n.query.terms).filter(([, t]) => t).map(([c, t]) => `${countryName(c)}: ${t}`).join('; ')}</p><div className="acts"><button onClick={() => app.openQuery(n.query!)}>Mở kết quả</button></div>
-      <label className="inline"><input type="checkbox" checked={n.autoScan} disabled={n.status === 'bo'} onChange={e => patch({ autoScan: e.target.checked })} />Tự quét lại mỗi ngày</label>{n.status === 'bo' && n.autoScan && <p className="muted">Đang tạm ngưng vì ngách ở trạng thái Bỏ.</p>}<p className="muted">{!n.autoScan ? 'Bật để app quét mỗi ngày và chỉ ra video nào mới xuất hiện.' : `${n.lastAutoScan ? `Tự quét gần nhất: ${dateTime(n.lastAutoScan)}.` : 'Chưa tự quét lần nào.'}${news?.rows.length ? '' : ' Chưa có video nào mới xuất hiện trong 7 ngày qua.'}`}</p></section>}
+      <Switch on={n.autoScan} disabled={n.status === 'bo'} set={autoScan => patch({ autoScan })}>Tự quét lại mỗi ngày</Switch>{n.status === 'bo' && n.autoScan && <p className="muted">Đang tạm ngưng vì ngách ở trạng thái Bỏ.</p>}<p className="muted">{!n.autoScan ? 'Bật để app quét mỗi ngày và chỉ ra video nào mới xuất hiện.' : `${n.lastAutoScan ? `Tự quét gần nhất: ${dateTime(n.lastAutoScan)}.` : 'Chưa tự quét lần nào.'}${news?.rows.length ? '' : ' Chưa có video nào mới xuất hiện trong 7 ngày qua.'}`}</p></section>}
 
     <section><h2>Góp ý từ Claude</h2>{app.boot.hasClaude ? <button disabled={busy} onClick={() => app.run(async () => { await flush(); setPreview(await call<string>('aiPreview', id)); setAsk('ai') })}>{busy ? 'Claude đang trả lời…' : 'Xem trước nội dung gửi'}</button> : <p className="muted">Đang tắt. <button className="text" onClick={() => app.go('caidat', 'key')}>Thêm API key trong Cài đặt</button> để dùng.</p>}{n.aiText && <p className="ai">{n.aiText}</p>}</section>
 

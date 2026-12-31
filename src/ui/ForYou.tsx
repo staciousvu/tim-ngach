@@ -8,7 +8,7 @@ import { suggestions } from '../core/words.ts'
 import { CategoryPicker, catName } from './CategoryPicker.tsx'
 import { Channels, type ChannelView } from './Channels.tsx'
 import { Go, SaveKey, useKeys } from './Keywords.tsx'
-import { call, date, dateTime, Flag, fmt, Icon, Link, useApp } from './lib.tsx'
+import { call, date, dateTime, Flag, fmt, Icon, Link, useApp, Nation } from './lib.tsx'
 import { type Fetch, FetchEnd, tell } from './More.tsx'
 import { Results, rowActions, VideoCard } from './Results.tsx'
 import { Menu } from './Menu.tsx'
@@ -66,7 +66,7 @@ export function ForYou({ on }: { on: boolean }) {
   const missed = scan.data?.failed[0] && <p className="warn">Chưa lấy đủ: {scan.data.failed[0].message}</p>
   return <>
     <header className="head">{view !== 'tong' && <button className="back" onClick={() => open('tong')}><Icon n="back" />Quay lại</button>}<h1>{TITLE[view]}</h1><p>{view === 'tong' ? 'Xu hướng mới, không cần tìm. Nước và thể loại để trống cũng được.' : place}</p></header>
-    {view === 'tong' && <><div className="bar pick"><label className="inline">Nước<Flag c={prefs.country} /><select value={prefs.country} onChange={e => change({ ...prefs, country: e.target.value })}><option value={ANY}>Mọi nước</option>{COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
+    {view === 'tong' && <><div className="bar pick"><label className="inline">Nước<Flag c={prefs.country} /><select value={prefs.country} onChange={e => change({ ...prefs, country: e.target.value })}><option value={ANY}>Mọi nước</option>{COUNTRIES.map(c => <Nation key={c.code} c={c.code} />)}</select></label>
         <label className="inline">Đăng trong<select value={prefs.days} onChange={e => change({ ...prefs, days: +e.target.value })}><option value={7}>7 ngày</option><option value={30}>30 ngày</option></select></label>
         <button onClick={() => setChoosing(true)}><Icon n="filter" />Thể loại: {every ? 'Chưa chọn' : names.length > 2 ? `${names.slice(0, 2).join('; ')} và ${names.length - 2} thể loại nữa` : names.join('; ')}</button><span className="grow" />
         <button disabled={busy} title={every ? 'Lấy số mới' : 'Bỏ chọn thể loại và lấy số mới'} onClick={renew}><Icon n="refresh" />{busy ? 'Đang lấy…' : 'Làm mới'}</button></div>

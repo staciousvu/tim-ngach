@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { applyChannelFilter, sortChannels, type ChannelFilter, type ChannelRow, type ChannelSort } from '../core/filters.ts'
 import { countryName } from '../core/places.ts'
 import { freshText, monthsAgo } from '../core/prefs.ts'
-import { call, Country, date, fmt, Icon, Num, useApp } from './lib.tsx'
+import { call, Country, date, fmt, Icon, Num, useApp, Nation } from './lib.tsx'
 import { Menu } from './Menu.tsx'
 import { type Fetch, FetchButton } from './More.tsx'
 import { followAction } from './Results.tsx'
@@ -22,12 +22,12 @@ export function Channels({ list, view, setView, fetch }: { list: ChannelRow[]; v
       <label>Tổng view từ<Num value={f.minViews ?? null} onChange={v => set({ minViews: v })} placeholder="0" /></label>
       <label>Số video đến<Num value={f.maxVideos ?? null} onChange={v => set({ maxVideos: v })} placeholder="Không giới hạn" /></label>
       <label>Kênh tạo từ<input type="date" value={f.after ?? ''} onChange={e => set({ after: e.target.value })} /></label>
-      {countries.length > 1 && <label>Tìm thấy ở<select value={f.country ?? ''} onChange={e => set({ country: e.target.value })}><option value="">Mọi nước</option>{countries.map(c => <option key={c} value={c}>{countryName(c)}</option>)}</select></label>}
+      {countries.length > 1 && <label>Tìm thấy ở<select value={f.country ?? ''} onChange={e => set({ country: e.target.value })}><option value="">Mọi nước</option>{countries.map(c => <Nation key={c} c={c} />)}</select></label>}
       <label className="grow">Tên kênh<input value={f.text ?? ''} onChange={e => set({ text: e.target.value })} /></label>
     </div>
     <div className="bar"><p aria-live="polite">Hiện {fmt(shown.length)} trong {fmt(list.length)} kênh</p>{fetch && <FetchButton f={fetch} />}
       <button onClick={() => set({ maxSubs: mark.subs, after: monthsAgo(mark.months) })} title={`${freshText(mark, false)}. Đổi các mốc này trong Cài đặt, mục Tìm kiếm.`}><Icon n="filter" />Kênh mới, ít sub</button>
-      {active && <button onClick={() => { setView({ f: {}, sort }); setMax(100) }}><Icon n="clear" />Bỏ lọc</button>}<span className="grow" />
+      {active && <button className="ghost" onClick={() => { setView({ f: {}, sort }); setMax(100) }}><Icon n="clear" />Bỏ lọc</button>}<span className="grow" />
       <button disabled={!shown.length} onClick={() => app.run(async () => { if (await call<string | null>('exportChannels', shown)) app.toast('Đã lưu file Excel.') })}><Icon n="out" />Xuất Excel</button></div>
     {shown.length ? <div className="scroll"><table><thead><tr><th>Kênh</th>{countries.length > 0 && <th>Tìm thấy ở</th>}
       {COLS.map(([k, t]) => <th key={k} className="r" aria-sort={sort[0] === k ? (sort[1] ? 'descending' : 'ascending') : 'none'}><button className="sort" onClick={() => setView({ f, sort: [k, sort[0] === k ? !sort[1] : true] })}>{t}<i>{sort[0] === k ? (sort[1] ? '▼' : '▲') : ''}</i></button></th>)}

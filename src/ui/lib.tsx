@@ -54,6 +54,10 @@ export type IconName = keyof typeof ICONS
 export const Icon = ({ n }: { n: IconName }) => <span className="ic" aria-hidden="true">{String.fromCodePoint(ICONS[n])}</span>
 /** Ảnh cờ chỉ để nhìn cho nhanh, tên nước luôn đi kèm. */
 export const Flag = ({ c }: { c: string }) => c && c !== ANY ? <img className="flag" src={`flags/${c.toLowerCase()}.svg`} alt="" /> : null
+/** Một nước trong ô chọn, có cờ đi kèm. */
+export const Nation = ({ c }: { c: string }) => <option value={c}><Flag c={c} />{countryName(c)}</option>
+/** Bật hoặc tắt một việc: chữ bên trái, công tắc bên phải. */
+export const Switch = ({ on, set, disabled, children }: { on: boolean; set(v: boolean): void; disabled?: boolean; children: ReactNode }) => <label className="set">{children}<input type="checkbox" role="switch" checked={on} disabled={disabled} onChange={e => set(e.target.checked)} /></label>
 export const Country = ({ list, max = 2 }: { list: string[]; max?: number }) => <span className="where" title={list.map(countryName).join(', ')}>{list.slice(0, max).map(c => <span key={c}><Flag c={c} />{countryName(c)}</span>)}{list.length > max && <span>và {list.length - max} nước</span>}</span>
 /** Cửa sổ app có đang hiện không. Thu nhỏ hoặc ẩn xuống khay thì không tính là đang xem. */
 export function useVisible() {

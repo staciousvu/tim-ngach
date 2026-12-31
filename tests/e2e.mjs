@@ -1,4 +1,4 @@
-// Chạy app thật bằng dữ liệu mẫu trong thư mục tạm. node tests/e2e.mjs [đường dẫn .exe] [--kich-ban: chỉ chạy phần kịch bản] 
+// Chạy app thật bằng dữ liệu mẫu trong thư mục tạm. node tests/e2e.mjs [đường dẫn .exe] [--kich-ban hoặc --giao-dien: chỉ chạy phần đó] 
 import { _electron } from 'playwright-core'
 import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -7,7 +7,8 @@ import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { cleanShortcuts } from './shortcuts.mjs'
 import { watching } from './e2e-video.mjs'
-const only = process.argv.includes('--kich-ban'), exe = process.argv.slice(2).find(x => !x.startsWith('--')), out = process.env.SHOTS || join(tmpdir(), 'timngach-shots'); mkdirSync(out, { recursive: true })
+import { controls } from './e2e-nut.mjs'
+const only = process.argv.includes('--kich-ban'), look = process.argv.includes('--giao-dien'), exe = process.argv.slice(2).find(x => !x.startsWith('--')), out = process.env.SHOTS || join(tmpdir(), 'timngach-shots'); mkdirSync(out, { recursive: true })
 const data = mkdtempSync(join(tmpdir(), 'timngach-'))
 const start = () => _electron.launch({ colorScheme: null, ...(exe ? { executablePath: exe, args: [] } : { args: ['.'] }), env: { ...process.env, TIMNGACH_DATA: data } })
 let app = await start(), p = await app.firstWindow(); const errs = []
@@ -19,6 +20,7 @@ await app.evaluate(({ app }) => { app.setLoginItemSettings = () => { globalThis.
 await p.getByRole('button', { name: 'Không chạy nền' }).click(); await p.locator('dialog').waitFor({ state: 'detached' }); assert.equal(await app.evaluate(() => globalThis.touched ?? false), false, 'chạy thử không được đổi mục khởi động cùng Windows')
 const nav = n => p.locator('nav').getByRole('button', { name: n, exact: true }).click(), center = async d => { await d.evaluate(e => e.scrollIntoView({ block: 'center' })); await p.waitForTimeout(300) }
 const cfg = async t => { await nav('Cài đặt'); await p.getByRole('group', { name: 'Nhóm cài đặt' }).getByRole('button', { name: t, exact: true }).click() }
+if (look) { await controls({ app, p, shot, nav }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần giao diện đạt. Ảnh:', out); process.exit(0) }
 if (only) { await p.locator('.cards li').nth(7).waitFor(); await cfg('API key'); await p.getByLabel('API key Claude').fill('sk-ant-khoa-gia-de-kiem-tra-000000'); await p.locator('.settings section', { hasText: 'Claude: góp ý và dịch' }).getByRole('button', { name: 'Lưu key' }).click(); await p.getByText('Đã lưu key.').waitFor()
   await watching({ app, p, data, errs, shot, nav, center }, true); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần kịch bản đạt. Ảnh:', out); process.exit(0) }
 // Dành cho bạn: mở app là có, không cần nhập gì
@@ -278,14 +280,14 @@ await nav('Tìm ngách'); await find().getByRole('button', { name: 'Bỏ Brazil'
 await nav('Danh sách chờ'); await p.getByRole('button', { name: 'Bỏ Đức' }).last().waitFor()
 await app.evaluate(({ Notification }) => { globalThis.pops = []; Notification.prototype.show = function () { globalThis.pops.push(this) } }); const pops = () => app.evaluate(() => globalThis.pops.map(x => x.title + '|' + x.body))
 await cfg('Thông báo'); await p.getByRole('button', { name: 'Gửi thử một thông báo' }).click(); await p.getByText('Đã gửi một thông báo thử').waitFor(); assert.equal((await pops()).length, 1); await shot('a3-thong-bao')
-const h = new Date().getHours(); await box2('Không hiện thông báo trong khung giờ này').check(); await conf().getByLabel('Yên tĩnh đến').selectOption(String((h + 2) % 24)); await conf().getByLabel('Yên tĩnh từ').selectOption(String(h)); await p.waitForTimeout(200)
+const h = new Date().getHours(); await conf().getByRole('switch', { name: 'Không hiện thông báo trong khung giờ này' }).check(); await conf().getByLabel('Yên tĩnh đến').selectOption(String((h + 2) % 24)); await conf().getByLabel('Yên tĩnh từ').selectOption(String(h)); await p.waitForTimeout(200)
 await app.close()
 { const db = new DatabaseSync(join(data, 'mau.db')); db.prepare('update alert set target=1, fired=null').run(); db.close() }
 app = await start(); p = await app.firstWindow(); watch(); await app.evaluate(({ Notification }) => { globalThis.pops = []; Notification.prototype.show = function () { globalThis.pops.push(this) } })
 await p.locator('h1', { hasText: 'Kênh theo dõi' }).waitFor(); assert.equal(await p.locator('nav').getByRole('button', { name: /^(So nước|Dành cho bạn)$/ }).count(), 0)
 const size = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getSize()); assert.ok(Math.abs(size[0] - 1180) < 4 && Math.abs(size[1] - 780) < 4, 'nhớ cỡ cửa sổ: ' + size)
 await nav('Tìm ngách'); await find().getByRole('button', { name: 'Bỏ Brazil' }).waitFor(); await nav('Ngách đã lưu'); await p.getByRole('button', { name: 'Cập nhật số liệu' }).click(); await p.getByText('Đã cập nhật 2 mục').waitFor(); assert.equal((await pops()).length, 0, 'giờ yên tĩnh thì chưa báo')
-await cfg('Thông báo'); await p.getByRole('checkbox', { name: 'Không hiện thông báo trong khung giờ này' }).click(); await p.waitForTimeout(300); const late = await pops(); assert.ok(late.length > 0 && late.every(x => x.startsWith('Đã chạm mốc bạn đặt|')), late.join()); await app.evaluate(() => globalThis.pops[0].emit('click')); await p.locator('h1', { hasText: 'Ngách đã lưu' }).waitFor()
+await cfg('Thông báo'); await p.getByRole('switch', { name: 'Không hiện thông báo trong khung giờ này' }).click(); await p.waitForTimeout(300); const late = await pops(); assert.ok(late.length > 0 && late.every(x => x.startsWith('Đã chạm mốc bạn đặt|')), late.join()); await app.evaluate(() => globalThis.pops[0].emit('click')); await p.locator('h1', { hasText: 'Ngách đã lưu' }).waitFor()
 await tone('dark'); for (const [t, f] of [['Chung', 'a4-chung-toi'], ['Tìm kiếm', 'a5-tim-kiem-toi'], ['Thông báo', 'a6-thong-bao-toi'], ['API key', 'a7-key-toi'], ['Dữ liệu', 'a8-du-lieu-toi']]) { await cfg(t); await p.waitForTimeout(250); await shot(f) }
 await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(900, 700)); for (const [t, f] of [['Chung', 'a9-chung-hep'], ['Tìm kiếm', 'b1-tim-kiem-hep'], ['Thông báo', 'b2-thong-bao-hep']]) { await cfg(t); await p.waitForTimeout(250); await shot(f) }
 // Bản mới: các trạng thái được gửi giả vào cửa sổ, cập nhật thật nằm ở tests/update.mjs

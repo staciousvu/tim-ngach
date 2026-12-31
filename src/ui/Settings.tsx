@@ -3,7 +3,7 @@ import type { Summary } from '../core/backup.ts'
 import { DEFAULTS, freshText, HOURS, MONTHS, type NewChannel, type Page, type Prefs, type Tell } from '../core/prefs.ts'
 import { Options } from './Options.tsx'
 import { Version } from './Update.tsx'
-import { type Boot, call, date, dateTime, Dialog, fmt, Icon, Link, NAV, Num, type SettingsPart, useApp } from './lib.tsx'
+import { type Boot, call, date, dateTime, Dialog, fmt, Icon, Link, NAV, Num, type SettingsPart, useApp, Switch } from './lib.tsx'
 
 const PARTS: [SettingsPart, string][] = [['chung', 'Chung'], ['tim', 'Tìm kiếm'], ['bao', 'Thông báo'], ['key', 'API key'], ['dulieu', 'Dữ liệu']]
 export function Settings({ part, setPart }: { part: SettingsPart; setPart(p: SettingsPart): void }) {
@@ -54,7 +54,7 @@ function General() {
     <Version auto={p.update} setAuto={update => save({ update })} /></>
 }
 function Background() {
-  const app = useApp(); return <Check on={app.boot.background} set={on => void app.run(async () => app.setBoot(await call('setBackground', on)))}>Khởi động cùng Windows và chạy nền</Check>
+  const app = useApp(); return <Switch on={app.boot.background} set={on => void app.run(async () => app.setBoot(await call('setBackground', on)))}>Khởi động cùng Windows và chạy nền</Switch>
 }
 
 function Finding() {
@@ -75,13 +75,13 @@ function Telling() {
   const app = useApp(), { p, save } = usePrefs(), t = p.tell, set = (x: Partial<Tell>) => save({ tell: { ...t, ...x } })
   return <>
     <section><h2>Báo trên Windows khi</h2>
-      <Check on={t.goal} set={goal => set({ goal })}>Video hoặc kênh chạm mốc bạn đặt</Check>
-      <Check on={t.follow} set={follow => set({ follow })}>Kênh theo dõi có video mới</Check>
-      <Check on={t.niche} set={niche => set({ niche })}>Ngách tự quét có video mới xuất hiện</Check>
+      <Switch on={t.goal} set={goal => set({ goal })}>Video hoặc kênh chạm mốc bạn đặt</Switch>
+      <Switch on={t.follow} set={follow => set({ follow })}>Kênh theo dõi có video mới</Switch>
+      <Switch on={t.niche} set={niche => set({ niche })}>Ngách tự quét có video mới xuất hiện</Switch>
       <p className="muted">App kiểm tra mỗi ngày một lần, khi đang mở hoặc chạy nền. Lúc bạn đang dùng app thì tin có video mới hiện ngay trong app. Tắt báo thì nhãn Mới và con số trong menu vẫn còn.</p>
       {!app.boot.background && <Background />}
       <div className="acts"><button className="soft" onClick={() => app.run(async () => { await call('tryNotice'); app.toast('Đã gửi một thông báo thử. Nếu không thấy, mở Cài đặt của Windows, vào Hệ thống, Thông báo và bật cho Tìm Ngách.') })}><Icon n="theodoi" />Gửi thử một thông báo</button></div></section>
-    <section><h2>Giờ yên tĩnh</h2><Check on={t.quiet} set={quiet => set({ quiet })}>Không hiện thông báo trong khung giờ này</Check>
+    <section><h2>Giờ yên tĩnh</h2><Switch on={t.quiet} set={quiet => set({ quiet })}>Không hiện thông báo trong khung giờ này</Switch>
       <div className="acts"><label className="inline">Từ<select aria-label="Yên tĩnh từ" value={t.from} disabled={!t.quiet} onChange={e => set({ from: +e.target.value })}>{HOURS.filter(h => h !== t.to).map(h => <option key={h} value={h}>{hour(h)}</option>)}</select></label>
         <label className="inline">đến<select aria-label="Yên tĩnh đến" value={t.to} disabled={!t.quiet} onChange={e => set({ to: +e.target.value })}>{HOURS.filter(h => h !== t.from).map(h => <option key={h} value={h}>{hour(h)}{h < t.from ? ' hôm sau' : ''}</option>)}</select></label></div>
       <p className="muted">Thông báo tới trong lúc này được giữ lại và hiện khi hết giờ yên tĩnh.</p></section></>

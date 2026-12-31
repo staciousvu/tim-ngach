@@ -4,7 +4,7 @@ import { DAYS } from '../core/prefs.ts'
 import { MAX_WORDS, similarWords } from '../core/similar.ts'
 import type { ScanResult, Video } from '../core/types.ts'
 import { clean } from '../core/words.ts'
-import { call, date, dateTime, Flag, fmt, Icon, Link, useApp } from './lib.tsx'
+import { call, date, dateTime, Flag, fmt, Icon, Link, useApp, Nation } from './lib.tsx'
 import { Peek } from './Cover.tsx'
 import { tell } from './More.tsx'
 import { Results } from './Results.tsx'
@@ -39,7 +39,7 @@ export function SimilarPage({ near: { video: v, country: at }, onBack }: { near:
       <p id="theo"><b>Đang tìm theo</b> <span className="muted">Chọn tối đa {MAX_WORDS} cụm chữ, lấy từ thẻ và tiêu đề của video gốc.</span></p>
       {chips.length > 0 && <div className="chips" role="group" aria-labelledby="theo">{chips.map(t => <button type="button" key={t} aria-pressed={picked.includes(t)} onClick={() => pick(t)}>{t}</button>)}</div>}
       <div className="bar pick"><div className="join"><input aria-label="Gõ chữ khác" placeholder="Gõ chữ khác" value={text} maxLength={100} onChange={e => setText(e.target.value)} /><button disabled={!text.trim()}><Icon n="add" />Thêm</button></div>
-        <label className="inline">Nước<Flag c={country} /><select value={country} onChange={e => setCountry(e.target.value)}><option value={ANY}>Mọi nước</option>{COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
+        <label className="inline">Nước<Flag c={country} /><select value={country} onChange={e => setCountry(e.target.value)}><option value={ANY}>Mọi nước</option>{COUNTRIES.map(c => <Nation key={c.code} c={c.code} />)}</select></label>
         <label className="inline">Đăng trong<select value={days} onChange={e => setDays(+e.target.value)}>{DAYS.map(([d, t]) => <option key={d} value={d}>{t}</option>)}</select></label>
         <button type="button" className="primary" disabled={busy || !picked.length || !changed} onClick={() => void go(ask)}><Icon n="tim" />{busy ? 'Đang tìm…' : res || error ? 'Tìm lại' : 'Tìm'}</button></div></form>
     {error && <p className="warn">{error}</p>}

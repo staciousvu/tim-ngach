@@ -32,11 +32,13 @@ mkdirSync(dataDir, { recursive: true })
 app.setPath('userData', dataDir)
 // App cài thật và bản chạy thử phải khác mã: khi có thông báo, Windows tạo lối tắt theo mã này rồi lấy biểu tượng từ đó.
 const installed = app.isPackaged && !process.env.TIMNGACH_DATA
+app.commandLine.appendSwitch('lang', 'vi') // ô ngày và lịch hiện kiểu Việt Nam, kể cả khi Windows đang để tiếng Anh
 app.setAppUserModelId(installed ? 'vn.timngach.app' : 'vn.timngach.thu')
 
 // Dùng kết nối mạng của Chromium: theo proxy của Windows và ổn định hơn fetch của Node.
 // Không gửi kèm cookie: trình phát YouTube trong app có thể để lại cookie, các lệnh hỏi số liệu không cần tới.
-const http = ((u: any, o: any) => net.fetch(u, { ...o, credentials: 'omit' })) as typeof fetch
+// Giao diện để tiếng Việt, nhưng vẫn hỏi các dịch vụ bằng tiếng Anh như trước, để dữ liệu trả về không đổi
+const http = ((u: any, o: any) => { const headers = new Headers(o?.headers); headers.set('Accept-Language', 'en-US'); return net.fetch(u, { ...o, headers, credentials: 'omit' }) }) as typeof fetch
 type KeyName = 'youtube' | 'claude' | 'gemini'
 const keyFile = join(dataDir, 'keys.json')
 const readKeys = (): Partial<Record<KeyName, string>> => { try { return JSON.parse(readFileSync(keyFile, 'utf8')) } catch { return {} } }

@@ -2,6 +2,12 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.19.0
+- Ô chọn được vẽ lại: bo góc, danh sách mở ra gọn hơn, mục đang chọn có vạch xanh. Ô chọn nước có cờ của từng nước.
+- Các mục bật tắt trong Cài đặt đổi thành công tắc gạt, nằm thẳng hàng bên phải. Bấm vào chữ cũng gạt được.
+- Nút chia ba bậc: việc chính nền xanh đậm, việc thường nền trắng có viền, Bỏ lọc chỉ còn chữ xanh.
+- Ô ngày hiện theo ngày/tháng/năm, lịch hiện tiếng Việt.
+
 ## 1.18.0
 - Mở ô Kịch bản là app gửi ngay link video cho Gemini, hỏi một lần cho cả bài. Gemini viết tới đâu chữ hiện ra tới đó, không phải đợi từng đoạn 10 phút.
 - App cho Gemini đọc bản chép lời có sẵn của video trước. Video không có bản chép thì Gemini mới nghe tiếng.

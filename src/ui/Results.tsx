@@ -5,7 +5,7 @@ import { hits } from '../core/similar.ts'
 import type { Query, Row } from '../core/types.ts'
 import { Channels, type ChannelView } from './Channels.tsx'
 import { Peek, Shot } from './Cover.tsx'
-import { type AppCtx, call, Country, date, Dialog, dur, fmt, Icon, Link, New, Num, places, useApp } from './lib.tsx'
+import { type AppCtx, call, Country, date, Dialog, dur, fmt, Icon, Link, New, Num, places, useApp, Nation } from './lib.tsx'
 import { freshText, monthsAgo } from '../core/prefs.ts'
 import { type Action, Menu } from './Menu.tsx'
 import { type Fetch, FetchButton, FetchEnd } from './More.tsx'
@@ -67,7 +67,7 @@ export function Results({ rows, query, hideCountry, noCountry = hideCountry || r
       {!hideCountry && <><label>Sub đến<Num value={f.maxSubs ?? null} onChange={v => set({ maxSubs: v })} placeholder="Không giới hạn" /></label>
       <label>Kênh tạo từ<input type="date" value={f.channelAfter ?? ''} onChange={e => set({ channelAfter: e.target.value })} /></label></>}
       <label>Đăng từ<input type="date" value={f.publishedAfter ?? ''} onChange={e => set({ publishedAfter: e.target.value })} /></label>
-      {countries.length > 1 && <label>Nước<select value={f.country ?? ''} onChange={e => set({ country: e.target.value })}><option value="">Tất cả</option>{countries.map(c => <option key={c} value={c}>{countryName(c)}</option>)}</select></label>}
+      {countries.length > 1 && <label>Nước<select value={f.country ?? ''} onChange={e => set({ country: e.target.value })}><option value="">Tất cả</option>{countries.map(c => <Nation key={c} c={c} />)}</select></label>}
       <label className="grow">{hideCountry ? 'Chữ trong tiêu đề' : 'Chữ trong tiêu đề hoặc tên kênh'}<input value={f.text ?? ''} onChange={e => set({ text: e.target.value })} /></label>
       <label className="check" title="Các chữ phải liền nhau, đúng thứ tự và đúng dấu"><input type="checkbox" checked={!!f.exact} onChange={e => set({ exact: e.target.checked })} />Đúng cụm từ</label>
     </div>
@@ -84,7 +84,7 @@ export function Results({ rows, query, hideCountry, noCountry = hideCountry || r
       {!hideCountry && saved.length > 0 && <select aria-label="Bộ lọc đã lưu" value={picked} onChange={e => { const s = saved.find(x => x.name === e.target.value); if (s) put(s.filter, s.name) }}><option value="" disabled>Bộ lọc đã lưu</option>{saved.map(s => <option key={s.name}>{s.name}</option>)}</select>}
       {picked && <button onClick={() => app.run(async () => { setSaved(await call('deleteFilter', picked)); setPicked(''); told() })}><Icon n="del" />Xóa bộ lọc này</button>}
       {!hideCountry && active && !picked && <button onClick={() => setNaming(true)}><Icon n="save" />Lưu bộ lọc</button>}
-      {active && <button onClick={() => put({})}><Icon n="clear" />Bỏ lọc</button>}
+      {active && <button className="ghost" onClick={() => put({})}><Icon n="clear" />Bỏ lọc</button>}
     </div>
     <div className="bar">
       <p aria-live="polite">Hiện {fmt(shown.length)} trong {fmt(rows.length)} video</p>{fetch && <FetchButton f={fetch} />}<span className="grow" />

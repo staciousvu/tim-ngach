@@ -279,3 +279,12 @@ Các chỗ sửa cho hợp lý:
 - Dịch là bước riêng sau khi có đủ bài. `translateNext` nhận bên hỏi là Claude hoặc Gemini (`askGemini`); có key Gemini thì dùng Gemini, mỗi phần 8.000 ký tự, ba phần một lượt, chỉ gửi các câu trong bài. Không có key Gemini thì vẫn dùng Claude và vẫn báo số tiền.
 - Có key Gemini thì bài tiếng nước ngoài còn câu chưa dịch được dịch tự động khi lấy xong, khi mở lại và khi dán vào. Đóng rồi mở lại lúc đang lấy hoặc đang dịch thì đợi chung, không gửi trùng.
 - Đã thử đường mạng thật của Electron với một máy chủ trên máy này: chữ tới dần đúng nhịp, rớt giữa chừng thì phần đã có vẫn được lưu. Bài thử tự động dùng Gemini giả lập; tốc độ và độ đúng với Gemini thật do người dùng thử bằng key của mình trước khi đăng.
+
+## Bổ sung 1.19.0: nút, ô chọn, ô đánh dấu và ô ngày
+
+- Người dùng chọn mẫu A (kiểu Windows 11) trong hai mẫu đã xem. Đợt này chỉ đổi kiểu dáng, không đổi tính năng.
+- **Ô chọn** vẫn là `select` thật, vẽ lại bằng `appearance: base-select` và `::picker(select)` của Chromium. Nhờ vậy phím mũi tên, gõ chữ để nhảy tới mục và trình đọc màn hình vẫn dùng được, app không phải tự viết danh sách riêng. Danh sách cao tối đa 364px, mở xuống dưới nếu đủ chỗ; cửa sổ thấp thì co lại và cuộn (`@position-try --thap`). Nước trong ô chọn dùng chung `Nation` ở `src/ui/lib.tsx` để có cờ.
+- **Ô đánh dấu** dành cho việc chọn nhiều thứ. **Công tắc** (`Switch`, `role="switch"`) dành cho việc bật hoặc tắt một điều: các mục trong Cài đặt, tự tải bản mới, tự quét lại mỗi ngày.
+- **Ba bậc nút**: `.primary` nền xanh đậm; nút thường nền trắng có viền; `.ghost` chỉ có chữ xanh, dùng cho Bỏ lọc. Nền xanh nhạt trước đây trên các nút phụ được bỏ vì quá nhiều nút cùng nổi như nhau.
+- **Ô ngày** hiện theo tiếng của app, nên app luôn mở với `lang=vi`, kể cả khi Windows để tiếng Anh.
+- Bài thử riêng phần này: `node tests/e2e.mjs --giao-dien` (nền sáng, nền tối, cửa sổ nhỏ nhất).

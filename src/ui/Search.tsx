@@ -5,7 +5,7 @@ import type { Channel, Query, ScanResult, Video } from '../core/types.ts'
 import { CategoryPicker } from './CategoryPicker.tsx'
 import { tell } from './More.tsx'
 import { Results } from './Results.tsx'
-import { call, dateTime, Flag, Icon, useApp } from './lib.tsx'
+import { call, dateTime, Flag, Icon, useApp, Nation } from './lib.tsx'
 import { Options, type ScanOptions } from './Options.tsx'
 import { TranslateButton } from './Translate.tsx'
 
@@ -95,7 +95,7 @@ export function Search({ result, setResult, preset }: { result: { data: ScanResu
         {topic && <p className="muted">Từ khóa của mỗi nước nằm ở "Từ khóa riêng cho từng nước". Nước chưa có bản dịch dùng từ khóa tiếng Anh, bạn sửa hoặc dịch được.</p>}
         {choosing && <CategoryPicker now={topic ? [topic] : []} max={1} onClose={() => setChoosing(false)} onPick={ids => pickTopic(ids[0]!)} />}
         <div className="popular"><span>Hoặc xem bảng video phổ biến của YouTube:</span>
-          <select aria-label="Nước của bảng phổ biến" value={region} onChange={e => setRegion(e.target.value)}>{COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select>
+          <select aria-label="Nước của bảng phổ biến" value={region} onChange={e => setRegion(e.target.value)}>{COUNTRIES.map(c => <Nation key={c.code} c={c.code} />)}</select>
           <select aria-label="Thể loại của bảng phổ biến" value={cat} onChange={e => setCat(e.target.value)} onFocus={() => { if (!cats.length) void app.run(async () => setCats(await call('categories', region))) }}><option value="0">Mọi thể loại</option>{cats.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}</select>
           <button type="button" disabled={busy} onClick={popular}>Xem bảng</button></div>
       </div>}
