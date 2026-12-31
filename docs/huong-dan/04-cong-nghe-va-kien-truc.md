@@ -107,6 +107,7 @@ Tất cả nằm trong đối tượng `handlers` ở [`src/main/main.ts`](../..
 | Bộ lọc | `filters`, `saveFilter`, `deleteFilter` | |
 | Wikipedia | `wikiSearch`, `wikiTopic`, `wikiOthers` | |
 | Xuất | `exportRows`, `exportNiches`, `exportPdf`, `exportChannels` | |
+| Nơi lưu file tải về | `pickSaveDir`, `clearSaveDir` | Trả về cùng thứ với `boot`. Đường dẫn chỉ đến từ hộp chọn của Windows, giao diện không gửi đường dẫn lên |
 | Sao lưu | `backups`, `backupDir`, `backupOff`, `backupNow`, `backupPick`, `backupUndo`, `backupRestore` | |
 | Cài đặt | `setKey`, `clearKey`, `setBackground`, `setTheme`, `setPrefs`, `tryNotice` | |
 | Cập nhật | `update`, `updateCheck`, `updateInstall` | |

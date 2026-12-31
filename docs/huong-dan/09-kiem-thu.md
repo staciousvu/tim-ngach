@@ -94,6 +94,7 @@ Chỉ chạy một phần:
 | `--cai-dat` | Trang Cài đặt | `e2e-caidat.mjs` |
 | `--hieu-ung` | Hiệu ứng chuyển động | `e2e-hieuung.mjs` |
 | `--ngon-ngu` | Đi hết app bằng tiếng Anh | `e2e-ngonngu.mjs` |
+| `--tai-ve` | Chọn nơi lưu, tải ảnh bìa, xuất Excel và PDF | `e2e-taive.mjs` |
 
 Thử đúng bản đã đóng gói thì thêm đường dẫn:
 
@@ -134,6 +135,7 @@ node tests/update.mjs
 | Chia nhỏ, AI hiện dần | `--chia-nho` |
 | Gợi ý chủ đề | `--goi-y` |
 | Cài đặt, key, chọn AI | `--cai-dat` |
+| Nơi lưu, tải ảnh, xuất file | `--tai-ve` |
 | `style.css`, ô chọn, nút | `--giao-dien`, rồi cả bài vì ảnh hưởng mọi trang |
 | `motion.ts`, hiệu ứng | `--hieu-ung` |
 | Câu chữ, bản dịch | `--ngon-ngu` |

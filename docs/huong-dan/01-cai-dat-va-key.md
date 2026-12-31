@@ -93,7 +93,18 @@ Thêm, xóa key và chọn AI, như hai phần ở trên.
 
 ### Dữ liệu
 
-Sao lưu và khôi phục, xem [phần dưới](#sao-lưu-và-khôi-phục).
+**Nơi lưu file tải về:** bấm **Chọn thư mục** rồi chọn ổ đĩa hoặc thư mục.
+
+| | Chưa chọn | Đã chọn |
+|---|---|---|
+| Ảnh bìa | Vào `Ảnh\Tìm Ngách` | Vào thẳng chỗ đã chọn |
+| Excel, PDF | Hộp lưu mở ở Tài liệu | Hộp lưu mở ở chỗ đã chọn, bạn vẫn đổi tên và chỗ được |
+
+- Chọn cả ổ đĩa, ví dụ `D:\`, thì app tạo và dùng `D:\Tìm Ngách`.
+- App thử ghi ngay lúc chọn. Chỗ nào không ghi được thì app báo và giữ chỗ cũ.
+- Đổi chỗ không chuyển các file đã tải trước đó. **Về mặc định ban đầu** để quay lại như cũ.
+
+Sao lưu và khôi phục có thư mục riêng, xem [phần dưới](#sao-lưu-và-khôi-phục).
 
 ### Giới thiệu
 
@@ -111,7 +122,7 @@ Mọi thứ bạn làm ra chỉ nằm trên máy này. Hỏng ổ đĩa là mấ
 |---|---|
 | Ngách, điểm tự chấm, ghi chú, mẫu, mốc báo | API key |
 | Từ khóa đã lưu, ý tưởng, kênh theo dõi | Số liệu YouTube (app tự lấy lại) |
-| Kịch bản và bản dịch | Vị trí cửa sổ, chế độ chạy nền, thư mục sao lưu |
+| Kịch bản và bản dịch | Vị trí cửa sổ, chế độ chạy nền, thư mục sao lưu, nơi lưu file tải về |
 | Danh sách chờ còn dở, bộ lọc đã lưu | Nhãn Mới của các video cũ |
 | Lựa chọn trong Cài đặt, bản dịch thể loại, file CSV đã nhập | |
 

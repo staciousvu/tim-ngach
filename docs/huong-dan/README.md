@@ -1,6 +1,6 @@
 # Tài liệu app Tìm Ngách
 
-Mọi thứ cần biết để dùng, sửa và giữ app chạy lâu dài. Viết theo bản **1.24.0** (31/12/2026).
+Mọi thứ cần biết để dùng, sửa và giữ app chạy lâu dài. Viết theo bản **1.25.0** (31/12/2026).
 
 ## App là gì
 

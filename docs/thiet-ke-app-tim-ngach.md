@@ -367,3 +367,12 @@ Các chỗ sửa cho hợp lý:
 - Dữ liệu mẫu đổi chữ theo ngôn ngữ (`Service.relabel`). Dữ liệu thật và những gì người dùng tự nhập không bị đụng tới.
 - Tên app, thư mục `Ảnh\Tìm Ngách` và tên file sao lưu giữ nguyên ở cả hai thứ tiếng.
 - `tests/lang.test.ts` báo lỗi khi có câu chưa dịch, có chữ Việt nằm ngoài `tr`, hoặc có chữ Việt trong bản tiếng Anh. `node tests/e2e.mjs --ngon-ngu` mở app thật, đi qua mọi trang bằng tiếng Anh, tìm chữ Việt sót và chữ bị tràn.
+
+## Bổ sung 1.25.0: chọn nơi lưu file tải về
+
+- Người dùng muốn tự chọn ổ đĩa để lưu những gì tải về. Dòng **Nơi lưu file tải về** nằm ở Cài đặt, Dữ liệu, tách khỏi thư mục sao lưu.
+- Ảnh bìa ghi thẳng vào chỗ đã chọn. Excel và PDF vẫn qua hộp lưu của Windows để đặt tên, chỉ mở sẵn ở chỗ đó. Chưa chọn thì giữ cách cũ.
+- Chọn gốc ổ đĩa thì dùng thư mục con `Tìm Ngách` (`saveFolder`): file không nằm rải ở gốc, và Windows thường không cho ghi file ở gốc ổ C.
+- App ghi thử một file rồi xóa ngay lúc chọn, nên chỗ không ghi được bị từ chối trước khi lưu lựa chọn.
+- Ổ đĩa bị rút: tải ảnh báo lỗi và nói chỗ đổi, không tự lưu sang nơi khác để người dùng khỏi phải đi tìm. Excel và PDF thì hộp lưu mở ở Tài liệu, vì người dùng nhìn thấy chỗ lưu.
+- Bài thử: `node tests/e2e.mjs --tai-ve`.

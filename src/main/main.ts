@@ -5,7 +5,7 @@ import { autoUpdater } from 'electron-updater'
 import { AI_MODEL, aiPrompt, askAi, askClaude, type Asker, translate, translateNext } from '../core/ai.ts'
 import { type Backup, fileName, KEEP, pack, summary, tooOld, unpack, WEEK, worthSaving } from '../core/backup.ts'
 import { DAY, KEEP_DAYS, nicheScope, Store } from '../core/db.ts'
-import { type Cover, fetchCover, safeName } from '../core/cover.ts'
+import { type Cover, fetchCover, safeName, saveFolder } from '../core/cover.ts'
 import { decode, guessSource, parseCsv, SOURCES, type Source } from '../core/csv.ts'
 import { channelsToExcel, nichesToExcel, nicheToHtml, rowsToExcel } from '../core/export.ts'
 import { type ChannelRow, type Filter, openFilter, packFilter, type StoredFilter } from '../core/filters.ts'
@@ -97,7 +97,7 @@ const theme = () => prefs.setting('theme') ?? 'auto'
 const applyTheme = () => { nativeTheme.themeSource = theme() === 'auto' ? 'system' : theme() as 'light' | 'dark' }
 // Nút thu nhỏ, phóng to, đóng là nút thật của Windows, chỉ đổi màu theo nền.
 const overlay = () => ({ color: '#00000000', symbolColor: nativeTheme.shouldUseDarkColors ? '#f5f5f5' : '#1b1b1b', height: 39 })
-const boot = () => ({ sample: ctx.sample, hasClaude: !!getKey('claude'), hasGemini: !!getKey('gemini'), hasChatgpt: !!getKey('chatgpt'), aiModel: AI_MODEL, background: background(), askedBackground: prefs.setting('background') !== null, theme: theme(), version: app.getVersion(), prefs: personal() })
+const boot = () => ({ sample: ctx.sample, hasClaude: !!getKey('claude'), hasGemini: !!getKey('gemini'), hasChatgpt: !!getKey('chatgpt'), aiModel: AI_MODEL, background: background(), askedBackground: prefs.setting('background') !== null, theme: theme(), version: app.getVersion(), saveDir: saveDir(), prefs: personal() })
 /** Phần chạy nền nói cùng ngôn ngữ với giao diện. */
 const speak = () => { const l = personal().lang; if (l !== lang()) { setLang(l); trayMenu() } }
 const personal = (): Prefs => { try { return cleanPrefs(JSON.parse(prefs.setting('canhan') ?? '{}')) } catch { return cleanPrefs({}) } }
@@ -133,8 +133,18 @@ const updates = new Updates(shelf(), app.getVersion(), Date.now, () => win?.webC
 let risen: string | null = null
 function noteVersion() { const v = app.getVersion(), old = prefs.setting('phienban'); if (old && newer(v, old)) risen = tr`Đã cập nhật lên bản ${v}.`; if (old !== v) prefs.setSetting('phienban', v) }
 
+// Nơi lưu file tải về do người dùng chọn. Đường dẫn chỉ đúng trên máy này nên không đi theo bản sao lưu.
+const saveDir = () => prefs.setting('noiluu') || null
+const ready = (dir: string | null) => { try { if (dir) mkdirSync(dir, { recursive: true }); return dir } catch { return null } }
+async function pickSaveDir() {
+  const r = await dialog.showOpenDialog(win!, { title: tr('Chọn nơi lưu file tải về'), defaultPath: ready(saveDir()) ?? app.getPath('pictures'), properties: ['openDirectory', 'createDirectory'] }), picked = r.filePaths[0]
+  if (r.canceled || !picked) return null
+  const dir = saveFolder(picked), probe = join(dir, `.timngach-${Date.now()}`)
+  try { mkdirSync(dir, { recursive: true }); writeFileSync(probe, ''); rmSync(probe) } catch { throw new AppError('other', tr('App không ghi được vào chỗ này. Chọn thư mục hoặc ổ đĩa khác.')) }
+  prefs.setSetting('noiluu', dir); return boot()
+}
 async function save(name: string, ext: 'xlsx' | 'pdf', make: () => Promise<Uint8Array>): Promise<string | null> {
-  const r = await dialog.showSaveDialog(win!, { defaultPath: join(app.getPath('documents'), `${safeName(name, 'Ngach')}.${ext}`), filters: [{ name: ext === 'pdf' ? 'PDF' : 'Excel', extensions: [ext] }] })
+  const r = await dialog.showSaveDialog(win!, { defaultPath: join(ready(saveDir()) ?? app.getPath('documents'), `${safeName(name, 'Ngach')}.${ext}`), filters: [{ name: ext === 'pdf' ? 'PDF' : 'Excel', extensions: [ext] }] })
   if (r.canceled || !r.filePath) return null
   const data = await make()
   try { writeFileSync(r.filePath, data) } catch { throw new AppError('other', tr('Không ghi được file. Nếu file đang mở trong Excel hoặc trình đọc PDF, hãy đóng rồi thử lại.')) }
@@ -148,17 +158,17 @@ async function cover(id: string): Promise<Cover> {
   covers.set(id, c); if (covers.size > 12) covers.delete(covers.keys().next().value!)
   return c
 }
-async function saveCover(id: string): Promise<string> {
-  const c = await cover(id), dir = join(process.env.TIMNGACH_DATA ? dataDir : app.getPath('pictures'), 'Tìm Ngách'), name = safeName(ctx.store.video(id)?.title ?? '', id)
+async function saveCover(id: string): Promise<{ name: string; dir: string | null }> {
+  const c = await cover(id), own = saveDir(), dir = own ?? join(process.env.TIMNGACH_DATA ? dataDir : app.getPath('pictures'), 'Tìm Ngách'), name = safeName(ctx.store.video(id)?.title ?? '', id)
   try {
     mkdirSync(dir, { recursive: true })
     for (let n = 1; ; n++) {
       const file = join(dir, `${name}${n > 1 ? ` (${n})` : ''}.${c.ext}`), had = existsSync(file)
       if (had && !readFileSync(file).equals(c.bytes)) continue // cùng tên nhưng là ảnh khác thì giữ cả hai
       if (!had) writeFileSync(file, c.bytes)
-      lastCover = file; return basename(file)
+      lastCover = file; return { name: basename(file), dir: own }
     }
-  } catch { throw new AppError('other', tr('Không ghi được ảnh vào thư mục Ảnh\\Tìm Ngách. Kiểm tra ổ đĩa còn chỗ rồi thử lại.')) }
+  } catch { throw new AppError('other', own ? tr`Không ghi được ảnh vào ${own}. Kiểm tra ổ đĩa còn cắm và còn chỗ, hoặc đổi nơi lưu trong Cài đặt, Dữ liệu.` : tr('Không ghi được ảnh vào thư mục Ảnh\\Tìm Ngách. Kiểm tra ổ đĩa còn chỗ rồi thử lại.')) }
 }
 async function importCsv(): Promise<number | null> {
   const r = await dialog.showOpenDialog(win!, { properties: ['openFile'], filters: [{ name: 'CSV', extensions: ['csv', 'tsv', 'txt'] }] })
@@ -370,6 +380,8 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
     if (store !== ctx.store) throw new AppError('other', tr('Kho dữ liệu đã đổi trong lúc chờ. Hỏi lại.'))
     ctx.store.saveNiche({ ...niche(id), aiText }); return aiText
   },
+  pickSaveDir: () => pickSaveDir(),
+  clearSaveDir: () => { prefs.setSetting('noiluu', ''); return boot() },
   exportRows: (rows: Row[]) => save(tr('Kết quả tìm ngách'), 'xlsx', () => rowsToExcel(rows, ctx.sample)),
   exportNiches: () => { ctx.store.purge(Date.now()); return save(tr('Ngách đã lưu'), 'xlsx', () => nichesToExcel(ctx.store.niches().map(n => ({ niche: n, items: ctx.store.items(n.id), ideas: ideasOf(n.id).map(i => i.title) })), ctx.sample)) },
   exportPdf: (id: number) => { const d = detail(id); return save(d.niche.name, 'pdf', () => pdf(nicheToHtml(d.niche, d.items, Date.now(), ctx.sample, d.ideas.map(i => i.title)))) },

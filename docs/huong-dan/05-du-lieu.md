@@ -26,7 +26,7 @@ Thư mục `%APPDATA%\TimNgach` (thường là `C:\Users\<tên>\AppData\Roaming\
 
 Ngoài thư mục đó:
 
-- Ảnh bìa tải về: `Ảnh\Tìm Ngách`.
+- Ảnh bìa tải về: `Ảnh\Tìm Ngách`, hoặc nơi người dùng chọn (khóa `noiluu`).
 - Bản sao lưu: thư mục người dùng chọn.
 - Bản cập nhật đang tải: `%LOCALAPPDATA%\tim-ngach-youtube-updater`.
 
@@ -84,6 +84,7 @@ Bảng `wiki` xóa hết dòng của tháng cũ mỗi khi ghi dòng của tháng
 | `theme` | prefs | `auto`, `light`, `dark` |
 | `background` | prefs | `1` hoặc `0`. Chưa có nghĩa là chưa hỏi người dùng |
 | `saoluu` | prefs | `{dir, last, error}` |
+| `noiluu` | prefs | Thư mục lưu file tải về. Rỗng là theo mặc định. Đường dẫn chỉ đúng trên máy này nên không có trong bản sao lưu |
 | `cuaso` | prefs | Chỗ và cỡ cửa sổ, đang phóng to hay không |
 | `chobao` | prefs | Thông báo đang giữ trong giờ yên tĩnh |
 | `phienban` | prefs | Bản app lần mở trước, để báo "Đã cập nhật" một lần |
@@ -131,7 +132,7 @@ JSON, kiểu `Backup` trong [`src/core/backup.ts`](../../src/core/backup.ts):
 
 ```
 {
-  app: "timngach", format: 1, version: "1.24.0", at: <mili giây>,
+  app: "timngach", format: 1, version: "1.25.0", at: <mili giây>,
   real:   { niches, items, alerts, keywords, follows, queue, ideas, scripts } hoặc null,
   sample: { ...như trên } hoặc null,
   shared: { settings: { filters, danhcho, dich, theme, canhan }, files: [CSV đã nhập] }

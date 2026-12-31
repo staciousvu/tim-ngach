@@ -91,3 +91,4 @@ Chưa cái nào được duyệt để dựng. Trước khi làm phải hỏi l�
 | 1.22.0 | ChatGPT, trang Cài đặt mới |
 | 1.23.0 | Hiệu ứng chuyển động |
 | 1.24.0 | Tiếng Anh |
+| 1.25.0 | Chọn nơi lưu file tải về |

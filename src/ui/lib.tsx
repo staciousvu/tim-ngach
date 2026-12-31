@@ -7,7 +7,7 @@ import type { UpdateStatus } from '../core/update.ts'
 import { useModal } from './motion.ts'
 import { dayText, lang, locale, tr } from '../core/lang.ts'
 
-export interface Boot { sample: boolean; hasClaude: boolean; hasGemini: boolean; hasChatgpt: boolean; aiModel: string; background: boolean; askedBackground: boolean; theme: string; version: string; prefs: Prefs }
+export interface Boot { sample: boolean; hasClaude: boolean; hasGemini: boolean; hasChatgpt: boolean; aiModel: string; background: boolean; askedBackground: boolean; theme: string; version: string; saveDir: string | null; prefs: Prefs }
 declare global { interface Window { api: { call(name: string, ...a: unknown[]): Promise<any>; onChanged(f: (m: string | null) => void): void; onUpdate(f: (s: UpdateStatus) => void): void; onQueue(f: () => void): void; onScript(f: (video: string, lines: Line[]) => void): void; onAi(f: (id: string, part: any) => void): () => void; onLeavePlayer(f: () => void): void; onGo(f: (p: Page) => void): void } } }
 export async function call<T = void>(name: string, ...a: unknown[]): Promise<T> {
   const r = await window.api.call(name, ...a)

@@ -65,6 +65,8 @@ Xem lời báo lỗi trong Cài đặt, Dữ liệu. Thường do thư mục đ�
 | "Video này không cho phát ngoài YouTube…" (lỗi 101, 150) | Chủ kênh chặn nhúng | Mở ở trình duyệt. Không có cách khác |
 | Lỗi 153 ở **mọi** video | Trình phát không nhận được `Referer` | Xem `playerRules` trong `main.ts` và `APP_REFERER` trong `player.ts` |
 | Khung video trống | Mất mạng, hoặc phần mềm chặn quảng cáo cấp hệ thống | Kiểm tra mạng, thử tắt phần mềm chặn |
+| "Không ghi được ảnh vào…" | Ổ đĩa đã chọn bị rút ra, hết chỗ, hoặc bị khóa ghi | Cắm lại ổ, dọn chỗ, hoặc đổi ở Cài đặt, Dữ liệu, **Nơi lưu file tải về** |
+| Hộp lưu Excel, PDF mở ở Tài liệu dù đã chọn chỗ khác | Chỗ đã chọn đang không mở được | Như trên |
 | Không thấy ảnh | Ảnh đã bị gỡ hoặc mạng chặn `i.ytimg.com` | Mở ảnh đó ở trình duyệt để so |
 
 ## Thông báo và chạy nền

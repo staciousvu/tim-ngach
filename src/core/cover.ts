@@ -25,6 +25,8 @@ export function safeName(name: string, none: string): string {
   const s = [...name.replace(/[<>:"/\\|?*\x00-\x1f]/g, ' ').replace(/\s+/g, ' ')].reduce((a, c) => a.length + c.length <= 80 ? a + c : a.padEnd(80), '').trim().replace(/[. ]+$/, '')
   return s.replace(/^(con|prn|aux|nul|com\d|lpt\d)(?=\.|$)/i, '$1_') || none
 }
+/** Nơi lưu file tải về. Chọn cả ổ đĩa thì gom vào một thư mục riêng, để file không nằm rải ở gốc ổ. */
+export const saveFolder = (picked: string): string => /^[a-z]:[\\/]*$/i.test(picked) ? `${picked[0]!.toUpperCase()}:\\Tìm Ngách` : picked
 
 export interface Swatch { name: string; r: number; g: number; b: number; share: number }
 export type Side = 'trai' | 'giua' | 'phai' | 'deu'

@@ -55,6 +55,7 @@ E:\Tim-ngach
 | Chia nhỏ ngách | `Split.tsx` | `split.ts` | tests/split.test.ts |
 | Chưa biết làm gì | `Spark.tsx` | `spark.ts` | tests/spark.test.ts |
 | Cài đặt, key | `Settings.tsx`, `Row.tsx` | `prefs.ts`, `main.ts` | cá nhân hóa |
+| Nơi lưu file tải về | `Settings.tsx` (`Downloads`), `Cover.tsx` | `cover.ts` (`saveFolder`), `main.ts` (`saveDir`, `pickSaveDir`, `save`, `saveCover`) | nơi lưu file tải về |
 | Sao lưu | `Settings.tsx` | `backup.ts`, `main.ts` | sao lưu |
 | Cập nhật app | `Update.tsx` | `update.ts`, `main.ts` | cập nhật app |
 | Xuất Excel, PDF | | `export.ts`, `main.ts` | Excel, PDF |
@@ -83,7 +84,7 @@ E:\Tim-ngach
 | `csv.ts` | Đọc file CSV đủ kiểu | `decode`, `parseCsv`, `guessSource` |
 | `review.ts` | Sáu mục tự chấm, trọng số, thu nhập thử | `CHECKLIST`, `PRESETS`, `ownScore`, `ownIncome` |
 | `ideas.ts` | Bốn bước của ý tưởng, ngày đăng | `STAGES`, `cleanIdea`, `stamp` |
-| `cover.ts` | Tải ảnh bìa, tên file an toàn, tả điểm ảnh | `fetchCover`, `look`, `lookLines` |
+| `cover.ts` | Tải ảnh bìa, tên file an toàn, thư mục lưu, tả điểm ảnh | `fetchCover`, `saveFolder`, `look`, `lookLines` |
 | `player.ts` | Địa chỉ trình phát, đọc lời báo của trình phát | `playerUrl`, `hear`, `playerFault` |
 | `script.ts` | Đọc kịch bản dán vào, chia đoạn, ước tính tiền dịch | `readScript`, `paragraphs`, `parts`, `guessUsd` |
 | `ai.ts` | Claude, dịch từ khóa, dịch kịch bản, góp ý ngách, kiểu `Asker` | `askClaude`, `translate`, `translateNext`, `aiPrompt`, `askAi` |

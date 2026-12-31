@@ -2,6 +2,16 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.25.0
+- Bạn chọn được ổ đĩa hoặc thư mục để lưu file tải về: Cài đặt, Dữ liệu, dòng Nơi lưu file tải về.
+- Ảnh bìa lưu thẳng vào chỗ bạn chọn. Khi xuất Excel hoặc PDF, hộp lưu mở sẵn ở đó.
+- Chọn cả ổ đĩa, ví dụ D:, thì app tự tạo thư mục Tìm Ngách trong ổ đó để gom file lại.
+- Chưa chọn thì mọi thứ vẫn lưu như trước.
+* You can choose the drive or folder for downloaded files: Settings, Data, Where to save downloaded files.
+* Thumbnails are saved straight to the place you choose. When you export to Excel or PDF, the save window opens there.
+* If you pick a whole drive, such as D:, the app creates a Tìm Ngách folder on it to keep the files together.
+* If you do not choose a place, everything is saved where it was before.
+
 ## 1.24.0
 - App có thêm tiếng Anh. Vào Cài đặt, Chung, dòng Ngôn ngữ (Language) rồi chọn English. Cả app đổi ngay, không cần mở lại, và đổi về tiếng Việt lúc nào cũng được.
 - Thông báo trên Windows, file Excel, file PDF, tên nước, tên thể loại, cách viết ngày và số cũng đổi theo.

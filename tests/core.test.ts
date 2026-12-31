@@ -24,7 +24,7 @@ import { guessUsd, isVietnamese, type Line, paragraphs, parts, prose, readScript
 import { askGemini, checkGemini, pullNext } from '../src/core/gemini.ts'
 import { lastMonth, type Month, read, Wiki, wikiLang, yearly } from '../src/core/wiki.ts'
 import { SampleYouTube } from '../src/core/sample.ts'
-import { colorName, fetchCover, look, lookLines, safeName } from '../src/core/cover.ts'
+import { colorName, fetchCover, look, lookLines, safeName, saveFolder } from '../src/core/cover.ts'
 import { changes, newer, type Source, Updates } from '../src/core/update.ts'
 import { AppError, type Channel, type Query, type Row, type Video } from '../src/core/types.ts'
 import { claudeSays } from './fakes.ts'
@@ -648,6 +648,10 @@ test('ảnh bìa: tên file theo tiêu đề, bỏ ký tự Windows không cho',
   assert.equal(safeName('Vì sao? "Thành phố" này: bị bỏ hoang / phần 1', 'anh'), 'Vì sao Thành phố này bị bỏ hoang phần 1')
   assert.equal(safeName('???', 'anh'), 'anh'); assert.equal(safeName('Hết chuyện...', 'anh'), 'Hết chuyện'); assert.equal(safeName('CON', 'anh'), 'CON_'); assert.equal(safeName('nul.txt', 'anh'), 'nul_.txt'); assert.ok(safeName('a'.repeat(300), 'anh').length <= 80)
   const cut = safeName('a'.repeat(79) + '😀 đuôi', 'anh'); assert.ok(!/[\ud800-\udfff]/.test(cut), 'không cắt đôi biểu tượng cảm xúc')
+})
+test('nơi lưu file tải về: chọn cả ổ đĩa thì gom vào một thư mục riêng, chọn thư mục thì dùng đúng thư mục đó', () => {
+  for (const d of ['D:\\', 'D:', 'D:/', 'd:\\']) assert.equal(saveFolder(d), 'D:\\Tìm Ngách', d)
+  for (const d of ['D:\\Ảnh YouTube', 'E:\\a\\b', '\\\\may-chu\\chung']) assert.equal(saveFolder(d), d)
 })
 test('phân tích ảnh: tên màu dễ hiểu', () => {
   for (const [c, n] of [[[5, 5, 5], 'Đen'], [[250, 250, 250], 'Trắng'], [[128, 128, 128], 'Xám'], [[70, 70, 72], 'Xám đậm'], [[190, 188, 190], 'Xám nhạt'], [[220, 20, 20], 'Đỏ'], [[250, 140, 20], 'Cam'], [[110, 65, 25], 'Nâu'], [[140, 109, 70], 'Nâu'], [[240, 227, 200], 'Kem'], [[250, 220, 30], 'Vàng'], [[40, 170, 60], 'Xanh lá'], [[30, 190, 190], 'Xanh ngọc'], [[30, 90, 220], 'Xanh dương'], [[130, 50, 200], 'Tím'], [[240, 80, 170], 'Hồng']] as [number[], string][]) assert.equal(colorName(c[0]!, c[1]!, c[2]!), n, c.join())

@@ -18,7 +18,7 @@ export function Settings({ part, setPart, need }: { part: SettingsPart; setPart(
   return <div className="config"><div className="config-side"><h1>{tr('Cài đặt')}</h1>
     <div className="side" ref={side} role="group" aria-label={tr('Nhóm cài đặt')}>{PARTS.map(([k, t, n]) => <button key={k} aria-pressed={part === k} onClick={() => pick(k)}><Icon n={n} />{tr(t)}</button>)}</div></div>
     <div className="settings"><h2 className="part">{tr(PARTS.find(([k]) => k === part)![1])}</h2>
-      {part === 'chung' ? <General /> : part === 'tim' ? <Finding /> : part === 'bao' ? <Telling /> : part === 'key' ? <Keys need={need} /> : part === 'dulieu' ? <Backup /> : <About />}</div></div>
+      {part === 'chung' ? <General /> : part === 'tim' ? <Finding /> : part === 'bao' ? <Telling /> : part === 'key' ? <Keys need={need} /> : part === 'dulieu' ? <><Downloads /><Backup /></> : <About />}</div></div>
 }
 
 /** Lưu ngay khi đổi. Màn hình đổi trước rồi mới lưu, để bấm nhanh hai chỗ liền nhau không mất lần bấm trước. */
@@ -129,6 +129,12 @@ function KeyCard({ kind, has, open, seek, note, about, children }: { kind: KeyKi
       {!has && <div><h4>{tr('Cách lấy key')}</h4><ol>{children}</ol></div>}{about}</div></details>
 }
 type Backups = { dir: string | null; last: number | null; error: string | null; keep: number; found: string[]; undo: boolean }
+function Downloads() {
+  const app = useApp(), dir = app.boot.saveDir, pick = () => app.run(async () => { const b = await call<Boot | null>('pickSaveDir'); if (b) app.setBoot(b) })
+  return <section><h3>{tr('File tải về')}</h3>
+    <Row icon="folder" title={tr('Nơi lưu file tải về')} note={dir ? <span className="path">{dir}</span> : tr('Ảnh bìa đang vào Ảnh\\Tìm Ngách, file Excel và PDF mở ở Tài liệu. Bạn có thể chọn ổ đĩa khác.')} below={dir && <p className="muted">{tr('Ảnh bìa lưu thẳng vào đây. File Excel và PDF mở sẵn ở đây để bạn đặt tên. Các file đã tải trước đó vẫn nằm ở chỗ cũ.')}</p>}>
+      <button onClick={pick}>{dir ? tr('Đổi thư mục') : tr('Chọn thư mục')}</button>{dir && <button onClick={() => app.run(async () => app.setBoot(await call('clearSaveDir')))}>{tr('Về mặc định ban đầu')}</button>}</Row></section>
+}
 function Backup() {
   const app = useApp(), [b, setB] = useState<Backups | null>(null), [ask, setAsk] = useState<Summary | null>(null), [busy, setBusy] = useState(false)
   const load = () => app.run(async () => setB(await call('backups')))

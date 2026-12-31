@@ -14,6 +14,7 @@ import { setting } from './e2e-caidat.mjs'
 import { sparking } from './e2e-goi-y.mjs'
 import { motion } from './e2e-hieuung.mjs'
 import { speaking } from './e2e-ngonngu.mjs'
+import { saving } from './e2e-taive.mjs'
 const only = process.argv.includes('--kich-ban'), look = process.argv.includes('--giao-dien'), split = process.argv.includes('--chia-nho'), exe = process.argv.slice(2).find(x => !x.startsWith('--')), out = process.env.SHOTS || join(tmpdir(), 'timngach-shots'); mkdirSync(out, { recursive: true })
 const data = mkdtempSync(join(tmpdir(), 'timngach-'))
 const start = () => _electron.launch({ colorScheme: null, ...(exe ? { executablePath: exe, args: [] } : { args: ['.'] }), env: { ...process.env, TIMNGACH_DATA: data } })
@@ -31,6 +32,7 @@ if (process.argv.includes('--goi-y')) { await sparking({ app, p, shot, nav }); a
 if (process.argv.includes('--hieu-ung')) { await motion({ app, p, shot, nav, cfg }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần hiệu ứng đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--ngon-ngu')) { p.setDefaultTimeout(15_000); await speaking({ app, p, data, shot, nav, out }).catch(async e => { await p.screenshot({ path: join(out, 'loi.png') }); await app.close(); throw e }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần ngôn ngữ đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--cai-dat')) { await setting({ app, p, data, shot, nav, cfg }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần cài đặt đạt. Ảnh:', out); process.exit(0) }
+if (process.argv.includes('--tai-ve')) { await saving({ app, p, data, shot, nav, cfg }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần tải về đạt. Ảnh:', out); process.exit(0) }
 if (split) { await splitting({ app, p, shot, nav }); await answering({ app, p, shot, nav, cfg }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần chia nhỏ ngách và chữ AI hiện dần đạt. Ảnh:', out); process.exit(0) }
 if (only) { await p.locator('.cards li').nth(7).waitFor(); await cfg('API key'); await putKey(p, 'Claude', 'sk-ant-khoa-gia-de-kiem-tra-000000'); await p.getByText('Đã lưu key.').waitFor()
   await watching({ app, p, data, errs, shot, nav, center }, true); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần kịch bản đạt. Ảnh:', out); process.exit(0) }
