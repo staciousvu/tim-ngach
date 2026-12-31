@@ -1,4 +1,5 @@
 // Thử cập nhật thật từ đầu tới cuối: đóng gói hai bản app thử, cài bản cũ, bấm Cập nhật, chờ app tự mở lại ở bản mới. node tests/update.mjs
+// Bản cũ mang tên cũ của app, bản mới mang tên mới: đổi tên thì vẫn phải nâng cấp tại chỗ, lối tắt được đổi tên chứ không đẻ thêm.
 // App thử có tên, mã và chỗ cài riêng, lấy bản mới từ máy này, nên không đụng tới app đang dùng.
 import { _electron } from 'playwright-core'
 import { build, Platform } from 'electron-builder'
@@ -10,6 +11,8 @@ import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 
 const root = resolve('release/thu-cap-nhat'), at = (...a) => join(root, ...a), OLD = '1.98.0', NEW = '1.99.0', NAME = 'tim-ngach-thu', EXE = 'TimNgachThu'
+/** Tên hiện ra và tên file cài của từng bản. */
+const CALLED = { [OLD]: ['Tim Ngach Thu', 'TimNgach-Setup-'], [NEW]: ['Creator Manager Thu', 'CreatorManager-Setup-'] }, link = v => join(process.env.APPDATA, 'Microsoft/Windows/Start Menu/Programs', CALLED[v][0] + '.lnk'), file = v => at('ban', `${CALLED[v][1]}${v}.exe`)
 const cache = join(process.env.LOCALAPPDATA, NAME + '-updater'), data = at('data'), home = at('app'), exe = join(home, EXE + '.exe'), shots = process.env.SHOTS
 /** Các tiến trình của app thử đang chạy, nhận ra bằng đúng đường dẫn cài. */
 const running = () => JSON.parse(spawnSync('powershell', ['-NoProfile', '-C', `ConvertTo-Json @(Get-CimInstance Win32_Process -Filter "Name='${EXE}.exe'" | Where-Object { $_.ExecutablePath -eq '${exe}' } | ForEach-Object { $_.ProcessId })`], { encoding: 'utf8' }).stdout || '[]')
@@ -32,17 +35,17 @@ const server = createServer((q, r) => {
 
 const main = readFileSync('dist/main.cjs', 'utf8'), base = JSON.parse(readFileSync('package.json', 'utf8')).build
 for (const v of [OLD, NEW]) {
-  const src = at('nguon', v); if (existsSync(at('ban', `TimNgach-Setup-${v}.exe`))) continue
+  const src = at('nguon', v); if (existsSync(file(v))) continue
   cpSync('dist', join(src, 'dist'), { recursive: true })
   // App tự mở lại sau khi cài thì không còn biến môi trường của bài thử, nên ghi sẵn vào bản thử.
   writeFileSync(join(src, 'dist/main.cjs'), `process.env.TIMNGACH_DATA=${JSON.stringify(data)};process.env.TIMNGACH_UPDATE='1';` + main)
-  writeFileSync(join(src, 'package.json'), JSON.stringify({ name: NAME, productName: 'Tim Ngach Thu', version: v, description: 'Bản thử cập nhật', author: 'Tim Ngach', main: 'dist/main.cjs' }))
-  await build({ targets: Platform.WINDOWS.createTarget('nsis'), publish: 'never', config: { ...base, appId: 'vn.timngach.capnhatthu', productName: 'Tim Ngach Thu', directories: { app: src, output: at('ban') }, win: { ...base.win, executableName: EXE }, nsis: { ...base.nsis, createDesktopShortcut: false, createStartMenuShortcut: false },
+  writeFileSync(join(src, 'package.json'), JSON.stringify({ name: NAME, productName: CALLED[v][0], version: v, description: 'Bản thử cập nhật', author: 'Tim Ngach', main: 'dist/main.cjs' }))
+  await build({ targets: Platform.WINDOWS.createTarget('nsis'), publish: 'never', config: { ...base, appId: 'vn.timngach.capnhatthu', productName: CALLED[v][0], directories: { app: src, output: at('ban') }, win: { ...base.win, executableName: EXE, artifactName: CALLED[v][1] + '${version}.${ext}' }, nsis: { ...base.nsis, createDesktopShortcut: false },
     publish: { ...base.publish, url: 'http://127.0.0.1:47831' }, releaseInfo: { releaseNotes: `## ${NEW}\n- Điểm mới để thử\n- Điểm mới thứ hai\n\n## ${OLD}\n- Điểm cũ\n` } } })
 }
 let app
 try {
-  await setup(at('ban', `TimNgach-Setup-${OLD}.exe`), '/S', '/currentuser', `/D=${home}`); assert.ok(existsSync(exe), 'cài được bản cũ')
+  await setup(file(OLD), '/S', '/currentuser', `/D=${home}`); assert.ok(existsSync(exe), 'cài được bản cũ'); assert.deepEqual([OLD, NEW].map(v => existsSync(link(v))), [true, false], 'lối tắt mang tên cũ')
   const open = async () => { app = await _electron.launch({ executablePath: exe, args: [], colorScheme: null }); const p = await app.firstWindow(); await p.locator('nav').waitFor(); return p }, shot = (p, n) => shots ? p.screenshot({ path: join(shots, n + '.png') }) : null
   let p = await open(); const no = () => p.getByRole('button', { name: 'Không chạy nền' }), set = async () => { await p.locator('nav').getByRole('button', { name: 'Cài đặt' }).click(); await p.getByRole('button', { name: 'Giới thiệu', exact: true }).click(); return p.locator('section', { has: p.getByRole('heading', { name: 'Phiên bản' }) }) }
   await no().click(); let box = await set(); await box.getByText(`Bạn đang dùng bản ${OLD}.`).waitFor()
@@ -55,7 +58,7 @@ try {
   // Đóng app rồi mở lại: nút hiện lại mà không phải tải lại
   assert.equal(version(), OLD); await app.close(); sent = 0; p = await open(); const again = p.locator('nav').getByRole('button', { name: `Cập nhật lên bản ${NEW}` }); await again.waitFor({ timeout: 60_000 }); assert.ok(sent < 1_000_000, `không tải lại, đã gửi ${sent}`)
   await again.click(); const t = Date.now(), closed = app.waitForEvent('close'); await p.getByRole('button', { name: 'Cập nhật ngay' }).click(); await closed; app = null
-  await until(() => version() === NEW, 'app mở lại ở bản mới', 180_000); console.log(`Từ lúc bấm tới lúc mở lại: ${Math.round((Date.now() - t) / 1000)} giây.`); await wait(3000); assert.ok(running().length > 0, 'app tự mở lại'); stop(); await wait(1500)
+  await until(() => version() === NEW, 'app mở lại ở bản mới', 180_000); console.log(`Từ lúc bấm tới lúc mở lại: ${Math.round((Date.now() - t) / 1000)} giây.`); await wait(3000); assert.ok(running().length > 0, 'app tự mở lại'); assert.deepEqual([OLD, NEW].map(v => existsSync(link(v))), [false, true], 'lối tắt đổi sang tên mới, không còn cái cũ'); assert.deepEqual(readdirSync(home).filter(f => f.endsWith('.exe')).sort(), [EXE + '.exe', `Uninstall ${EXE}.exe`], 'vẫn nằm đúng chỗ cũ'); stop(); await wait(1500)
 
   // Lên bản mới rồi: báo một lần, không còn nút
   { const db = new DatabaseSync(join(data, 'prefs.db')); db.prepare("update setting set v=? where k='phienban'").run(OLD); db.close() }
@@ -65,5 +68,6 @@ try {
 } finally {
   await app?.close().catch(() => {}); stop(); server.close(); server.closeAllConnections(); await wait(1000)
   const off = existsSync(home) && readdirSync(home).find(f => /^Uninstall .*\.exe$/.test(f)); if (off) await setup(join(home, off), '/S', '/currentuser', `_?=${home}`).catch(e => console.error('gỡ app thử:', e.message))
+  for (const v of [OLD, NEW]) rmSync(link(v), { force: true })
   rmSync(cache, { recursive: true, force: true }); for (const d of [data, home]) rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 })
 }

@@ -12,7 +12,7 @@
 ## Cách hoạt động
 
 ```
-Đẩy thẻ v1.25.0 lên GitHub
+Đẩy thẻ v1.27.0 lên GitHub
   -> GitHub Actions (phat-hanh.yml): kiểm tra kiểu, chạy bài thử, đóng gói
   -> tạo trang phát hành kèm 3 file: bộ cài .exe, .blockmap, latest.yml
   -> app đã cài đọc latest.yml, thấy bản mới, tải về, hiện nút Cập nhật
@@ -30,15 +30,15 @@ Chỉ sửa tài liệu thì không cần ra bản mới, không cần thẻ.
 
 ## Các bước
 
-Thay `1.25.0` bằng số bản thật.
+Thay `1.27.0` bằng số bản thật.
 
 1. **Tăng số bản** trong cả `package.json` lẫn `package-lock.json`:
 
    ```powershell
-   npm version 1.25.0 --no-git-tag-version
+   npm version 1.27.0 --no-git-tag-version
    ```
 
-2. **Viết mục `## 1.25.0`** ở đầu `build/release-notes.md`, đủ hai thứ tiếng. Bài thử báo lỗi nếu thiếu.
+2. **Viết mục `## 1.27.0`** ở đầu `build/release-notes.md`, đủ hai thứ tiếng. Bài thử báo lỗi nếu thiếu.
 3. **Sửa tài liệu** theo [bảng "Sửa phần nào thì cập nhật file nào"](README.md#sửa-phần-nào-thì-cập-nhật-file-nào).
 4. **Kiểm tra:** `npm run check`, `npm test`, và phần chạy app thật có liên quan ([file 9](09-kiem-thu.md#sửa-phần-nào-thì-chạy-phần-nào)).
 5. **Đóng gói thử trên máy** và thử đúng bản đóng gói:
@@ -64,7 +64,7 @@ Thay `1.25.0` bằng số bản thật.
    ```
 
    ```powershell
-   git commit -m "Tìm Ngách 1.25.0"
+   git commit -m "Creator Manager 1.27.0"
    ```
 
 8. **Đẩy lên nhánh `main`.** Nếu đang làm ở nhánh khác (hiện là `giao-dien-windows-11`) thì đưa `main` tới đúng chỗ đó trước:
@@ -80,11 +80,11 @@ Thay `1.25.0` bằng số bản thật.
 9. **Gắn thẻ và đẩy thẻ.** Đây là lúc bản mới được đăng thật:
 
    ```powershell
-   git tag -a v1.25.0 -m "Tìm Ngách 1.25.0"
+   git tag -a v1.27.0 -m "Creator Manager 1.27.0"
    ```
 
    ```powershell
-   git push origin v1.25.0
+   git push origin v1.27.0
    ```
 
 Bước 8 và 9 là đăng công khai: chủ app đồng ý cho **từng bản** rồi mới làm.
@@ -94,7 +94,7 @@ Bước 8 và 9 là đăng công khai: chủ app đồng ý cho **từng bản**
 `build/release-notes.md` được đọc ở hai nơi: trong app (hộp hỏi trước khi cập nhật) và trên trang phát hành.
 
 ```
-## 1.25.0
+## 1.27.0
 - Câu tiếng Việt, nói người dùng làm được gì mới và bấm ở đâu.
 * The same line in English.
 ```
@@ -121,11 +121,11 @@ Bước 8 và 9 là đăng công khai: chủ app đồng ý cho **từng bản**
 Gắn lại thẻ, **chỉ khi chưa ai tải bản đó**:
 
 ```powershell
-git push origin :refs/tags/v1.25.0
+git push origin :refs/tags/v1.27.0
 ```
 
 ```powershell
-git tag -d v1.25.0
+git tag -d v1.27.0
 ```
 
 Rồi làm lại bước 9.

@@ -161,11 +161,21 @@ Thay `assets/icon.png` (vuông, từ 512 × 512, nền trong suốt), build, đ�
 
 ## Đổi tên app
 
-Chỉ đổi **tên hiện ra** thì sửa `productName`, tiêu đề cửa sổ, các câu có chữ "Tìm Ngách", tài liệu.
+App tên là **Tìm Ngách** tới bản 1.25.0, từ bản 1.26.0 là **Creator Manager**. Muốn đổi lần nữa:
+
+1. `package.json`: `productName`, `author`, `artifactName` (tên file cài).
+2. Trong `src`, tìm tên đang dùng rồi thay hết: tiêu đề cửa sổ (`index.html`, `index.tsx`), khay hệ thống và thông báo (`main.ts`), thư mục ảnh mặc định, các câu trong `en.ts`.
+3. `.github/workflows/phat-hanh.yml`: tiêu đề bản phát hành và hai tên file cài.
+4. Bài thử `tên app` trong `tests/core.test.ts`, bảng `CALLED` trong `tests/update.mjs`, rồi `README.md` và tài liệu.
+5. Chạy `node tests/update.mjs`: cài bản mang tên cũ, cập nhật lên bản mang tên mới, kiểm tra chỗ cài và lối tắt.
+
+Tên không được có chữ YouTube hay YT: [quy định thương hiệu](https://developers.google.com/youtube/terms/branding-guidelines).
 
 **Giữ nguyên** những thứ sau, đổi là mất liên lạc với bản đã cài:
 
 - `appId` (`vn.timngach.app`) và `name` trong `package.json`.
+- `executableName` (`TimNgach`). Bộ cài lấy tên này làm tên thư mục cài; mục khởi động cùng Windows cũng trỏ tới `TimNgach.exe`.
+- Địa chỉ `APP_REFERER` trong `player.ts`.
 - Thư mục dữ liệu `TimNgach`.
 - `app: 'timngach'` và kiểu tên `TimNgach-YYYY-MM-DD.json` của file sao lưu.
 - Địa chỉ cập nhật trong `build.publish`.

@@ -21,7 +21,7 @@ const step = (m: string, n: number) => { const [y, x] = m.split('-').map(Number)
 /** Tháng gần nhất đã trọn, theo giờ UTC như Wikimedia. Hai ngày đầu tháng số tháng trước có thể chưa xong. */
 export const lastMonth = (now: number) => step(new Date(now - 2 * 86_400_000).toISOString().slice(0, 7), -1)
 
-const AGENT = 'TimNgach (desktop app)'
+const AGENT = 'CreatorManager (desktop app)'
 export class Wiki {
   private http: typeof fetch; private rest: (ms: number) => Promise<void>; private line: Promise<unknown> = Promise.resolve()
   constructor(http: typeof fetch, rest: (ms: number) => Promise<void> = ms => new Promise(r => setTimeout(r, ms))) { this.http = http; this.rest = rest }

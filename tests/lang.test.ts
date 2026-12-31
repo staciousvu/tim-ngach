@@ -81,15 +81,15 @@ test('mọi câu app hiện ra đều có bản tiếng Anh', () => {
   assert.deepEqual(all.filter(([, k]) => !Object.hasOwn(EN, k)), [])
   const many = files.flatMap(f => [...readFileSync(new URL(`../src/${f.name}`, import.meta.url), 'utf8').matchAll(/\btrs\('([^']+)'\)/g)].map(m => m[1]!)); assert.ok(many.length >= 4); assert.deepEqual(many.filter(k => !Object.hasOwn(EN, `${k} (nhiều)`)), [])
 })
-/** Chữ Việt để nguyên có chủ đích: lời dặn AI bản tiếng Việt, tên thư mục Tìm Ngách, và chữ app dò trong trang YouTube tiếng Việt. Nước, thể loại, bảng từ có bản hai thứ tiếng ngay trong file của chúng. */
-const KEPT: Record<string, RegExp> = { 'core/cover.ts': /^\{0\}:\\Tìm Ngách$/, 'core/ai.ts': /^(Bạn |<tu_khoa>|- \{0\} \(người xem ở)/, 'core/lang.ts': /^nhiều$/, 'ui/Ideas.tsx': /^bước$/, 'ui/Saved.tsx': /^bước$/, 'core/script.ts': /^(giờ|phút|giây|0\\s.*)$/, 'core/wiki.ts': /^tháng \{0\}\/\{1\}$/, 'core/spark.ts': /^(Gợi ý 10|Bạn giúp|\{0\} (Dựa|Ghép))/, 'core/split.ts': /^Bạn giúp/ }
+/** Chữ Việt để nguyên có chủ đích: lời dặn AI bản tiếng Việt, và chữ app dò trong trang YouTube tiếng Việt. Nước, thể loại, bảng từ có bản hai thứ tiếng ngay trong file của chúng. */
+const KEPT: Record<string, RegExp> = { 'core/ai.ts': /^(Bạn |<tu_khoa>|- \{0\} \(người xem ở)/, 'core/lang.ts': /^nhiều$/, 'ui/Ideas.tsx': /^bước$/, 'ui/Saved.tsx': /^bước$/, 'core/script.ts': /^(giờ|phút|giây|0\\s.*)$/, 'core/wiki.ts': /^tháng \{0\}\/\{1\}$/, 'core/spark.ts': /^(Gợi ý 10|Bạn giúp|\{0\} (Dựa|Ghép))/, 'core/split.ts': /^Bạn giúp/ }
 test('không còn chữ tiếng Việt nào nằm ngoài bảng dịch', () => {
-  const stray = files.filter(f => !/^core\/(places|words|categories)\.ts$/.test(f.name)).flatMap(f => f.plain.filter(s => VIET.test(s) && s !== 'Tìm Ngách' && !Object.hasOwn(EN, s) && !KEPT[f.name]?.test(s)).map(s => [f.name, s.slice(0, 90)]))
+  const stray = files.filter(f => !/^core\/(places|words|categories)\.ts$/.test(f.name)).flatMap(f => f.plain.filter(s => VIET.test(s) && !Object.hasOwn(EN, s) && !KEPT[f.name]?.test(s)).map(s => [f.name, s.slice(0, 90)]))
   assert.deepEqual(stray, [])
-  assert.deepEqual(files.filter(f => f.name.startsWith('ui/')).flatMap(f => (f.rest.replaceAll('Tìm Ngách', '').match(/[^\n<>{}]*/g) ?? []).filter(s => VIET.test(s)).map(s => [f.name, s.trim()])), [])
+  assert.deepEqual(files.filter(f => f.name.startsWith('ui/')).flatMap(f => (f.rest.match(/[^\n<>{}]*/g) ?? []).filter(s => VIET.test(s)).map(s => [f.name, s.trim()])), [])
 })
 test('bản tiếng Anh không sót chữ tiếng Việt, không thừa câu', () => {
-  const own = /Tìm Ngách|Ngôn ngữ/g
+  const own = /Ngôn ngữ/g
   assert.deepEqual(Object.entries(EN).filter(([, en]) => VIET.test(en.replace(own, ''))), [])
   assert.deepEqual(Object.entries(EN).filter(([vi, en]) => vi.length - vi.trimStart().length !== en.length - en.trimStart().length || vi.endsWith(' ') !== en.endsWith(' ')), [])
 })
@@ -103,7 +103,7 @@ test('đổi ngôn ngữ thì chữ của dữ liệu mẫu đã nhớ đổi th
 })
 test('file Excel và nội dung gửi AI theo ngôn ngữ đang chọn', async () => {
   setLang('en'); const { rows } = await row(), { default: Excel } = await import('exceljs'), book = new Excel.Workbook(); await book.xlsx.load(await rowsToExcel(rows, true) as never)
-  const cells: string[] = []; book.eachSheet(s => { cells.push(s.name); s.eachRow(r => r.eachCell(c => { if (typeof c.value === 'string') cells.push(c.value) })) }); assert.deepEqual(cells.filter(c => VIET.test(c.replaceAll('Tìm Ngách', ''))), []); assert.ok(cells.includes('Published')); assert.ok(cells.includes('United States'))
+  const cells: string[] = []; book.eachSheet(s => { cells.push(s.name); s.eachRow(r => r.eachCell(c => { if (typeof c.value === 'string') cells.push(c.value) })) }); assert.deepEqual(cells.filter(c => VIET.test(c)), []); assert.ok(cells.includes('Published')); assert.ok(cells.includes('United States'))
   const n = store1().createNiche('Rome', Date.now()), said = aiPrompt({ ...n, notes: 'maps', ratings: { antoan: 4 } }); assert.match(said, /^Niche name: Rome\n\nStatus: Considering/); assert.match(said, /- Safety: 4\/5 \(1 = Very risky, 5 = Very safe\)/); assert.doesNotMatch(said, VIET)
 })
 const store1 = () => new Store(':memory:')

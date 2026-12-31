@@ -1,7 +1,7 @@
 import { cleanPrefs, DEFAULTS, freshText, hasNews, isQuiet, monthsAgo, newsText, place } from '../src/core/prefs.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import ExcelJS from 'exceljs'
 import { DAY, Store } from '../src/core/db.ts'
 import { YouTubeApi, seconds, toChannel, toVideo, type YouTube } from '../src/core/youtube.ts'
@@ -649,8 +649,16 @@ test('ảnh bìa: tên file theo tiêu đề, bỏ ký tự Windows không cho',
   assert.equal(safeName('???', 'anh'), 'anh'); assert.equal(safeName('Hết chuyện...', 'anh'), 'Hết chuyện'); assert.equal(safeName('CON', 'anh'), 'CON_'); assert.equal(safeName('nul.txt', 'anh'), 'nul_.txt'); assert.ok(safeName('a'.repeat(300), 'anh').length <= 80)
   const cut = safeName('a'.repeat(79) + '😀 đuôi', 'anh'); assert.ok(!/[\ud800-\udfff]/.test(cut), 'không cắt đôi biểu tượng cảm xúc')
 })
+test('tên app: mọi chỗ nhìn thấy đều là tên mới, còn những thứ nối với bản đã cài thì giữ nguyên', () => {
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8')), src = ['core', 'main', 'ui'].flatMap(d => readdirSync(`src/${d}`).map(f => `src/${d}/${f}`))
+  assert.equal(pkg.productName, 'Creator Manager'); assert.equal(pkg.build.win.artifactName, 'CreatorManager-Setup-${version}.${ext}'); assert.match(readFileSync('src/ui/index.html', 'utf8'), /<title>Creator Manager<\/title>/)
+  assert.deepEqual([...src, 'README.md', '.github/workflows/phat-hanh.yml'].filter(f => /Tìm Ngách/.test(readFileSync(f, 'utf8'))), [])
+  // Đổi một trong các thứ này thì bản đã cài không cập nhật được, mất dữ liệu, mất key hoặc mất mục khởi động cùng Windows
+  assert.deepEqual([pkg.name, pkg.build.appId, pkg.build.win.executableName, pkg.build.publish.url], ['tim-ngach-youtube', 'vn.timngach.app', 'TimNgach', 'https://github.com/staciousvu/tim-ngach/releases/latest/download'])
+  const main = readFileSync('src/main/main.ts', 'utf8'); assert.ok(main.includes("join(app.getPath('appData'), 'TimNgach')") && main.includes("'vn.timngach.app'")); assert.equal(fileName(new Date(2027, 0, 5).getTime()), 'TimNgach-2027-01-05.json')
+})
 test('nơi lưu file tải về: chọn cả ổ đĩa thì gom vào một thư mục riêng, chọn thư mục thì dùng đúng thư mục đó', () => {
-  for (const d of ['D:\\', 'D:', 'D:/', 'd:\\']) assert.equal(saveFolder(d), 'D:\\Tìm Ngách', d)
+  for (const d of ['D:\\', 'D:', 'D:/', 'd:\\']) assert.equal(saveFolder(d), 'D:\\Creator Manager', d)
   for (const d of ['D:\\Ảnh YouTube', 'E:\\a\\b', '\\\\may-chu\\chung']) assert.equal(saveFolder(d), d)
 })
 test('phân tích ảnh: tên màu dễ hiểu', () => {

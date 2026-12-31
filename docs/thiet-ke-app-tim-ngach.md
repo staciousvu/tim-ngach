@@ -376,3 +376,11 @@ Các chỗ sửa cho hợp lý:
 - App ghi thử một file rồi xóa ngay lúc chọn, nên chỗ không ghi được bị từ chối trước khi lưu lựa chọn.
 - Ổ đĩa bị rút: tải ảnh báo lỗi và nói chỗ đổi, không tự lưu sang nơi khác để người dùng khỏi phải đi tìm. Excel và PDF thì hộp lưu mở ở Tài liệu, vì người dùng nhìn thấy chỗ lưu.
 - Bài thử: `node tests/e2e.mjs --tai-ve`.
+
+## Bổ sung 1.26.0: đổi tên thành Creator Manager
+
+- Người dùng muốn đổi tên. Tên định dùng lúc đầu là Youtube Manager System, nhưng quy định thương hiệu của YouTube không cho đặt YouTube hay YT trong tên app dùng API. Người dùng chọn **Creator Manager**.
+- Đổi mọi chỗ nhìn thấy: cửa sổ, lối tắt, thông báo, khay hệ thống, danh sách app đã cài, file cài, tiêu đề bản phát hành, thư mục ảnh mặc định, câu chữ hai thứ tiếng.
+- Giữ `appId`, `name`, `TimNgach.exe`, thư mục `%APPDATA%\TimNgach`, tên file sao lưu và địa chỉ kho mã. Bộ cài lấy tên file chạy làm tên thư mục cài, nên app nâng cấp tại chỗ, lối tắt cũ được đổi tên và mục khởi động cùng Windows vẫn đúng.
+- Không tự chuyển ảnh từ `Ảnh\Tìm Ngách` sang thư mục mới, vì đó là file của người dùng.
+- `tests/update.mjs` cài bản mang tên cũ rồi cập nhật lên bản mang tên mới, kiểm tra chỗ cài và lối tắt.

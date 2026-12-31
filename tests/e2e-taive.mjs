@@ -5,7 +5,7 @@ import { basename, dirname, join } from 'node:path'
 
 export async function saving({ app, p, data, shot, nav, cfg }) {
   const main = p.locator('main:not([inert])'), row = main.locator('.opt', { hasText: 'Nơi lưu file tải về' }), view = p.locator('dialog.viewer'), said = view.locator('.said'), files = d => existsSync(d) ? readdirSync(d) : []
-  const usual = join(data, 'Tìm Ngách'), mine = join(data, 'O dia rieng', 'Tai nguyen'), other = join(data, 'Cho khac'), broken = join(data, 'khong-phai-thu-muc'); mkdirSync(mine, { recursive: true }); mkdirSync(other); writeFileSync(broken, 'x')
+  const usual = join(data, 'Creator Manager'), mine = join(data, 'O dia rieng', 'Tai nguyen'), other = join(data, 'Cho khac'), broken = join(data, 'khong-phai-thu-muc'); mkdirSync(mine, { recursive: true }); mkdirSync(other); writeFileSync(broken, 'x')
   // Hộp chọn của Windows được thay bằng câu trả lời sẵn; không mở File Explorer của người dùng. Hộp lưu trả về đúng chỗ app gợi ý
   await app.evaluate(({ dialog, shell }) => { globalThis.asked = []; globalThis.answer = null; shell.showItemInFolder = f => { globalThis.folder = f }
     dialog.showOpenDialog = async (_w, o) => { globalThis.asked.push(o); return globalThis.answer ? { canceled: false, filePaths: [globalThis.answer] } : { canceled: true, filePaths: [] } }
@@ -17,7 +17,7 @@ export async function saving({ app, p, data, shot, nav, cfg }) {
   const snap = async n => { await p.waitForTimeout(600); await shot(n) }, gone = [...'QRXYZWVUT'].find(c => !existsSync(c + ':\\')) // chữ cái ổ đĩa không có trên máy
 
   // Chưa chọn thì vẫn như trước
-  await main.locator('.cards:visible li').first().waitFor(); assert.match(await cover(), /Đã tải vào Ảnh\\Tìm Ngách: /); assert.equal(files(usual).length, 1); await shut()
+  await main.locator('.cards:visible li').first().waitFor(); assert.match(await cover(), /Đã tải vào Ảnh\\Creator Manager: /); assert.equal(files(usual).length, 1); await shut()
   await cfg('Dữ liệu'); await row.getByText('Ảnh bìa đang vào').waitFor(); assert.equal(await row.getByRole('button', { name: 'Về mặc định ban đầu' }).count(), 0); await snap('v1-chua-chon')
   // Đóng hộp chọn thì giữ nguyên; chỗ không ghi được thì báo ngay và không đổi
   await row.getByRole('button', { name: 'Chọn thư mục' }).click(); await p.waitForTimeout(200); assert.deepEqual((await last()).properties, ['openDirectory', 'createDirectory']); await row.getByText('Ảnh bìa đang vào').waitFor()
@@ -35,5 +35,5 @@ export async function saving({ app, p, data, shot, nav, cfg }) {
   rmSync(other, { recursive: true }); writeFileSync(other, 'x'); assert.match(await cover(), /Không ghi được ảnh vào .*Cho khac\. .*Cài đặt, Dữ liệu/); assert.equal(await view.locator('.said.bad').count(), 1); await snap('v4-khong-ghi-duoc'); await shut()
   await app.evaluate(() => { globalThis.write = false }); await nav('Ngách đã lưu'); await main.getByRole('button', { name: 'Xuất Excel' }).click(); await p.waitForTimeout(300); assert.equal(dirname((await last()).defaultPath), await app.evaluate(({ app }) => app.getPath('documents')))
   // Về mặc định
-  await cfg('Dữ liệu'); await row.getByRole('button', { name: 'Về mặc định ban đầu' }).click(); await row.getByText('Ảnh bìa đang vào').waitFor(); assert.match(await cover(), /Đã tải vào Ảnh\\Tìm Ngách: /); assert.equal(files(usual).length, 1)
+  await cfg('Dữ liệu'); await row.getByRole('button', { name: 'Về mặc định ban đầu' }).click(); await row.getByText('Ảnh bìa đang vào').waitFor(); assert.match(await cover(), /Đã tải vào Ảnh\\Creator Manager: /); assert.equal(files(usual).length, 1)
 }

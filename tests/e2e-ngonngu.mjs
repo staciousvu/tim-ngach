@@ -19,7 +19,7 @@ export async function speaking({ app, p, data, shot, nav, out }) {
     await p.waitForTimeout(350)
     const l = await p.evaluate(() => {
       const viet = /[ăâđêôơưàằầèềìòồờùừỳáắấéếíóốớúứýảẳẩẻểỉỏổởủửỷãẵẫẽễĩõỗỡũữỹạặậẹệịọộợụựỵ]/i, plain = /\b(Xem|Trang|Trong|Cao|Xong|Chung|Theo|Xanh|Cam|Kho|Soi|Nay|Thay|Quay|Sao|Hai|Tin|View từ)\b/, out = [], old = e => /\(mẫu\)|\[Mẫu\]/.test(e.closest('li, tr, .origin, .chan, section, h1, h2')?.textContent ?? '')
-      const say = (t, e, how) => { const s = t.replaceAll('Tìm Ngách', '').replaceAll('Tiếng Việt', '').replaceAll('Ngôn ngữ', ''); if ((viet.test(s) || plain.test(s)) && !/\(mẫu\)|\[Mẫu\]/.test(t) && !old(e)) out.push(`${how}: ${t.trim().slice(0, 120)}`) }
+      const say = (t, e, how) => { const s = t.replaceAll('Creator Manager', '').replaceAll('Tiếng Việt', '').replaceAll('Ngôn ngữ', ''); if ((viet.test(s) || plain.test(s)) && !/\(mẫu\)|\[Mẫu\]/.test(t) && !old(e)) out.push(`${how}: ${t.trim().slice(0, 120)}`) }
       const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) if (!/^(SCRIPT|STYLE)$/.test(w.currentNode.parentElement.tagName)) say(w.currentNode.data, w.currentNode.parentElement, 'chữ')
       for (const e of document.querySelectorAll('*')) for (const a of ['aria-label', 'title', 'placeholder', 'alt', 'aria-description', 'aria-valuetext', 'aria-roledescription']) if (e.hasAttribute(a)) say(e.getAttribute(a), e, a)
       // Chữ dài hơn chỗ chứa mà không phải chỗ cố ý cắt bằng ba chấm
@@ -38,7 +38,7 @@ export async function speaking({ app, p, data, shot, nav, out }) {
   await pick.evaluate(e => e.scrollIntoView({ block: 'center' })); await shot('l0-chon-tieng'); await pick.selectOption('en'); await main.getByRole('heading', { name: 'Settings', exact: true }).waitFor(); assert.deepEqual(await names(), EN); assert.equal(await p.evaluate(() => document.documentElement.lang), 'en'); await shot('l1-vua-doi')
   await app.evaluate(({ Notification, dialog, shell }) => { globalThis.pops = []; Notification.prototype.show = function () { globalThis.pops.push(this.title + '|' + this.body) }; shell.openExternal = async () => {}; globalThis.save = ''; dialog.showSaveDialog = async (_w, o) => { globalThis.asked = o; return { canceled: false, filePath: globalThis.save } } })
   const cfg = async t => { await nav('Settings'); await p.getByRole('group', { name: 'Settings groups' }).getByRole('button', { name: t, exact: true }).click() }
-  await cfg('Notifications'); await btn('Send a test notification').click(); await p.getByText('Test notification sent.').waitFor(); assert.deepEqual(await app.evaluate(() => globalThis.pops), ['Tìm Ngách|Notifications from the app will look like this.'])
+  await cfg('Notifications'); await btn('Send a test notification').click(); await p.getByText('Test notification sent.').waitFor(); assert.deepEqual(await app.evaluate(() => globalThis.pops), ['Creator Manager|Notifications from the app will look like this.'])
 
   // AI giả, Google Trends giả và Wikipedia giả
   await talk(app); await app.evaluate(({ net }, feed) => { const real = net.fetch, json = x => new Response(JSON.stringify(x), { headers: { 'content-type': 'application/json' } }); globalThis.asks = []; net.fetch = async (u, o) => {

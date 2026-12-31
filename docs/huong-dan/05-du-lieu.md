@@ -26,7 +26,7 @@ Thư mục `%APPDATA%\TimNgach` (thường là `C:\Users\<tên>\AppData\Roaming\
 
 Ngoài thư mục đó:
 
-- Ảnh bìa tải về: `Ảnh\Tìm Ngách`, hoặc nơi người dùng chọn (khóa `noiluu`).
+- Ảnh bìa tải về: `Ảnh\Creator Manager`, hoặc nơi người dùng chọn (khóa `noiluu`).
 - Bản sao lưu: thư mục người dùng chọn.
 - Bản cập nhật đang tải: `%LOCALAPPDATA%\tim-ngach-youtube-updater`.
 
@@ -132,7 +132,7 @@ JSON, kiểu `Backup` trong [`src/core/backup.ts`](../../src/core/backup.ts):
 
 ```
 {
-  app: "timngach", format: 1, version: "1.25.0", at: <mili giây>,
+  app: "timngach", format: 1, version: "1.26.0", at: <mili giây>,
   real:   { niches, items, alerts, keywords, follows, queue, ideas, scripts } hoặc null,
   sample: { ...như trên } hoặc null,
   shared: { settings: { filters, danhcho, dich, theme, canhan }, files: [CSV đã nhập] }

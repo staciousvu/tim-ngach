@@ -75,7 +75,7 @@ function Telling() {
       <Toggle icon="refresh" title={tr('Ngách tự quét có video mới xuất hiện')} on={t.niche} set={niche => set({ niche })} />
       <p className="muted">{tr('App kiểm tra mỗi ngày một lần, khi đang mở hoặc chạy nền. Lúc bạn đang dùng app thì tin có video mới hiện ngay trong app. Tắt báo thì nhãn Mới và con số trong menu vẫn còn.')}</p>
       {!app.boot.background && <Background />}
-      <Row icon="info" title={tr('Thử xem thông báo có hiện không')} note={tr('Nếu không thấy, mở Cài đặt của Windows, vào Hệ thống, Thông báo và bật cho Tìm Ngách.')}><button onClick={() => app.run(async () => { await call('tryNotice'); app.toast(tr('Đã gửi một thông báo thử.')) })}>{tr('Gửi thử một thông báo')}</button></Row></section>
+      <Row icon="info" title={tr('Thử xem thông báo có hiện không')} note={tr('Nếu không thấy, mở Cài đặt của Windows, vào Hệ thống, Thông báo và bật cho Creator Manager.')}><button onClick={() => app.run(async () => { await call('tryNotice'); app.toast(tr('Đã gửi một thông báo thử.')) })}>{tr('Gửi thử một thông báo')}</button></Row></section>
     <section><h3>{tr('Giờ yên tĩnh')}</h3>
       <Toggle icon="yen" title={tr('Không hiện thông báo trong khung giờ này')} note={tr('Thông báo tới trong lúc này được giữ lại và hiện khi hết giờ yên tĩnh.')} on={t.quiet} set={quiet => set({ quiet })} />
       <Row icon="gio" title={tr('Khung giờ')}><div className="hours"><select aria-label={tr('Yên tĩnh từ')} value={t.from} disabled={!t.quiet} onChange={e => set({ from: +e.target.value })}>{HOURS.filter(h => h !== t.to).map(h => <option key={h} value={h}>{hour(h)}</option>)}</select>{tr('đến')}
@@ -132,7 +132,7 @@ type Backups = { dir: string | null; last: number | null; error: string | null; 
 function Downloads() {
   const app = useApp(), dir = app.boot.saveDir, pick = () => app.run(async () => { const b = await call<Boot | null>('pickSaveDir'); if (b) app.setBoot(b) })
   return <section><h3>{tr('File tải về')}</h3>
-    <Row icon="folder" title={tr('Nơi lưu file tải về')} note={dir ? <span className="path">{dir}</span> : tr('Ảnh bìa đang vào Ảnh\\Tìm Ngách, file Excel và PDF mở ở Tài liệu. Bạn có thể chọn ổ đĩa khác.')} below={dir && <p className="muted">{tr('Ảnh bìa lưu thẳng vào đây. File Excel và PDF mở sẵn ở đây để bạn đặt tên. Các file đã tải trước đó vẫn nằm ở chỗ cũ.')}</p>}>
+    <Row icon="folder" title={tr('Nơi lưu file tải về')} note={dir ? <span className="path">{dir}</span> : tr('Ảnh bìa đang vào Ảnh\\Creator Manager, file Excel và PDF mở ở Tài liệu. Bạn có thể chọn ổ đĩa khác.')} below={dir && <p className="muted">{tr('Ảnh bìa lưu thẳng vào đây. File Excel và PDF mở sẵn ở đây để bạn đặt tên. Các file đã tải trước đó vẫn nằm ở chỗ cũ.')}</p>}>
       <button onClick={pick}>{dir ? tr('Đổi thư mục') : tr('Chọn thư mục')}</button>{dir && <button onClick={() => app.run(async () => app.setBoot(await call('clearSaveDir')))}>{tr('Về mặc định ban đầu')}</button>}</Row></section>
 }
 function Backup() {

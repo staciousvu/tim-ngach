@@ -14,7 +14,7 @@ Dành cho người dùng app. Không cần biết lập trình.
 ## Cài app
 
 1. Mở [trang phát hành trên GitHub](https://github.com/staciousvu/tim-ngach/releases/latest).
-2. Tải file `TimNgach-Setup-<số bản>.exe`.
+2. Tải file `CreatorManager-Setup-<số bản>.exe`.
 3. Mở file vừa tải. Windows có thể hiện khung xanh "Windows protected your PC" vì bộ cài chưa có chữ ký số trả tiền. Bấm **More info**, rồi **Run anyway**.
 4. Chọn thư mục cài, bấm Install. Nếu cài vào `C:\Program Files`, Windows sẽ hỏi quyền: bấm **Yes**.
 
@@ -84,7 +84,7 @@ Bên trái là danh sách nhóm, bên phải là nội dung. Mọi lựa chọn 
 ### Thông báo
 
 - Ba công tắc: video hoặc kênh chạm mốc bạn đặt; kênh theo dõi có video mới; ngách tự quét có video mới. Tắt báo thì nhãn **Mới** và con số trong menu vẫn còn.
-- **Gửi thử một thông báo:** nếu không thấy, mở Cài đặt của Windows, vào Hệ thống, Thông báo, bật cho Tìm Ngách.
+- **Gửi thử một thông báo:** nếu không thấy, mở Cài đặt của Windows, vào Hệ thống, Thông báo, bật cho Creator Manager.
 - **Giờ yên tĩnh:** thông báo tới trong khung giờ này được giữ lại, hết giờ mới hiện. Khung giờ vắt qua nửa đêm được (ví dụ 22 giờ đến 7 giờ).
 
 ### API key
@@ -97,10 +97,10 @@ Thêm, xóa key và chọn AI, như hai phần ở trên.
 
 | | Chưa chọn | Đã chọn |
 |---|---|---|
-| Ảnh bìa | Vào `Ảnh\Tìm Ngách` | Vào thẳng chỗ đã chọn |
+| Ảnh bìa | Vào `Ảnh\Creator Manager` | Vào thẳng chỗ đã chọn |
 | Excel, PDF | Hộp lưu mở ở Tài liệu | Hộp lưu mở ở chỗ đã chọn, bạn vẫn đổi tên và chỗ được |
 
-- Chọn cả ổ đĩa, ví dụ `D:\`, thì app tạo và dùng `D:\Tìm Ngách`.
+- Chọn cả ổ đĩa, ví dụ `D:\`, thì app tạo và dùng `D:\Creator Manager`.
 - App thử ghi ngay lúc chọn. Chỗ nào không ghi được thì app báo và giữ chỗ cũ.
 - Đổi chỗ không chuyển các file đã tải trước đó. **Về mặc định ban đầu** để quay lại như cũ.
 

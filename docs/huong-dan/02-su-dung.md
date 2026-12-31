@@ -180,7 +180,7 @@ Rê chuột lên ảnh video, bấm **Xem ảnh** hoặc **Xem video**. Trong kh
 **Kiểu ảnh bìa:**
 
 - **Phân tích ảnh:** màu chính, độ sáng, tương phản, độ rực, chi tiết dồn về đâu, góc dưới bên phải có bị ô thời lượng che không. App chỉ tả ảnh, không chấm điểm, không đoán view.
-- **Tải ảnh** lưu vào `Ảnh\Tìm Ngách`, hoặc [nơi bạn chọn trong Cài đặt](01-cai-dat-va-key.md#dữ-liệu); tên file theo tiêu đề. Bấm **Mở thư mục** để thấy file. **Sao chép ảnh** rồi Ctrl+V vào Canva, Photoshop.
+- **Tải ảnh** lưu vào `Ảnh\Creator Manager`, hoặc [nơi bạn chọn trong Cài đặt](01-cai-dat-va-key.md#dữ-liệu); tên file theo tiêu đề. Bấm **Mở thư mục** để thấy file. **Sao chép ảnh** rồi Ctrl+V vào Canva, Photoshop.
 - **Xem cỡ điện thoại**, phóng to, thu nhỏ (cuộn chuột cũng được).
 
 **Kiểu video:** trình phát chính thức của YouTube, có quảng cáo như trên web. Cạnh video mở được **Kịch bản** và **Bình luận**. Một số video chủ kênh không cho phát ngoài YouTube; khi đó bấm **Mở ở trình duyệt**.

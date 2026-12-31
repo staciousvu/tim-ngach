@@ -56,7 +56,6 @@ Chưa cái nào được duyệt để dựng. Trước khi làm phải hỏi l�
 - **Báo khi kênh theo dõi đổi tiêu đề hay ảnh bìa.**
 - **Danh sách kiểm tra trước khi đăng.**
 - **Trọng số tự chấm mặc định**, **màu nhấn**, **cỡ chữ** trong Cài đặt.
-- **Đổi tên app** thành Youtube Manager System. Nếu làm, xem [cách đổi tên](12-cong-thuc-sua-app.md#đổi-tên-app) và quy định của YouTube về dùng tên của họ trong tên app.
 
 ## Đã làm rồi bỏ
 
@@ -92,3 +91,4 @@ Chưa cái nào được duyệt để dựng. Trước khi làm phải hỏi l�
 | 1.23.0 | Hiệu ứng chuyển động |
 | 1.24.0 | Tiếng Anh |
 | 1.25.0 | Chọn nơi lưu file tải về |
+| 1.26.0 | Đổi tên thành Creator Manager (trước là Tìm Ngách) |

@@ -54,7 +54,7 @@ export function Viewer({ show, onClose }: { show: Showing; onClose(): void }) {
   const wheel = (e: WheelEvent) => { if (!small && Math.abs(e.deltaY) > 2) step(e.deltaY < 0 ? 1 : -1, ...spot(e)) }
   const drag = (e: PointerEvent) => { if (hold.current) { const { x, y } = hold.current; setZoom(z => fit(z.k, e.clientX - x, e.clientY - y)) } }
   const doIt = async (f: () => Promise<{ text: string; folder?: boolean } | null>) => { setBusy(true); try { setNote(await f()) } catch (e) { setNote({ text: (e as Error).message, bad: true }) } setBusy(false) }
-  const save = () => doIt(async () => { const f = await call<{ name: string; dir: string | null }>('coverSave', v.id); return { text: f.dir ? tr`Đã tải vào ${f.dir}: ${f.name}` : tr`Đã tải vào Ảnh\\Tìm Ngách: ${f.name}`, folder: true } })
+  const save = () => doIt(async () => { const f = await call<{ name: string; dir: string | null }>('coverSave', v.id); return { text: f.dir ? tr`Đã tải vào ${f.dir}: ${f.name}` : tr`Đã tải vào Ảnh\\Creator Manager: ${f.name}`, folder: true } })
   const copy = () => doIt(async () => { await call('coverCopy', v.id); return { text: tr('Đã sao chép ảnh. Bấm Ctrl+V để dán vào Canva, Photoshop hoặc tin nhắn.') } })
   // Nút không dùng được thì chỉ mờ đi chứ không khóa hẳn: khóa nút đang chọn làm con trỏ rơi mất và phím mũi tên ngừng chạy.
   const tool = (n: IconName, text: string, run: () => void, o: { on?: boolean; off?: boolean; word?: boolean } = {}) => <button className={o.word ? 'word' : undefined} aria-label={text} data-tip={o.word ? undefined : text} aria-pressed={o.on} aria-disabled={o.off} onClick={() => { if (!o.off) run() }}><Icon n={n} />{o.word && text}</button>

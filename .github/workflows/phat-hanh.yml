@@ -31,4 +31,4 @@ jobs:
         run: |
           V="${GITHUB_REF_NAME#v}"
           node --input-type=module -e "import { readFileSync, writeFileSync } from 'node:fs'; import { changes } from './src/core/update.ts'; writeFileSync('ghi-chu.md', changes(readFileSync('build/release-notes.md', 'utf8'), '0.0.0')[0].lines.map(l => '- ' + l).join('\n'))"
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Tìm Ngách $V" --notes-file ghi-chu.md "release/TimNgach-Setup-$V.exe" "release/TimNgach-Setup-$V.exe.blockmap" release/latest.yml
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Creator Manager $V" --notes-file ghi-chu.md "release/CreatorManager-Setup-$V.exe" "release/CreatorManager-Setup-$V.exe.blockmap" release/latest.yml

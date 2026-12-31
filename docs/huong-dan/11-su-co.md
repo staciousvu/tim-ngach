@@ -71,11 +71,11 @@ Xem lời báo lỗi trong Cài đặt, Dữ liệu. Thường do thư mục đ�
 
 ## Thông báo và chạy nền
 
-**Không có thông báo.** Kiểm tra lần lượt: công tắc trong Cài đặt, Thông báo; giờ yên tĩnh; nút **Gửi thử một thông báo**; Cài đặt của Windows, Hệ thống, Thông báo, Tìm Ngách; Do Not Disturb của Windows. Cửa sổ app đang mở phía trước thì tin video mới chỉ hiện trong app.
+**Không có thông báo.** Kiểm tra lần lượt: công tắc trong Cài đặt, Thông báo; giờ yên tĩnh; nút **Gửi thử một thông báo**; Cài đặt của Windows, Hệ thống, Thông báo, Creator Manager; Do Not Disturb của Windows. Cửa sổ app đang mở phía trước thì tin video mới chỉ hiện trong app.
 
 **Cập nhật hằng ngày không chạy.** Chỉ chạy khi app đang mở hoặc đang chạy nền, và có key YouTube thật. Mỗi ngày một lần.
 
-**App không tự mở cùng Windows.** Xem Task Manager, tab Startup apps: mục Tìm Ngách có thể đang bị tắt ở đó. App chỉ tạo lại mục đã mất, không bật lại mục bạn đã tắt.
+**App không tự mở cùng Windows.** Xem Task Manager, tab Startup apps: mục Creator Manager có thể đang bị tắt ở đó. App chỉ tạo lại mục đã mất, không bật lại mục bạn đã tắt.
 
 **Biểu tượng hiện hình Electron thay vì con mèo.** Windows nhớ biểu tượng cũ, hoặc có lối tắt của bản chạy thử. Bỏ ghim rồi ghim lại từ menu Start.
 

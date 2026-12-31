@@ -2,6 +2,16 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.26.0
+- App đổi tên thành Creator Manager. Tên mới hiện ở cửa sổ, menu Start, màn hình chính, thông báo và khay hệ thống.
+- Ngách, key, ghi chú, lịch sao lưu và mọi lựa chọn của bạn giữ nguyên. App vẫn tự cập nhật như trước.
+- Nếu chưa chọn nơi lưu, ảnh bìa tải về từ nay vào Ảnh\Creator Manager. Ảnh đã tải trước đó vẫn nằm trong Ảnh\Tìm Ngách.
+- Nếu bạn đã ghim app vào thanh Taskbar mà vẫn thấy tên cũ, bỏ ghim rồi ghim lại.
+* The app is now called Creator Manager. The new name shows in the window, the Start menu, the desktop, notifications and the system tray.
+* Your niches, keys, notes, backup schedule and all your choices stay the same. The app keeps updating itself as before.
+* If you have not chosen a folder, new thumbnails go to Pictures\Creator Manager. Thumbnails you saved earlier are still in Pictures\Tìm Ngách.
+* If you pinned the app to the taskbar and still see the old name, unpin it and pin it again.
+
 ## 1.25.0
 - Bạn chọn được ổ đĩa hoặc thư mục để lưu file tải về: Cài đặt, Dữ liệu, dòng Nơi lưu file tải về.
 - Ảnh bìa lưu thẳng vào chỗ bạn chọn. Khi xuất Excel hoặc PDF, hộp lưu mở sẵn ở đó.

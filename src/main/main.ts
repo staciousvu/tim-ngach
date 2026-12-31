@@ -159,7 +159,7 @@ async function cover(id: string): Promise<Cover> {
   return c
 }
 async function saveCover(id: string): Promise<{ name: string; dir: string | null }> {
-  const c = await cover(id), own = saveDir(), dir = own ?? join(process.env.TIMNGACH_DATA ? dataDir : app.getPath('pictures'), 'Tìm Ngách'), name = safeName(ctx.store.video(id)?.title ?? '', id)
+  const c = await cover(id), own = saveDir(), dir = own ?? join(process.env.TIMNGACH_DATA ? dataDir : app.getPath('pictures'), 'Creator Manager'), name = safeName(ctx.store.video(id)?.title ?? '', id)
   try {
     mkdirSync(dir, { recursive: true })
     for (let n = 1; ; n++) {
@@ -168,7 +168,7 @@ async function saveCover(id: string): Promise<{ name: string; dir: string | null
       if (!had) writeFileSync(file, c.bytes)
       lastCover = file; return { name: basename(file), dir: own }
     }
-  } catch { throw new AppError('other', own ? tr`Không ghi được ảnh vào ${own}. Kiểm tra ổ đĩa còn cắm và còn chỗ, hoặc đổi nơi lưu trong Cài đặt, Dữ liệu.` : tr('Không ghi được ảnh vào thư mục Ảnh\\Tìm Ngách. Kiểm tra ổ đĩa còn chỗ rồi thử lại.')) }
+  } catch { throw new AppError('other', own ? tr`Không ghi được ảnh vào ${own}. Kiểm tra ổ đĩa còn cắm và còn chỗ, hoặc đổi nơi lưu trong Cài đặt, Dữ liệu.` : tr('Không ghi được ảnh vào thư mục Ảnh\\Creator Manager. Kiểm tra ổ đĩa còn chỗ rồi thử lại.')) }
 }
 async function importCsv(): Promise<number | null> {
   const r = await dialog.showOpenDialog(win!, { properties: ['openFile'], filters: [{ name: 'CSV', extensions: ['csv', 'tsv', 'txt'] }] })
@@ -231,7 +231,7 @@ const backups = () => { const k = keep(), found = k.dir ? (() => { try { return 
 let picked: Backup | null = null
 function readBackup(file: string) {
   let raw: string
-  try { if (statSync(file).size > 200_000_000) throw new AppError('input', tr('File này quá lớn, không phải bản sao lưu của Tìm Ngách.')); raw = readFileSync(file, 'utf8') }
+  try { if (statSync(file).size > 200_000_000) throw new AppError('input', tr('File này quá lớn, không phải bản sao lưu của Creator Manager.')); raw = readFileSync(file, 'utf8') }
   catch (e) { throw e instanceof AppError ? e : new AppError('other', tr('Không mở được file này.')) }
   picked = unpack(raw); return summary(picked)
 }
@@ -443,7 +443,7 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   update: () => { const said = risen; risen = null; return { status: updates.status, said } },
   updateCheck: () => { void updates.check() },
   updateInstall: () => updates.install(),
-  tryNotice: () => pop({ title: 'Tìm Ngách', body: tr('Thông báo của app sẽ hiện như thế này.'), page: 'caidat', at: Date.now() }),
+  tryNotice: () => pop({ title: 'Creator Manager', body: tr('Thông báo của app sẽ hiện như thế này.'), page: 'caidat', at: Date.now() }),
   openLink: (url: string) => { const u = new URL(url); if (u.protocol === 'https:' && LINKS.includes(u.hostname)) return shell.openExternal(u.href) },
 }
 ipcMain.handle('api', async (e, name: string, args: unknown[]) => {
@@ -493,11 +493,11 @@ function makeTray() {
   if (!background()) { tray?.destroy(); tray = null; return }
   if (tray) return
   tray = new Tray(nativeImage.createFromPath(join(__dirname, 'icon.png')).resize({ width: 16, height: 16 }))
-  tray.setToolTip('Tìm Ngách'); tray.on('click', show); trayMenu()
+  tray.setToolTip('Creator Manager'); tray.on('click', show); trayMenu()
 }
 /** Đổi ngôn ngữ thì menu ở khay hệ thống viết lại theo. */
 const trayMenu = () => {
-  tray?.setContextMenu(Menu.buildFromTemplate([{ label: tr('Mở Tìm Ngách'), click: show }, { label: tr('Thoát'), click: () => { quitting = true; app.quit() } }]))
+  tray?.setContextMenu(Menu.buildFromTemplate([{ label: tr('Mở Creator Manager'), click: show }, { label: tr('Thoát'), click: () => { quitting = true; app.quit() } }]))
 }
 /** Chỗ đặt cửa sổ là chuyện riêng của từng máy nên không vào bản sao lưu. wide: lần trước đang phóng to, chờ hiện ra thì phóng to lại. */
 let wide = false, moving: NodeJS.Timeout | undefined
@@ -505,7 +505,7 @@ function keepPlace() { if (win && !win.isDestroyed() && !win.isMinimized()) pref
 function createWindow(hidden = false) {
   const last = (() => { try { return JSON.parse(prefs.setting('cuaso') ?? 'null') } catch { return null } })(), main = screen.getPrimaryDisplay()
   wide = last?.max === true
-  win = new BrowserWindow({ ...place(last, [main, ...screen.getAllDisplays().filter(d => d.id !== main.id)].map(d => d.workArea)), minWidth: 900, minHeight: 600, show: false, backgroundColor: nativeTheme.shouldUseDarkColors ? '#1c2227' : '#eaf2f8', titleBarStyle: 'hidden', titleBarOverlay: overlay(), title: 'Tìm Ngách', icon: join(__dirname, 'icon.png'), autoHideMenuBar: true,
+  win = new BrowserWindow({ ...place(last, [main, ...screen.getAllDisplays().filter(d => d.id !== main.id)].map(d => d.workArea)), minWidth: 900, minHeight: 600, show: false, backgroundColor: nativeTheme.shouldUseDarkColors ? '#1c2227' : '#eaf2f8', titleBarStyle: 'hidden', titleBarOverlay: overlay(), title: 'Creator Manager', icon: join(__dirname, 'icon.png'), autoHideMenuBar: true,
     webPreferences: { preload: join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false } })
   win.setMenu(null)
   if (!hidden) win.once('ready-to-show', show)

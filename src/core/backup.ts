@@ -32,7 +32,7 @@ export function pack(real: Store | null, sample: Store | null, prefs: Store, ver
 /** Chưa có gì của người dùng thì không tự sao lưu, để không đẩy mất các bản cũ còn dữ liệu. */
 export const worthSaving = (b: Backup) => !empty(b.real) || !empty(b.sample) || b.shared.files.length > 0 || !!b.shared.settings.filters
 
-const bad = () => new AppError('input', tr('File này không phải bản sao lưu của Tìm Ngách, hoặc đã bị hỏng.'))
+const bad = () => new AppError('input', tr('File này không phải bản sao lưu của Creator Manager, hoặc đã bị hỏng.'))
 const list = (v: unknown): any[] => Array.isArray(v) ? v : [], when = (v: unknown) => typeof v === 'number' && v > 0 ? v : 0
 const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null, text = (v: unknown, max = 100_000) => typeof v === 'string' ? v.slice(0, max) : ''
 const id = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{1,40}$/.test(v)
