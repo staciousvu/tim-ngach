@@ -340,3 +340,9 @@ Các chỗ sửa cho hợp lý:
 - Mỗi key là một ô đóng mở được, đầu ô ghi đã có key hay chưa. Vừa chọn một AI chưa có key thì ô của nó tự mở.
 - Cuộn trang thì danh sách nhóm vẫn ở trong tầm mắt. Cửa sổ hẹp thì nút chỉnh xuống dưới chữ, riêng công tắc vẫn ở bên phải.
 - Bài thử: `tests/openai.test.ts` và `node tests/e2e.mjs --cai-dat`, dùng ChatGPT và Gemini giả lập.
+
+## Bổ sung 1.22.1: logo mới
+
+- Người dùng chọn logo con mèo đen từ một hình có sẵn, bỏ nền và bóng, thêm viền trắng mỏng. Hình được vẽ lại bằng nét ở `assets/icon.svg`; `assets/icon.png` (512×512, nền trong suốt) xuất ra từ đó.
+- Viền trắng dày khoảng 4% khung hình: mảnh hơn thì ở cỡ 16 điểm trên nền tối không còn thấy hình con mèo.
+- Thanh tác vụ, góc cửa sổ, khay hệ thống và bộ cài đều dùng chung `assets/icon.png`. Góc cửa sổ bỏ bo góc và tăng từ 16 lên 20 điểm để không cắt mất tai mèo.

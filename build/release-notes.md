@@ -2,6 +2,9 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.22.1
+- App có logo mới là con mèo đen, viền trắng mỏng để nền sáng hay tối đều nhìn rõ.
+
 ## 1.22.0
 - Dùng được ChatGPT. Vào Cài đặt, API key, chọn Gemini, ChatGPT hoặc Claude ở dòng AI dùng trong app rồi thêm key của AI đó.
 - AI bạn chọn làm mọi việc: gợi ý chủ đề, chia nhỏ ngách, dịch và góp ý. Đổi AI lúc nào cũng được. Nếu AI đang chọn chưa có key, app tạm dùng AI khác đã có key và nói rõ.
