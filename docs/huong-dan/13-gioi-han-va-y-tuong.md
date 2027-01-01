@@ -25,10 +25,12 @@
 ## Giới hạn do cách dựng app
 
 - Chỉ chạy trên Windows. Biểu tượng, phông chữ, thông báo, mã hóa key đều dựa vào Windows.
-- Một người dùng, một máy. Không đồng bộ; chuyển máy bằng file sao lưu.
+- Mỗi máy một người dùng, không có tài khoản. Không đồng bộ; chuyển máy bằng file sao lưu, đưa một ngách cho người khác bằng file ngách.
+- App không có máy chủ nên không tự nhận được báo lỗi: người dùng phải tự sao chép rồi gửi.
 - Chỉ video dài.
 - Việc hằng ngày và danh sách chờ chỉ chạy khi app đang mở hoặc chạy nền.
 - Bộ cài không có chữ ký số.
+- Bài hướng dẫn trong khung của mèo hỗ trợ chỉ có tiếng Việt. App để tiếng Anh thì tên mục đổi sang tiếng Anh, nội dung vẫn tiếng Việt và có dòng báo.
 - Giao diện chỉ có tiếng Việt và tiếng Anh. Kịch bản của video và bài bạn tự viết thì dịch được sang 20 tiếng của 30 nước trong app.
 - AI viết kịch bản không tra mạng, chỉ viết theo trí nhớ và tài liệu bạn dán vào. Vì vậy mới có phần Chỗ cần kiểm tra.
 - Trợ lý chat không tra mạng, không xem số liệu YouTube trong app và không tự bấm gì giúp bạn. Claude không đọc được Word, Excel, PowerPoint.
@@ -52,6 +54,7 @@ Những chỗ có thể hỏng mà không do ai sửa mã:
 
 Chưa cái nào được duyệt để dựng. Trước khi làm phải hỏi lại chủ app.
 
+- **Bản tiếng Anh của tài liệu hướng dẫn**, để khung hỗ trợ đọc được khi app để tiếng Anh.
 - **Số liệu kênh của bạn:** đăng nhập kênh của chính mình để xem số thật. Cần đăng nhập Google, là một phần việc lớn.
 - **Soát kịch bản bằng AI** trước khi thu tiếng.
 - **Bảng cảnh:** mỗi đoạn kịch bản cần hình gì, tìm ở đâu.
@@ -70,7 +73,8 @@ Chưa cái nào được duyệt để dựng. Trước khi làm phải hỏi l�
 
 - **Ghi chú theo phút** trong khung xem video: bỏ theo yêu cầu của chủ app. Không đưa lại.
 - **Shorts:** bỏ hẳn khỏi tìm kiếm và danh sách kênh.
-- **Đếm lượt và chặn khi gần hết:** bỏ vì app chỉ một người dùng.
+- **Đếm lượt và chặn khi gần hết:** bỏ vì mỗi người dùng key riêng của mình.
+- **Hộp "Theo dõi ngách hằng ngày?"** lúc mở app lần đầu: thay bằng công tắc ở bước cuối của màn hình chào.
 - **Nghe video theo từng đoạn để lấy kịch bản:** thay bằng một câu hỏi cho cả video.
 
 ## Các mốc phát triển
@@ -108,3 +112,4 @@ Chưa cái nào được duyệt để dựng. Trước khi làm phải hỏi l�
 | 1.31.0 | Hộp Kịch bản bốn thẻ (tìm chữ, song song, tải về, ý chính, hỏi AI, viết bài từ mẫu), hiện từng bước đang làm, gọi đúng AI và model đã chọn, nút nào cũng có biểu tượng |
 | 1.32.0 | Dịch kịch bản của video sang 20 tiếng, mỗi tiếng một bản riêng, xem song ngữ trong hộp Kịch bản |
 | 1.33.0 | Trang Chat với AI, nhóm Về bạn trong Cài đặt, đính kèm ảnh và tệp, khóa model chưa dùng được kèm lý do |
+| 1.34.0 | Mèo hỗ trợ ở góc màn hình, màn hình chào và đồng ý điều khoản, gửi ngách cho người khác bằng file, nút Báo lỗi |

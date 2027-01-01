@@ -13,6 +13,7 @@ import { type ChannelRow, type Filter, openFilter, packFilter, type StoredFilter
 import { change, type Change, cleanDraft, type Draft, fresh, loses, nextId, stale } from '../core/draft.ts'
 import { cleanIdea, stamp } from '../core/ideas.ts'
 import { askGemini, checkGemini, pullNext } from '../core/gemini.ts'
+import { type Gift, inside, open as openGift, type Parts, put, wrap } from '../core/gift.ts'
 import { GUIDES, readGuide, type Section } from '../core/guide.ts'
 import { Spares } from '../core/spare.ts'
 import { hintLang, type Known } from '../core/hints.ts'
@@ -38,7 +39,9 @@ import { category, categoryId, catTerm, DEFAULT_CATS, isGap, langOf, type Transl
 import { ANY, COUNTRIES } from '../core/places.ts'
 import { type Ai, AI_NAME, AIS, cleanPrefs, DAYS, hasNews, isQuiet, linkModel, newsText, type Page, place, type Prefs } from '../core/prefs.ts'
 import { fetchTrends, type Trend } from '../core/trends.ts'
-import { newer, type Source as Shelf, Updates } from '../core/update.ts'
+import { Faults, report, type Scene } from '../core/report.ts'
+import { agreed, TERMS } from '../core/terms.ts'
+import { newer, recent, type Source as Shelf, Updates } from '../core/update.ts'
 import { articleUrl, LANGS, lastMonth, type Month, read, type Title, type Topic, Wiki, yearly } from '../core/wiki.ts'
 import { clean } from '../core/words.ts'
 import { YouTubeApi, type YouTube } from '../core/youtube.ts'
@@ -87,8 +90,10 @@ function open() {
   const service = new Service(store, yt)
   ctx = { sample, store, yt, service, queue: new Queue(store, service, () => win?.webContents.send('queue')) }
 }
+/** Chưa đồng ý điều khoản thì app không tự hỏi YouTube. */
+const consent = () => agreed(prefs.setting('dongy'))
 async function runQueue() {
-  const q = ctx.queue
+  const q = ctx.queue; if (!consent()) return
   try { if (await q.run() && q === ctx.queue) win?.webContents.send('changed', tr('Đã quét xong danh sách chờ.')) } catch (e) { console.error('queue', (e as Error).message) }
 }
 const translated = (): Translated => { try { return JSON.parse(prefs.setting('dich') ?? '{}') } catch { return {} } }
@@ -131,7 +136,7 @@ const applyTheme = () => { nativeTheme.themeSource = theme() === 'auto' ? 'syste
 const overlay = () => ({ color: '#00000000', symbolColor: nativeTheme.shouldUseDarkColors ? '#f5f5f5' : '#1b1b1b', height: 39 })
 /** Các model đang không dùng được, để trang chat không cho chọn và nói rõ vì sao. */
 const down = (): Down => Object.fromEntries(AIS.flatMap(ai => { const keys = keysOf(ai); return MODELS[ai].flatMap(m => { const r = spares.down(ai, m.id, keys); return r ? [[m.id, r]] : [] }) }))
-const boot = () => ({ sample: ctx.sample, hasClaude: !!getKey('claude'), hasGemini: !!getKey('gemini'), hasChatgpt: !!getKey('chatgpt'), keys: Object.fromEntries(AIS.map(k => [k, keysOf(k).map(v => ({ tail: v.slice(-4), rest: spares.state(v) }))])), down: down(), background: background(), askedBackground: prefs.setting('background') !== null, theme: theme(), version: app.getVersion(), saveDir: saveDir(), prefs: personal() })
+const boot = () => ({ sample: ctx.sample, hasClaude: !!getKey('claude'), hasGemini: !!getKey('gemini'), hasChatgpt: !!getKey('chatgpt'), keys: Object.fromEntries(AIS.map(k => [k, keysOf(k).map(v => ({ tail: v.slice(-4), rest: spares.state(v) }))])), down: down(), agreed: consent(), background: background(), askedBackground: prefs.setting('background') !== null, theme: theme(), version: app.getVersion(), saveDir: saveDir(), prefs: personal() })
 /** Phần chạy nền nói cùng ngôn ngữ với giao diện. */
 const speak = () => { const l = personal().lang; if (l !== lang()) { setLang(l); trayMenu() } }
 const personal = (): Prefs => { try { return cleanPrefs(JSON.parse(prefs.setting('canhan') ?? '{}')) } catch { return cleanPrefs({}) } }
@@ -183,7 +188,7 @@ async function pickSaveDir() {
   try { mkdirSync(dir, { recursive: true }); writeFileSync(probe, ''); rmSync(probe) } catch { throw new AppError('other', tr('App không ghi được vào chỗ này. Chọn thư mục hoặc ổ đĩa khác.')) }
   prefs.setSetting('noiluu', dir); return boot()
 }
-const KIND = { xlsx: 'Excel', pdf: 'PDF', txt: 'File chữ', srt: 'File phụ đề' }
+const KIND = { xlsx: 'Excel', pdf: 'PDF', txt: 'File chữ', srt: 'File phụ đề', json: 'File ngách' }
 async function save(name: string, ext: keyof typeof KIND, make: () => Promise<Uint8Array | string>): Promise<string | null> {
   const r = await dialog.showSaveDialog(win!, { defaultPath: join(ready(saveDir()) ?? app.getPath('documents'), `${safeName(name, 'Ngach')}.${ext}`), filters: [{ name: tr(KIND[ext]), extensions: [ext] }] })
   if (r.canceled || !r.filePath) return null
@@ -191,6 +196,16 @@ async function save(name: string, ext: keyof typeof KIND, make: () => Promise<Ui
   try { writeFileSync(r.filePath, data) } catch { throw new AppError('other', tr('Không ghi được file. Nếu file đang mở trong Excel hoặc trình đọc PDF, hãy đóng rồi thử lại.')) }
   return r.filePath
 }
+/** File ngách vừa lưu, để mở thư mục chứa nó. given: file ngách vừa mở, chờ người dùng xem rồi mới thêm. */
+let lastGift = '', given: Gift | null = null
+function readGift(file: string) {
+  let raw: string
+  try { if (statSync(file).size > 50_000_000) throw new AppError('input', tr('File này quá lớn, không phải file ngách của Creator Manager.')); raw = readFileSync(file, 'utf8') }
+  catch (e) { throw e instanceof AppError ? e : new AppError('other', tr('Không mở được file này.')) }
+  given = openGift(raw); return inside(given)
+}
+/** Lỗi đã báo từ lúc mở app, để kèm vào bản báo lỗi. */
+const faults = new Faults()
 // Ảnh bìa chỉ nằm trong bộ nhớ khi đang xem. Chỉ ghi ra ổ đĩa đúng tấm người dùng bấm Tải ảnh.
 const covers = new Map<string, Cover>(); let lastCover = ''
 async function cover(id: string): Promise<Cover> {
@@ -359,6 +374,10 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
     return by(got)
   },
   ideas: () => { ctx.store.purge(Date.now()); return ctx.store.ideas().map(i => ({ ...i, videos: i.refs.map(r => ctx.store.video(r)) })) },
+  /** Cho con mèo hỗ trợ: tài liệu hướng dẫn, có gì mới ở bản đang dùng, và video hoặc kênh của một link dán vào. */
+  manual: () => guide(),
+  news: () => { try { return recent(readFileSync(join(__dirname, 'release-notes.md'), 'utf8'), app.getVersion(), 3) } catch { return [] } },
+  byLink: (link: string) => ctx.service.lookup(String(link).slice(0, 500)),
   addIdea: (x: Partial<Idea>) => newIdea(x),
   patchIdea: (id: number, p: Partial<Idea>) => { const now = Date.now(), old = idea(id), next = { ...old, ...cleanIdea(p), updatedAt: now }, x = old.stage === 'dang' ? next : stamp(next, now); ctx.store.saveIdea(x); return x },
   /** Ý tưởng ghi chung một ô ở ngách từ bản cũ: mỗi dòng thành một ý tưởng. */
@@ -507,6 +526,22 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   clearSaveDir: () => { prefs.setSetting('noiluu', ''); return boot() },
   exportRows: (rows: Row[]) => save(tr('Kết quả tìm ngách'), 'xlsx', () => rowsToExcel(rows, ctx.sample)),
   exportNiches: () => { ctx.store.purge(Date.now()); return save(tr('Ngách đã lưu'), 'xlsx', () => nichesToExcel(ctx.store.niches().map(n => ({ niche: n, items: ctx.store.items(n.id), ideas: ideasOf(n.id).map(i => i.title) })), ctx.sample)) },
+  /** Ghi một ngách ra file để gửi cho người khác. Trả về tên file, null là người dùng đổi ý. */
+  giftSend: async (id: number, p: Partial<Parts>) => {
+    const part = (k: keyof Parts) => p?.[k] === true, file = await save(`Creator Manager - ${niche(id).name}`, 'json', async () => JSON.stringify(wrap(ctx.store, id, { notes: part('notes'), ratings: part('ratings'), ideas: part('ideas'), items: part('items'), by: part('by') }, { version: app.getVersion(), at: Date.now(), by: personal().me.name, sample: ctx.sample })))
+    if (!file) return null
+    lastGift = file; return basename(file)
+  },
+  giftShow: () => { if (!existsSync(lastGift)) throw new AppError('notfound', tr('File vừa lưu không còn trong thư mục.')); shell.showItemInFolder(lastGift) },
+  giftPick: async () => {
+    const r = await dialog.showOpenDialog(win!, { title: tr('Chọn file ngách'), defaultPath: app.getPath('downloads'), properties: ['openFile'], filters: [{ name: tr(KIND.json), extensions: ['json'] }] }); return r.canceled || !r.filePaths[0] ? null : readGift(r.filePaths[0])
+  },
+  giftPut: () => {
+    if (!given) throw new AppError('input', tr('Chọn file ngách trước.'))
+    const { id, name, back } = put(ctx.store, given, Date.now()), more = given.items.length > 0 && !ctx.sample; given = null
+    if (more) void refresh(ctx.store, ctx.yt, Date.now()).then(r => { goals(r.fired); win?.webContents.send('changed', null) }, e => win?.webContents.send('changed', e instanceof AppError ? tr`Chưa lấy được tên và số liệu của các mẫu. ${e.message}` : null))
+    return { id, name, undo: undoable(back) }
+  },
   exportPdf: (id: number) => { const d = detail(id); return save(d.niche.name, 'pdf', () => pdf(nicheToHtml(d.niche, d.items, Date.now(), ctx.sample, d.ideas.map(i => i.title)))) },
   exportChannels: (list: ChannelRow[]) => save(tr('Kênh tìm thấy'), 'xlsx', () => channelsToExcel(list, ctx.sample)),
   keywords: () => ctx.store.keywords(),
@@ -551,13 +586,19 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
     if (k !== 'youtube' && !AIS.includes(k)) throw new AppError('input', tr('Loại key không đúng.'))
     if (!/^[\x21-\x7e]{20,}$/.test(v)) throw new AppError('input', tr('Key này không đúng dạng. Sao chép lại toàn bộ key.'))
     if (k !== 'youtube' && keysOf(k).includes(v)) throw new AppError('input', tr('Key này đã có trong danh sách rồi.'))
-    if (k === 'youtube') await new YouTubeApi(v, http).categories('US') // thử bằng một lệnh nhẹ
+    if (k === 'youtube') await new YouTubeApi(v, http).check()
     if (k === 'gemini') await checkGemini(v, http)
     if (k === 'chatgpt') await checkChatgpt(v, http, personal().models.chatgpt)
     storeKeys(k, k === 'youtube' ? [v] : [...keysOf(k).filter(x => x !== v), v]); spares.forget(v); if (k === 'youtube') { open(); if (!ctx.queue.paused) ctx.queue.pause(false); void runQueue() } return boot()
   },
   /** at: thứ tự của key cần xóa, 0 là key chính. Xóa key chính thì key dự phòng đầu tiên lên thay. */
   clearKey: (k: KeyName, at: unknown = 0) => { if (k === 'youtube') { storeKeys(k, []); open() } else if (AIS.includes(k)) storeKeys(k, keysOf(k).filter((_, i) => i !== at)); return boot() },
+  agree: () => { prefs.setSetting('dongy', JSON.stringify({ v: TERMS, at: Date.now() })); void runQueue(); setTimeout(daily, 15_000); return boot() },
+  leave: () => { quitting = true; app.quit() },
+  fault: (m: string) => faults.note('window', String(m), Date.now()),
+  report: (said: string, s: Pick<Scene, 'page' | 'size' | 'zoom'>) => {
+    const { ai, models } = personal(); return report(String(said ?? '').slice(0, 5000), { version: app.getVersion(), windows: process.getSystemVersion(), page: String(s?.page), size: String(s?.size), zoom: Number(s?.zoom) || 100, sample: ctx.sample, ai: AI_NAME[ai], model: modelOf(ai, models[ai]).name, hasKey: keysOf(ai).length > 0, faults: faults.list() })
+  },
   setBackground: (on: boolean) => {
     prefs.setSetting('background', on ? '1' : '0')
     autoStart(on)
@@ -575,6 +616,7 @@ ipcMain.handle('api', async (e, name: string, args: unknown[]) => {
   if (e.sender !== win?.webContents || !Object.hasOwn(handlers, name)) return { ok: false, code: 'other', message: tr('Lệnh không hợp lệ.') }
   try { return { ok: true, data: await handlers[name]!(...args) } }
   catch (err) {
+    if (!(err instanceof AppError) || err.code !== 'input') faults.note(name, err instanceof AppError ? err.message : `${(err as Error)?.name}: ${(err as Error)?.message}`, Date.now()) // nhập sai thì app đã chỉ cách sửa, không phải lỗi
     if (err instanceof AppError) return { ok: false, code: err.code, message: err.message, rest: err.rest }
     console.error(name, (err as Error)?.message); return { ok: false, code: 'other', message: tr('Có lỗi trong app. Thử lại; nếu vẫn lỗi, mở lại app.') }
   }
@@ -600,7 +642,7 @@ function goals(fired: { title: string; value: number; alert: { metric: string; t
   if (personal().tell.goal) tell(fired.map(f => ({ title: tr('Đã chạm mốc bạn đặt'), body: tr`${f.title}: ${f.value.toLocaleString(locale())} ${f.alert.metric === 'views' ? tr('view') : tr('sub')} (mốc ${f.alert.target.toLocaleString(locale())})`, page: 'luu', at: Date.now() })))
 }
 async function daily() {
-  if (busy || ctx.sample) return
+  if (busy || ctx.sample || !consent()) return
   busy = true
   const store = ctx.store, before = store.unseen()
   try {
@@ -657,7 +699,7 @@ else {
   app.on('window-all-closed', () => app.quit())
   void app.whenReady().then(() => {
     playerRules()
-    prefs = new Store(join(dataDir, 'prefs.db')); room = new Room(prefs); applyTheme(); speak(); nativeTheme.on('updated', () => win?.setTitleBarOverlay(overlay())); noteVersion(); open(); makeTray(); repairAutoStart(); createWindow(process.argv.includes('--hidden') && background())
+    prefs = new Store(join(dataDir, 'prefs.db')); room = new Room(prefs); applyTheme(); speak(); nativeTheme.on('updated', () => win?.setTitleBarOverlay(overlay())); noteVersion(); open(); makeTray(); repairAutoStart(); createWindow(process.argv.includes('--hidden') && background() && consent())
     setTimeout(runQueue, 15_000); setInterval(runQueue, 60_000)
     setTimeout(daily, 15_000); setInterval(daily, 30 * 60_000)
     setTimeout(deliver, 10_000); setInterval(deliver, 60_000)

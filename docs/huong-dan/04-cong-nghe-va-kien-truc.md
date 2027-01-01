@@ -124,6 +124,9 @@ Tất cả nằm trong đối tượng `handlers` ở [`src/main/main.ts`](../..
 | Bộ lọc | `filters`, `saveFilter`, `deleteFilter` | |
 | Wikipedia | `wikiSearch`, `wikiTopic`, `wikiOthers` | |
 | Xuất | `exportRows`, `exportNiches`, `exportPdf`, `exportChannels` | |
+| Gửi, mở ngách | `giftSend`, `giftShow`, `giftPick`, `giftPut` | |
+| Lần đầu, báo lỗi | `agree`, `leave`, `report`, `fault` | |
+| Mèo hỗ trợ | `manual`, `news`, `byLink` | `manual` trả các mục hướng dẫn, `news` trả ba bản gần nhất trong `dist/release-notes.md`, `byLink` đọc link video hoặc kênh |
 | Nơi lưu file tải về | `pickSaveDir`, `clearSaveDir` | Trả về cùng thứ với `boot`. Đường dẫn chỉ đến từ hộp chọn của Windows, giao diện không gửi đường dẫn lên |
 | Sao lưu | `backups`, `backupDir`, `backupOff`, `backupNow`, `backupPick`, `backupUndo`, `backupRestore` | |
 | Cài đặt | `setKey`, `clearKey`, `setBackground`, `setTheme`, `setPrefs`, `tryNotice` | |
@@ -170,7 +173,7 @@ Thứ tự trong `main.ts`:
 2. Đặt mã ứng dụng Windows: `vn.timngach.app` cho app đã cài, `vn.timngach.thu` cho bản chạy thử. Hai mã phải khác nhau, nếu không Windows lấy nhầm biểu tượng.
 3. Xin khóa một phiên duy nhất. Mở app lần hai thì cửa sổ cũ hiện lên.
 4. Đặt luật cho trình phát YouTube, mở `prefs.db`, áp màu nền và ngôn ngữ, ghi nhận bản mới, `open()`, tạo biểu tượng khay, sửa mục khởi động cùng Windows nếu bị mất, tạo cửa sổ.
-5. Có tham số `--hidden` (khởi động cùng Windows) thì cửa sổ được tạo nhưng không hiện.
+5. Có tham số `--hidden` (khởi động cùng Windows) thì cửa sổ được tạo nhưng không hiện. Chưa đồng ý điều khoản thì vẫn hiện, để hỏi.
 
 Cửa sổ nhỏ nhất 900 × 600, ban đầu 1320 × 860, nhớ chỗ và cỡ lần trước. Màn hình cũ đã tháo thì quay về màn hình chính.
 
@@ -178,8 +181,8 @@ Cửa sổ nhỏ nhất 900 × 600, ban đầu 1320 × 860, nhớ chỗ và cỡ
 
 | Việc | Lần đầu | Lặp lại | Điều kiện |
 |---|---|---|---|
-| Danh sách chờ | 15 giây | 60 giây | Không tạm dừng, không đang đợi |
-| Cập nhật hằng ngày | 15 giây | 30 phút | Chưa chạy hôm nay, có key thật |
+| Danh sách chờ | 15 giây | 60 giây | Đã đồng ý điều khoản, không tạm dừng, không đang đợi |
+| Cập nhật hằng ngày | 15 giây | 30 phút | Đã đồng ý điều khoản, chưa chạy hôm nay, có key thật |
 | Phát thông báo đang giữ | 10 giây | 60 giây | Ngoài giờ yên tĩnh |
 | Kiểm tra bản mới | 5 giây | 30 phút | Đã qua 6 giờ từ lần trước, hoặc lần trước lỗi; công tắc đang bật |
 | Tự sao lưu | 20 giây | 30 phút | Đã chọn thư mục, đã qua 7 ngày |

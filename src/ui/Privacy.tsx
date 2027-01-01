@@ -1,0 +1,14 @@
+import { Link } from './lib.tsx'
+import { trx } from './trx.ts'
+import { tr } from '../core/lang.ts'
+
+/** Câu về điều khoản YouTube và Google. YouTube yêu cầu app luôn có các link này. */
+export const Rules = () => <p>{trx`App dùng YouTube API Services. Khi dùng app, bạn đồng ý với ${<Link href="https://www.youtube.com/t/terms">{tr('Điều khoản dịch vụ của YouTube')}</Link>}; Google xử lý dữ liệu theo ${<Link href="https://policies.google.com/privacy">{tr('Chính sách quyền riêng tư của Google')}</Link>}. App không thuộc YouTube hay Google.`}</p>
+/** Sửa danh sách này theo hướng gửi thêm gì ra ngoài thì tăng TERMS trong terms.ts để hỏi lại người dùng. */
+export const Sent = () => <ul>
+  <li>{tr('YouTube: từ khóa khi bạn quét, thể loại bạn chọn ở Dành cho bạn, các kênh bạn theo dõi. Danh sách chờ tự quét khi app đang mở. Bình luận chỉ được đọc khi bạn mở và không lưu lại.')}</li>
+  <li>{tr('Trình phát YouTube: khi bạn xem video trong app, YouTube biết bạn xem video đó như khi xem trên web.')}</li>
+  <li>{tr('Google Trends: tên nước, để lấy từ khóa đang lên. Wikipedia: chữ bạn gõ ở ô Từ khóa của Tìm ngách và ở Độ bền chủ đề.')}</li>
+  <li>{tr('AI bạn chọn, nếu đã thêm key: từ khóa, câu trả lời của bạn trong hộp gợi ý, câu cần dịch, ghi chú bạn xin góp ý và những gì bạn nhập ở trang Viết kịch bản. Dùng Ý chính, Cách kể hoặc Hỏi AI thì AI nhận kịch bản của video đó và câu bạn hỏi. Ở Chat với AI, AI nhận câu bạn hỏi, tệp bạn đính kèm, phần Về bạn, cùng ngách, ý tưởng và bài viết của bạn nếu bạn cho đọc. Gemini nhận thêm link video để lấy kịch bản khi bạn mở ô Kịch bản.')}</li>
+  <li>{tr('GitHub: app hỏi xem có bản mới không và tải về. Bạn tắt được ở Cài đặt, Giới thiệu.')}</li>
+  <li>{tr('Gửi ngách và Báo lỗi: app chỉ ghi ra file hoặc sao chép chữ. Bạn là người gửi đi.')}</li></ul>

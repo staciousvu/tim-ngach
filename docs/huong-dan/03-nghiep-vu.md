@@ -20,11 +20,14 @@
 - [Gợi ý 10 video, viết kịch bản](#gợi-ý-10-video-viết-kịch-bản)
 - [Chia nhỏ ngách, Chưa biết làm gì](#chia-nhỏ-ngách-chưa-biết-làm-gì)
 - [Sao lưu](#sao-lưu)
+- [Đồng ý điều khoản](#đồng-ý-điều-khoản)
+- [File ngách để gửi](#file-ngách-để-gửi)
+- [Bản báo lỗi](#bản-báo-lỗi)
 - [Từ điển](#từ-điển)
 
 ## App dành cho ai
 
-Một người dùng, tự làm kênh YouTube **video dài, không lộ mặt, có dùng AI**, ở nhiều nước. App không bán, không có tài khoản, không có máy chủ riêng, không thu thập gì.
+Người tự làm kênh YouTube **video dài, không lộ mặt, có dùng AI**, ở nhiều nước. Chủ app dùng cho mình và chia sẻ cho bạn bè; mỗi người dùng trên máy của mình, với key của mình. App không bán, không có tài khoản, không có máy chủ riêng, không thu thập gì.
 
 Thành công là: từ một từ khóa, một kênh hoặc một chủ đề, xem được video và kênh ở từng nước, lọc nhanh, soi đối thủ, rồi quyết định làm hay bỏ và ghi lại lý do.
 
@@ -50,12 +53,18 @@ Câu tự hỏi trước khi thêm một con số lên màn hình: *số này c�
 
 Mục **Chấm điểm tự động** trong Cài đặt chỉ có lời giải thích và link xin phép. Trong mã **không có** công thức ẩn nào và không có công tắc mở. Khi Google duyệt, phần này phải được thiết kế mới theo đúng phạm vi được cho phép. Google có thể không duyệt app cá nhân. Trong lúc chờ, người dùng chấm tay sáu mục.
 
+### Khi chia sẻ app cho người khác
+
+- **Mỗi người một key YouTube.** Chính sách cấm đưa key của mình cho người khác dùng và cấm để key trong mã nguồn mở. Kho mã này công khai nên không bao giờ được có key thật.
+- **Người dùng phải đồng ý trước khi dùng**, có link tới Điều khoản của YouTube và Chính sách quyền riêng tư của Google, và có chỗ liên hệ. Xem [Đồng ý điều khoản](#đồng-ý-điều-khoản).
+- Chính sách không có ngoại lệ cho app cá nhân hay app ít người dùng. Muốn phát rộng rãi thì nên nộp đơn kiểm duyệt của Google và mua chữ ký số cho bộ cài.
+
 ## Những điều chủ app đã chốt
 
 Đừng đảo lại các điểm này nếu chủ app chưa nói.
 
 - **Chỉ video dài, không Shorts.** Tìm kiếm chỉ dùng hai mức độ dài của YouTube: 4 đến 20 phút và trên 20 phút. Danh sách kênh đăng thì bỏ video từ 3 phút trở xuống (`LONG = 181` giây).
-- **Không đếm lượt, không tự chặn.** App chỉ một người dùng. Chỉ khi YouTube báo hết lượt thì app mới dừng.
+- **Không đếm lượt, không tự chặn.** Mỗi người dùng key riêng. Chỉ khi YouTube báo hết lượt thì app mới dừng.
 - **Không bắt chọn nước hay thể loại.** Để trống là một lựa chọn hợp lệ.
 - **Bỏ phần ghi chú theo phút trong khung xem video.** Đã làm rồi bỏ theo yêu cầu, không đưa lại.
 - **Giao diện kiểu Windows 11**, chữ tiếng Việt thường ngày, không thuật ngữ. Mọi lời báo lỗi phải nói cách xử lý.
@@ -64,6 +73,7 @@ Mục **Chấm điểm tự động** trong Cài đặt chỉ có lời giải t
 - **Chọn AI và model nào thì mọi tính năng gọi đúng cái đó.** Chủ app chốt điều này ngày 1/1/2027. App không tự đổi AI hay model, chỉ đề xuất bằng nút bấm khi cái đang chọn không dùng được. Lời báo lỗi phải nói đúng AI đang làm việc.
 - **Model chưa dùng được thì không cho chọn**, ghi rõ lý do và đề xuất model khác. Trợ lý chat đọc được phần người dùng tự ghi trong app, trả lời được mọi chuyện. Nút Chat với AI nằm ngay trên Cài đặt. Chủ app chốt ngày 1/1/2027.
 - **Kịch bản tự lấy** khi mở ô Kịch bản, đang chọn Gemini và đã có key; chọn AI khác thì chỉ lấy bằng Gemini khi người dùng tự bấm. Vẫn giữ cách dán tay.
+- **Chia sẻ app cho bạn bè** thì cần màn hình chào, đồng ý điều khoản, nút báo lỗi và gửi ngách bằng file. Chủ app duyệt bốn mục này ngày 1/1/2027. App không tự gửi gì, người dùng là người gửi.
 - **AI tính tiền thì hỏi trước**, AI miễn phí thì tự chạy.
 - **Viết kịch bản: AI viết từng đoạn, người dùng duyệt.** Không có nút làm một phát ra cả video.
 - **Viết tiếng Việt trước, rồi dịch** sang tiếng khác bằng một nút.
@@ -310,6 +320,35 @@ Mã: [`src/core/backup.ts`](../../src/core/backup.ts).
 - App trống thì không tự lưu, để không đẩy mất các bản cũ còn dữ liệu.
 - Trong thư mục người dùng chọn, app chỉ xóa file đúng tên `TimNgach-YYYY-MM-DD.json`, và luôn giữ 5 bản mới nhất.
 - File có thể bị sửa tay: phần nào sai thì bỏ phần đó, file lạ thì từ chối.
+
+## Đồng ý điều khoản
+
+Mã: [`src/core/terms.ts`](../../src/core/terms.ts), [`src/ui/Welcome.tsx`](../../src/ui/Welcome.tsx), câu chữ ở [`src/ui/Privacy.tsx`](../../src/ui/Privacy.tsx).
+
+- Chưa đồng ý thì app chỉ hiện màn hình chào. Danh sách chờ và việc hằng ngày cũng không chạy, kể cả khi app mở cùng Windows; lúc đó cửa sổ hiện ra để hỏi.
+- App nhớ **số bản** của điều khoản đã đồng ý (`TERMS`). Tăng số này thì mọi người được hỏi lại một lần.
+- **Phải tăng `TERMS`** khi app bắt đầu gửi thêm thứ gì ra ngoài, gửi tới một nơi mới, hoặc khi chính sách YouTube đòi người dùng đồng ý điều mới. Sửa câu chữ cho dễ hiểu thì không tăng.
+- Đồng ý tính theo máy, không theo bản sao lưu.
+
+## File ngách để gửi
+
+Mã: [`src/core/gift.ts`](../../src/core/gift.ts), [`src/ui/Gift.tsx`](../../src/ui/Gift.tsx).
+
+| Luôn có | Người gửi chọn | Không bao giờ có |
+|---|---|---|
+| Tên ngách, nhãn, mẫu trọng số, lần quét đã lưu (từ khóa và lựa chọn, không có kết quả) | Ghi chú (gồm cả phần Ý tưởng ghi trước đây), điểm tự chấm, ý tưởng (tên, ghi chú, mã video tham khảo), mã kênh và video mẫu, tên người gửi | API key; số, tiêu đề lấy từ YouTube; view mục tiêu và RPM; góp ý của AI; mốc báo; bài đang viết; link và ngày đăng |
+
+- Mở file là **thêm một ngách mới**, trạng thái Đang xem, tắt tự quét. Không gộp, không đè. Hoàn tác được.
+- Dữ liệu mẫu có mã video giả nên không đưa mã vào file.
+- File từ người khác là dữ liệu lạ: phần nào sai thì bỏ phần đó, quá 50 MB thì từ chối.
+
+## Bản báo lỗi
+
+Mã: [`src/core/report.ts`](../../src/core/report.ts), [`src/ui/Report.tsx`](../../src/ui/Report.tsx).
+
+- App giữ 8 lỗi gần nhất **trong bộ nhớ**, tắt app là hết. Người dùng nhập sai (`AppError` mã `input`) thì không ghi.
+- Bản báo có thể được dán ở nơi công khai, nên `mask` che tên tài khoản Windows trong đường dẫn, email và chuỗi giống API key. Người dùng đọc được hết trước khi gửi.
+- Không kèm tên ngách, từ khóa, ghi chú, hay số liệu. Thêm thứ gì vào bản báo thì phải tự hỏi: dán lên GitHub có sao không?
 
 ## Từ điển
 

@@ -289,7 +289,8 @@ export class Store {
   allAlerts(): Alert[] { return this.all('select * from alert order by id').map(r => ({ id: r.id, kind: r.kind, ref: r.ref, metric: r.metric, target: r.target, firedAt: r.fired })) }
   rawImports(): Shared['files'] { return this.all('select name, source, at, json from imported order by id').map(r => ({ name: r.name, source: r.source, at: r.at, json: r.json })) }
   /** Làm trọn vẹn hoặc không làm gì: hỏng giữa chừng thì dữ liệu cũ còn nguyên. */
-  private whole(f: () => void) { this.db.exec('begin immediate'); try { f(); this.db.exec('commit') } catch (e) { this.db.exec('rollback'); throw e } }
+  /** Làm trọn một chuỗi thay đổi, hỏng giữa chừng thì coi như chưa làm gì. Không lồng nhau được. */
+  whole(f: () => void) { this.db.exec('begin immediate'); try { f(); this.db.exec('commit') } catch (e) { this.db.exec('rollback'); throw e } }
   /** Thay toàn bộ nội dung người dùng tự làm. Dữ liệu YouTube đang có không bị đụng tới, trừ số cũ để so. */
   replaceOwn(o: Own, now: number) {
     this.whole(() => {

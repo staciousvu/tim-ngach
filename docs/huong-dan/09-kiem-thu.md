@@ -74,6 +74,9 @@ node --test --test-name-pattern="danh sách chờ" "tests/*.test.ts"
 | `spark.test.ts`, `split.test.ts`, `pitch.test.ts` | Gợi ý chủ đề, chia nhỏ ngách, 10 video |
 | `hints.test.ts` | Gợi ý khi gõ: khớp chữ, thứ tự, giới hạn, gõ sai chính tả, Wikipedia hỏng thì im lặng |
 | `draft.test.ts`, `write.test.ts` | Bài đang viết, chỗ cần kiểm tra, lời dặn AI, dịch, phân tích cách kể |
+| `gift.test.ts` | Gửi và mở ngách: có gì, không có gì trong file, file hỏng, hoàn tác, không lẫn với bản sao lưu |
+| `report.test.ts` | Đồng ý điều khoản, nhớ lỗi, che thông tin riêng, link GitHub không quá dài |
+| `help.test.ts` | Mèo hỗ trợ: trang nào ra bài hướng dẫn nào, tìm khi gõ dở, ba bản gần nhất, đọc link, mắt nhìn theo chuột |
 | `fakes.ts` | Không phải bài thử: câu trả lời giả của ba AI |
 
 Đây là hàng rào chính. Luôn chạy **trọn bộ** trước khi lưu vào Git. GitHub cũng chạy lại trước khi đăng bản mới.
@@ -111,6 +114,8 @@ Chỉ chạy một phần:
 | `--chon` | Chọn nhiều video, kênh; Hoàn tác khi bỏ mẫu, xóa ngách, xóa ý tưởng. Phần nào hỏng vẫn chạy tiếp phần sau rồi báo gộp | `e2e-chon.mjs` |
 | `--menu` | Menu trái ở ba cỡ cửa sổ, từ khóa đang lên hai cột, thẻ video cao bằng nhau, trang Soi kênh lúc chưa soi, Ctrl+K, Ctrl+F | `e2e-menu.mjs` |
 | `--chat` | Chat với AI: hỏi, dừng, sửa, hai cuộc cùng lúc, đổi model, đính kèm, hết lượt, đổi tên, xóa, Về bạn, cửa sổ nhỏ, nền tối. Phần nào hỏng vẫn chạy tiếp phần sau rồi báo gộp | `e2e-chat.mjs` |
+| `--chao` | Màn hình chào, key sai và đúng, đồng ý hay không đồng ý, người đang dùng app được hỏi lại, gửi và mở ngách, Báo lỗi. Tự đóng mở app vài lần. Phần nào hỏng vẫn chạy tiếp phần sau rồi báo gộp | `e2e-chao.mjs` |
+| `--meo` | Mèo hỗ trợ: cử động, khung hỗ trợ, tra hướng dẫn, dán link, ghi ý tưởng, không che nút ở trang nào, mức tốn máy. Phần nào hỏng vẫn chạy tiếp phần sau rồi báo gộp | `e2e-meo.mjs` |
 
 Thử đúng bản đã đóng gói thì thêm đường dẫn:
 
@@ -122,6 +127,8 @@ node tests/e2e.mjs release/win-unpacked/TimNgach.exe --cai-dat
 - Mỗi lần chụp, bài thử báo lỗi nếu menu hay trang bị tràn ngang. Có lỗi nào trong console của cửa sổ thì cả bài hỏng.
 - Bài thử tìm nút theo **chữ hiện trên màn hình**, nên đổi chữ của nút thì phải sửa bài thử.
 - Sau một lần quét, ô tìm ở Tìm ngách đang thu gọn. Bước nào cần gõ từ khóa hay chọn nước thì bấm **Sửa** trước (hàm `form` trong `e2e.mjs`).
+- Mọi bài khác đi qua màn hình chào bằng `enter` trong `e2e-vao.mjs`. Đổi chữ của nút ở màn hình chào thì sửa ở đó và ở `e2e-chao.mjs`.
+- Đừng bấm vào cửa sổ thử khi bài đang chạy. Riêng `--chao` và `--meo` cho cửa sổ bỏ qua chuột thật.
 - Đừng chạy `npm run build` trong lúc bài này đang chạy: nó xóa `dist`.
 - Bài thử không đụng mục khởi động cùng Windows, và tự xóa lối tắt mà Windows tạo ra trong menu Start khi app thử bật thông báo.
 
@@ -162,6 +169,7 @@ node tests/update.mjs
 | Menu trái, ô Đi nhanh, phím tắt, Soi kênh, thẻ video | `--menu` |
 | `style.css`, ô chọn, nút | `--giao-dien`, rồi cả bài vì ảnh hưởng mọi trang |
 | `motion.ts`, hiệu ứng | `--hieu-ung` |
+| Mèo hỗ trợ, `--end`, thứ gì dính ở đáy trang | `--meo` |
 | Câu chữ, bản dịch | `--ngon-ngu` |
 | Thông báo, việc hằng ngày, video mới | `node tests/notice.mjs` |
 | Cập nhật app, đóng gói | `node tests/update.mjs` |

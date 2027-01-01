@@ -74,6 +74,10 @@ E:\Tim-ngach
 | Chọn model | `Settings.tsx` (`Models`) | `models.ts` | tests/models.test.ts |
 | Nơi lưu file tải về | `Settings.tsx` (`Downloads`), `Cover.tsx` | `cover.ts` (`saveFolder`), `main.ts` (`saveDir`, `pickSaveDir`, `save`, `saveCover`) | nơi lưu file tải về |
 | Sao lưu | `Settings.tsx` | `backup.ts`, `main.ts` | sao lưu |
+| Màn hình chào, đồng ý điều khoản | `Welcome.tsx`, `KeySteps.tsx`, `Privacy.tsx` | `terms.ts`, `main.ts` (`consent`) | tests/report.test.ts |
+| Báo lỗi | `Report.tsx`, `index.tsx` | `report.ts`, `main.ts` (`faults`) | tests/report.test.ts |
+| Gửi, mở ngách | `Gift.tsx`, `Saved.tsx` | `gift.ts` | tests/gift.test.ts |
+| Mèo hỗ trợ | `Cat.tsx`, `Helper.tsx` | `cat.ts`, `guide.ts` (`helpTitle`, `lookup`), `service.ts` (`lookup`), `update.ts` (`recent`) | tests/help.test.ts |
 | Cập nhật app | `Update.tsx` | `update.ts`, `main.ts` | cập nhật app |
 | Xuất Excel, PDF | | `export.ts`, `main.ts` | Excel, PDF |
 | Hai ngôn ngữ | `trx.ts` | `lang.ts`, `en.ts` | tests/lang.test.ts |
@@ -123,15 +127,19 @@ E:\Tim-ngach
 | `models.ts` | Model và giá của ba AI, lời báo khi key không dùng được model | `MODELS`, `DEFAULT_MODEL`, `modelOf`, `costOf` |
 | `assistant.ts` | Lời dặn trợ lý, chọn phần nào của người dùng được gửi, làm sạch cuộc trò chuyện | `prepare`, `reply`, `mine`, `cleanTalks` |
 | `room.ts` | Giữ các cuộc đang trả lời: hỏi, dừng, sửa, hai cuộc cùng lúc | `Room` |
-| `guide.ts` | Tách tài liệu thành từng mục, chọn mục hợp với câu hỏi | `GUIDES`, `readGuide`, `choose` |
+| `guide.ts` | Tách tài liệu thành từng mục, chọn mục hợp với câu hỏi, tìm khi đang gõ dở | `GUIDES`, `readGuide`, `choose`, `helpTitle`, `lookup` |
 | `rich.ts` | Chữ AI viết thành đoạn, danh sách, bảng, nút mở trang | `blocks`, `plainOf`, `pageText` |
 | `attach.ts` | Kiểm tra tệp, AI nào đọc được loại nào, khuôn gửi của từng AI | `checkFile`, `takes`, `inText`, `MAX_BYTES` |
 | `choice.ts` | Model nào đang khóa và vì sao, đề xuất model nào | `locked`, `offers`, `advice` |
 | `live.ts` | Đọc JSON viết dở, gửi thưa ra | `loose`, `paced` |
 | `prefs.ts` | Lựa chọn cá nhân, chọn AI, giờ yên tĩnh, chỗ đặt cửa sổ | `cleanPrefs`, `DEFAULTS`, `writer`, `isQuiet`, `place` |
 | `backup.ts` | Gói và mở file sao lưu | `pack`, `unpack`, `tooOld` |
+| `gift.ts` | Gói một ngách ra file để gửi, đọc và thêm ngách được gửi | `wrap`, `open`, `inside`, `put` |
+| `terms.ts` | Đã đồng ý điều khoản chưa, số bản của điều khoản | `TERMS`, `agreed` |
+| `cat.ts` | Mèo nhìn về phía chuột khi chuột ở gần | `gaze`, `NEAR` |
+| `report.ts` | Nhớ lỗi gần đây, soạn bản báo lỗi, che thông tin riêng | `Faults`, `report`, `mask`, `issueUrl` |
 | `export.ts` | Excel và HTML để in PDF | `rowsToExcel`, `nichesToExcel`, `nicheToHtml` |
-| `update.ts` | Trạng thái cập nhật, đọc phần Có gì mới | `Updates`, `newer`, `changes` |
+| `update.ts` | Trạng thái cập nhật, đọc phần Có gì mới | `Updates`, `newer`, `changes`, `recent` |
 | `lang.ts` | Tra bản dịch, kiểu số và ngày | `tr`, `trs`, `fill`, `pick`, `locale` |
 | `en.ts` | Bảng dịch tiếng Anh, chia nhóm theo file | `EN` |
 
@@ -188,6 +196,10 @@ E:\Tim-ngach
 | `Lines.tsx`, `Digest.tsx` | Trong hộp Kịch bản: câu, đoạn và ô tìm chữ; thẻ Ý chính và Hỏi AI |
 | `Doing.tsx` | Từng bước app đang làm trong lúc chờ AI, kèm đồng hồ |
 | `Write.tsx`, `How.tsx` | Trang Viết kịch bản, phần Phân tích cách kể |
+| `Welcome.tsx` | Màn hình chào bốn bước, và trang hỏi đồng ý cho người đang dùng app |
+| `KeySteps.tsx`, `Privacy.tsx` | Cách lấy từng key; câu về điều khoản và danh sách app gửi gì ra ngoài. Dùng chung cho màn hình chào và Cài đặt |
+| `Report.tsx`, `Gift.tsx` | Hộp Báo lỗi; hộp gửi ngách; `useGift` mở ngách được gửi, dùng ở Ngách đã lưu và ở khung hỗ trợ |
+| `Cat.tsx`, `Helper.tsx` | Con mèo biết cử động; khung hỗ trợ và các màn trong khung |
 | `Menu.tsx`, `Row.tsx`, `Chart.tsx`, `Update.tsx` | Menu ba chấm, dòng cài đặt, biểu đồ, nút và hộp cập nhật |
 
 Các trang Dành cho bạn, Tìm ngách, Soi kênh, Kênh theo dõi, Tìm trong kho, Độ bền chủ đề, Thử ảnh bìa được giữ nguyên khi chuyển trang (chỉ ẩn đi). Các trang khác dựng lại mỗi lần mở.
@@ -197,7 +209,7 @@ Các trang Dành cho bạn, Tìm ngách, Soi kênh, Kênh theo dõi, Tìm trong 
 | File | Việc |
 |---|---|
 | `package.json` | Số bản, các lệnh `npm`, cấu hình đóng gói (phần `build`) |
-| `build.mjs` | Gộp mã, chép ảnh cờ của đúng các nước đang có, chép biểu tượng, chép ba file hướng dẫn vào `dist/huong-dan` cho trợ lý chat đọc |
+| `build.mjs` | Gộp mã, chép ảnh cờ của đúng các nước đang có, chép biểu tượng, chép ba file hướng dẫn vào `dist/huong-dan` cho trợ lý chat và mèo hỗ trợ đọc, chép `build/release-notes.md` cho phần Có gì mới |
 | `tsconfig.json` | Luật kiểm tra kiểu |
 | `build/release-notes.md` | Phần "Có gì mới", đọc cả trong app lẫn khi đăng GitHub |
 | `.github/workflows/phat-hanh.yml` | Đẩy thẻ `v1.2.3` thì tự kiểm tra, đóng gói, đăng |
@@ -209,5 +221,6 @@ Các trang Dành cho bạn, Tìm ngách, Soi kênh, Kênh theo dõi, Tìm trong 
 - Chú thích và tên hiển thị bằng tiếng Việt; tên hàm, biến bằng tiếng Anh ngắn.
 - Dòng dài, ít xuống dòng, không chấm phẩy cuối dòng. Giữ đúng kiểu này khi sửa để dễ xem khác biệt.
 - Chú thích nói **vì sao**, nhất là chỗ né lỗi của Windows, Chromium hay YouTube. Đừng xóa những chú thích đó khi dọn mã.
+- **File giao diện chỉ `import type` từ các file core có dùng `db.ts`** (`gift.ts`, `backup.ts`). Lấy giá trị từ đó thì `npm run check` vẫn qua nhưng `npm run build` báo không tìm thấy `node:sqlite`, vì cửa sổ không có phần đó.
 - Không thêm thư viện nếu vài dòng mã làm được.
 - Lỗi cho người dùng thì ném `AppError` với câu đã bọc trong `tr`.

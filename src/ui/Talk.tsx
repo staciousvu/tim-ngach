@@ -44,8 +44,9 @@ function Steps({ run }: { run: Run }) {
     now={words ? tr`${run.model} đang viết câu trả lời, được ${words} chữ` : run.read ? tr`${run.model} đang đọc câu hỏi và suy nghĩ` : tr('Đang tìm thông tin liên quan trong app')} />
 }
 
-/** Chat với AI: hỏi cách dùng app, hỏi về ngách và ý tưởng của mình, hoặc hỏi bất kỳ điều gì. Trang luôn còn đó khi chuyển sang trang khác, nên câu đang trả lời vẫn chạy tiếp. */
-export function TalkPage({ on }: { on: boolean }) {
+/** question: câu hỏi điền sẵn khi mở từ con mèo hỗ trợ.
+ * Chat với AI: hỏi cách dùng app, hỏi về ngách và ý tưởng của mình, hoặc hỏi bất kỳ điều gì. Trang luôn còn đó khi chuyển sang trang khác, nên câu đang trả lời vẫn chạy tiếp. */
+export function TalkPage({ on, question }: { on: boolean; question: { text: string; seq: number } | null }) {
   const app = useApp(), b = app.boot, { ai, models, me } = b.prefs, model = modelOf(ai, models[ai]), { fee } = useAi(), copy = useCopy()
   const [heads, setHeads] = useState<Head[]>([]), [id, setId] = useState<number | null>(null), [talks, setTalks] = useState<Record<number, Talk>>({}), [runs, setRuns] = useState<Record<number, Run>>({}), [errors, setErrors] = useState<Record<number, string>>({})
   const [notes, setNotes] = useState<Record<number, Note>>({}), [refused, setRefused] = useState<{ files: string; models: string[] }>({ files: '', models: [] }), [edit, setEdit] = useState(false), [side, setSide] = useState(false), [over, setOver] = useState(false), [naming, setNaming] = useState<Head | null>(null), [find, setFind] = useState(''), [up, setUp] = useState(false), [putting, setPutting] = useState(false), [, tick] = useState(0)
@@ -56,6 +57,8 @@ export function TalkPage({ on }: { on: boolean }) {
   const kinds = [...kept, ...note.files].map(f => f.kind), now = nowOf(b, kinds, refused.files === mark ? refused.models : []), why = locked(now, ai, model.id), list = better(b, now), rest = b.down[model.id]
   const last = talk?.list.at(-1), ready = (note.text.trim() || note.files.length) && !run && !putting && why !== 'key' && why !== 'tep'
 
+  // Câu hỏi từ nơi khác đưa sang: mở cuộc mới, điền sẵn để người dùng xem rồi tự gửi. Chữ đang soạn dở thì giữ lại.
+  useEffect(() => { if (!question) return; show(null); setNotes(n => { const old = n[0] ?? BLANK; return { ...n, 0: { ...old, text: !old.text.trim() ? question.text : old.text.includes(question.text) ? old.text : `${old.text}\n${question.text}` } } }); box.current?.focus({ preventScroll: true }) }, [question])
   const load = () => app.run(async () => setHeads(await call('talks')))
   useEffect(() => { void load() }, [])
   useEffect(() => { if (on) { box.current?.focus({ preventScroll: true }) } }, [on, id])

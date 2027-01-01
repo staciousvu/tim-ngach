@@ -104,6 +104,13 @@ export class YouTubeApi implements YouTube {
     const r = await this.call('videos', { part: 'snippet,statistics,contentDetails', chart: 'mostPopular', regionCode: region, videoCategoryId: category, maxResults: '50' })
     return (r.items ?? []).map((i: any) => toVideo(i, this.clock())) as Video[]
   }
+  /** Thử key lúc người dùng vừa nhập, bằng một lệnh nhẹ. Họ đang đứng ở ô nhập key nên không bảo họ mở Cài đặt. */
+  async check() {
+    try { await this.categories('US') } catch (e) {
+      if (e instanceof AppError && e.message === tr('YouTube không nhận API key này. Kiểm tra lại key trong Cài đặt.')) throw new AppError('key', tr('YouTube không nhận API key này. Sao chép lại cho đủ, hoặc tạo key mới rồi dán vào đây.'))
+      throw e
+    }
+  }
   async categories(region: string) {
     const r = await this.call('videoCategories', { part: 'snippet', regionCode: region, hl: lang() })
     return (r.items ?? []).filter((i: any) => i.snippet?.assignable).map((i: any) => ({ id: i.id as string, title: i.snippet.title as string }))

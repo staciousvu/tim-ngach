@@ -8,7 +8,8 @@ Dành cho người dùng app. Tên nút viết đúng như trên màn hình ti�
 - Quản lý: [Ngách đã lưu](#ngách-đã-lưu), [Ý tưởng video](#ý-tưởng-video), [Viết kịch bản](#viết-kịch-bản), [Thử ảnh bìa](#thử-ảnh-bìa)
 - Trợ lý: [Chat với AI](#chat-với-ai)
 - Hộp và khung dùng chung: [bảng kết quả](#bảng-kết-quả-và-bộ-lọc), [dấu ba chấm](#dấu-ba-chấm-cạnh-mỗi-video), [xem ảnh bìa và video](#xem-ảnh-bìa-và-video), [kịch bản](#kịch-bản), [Video tương tự](#video-tương-tự), [bình luận](#đọc-bình-luận), [Chia nhỏ ngách](#chia-nhỏ-ngách), [Chưa biết làm gì](#chưa-biết-làm-gì-và-ghép-ngách), [10 video để làm](#10-video-để-làm)
-- [Phím tắt](#phím-tắt)
+- Dùng cùng người khác: [Gửi ngách cho người khác](#gửi-ngách-cho-người-khác), [Báo lỗi hoặc góp ý](#báo-lỗi-hoặc-góp-ý)
+- Tìm nhanh và hỏi: [Mèo hỗ trợ](#mèo-hỗ-trợ), [Đi nhanh](#đi-nhanh), [Phím tắt](#phím-tắt)
 
 Cài app, lấy key và trang Cài đặt nằm ở [file 1](01-cai-dat-va-key.md).
 
@@ -17,8 +18,9 @@ Cài app, lấy key và trang Cài đặt nằm ở [file 1](01-cai-dat-va-key.m
 - **Menu trái** có hai nhóm: Khám phá (tìm) và Quản lý (cất giữ, làm tiếp), còn **Chat với AI** và **Cài đặt** luôn nằm ở đáy, cửa sổ nhỏ cũng thấy. Nút ở góc trên thu gọn menu còn biểu tượng; app nhớ lựa chọn này.
 - **Ô Đi nhanh tới…** ở giữa thanh tiêu đề (hoặc phím Ctrl+K): xem [Đi nhanh](#đi-nhanh).
 - **Con số cạnh tên trang:** ở Danh sách chờ là số mục còn đợi; ở Kênh theo dõi và Ngách đã lưu là số video mới chưa xem.
-- **Dòng dưới cùng** nhắc trang đang mở dùng để làm gì.
-- **Góc dưới bên phải** hiện lời báo ngắn: lời thường tự tắt sau khoảng 4 giây, lời báo lỗi khoảng 9 giây.
+- **Dòng dưới cùng** nhắc trang đang mở dùng để làm gì. Cuối dòng có nút [Báo lỗi](#báo-lỗi-hoặc-góp-ý), trang nào cũng có.
+- **Con mèo ở góc dưới bên phải:** bấm vào để xem hướng dẫn của trang đang mở và làm nhanh vài việc, xem [Mèo hỗ trợ](#mèo-hỗ-trợ). Ở trang Chat với AI, mèo ngồi trên ô nhắn tin.
+- **Cạnh con mèo** hiện lời báo ngắn: lời thường tự tắt sau khoảng 4 giây, lời báo lỗi khoảng 9 giây.
 - **Màu vàng** chỉ dùng cho điểm và đánh giá do **bạn** nhập, để không lẫn với số của YouTube.
 - **Nhãn "Mới"**: video app thấy lần đầu kể từ lần xem trước của bạn.
 - Rê chuột lên ảnh video thì hiện hai nút **Xem ảnh** và **Xem video**. Bấm thẳng vào ảnh hoặc tiêu đề thì mở video ở trình duyệt.
@@ -189,6 +191,7 @@ Nơi quyết định làm hay bỏ. Danh sách lọc được theo trạng thái
 - **Lần quét đã lưu:** mở lại kết quả, hoặc bật **Tự quét lại mỗi ngày**. App chỉ ra video chưa từng xuất hiện ở các lần trước, trong mục **Video mới xuất hiện**.
 - **Góp ý từ AI:** bấm **Xem trước nội dung gửi**, đọc, rồi mới gửi. Chỉ có chữ và điểm bạn tự nhập.
 - **Xuất PDF** một ngách, **Xuất Excel** cả danh sách.
+- **Gửi ngách** và **Mở ngách được gửi**: xem [Gửi ngách cho người khác](#gửi-ngách-cho-người-khác).
 
 Mọi ô tự lưu khoảng nửa giây sau khi bạn ngừng gõ.
 
@@ -354,6 +357,55 @@ Tệp đã thêm được gửi kèm mọi câu hỏi sau đó của cuộc trò
 **Các cuộc trò chuyện** nằm ở cột bên trái, mới nhất đứng đầu. Dấu ba chấm để **Đổi tên** hoặc **Xóa**, xóa nhầm thì bấm **Hoàn tác**. Từ 9 cuộc trở lên có ô tìm. Cửa sổ nhỏ thì cột này thu vào nút **Các cuộc trò chuyện**.
 
 AI có thể trả lời sai. Chuyện tiền bạc, luật, chính sách YouTube thì kiểm tra lại ở nguồn gốc.
+
+## Gửi ngách cho người khác
+
+Đưa một ngách cho người cũng dùng Creator Manager. App không có máy chủ nên không tự gửi được: app ghi ra một file, bạn gửi file đó qua Zalo, email hay chỗ nào cũng được.
+
+**Người gửi:**
+
+1. Vào **Ngách đã lưu**, mở ngách, bấm **Gửi ngách**.
+2. Bật tắt phần đem theo: ghi chú, điểm bạn tự chấm, ý tưởng video, kênh và video mẫu, tên của bạn. Ghi chú có gì riêng tư thì tắt đi.
+3. Bấm **Lưu file để gửi**. Sau đó **Mở thư mục** để kéo file vào khung chat, **Sao chép lời nhắn** để có sẵn câu chỉ cách mở.
+
+**Người nhận:** vào **Ngách đã lưu**, bấm **Mở ngách được gửi**, chọn file, xem trong đó có gì rồi bấm **Thêm ngách**. Ngách được thêm mới, không đè lên ngách nào; trùng tên thì app thêm "(2)". Lỡ tay thì bấm **Hoàn tác**.
+
+- Kênh và video mẫu chỉ gửi link. App của người nhận tự lấy số mới bằng key của họ.
+- Không bao giờ có trong file: API key, số liệu YouTube, phần tính thử thu nhập, góp ý của AI, mốc báo và kịch bản đang viết.
+- Đang dùng dữ liệu mẫu thì không gửi kèm được kênh và video mẫu, vì đó là số giả. Người nhận nên thêm key YouTube trước khi mở file, vì ngách thêm vào bản mẫu không chuyển sang bản thật.
+- File này khác bản sao lưu. Bản sao lưu chứa **mọi** ngách, ý tưởng và cuộc trò chuyện của bạn, đừng gửi cho người khác.
+
+## Báo lỗi hoặc góp ý
+
+Bấm **Báo lỗi** ở cuối dòng dưới cùng, trang nào cũng có. Trong khung của [Mèo hỗ trợ](#mèo-hỗ-trợ) cũng có nút này, hoặc vào Cài đặt, Giới thiệu, **Liên hệ**.
+
+1. Tả chuyện gì xảy ra và bạn đang làm gì lúc đó.
+2. Bấm **Xem nội dung sẽ gửi** để đọc lại. App kèm số bản, trang đang mở, cỡ cửa sổ, AI đang chọn và các lỗi gần đây. Tên tài khoản Windows, email và API key được che đi.
+3. Bấm **Sao chép** rồi dán vào tin nhắn cho người đã chia sẻ app cho bạn, hoặc **Đăng lên GitHub**. GitHub là trang công khai và cần tài khoản.
+
+App không tự gửi gì đi.
+
+## Mèo hỗ trợ
+
+Con mèo ngồi ở góc dưới bên phải, trang nào cũng có. Bấm vào thì khung hỗ trợ mở ra.
+
+**Hướng dẫn:**
+
+- Ô trên cùng tìm trong hướng dẫn, gõ không dấu cũng được: "sao lu" đã ra mục sao lưu. Enter mở mục đầu tiên. Không có mục nào khớp thì Enter đưa câu đó sang Chat với AI.
+- **Cách dùng trang …** mở đúng bài của trang đang xem. Trong lúc đọc bạn vẫn bấm được app phía sau để làm theo.
+- **Tất cả hướng dẫn** xếp theo từng phần.
+- **Hỏi AI về trang này** mở Chat với AI và viết sẵn câu hỏi. Bạn sửa lại rồi tự bấm **Gửi**.
+
+**Làm nhanh:**
+
+- **Dán link video:** dán link là app đọc ngay, rồi cho **Lấy kịch bản**, **Xem ảnh bìa**, **Soi kênh này**, **Lưu thành ý tưởng**. Link kênh thì có **Soi kênh này**. Việc này cần key YouTube, dữ liệu mẫu không đọc được link thật.
+- **Ghi nhanh ý tưởng:** gõ rồi Enter, ý tưởng vào trang Ý tưởng video mà bạn không phải rời trang đang xem.
+- **Mở ngách được gửi:** chọn file ngách mà người khác gửi cho bạn.
+
+Dòng cuối có **Phím tắt**, **Có gì mới** (ba bản gần nhất) và **Báo lỗi**.
+
+- ↑ ↓ để đi giữa các dòng, Esc hoặc bấm ra ngoài để đóng. Đang đọc một bài thì bấm ra ngoài không đóng, bấm × hoặc Esc.
+- Mèo nhìn theo chuột khi chuột lại gần, để yên một lúc hoặc sang app khác thì mèo ngủ. Tắt **Hiệu ứng chuyển động** thì mèo ngồi yên; tắt **Mèo hỗ trợ ở góc màn hình** thì mèo biến mất. Cả hai ở Cài đặt, Chung.
 
 ## Đi nhanh
 

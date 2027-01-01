@@ -10,6 +10,7 @@ Mỗi công thức liệt kê **mọi chỗ** phải sửa. Bỏ sót chỗ nào
 - [Thêm một mục vào menu ba chấm](#thêm-một-mục-vào-menu-ba-chấm)
 - [Thêm một loại dữ liệu của người dùng](#thêm-một-loại-dữ-liệu-của-người-dùng)
 - [Thêm một thông tin cho ngách](#thêm-một-thông-tin-cho-ngách)
+- [Gửi thêm một thứ ra ngoài](#gửi-thêm-một-thứ-ra-ngoài)
 - [Thêm một nước](#thêm-một-nước)
 - [Thêm hoặc đổi thể loại](#thêm-hoặc-đổi-thể-loại)
 - [Đổi model hoặc giá của AI](#đổi-model-hoặc-giá-của-ai)
@@ -89,7 +90,16 @@ Bước 2 và 3 không có gì tự nhắc nếu quên: người dùng sẽ mấ
 2. `src/main/main.ts`: thêm tên trường vào `EDITABLE`. Quên thì sửa trên màn hình được nhưng **không được lưu**.
 3. `src/core/backup.ts`: phần đọc ngách trong `unpack` phải cho trường này đi qua.
 4. `src/ui/Saved.tsx`: ô nhập, gọi `patch({ truong: giaTri })`.
-5. Cần thì thêm vào `export.ts` (Excel, PDF). Muốn đưa cho AI thì thêm vào `aiPrompt`, chỉ khi đó là chữ người dùng tự viết.
+5. `src/core/gift.ts`: quyết định có gửi kèm khi **Gửi ngách** không. Có thì thêm vào `wrap`, `open`, `put`. Chưa chắc có riêng tư không thì đừng gửi.
+6. Cần thì thêm vào `export.ts` (Excel, PDF). Muốn đưa cho AI thì thêm vào `aiPrompt`, chỉ khi đó là chữ người dùng tự viết.
+
+## Gửi thêm một thứ ra ngoài
+
+Khi app bắt đầu gọi một trang mới, hoặc gửi cho AI thứ trước đây chưa gửi:
+
+1. `src/ui/Privacy.tsx`: thêm vào danh sách `Sent`, cả bản tiếng Anh trong `en.ts`.
+2. `src/core/terms.ts`: tăng `TERMS` thêm 1, để mọi người được hỏi lại. **Không có bài thử nào nhắc nếu quên.**
+3. [File 6](06-ai-va-dich-vu-ngoai.md): ghi trang đó và thứ được gửi.
 
 ## Thêm một nước
 

@@ -486,3 +486,25 @@ Chủ app hay hết lượt key Gemini và muốn nhập thêm key để app t�
 - Ghi câu hỏi trước, gọi AI sau. Mất mạng hay đóng app giữa chừng thì câu hỏi vẫn còn, bấm **Hỏi lại** là xong.
 - Các dòng "đang làm gì" lấy từ việc có thật: mục hướng dẫn nào đã đọc, tệp nào, viết được mấy chữ.
 - Ảnh và tệp nằm trong máy, xóa cuộc trò chuyện là xóa theo, không vào bản sao lưu vì nặng.
+
+## Bổ sung 1.34.0: sẵn sàng đưa app cho người khác dùng
+
+- Chủ app muốn chia sẻ cho bạn bè. Bốn mục được duyệt: màn hình chào, đồng ý điều khoản, nút báo lỗi, gửi ngách cho bạn.
+- **Màn hình chào thay cho hộp hỏi chạy nền.** Người mới trước đây rơi thẳng vào dữ liệu mẫu rồi phải tự tìm chỗ thêm key. Giờ có bốn bước, hai bước bỏ qua được, bước cuối hỏi muốn bắt đầu từ đâu.
+- **Đồng ý trước khi dùng** là điều chính sách YouTube đòi. Người đang dùng app chỉ thấy một trang, không phải đi lại bốn bước. Chưa đồng ý thì việc chạy nền cũng dừng, không chỉ ẩn giao diện.
+- **Mỗi người một key.** Không nhúng key của chủ app vào bộ cài: chính sách cấm, và kho mã đang công khai.
+- **Báo lỗi không tự gửi.** App không có máy chủ, và lời hứa "người làm app không nhận được gì" phải giữ nguyên. Người dùng đọc hết nội dung rồi tự gửi. Email, tên tài khoản Windows, key được che vì có thể bị dán lên GitHub.
+- **Gửi ngách bằng file** thay vì mã chia sẻ hay đồng bộ, vì hai cách sau cần máy chủ. File mang dấu riêng, khác bản sao lưu, để bản app cũ không hiểu nhầm rồi thay hết dữ liệu của người nhận.
+- **Không gửi số liệu YouTube**, chỉ gửi mã video và kênh. App của người nhận tự lấy bằng key của họ, vừa đúng chính sách vừa có số mới.
+- Người gửi chọn từng phần đem theo. Ghi chú bật sẵn nhưng có lời nhắc, vì đó là phần dễ có chuyện riêng nhất.
+
+## Bổ sung 1.34.0: mèo hỗ trợ ở góc màn hình
+
+- Chủ app muốn logo nổi ở góc dưới bên phải, bấm vào thì mở hướng dẫn và các việc hay cần, và con mèo phải "như có linh hồn". Đã duyệt: mèo ngồi trên vạch, đủ danh sách, đủ cử động.
+- **Một chỗ để hỏi, không phải thêm một menu.** Việc đầu tiên trong khung luôn là cách dùng trang đang mở, vì người bấm vào mèo thường đang kẹt ở đúng trang đó.
+- Bài hướng dẫn lấy thẳng từ file 1, 2 và 11, cùng nguồn với trợ lý chat, nên không có bản chép thứ hai để quên sửa.
+- **Hỏi AI chỉ viết sẵn câu hỏi, không tự gửi**, vì mỗi lần gửi tốn một lượt của người dùng.
+- Khung không chặn app: đọc tới đâu làm theo tới đó. Các màn khác thì bấm ra ngoài là đóng.
+- Mèo vẽ bằng nét chứ không dùng ảnh, để từng phần (tai, mắt, đuôi) cử động riêng. Ban đầu cử động mượt liên tục tốn khoảng 20% một nhân dù không ai nhìn, nên lúc thường chỉ nhích vài lần mỗi giây, chuột lại gần mới mượt.
+- Ở trang Chat với AI góc dưới là nút Gửi, nên mèo nhảy lên ngồi trên ô nhắn tin.
+- Có công tắc tắt, vì có người không thích thứ gì động đậy khi làm việc.

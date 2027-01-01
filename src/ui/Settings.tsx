@@ -5,7 +5,9 @@ import { type Ai, AI_NAME, AIS, DEFAULTS, freshText, HOURS, type Me, MONTHS, typ
 import { Options } from './Options.tsx'
 import { Version } from './Update.tsx'
 import { type Boot, call, date, dateTime, Dialog, fmt, Icon, type KeyKind, type KeyState, Link, NAV, Num, PARTS, type SettingsPart, useAi, useApp } from './lib.tsx'
+import { KeySteps } from './KeySteps.tsx'
 import { useSlide } from './motion.ts'
+import { Rules, Sent } from './Privacy.tsx'
 import { Row, Toggle } from './Row.tsx'
 import { type Lang, LANG_NAME, lang, locale, tr, trs } from '../core/lang.ts'
 import { trx } from './trx.ts'
@@ -43,6 +45,7 @@ function General() {
       <Row icon="mau" title={tr('Màu nền')} note={tr('Theo Windows thì app đổi sáng tối cùng với máy.')}><select aria-label={tr('Màu nền')} value={b.theme} onChange={e => void app.run(async () => app.setBoot(await call('setTheme', e.target.value)))}>{THEMES.map(([k, t]) => <option key={k} value={k}>{tr(t)}</option>)}</select></Row>
       <Row icon="ngonngu" title={tr('Ngôn ngữ (Language)')} note={tr('Cả app đổi ngay. Riêng ô chọn ngày đổi theo ở lần mở app sau.')}><select aria-label={tr('Ngôn ngữ (Language)')} value={p.lang} onChange={e => save({ lang: e.target.value as Lang })}>{Object.entries(LANG_NAME).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></Row>
       <Toggle icon="hieuung" title={tr('Hiệu ứng chuyển động')} note={tr('Tắt thì mọi thứ hiện ra ngay. Khi Windows tắt hiệu ứng, app cũng tắt theo.')} on={p.motion} set={motion => save({ motion })} />
+      <Toggle icon="cachdung" title={tr('Mèo hỗ trợ ở góc màn hình')} note={tr('Bấm vào mèo để xem hướng dẫn, dán link video, ghi nhanh ý tưởng hoặc báo lỗi.')} on={p.cat} set={cat => save({ cat })} />
       <Row icon="list" title={tr('Mục hiện trong menu')} note={tr('Bỏ chọn những mục bạn không dùng, dữ liệu của mục đó vẫn còn. Trang hiện ra đầu tiên và Cài đặt luôn có trong menu.')} below={<div className="picker">{menu.map(([k, t]) => <Check key={k} on={!p.hidden.includes(k)} disabled={k === p.start} set={v => save({ hidden: v ? p.hidden.filter(x => x !== k) : [...p.hidden, k] })}><Icon n={k} />{trs(t)}</Check>)}</div>}><Reset show={p.hidden.length > 0} onClick={() => save({ hidden: [] })} /></Row></section></>
 }
 /** Ô chữ tự lưu: đợi người dùng ngừng gõ một chút rồi mới lưu, rời trang thì lưu luôn. */
@@ -124,11 +127,7 @@ function Keys({ need }: { need: KeyKind | null }) {
   return <>
     <section><h3>YouTube</h3>
       <KeyCard kind="youtube" has={!b.sample} open={b.sample && (!need || need === 'youtube')} seek={need === 'youtube'} note={b.sample ? tr('App đang chạy bằng dữ liệu mẫu. Thêm key miễn phí để quét YouTube thật.') : tr('App đang quét YouTube thật.')}
-        about={<p>{b.sample ? tr('Ngách và từ khóa lưu trong bản mẫu không chuyển sang bản thật.') : tr('Nếu xóa key, ngách của bạn vẫn còn và hiện lại khi thêm key.')}</p>}>
-        <li>{trx`Mở ${<Link href="https://console.cloud.google.com/projectcreate">Google Cloud Console</Link>}, đăng nhập và tạo một dự án mới.`}</li>
-        <li>{trx`Mở trang ${<Link href="https://console.cloud.google.com/apis/library/youtube.googleapis.com">YouTube Data API v3</Link>}, chọn đúng dự án rồi bấm Enable.`}</li>
-        <li>{trx`Mở trang ${<Link href="https://console.cloud.google.com/apis/credentials">Credentials</Link>}, bấm Create credentials, chọn API key.`}</li>
-        <li>{tr('Nên giới hạn key chỉ dùng cho YouTube Data API v3, rồi dán key vào ô trên.')}</li></KeyCard></section>
+        about={<p>{b.sample ? tr('Ngách và từ khóa lưu trong bản mẫu không chuyển sang bản thật.') : tr('Nếu xóa key, ngách của bạn vẫn còn và hiện lại khi thêm key.')}</p>} /></section>
     <section><h3>AI</h3>
       <Row icon="ai" title={tr('AI dùng trong app')} note={who ? tr`${name} làm các việc: gợi ý chủ đề, chia nhỏ ngách, dịch và góp ý.` : `${tr`Thêm key ${AI_NAME[want]} bên dưới để app gợi ý chủ đề, chia nhỏ ngách, dịch và góp ý.`}${AIS.some(k => has[k]) ? ' ' + tr`Hoặc chọn ${AIS.filter(k => has[k]).map(k => AI_NAME[k]).join(', ')}, AI bạn đã có key.` : ''}`}>
         <select aria-label={tr('AI dùng trong app')} value={want} onChange={e => { setPicked(true); save({ ai: e.target.value as Ai }) }}>{AIS.map(k => <option key={k} value={k}>{AI_NAME[k]}</option>)}</select></Row>
@@ -136,20 +135,12 @@ function Keys({ need }: { need: KeyKind | null }) {
       {want !== 'gemini' && <p className="muted">{tr`${AI_NAME[want]} không nhận link YouTube, nên app không tự lấy kịch bản khi bạn chọn ${AI_NAME[want]}. Bạn dán kịch bản vào, hoặc bấm nhờ Gemini ngay trong hộp Kịch bản.`}</p>}
       <KeyCard kind="gemini" page="https://aistudio.google.com/api-keys" more={tr('Google tính giới hạn theo dự án và không cho dùng nhiều key để lách giới hạn. Vì vậy key dự phòng nên thuộc một dự án có bật thanh toán; key cùng dự án thì hết lượt cùng lúc.')} has={has.gemini} open={open('gemini')} seek={need === 'gemini'} note={tr(NOTES.gemini)}
         about={<><p>{tr('Mở ô Kịch bản là app tự lấy lời nói trong video thành bài văn liền mạch. App chỉ gửi cho Google link video và lời dặn lấy kịch bản. Các việc khác chỉ gửi từ khóa, tên nước, những gì bạn chọn trong hộp, câu cần dịch, hoặc ghi chú bạn đã xem trước khi xin góp ý.')}</p>
-          <p>{tr('Key miễn phí cho tối đa 8 giờ video YouTube mỗi ngày, và Google có thể dùng nội dung gửi lên để cải thiện sản phẩm của họ. Việc lấy kịch bản Google còn đang thử nghiệm nên mức miễn phí có thể đổi; dự án của key có bật thanh toán thì Google tính tiền.')}</p></>}>
-        <li>{trx`Mở ${<Link href="https://aistudio.google.com/api-keys">Google AI Studio</Link>}, đăng nhập bằng tài khoản Google và đồng ý điều khoản.`}</li>
-        <li>{tr('Bấm Create API key. Nếu được hỏi dự án, chọn tạo dự án mới.')}</li>
-        <li>{tr('Sao chép key rồi dán vào ô trên. Key này khác key YouTube.')}</li></KeyCard>
+          <p>{tr('Key miễn phí cho tối đa 8 giờ video YouTube mỗi ngày, và Google có thể dùng nội dung gửi lên để cải thiện sản phẩm của họ. Việc lấy kịch bản Google còn đang thử nghiệm nên mức miễn phí có thể đổi; dự án của key có bật thanh toán thì Google tính tiền.')}</p></>} />
       <KeyCard kind="chatgpt" page="https://platform.openai.com/settings/organization/api-keys" more={tr('Các key cùng một tài khoản thường dùng chung tiền và giới hạn, nên hết tiền thì hết cùng lúc.')} has={has.chatgpt} open={open('chatgpt')} seek={need === 'chatgpt'} note={tr(NOTES.chatgpt)}
         about={<><p>{tr`Key này dùng tiền riêng của phần API, phải nạp trước, ít nhất 5 USD. Có gói ChatGPT Plus rồi vẫn phải nạp. Giá tùy model: ${modelOf('chatgpt', p.models.chatgpt).name} là $${modelOf('chatgpt', p.models.chatgpt).sent} mỗi triệu token gửi đi và $${modelOf('chatgpt', p.models.chatgpt).back} mỗi triệu token trả về (tháng 12/2026).`}</p>
-          <p>{tr('App chỉ gửi từ khóa, tên nước, những gì bạn chọn trong hộp, câu cần dịch, hoặc ghi chú bạn đã xem trước khi xin góp ý. Theo OpenAI, nội dung gửi qua API mặc định không dùng để huấn luyện và được giữ tối đa 30 ngày để chống lạm dụng.')}</p></>}>
-        <li>{trx`Mở trang ${<Link href="https://platform.openai.com/settings/organization/billing/overview">{tr('Billing của OpenAI')}</Link>}, đăng nhập và nạp tiền.`}</li>
-        <li>{trx`Mở trang ${<Link href="https://platform.openai.com/settings/organization/api-keys">API keys</Link>}, bấm Create new secret key.`}</li>
-        <li>{tr('Sao chép key ngay vì trang đó chỉ hiện một lần, rồi dán vào ô trên.')}</li></KeyCard>
+          <p>{tr('App chỉ gửi từ khóa, tên nước, những gì bạn chọn trong hộp, câu cần dịch, hoặc ghi chú bạn đã xem trước khi xin góp ý. Theo OpenAI, nội dung gửi qua API mặc định không dùng để huấn luyện và được giữ tối đa 30 ngày để chống lạm dụng.')}</p></>} />
       <KeyCard kind="claude" page="https://platform.claude.com/settings/keys" more={tr('Các key cùng một tài khoản thường dùng chung tiền và giới hạn, nên hết tiền thì hết cùng lúc.')} has={has.claude} open={open('claude')} seek={need === 'claude'} note={tr(NOTES.claude)}
-        about={<p>{tr`Anthropic tính phí theo lượt dùng; ${modelOf('claude', p.models.claude).name} giá $${modelOf('claude', p.models.claude).sent} mỗi triệu token gửi đi và $${modelOf('claude', p.models.claude).back} mỗi triệu token trả về (tháng 12/2026), và cần lưu dữ liệu 30 ngày phía Anthropic. App chỉ gửi từ khóa, tên nước, những gì bạn chọn trong hộp, câu cần dịch, hoặc ghi chú bạn đã xem trước khi xin góp ý.`}</p>}>
-        <li>{trx`Mở ${<Link href="https://platform.claude.com/settings/keys">Claude Console</Link>}, đăng nhập và tạo một key.`}</li>
-        <li>{tr('Sao chép key rồi dán vào ô trên.')}</li></KeyCard></section></>
+        about={<p>{tr`Anthropic tính phí theo lượt dùng; ${modelOf('claude', p.models.claude).name} giá $${modelOf('claude', p.models.claude).sent} mỗi triệu token gửi đi và $${modelOf('claude', p.models.claude).back} mỗi triệu token trả về (tháng 12/2026), và cần lưu dữ liệu 30 ngày phía Anthropic. App chỉ gửi từ khóa, tên nước, những gì bạn chọn trong hộp, câu cần dịch, hoặc ghi chú bạn đã xem trước khi xin góp ý.`}</p>} /></section></>
 }
 const KEYS: Record<KeyKind, string> = { youtube: 'API key YouTube', gemini: 'API key Gemini', chatgpt: 'API key ChatGPT', claude: 'API key Claude' }
 const restText = ({ why, until, model }: NonNullable<KeyState['rest']>, ai: Ai) => why === 'ngay' ? tr`Hết lượt hôm nay với ${modelOf(ai, model).name}. Dùng lại từ ${dateTime(until)}.` : why === 'phut' ? tr('Hỏi quá nhanh, đang nghỉ khoảng một phút.') : why === 'tien' ? tr('Hết tiền hoặc chưa bật thanh toán.') : why === 'model' ? tr`Chưa dùng được ${modelOf(ai, model).name}.` : tr('Bị từ chối. Kiểm tra lại key này trên trang lấy key.')
@@ -161,7 +152,7 @@ function Ring({ ai, busy, page, more, form, onDrop }: { ai: Ai; busy: boolean; p
     <div className="spare"><h4>{tr('Thêm key dự phòng')}</h4><p>{tr('Key đang dùng hết lượt hoặc bị từ chối thì app tự chuyển sang key kế tiếp. Key chính dùng lại được thì app quay về key chính.')}</p>{form}<p className="muted">{more} <Link href={page}>{tr('Mở trang lấy key')}</Link></p></div></>
 }
 /** Một key: dòng tóm tắt luôn thấy, bấm vào thì mở ra ô nhập và cách lấy. open đổi thì mở hoặc đóng theo. seek: cuộn tới và đặt con trỏ vào ô nhập. page, more: nơi lấy key và lời dặn khi thêm key dự phòng; key YouTube không có, vì YouTube cấm dùng nhiều dự án để có thêm hạn mức. */
-function KeyCard({ kind, has, open, seek, note, about, page, more, children }: { kind: KeyKind; page?: string; more?: string; has: boolean; open: boolean; seek: boolean; note: string; about: ReactNode; children: ReactNode }) {
+function KeyCard({ kind, has, open, seek, note, about, page, more }: { kind: KeyKind; page?: string; more?: string; has: boolean; open: boolean; seek: boolean; note: string; about: ReactNode }) {
   const app = useApp(), [v, setV] = useState(''), [busy, setBusy] = useState(false), [on, setOn] = useState(open), box = useRef<HTMLDetailsElement>(null)
   useEffect(() => { if (open) setOn(true) }, [open])
   useEffect(() => { if (seek) { box.current?.scrollIntoView({ block: 'center' }); box.current?.querySelector('input')?.focus({ preventScroll: true }) } }, [seek])
@@ -171,7 +162,7 @@ function KeyCard({ kind, has, open, seek, note, about, page, more, children }: {
   return <details className="opt-more" ref={box} open={on} onToggle={e => setOn(e.currentTarget.open)}>
     <summary><Icon n={kind === 'youtube' ? 'phim' : 'chiakhoa'} /><span className="opt-text"><span>{tr(KEYS[kind])}</span><small>{note}</small></span><span className={stuck ? 'state-key bad' : has ? 'state-key on' : 'state-key'}>{has && !stuck && <Icon n="check" />}{stuck ? tr('Tạm chưa dùng được') : keys.length > 1 ? tr`Đã có ${keys.length} key` : has ? tr('Đã có key') : tr('Chưa có key')}</span><Icon n="down" /></summary>
     <div className="opt-body">{has && ai ? <Ring ai={ai} busy={busy} page={page!} more={more!} form={form} onDrop={at => void act(() => call('clearKey', ai, at), tr('Đã xóa key.'))} /> : has ? <p className="keyed"><span>{tr('Đã lưu key, mã hóa trên máy này.')}</span><button disabled={busy} onClick={() => act(() => call('clearKey', kind), tr('Đã xóa key.'))}><Icon n="del" />{tr('Xóa key')}</button></p> : form}
-      {!has && <div><h4>{tr('Cách lấy key')}</h4><ol>{children}</ol></div>}{about}</div></details>
+      {!has && <div><h4>{tr('Cách lấy key')}</h4><KeySteps kind={kind} /></div>}{about}</div></details>
 }
 type Backups = { dir: string | null; last: number | null; error: string | null; keep: number; found: string[]; undo: boolean }
 function Downloads() {
@@ -206,16 +197,12 @@ const Locked = () => <section><h3>{tr('Phần này đang khóa')}</h3><div class
     <p><Link href="https://developers.google.com/youtube/terms/developer-policies">{tr('Đọc chính sách dành cho nhà phát triển')}</Link></p>
     <p><Link href="https://developers.google.com/youtube/v3/guides/quota_and_compliance_audits">{tr('Xem cách gửi đơn kiểm duyệt')}</Link></p></div></section>
 function About() {
-  const { p, save } = usePrefs()
+  const { p, save } = usePrefs(), { report } = useApp()
   return <><Version auto={p.update} setAuto={update => save({ update })} />
+    <section><h3>{tr('Liên hệ')}</h3><Row icon="loi" title={tr('Báo lỗi hoặc góp ý')} note={tr('App soạn sẵn nội dung, bạn đọc lại rồi tự gửi.')}><button onClick={report}><Icon n="loi" />{tr('Báo lỗi')}</button></Row></section>
     <section><h3>{tr('Dữ liệu và quyền riêng tư')}</h3><div className="opt-body alone prose">
-      <p>{trx`App dùng YouTube API Services. Khi dùng app, bạn đồng ý với ${<Link href="https://www.youtube.com/t/terms">{tr('Điều khoản dịch vụ của YouTube')}</Link>}; Google xử lý dữ liệu theo ${<Link href="https://policies.google.com/privacy">{tr('Chính sách quyền riêng tư của Google')}</Link>}. App không thuộc YouTube hay Google.`}</p>
+      <Rules />
       <p>{tr('Key, ghi chú, kịch bản và kết quả nằm trên máy này. App không thu thập thông tin nào khác. Số liệu YouTube tự xóa sau 30 ngày nếu không được cập nhật.')}</p>
-      <h4>{tr('App gửi gì ra ngoài')}</h4><ul>
-        <li>{tr('YouTube: từ khóa khi bạn quét, thể loại bạn chọn ở Dành cho bạn, các kênh bạn theo dõi. Danh sách chờ tự quét khi app đang mở. Bình luận chỉ được đọc khi bạn mở và không lưu lại.')}</li>
-        <li>{tr('Trình phát YouTube: khi bạn xem video trong app, YouTube biết bạn xem video đó như khi xem trên web.')}</li>
-        <li>{tr('Google Trends: tên nước, để lấy từ khóa đang lên. Wikipedia: chữ bạn gõ ở ô Từ khóa của Tìm ngách và ở Độ bền chủ đề.')}</li>
-        <li>{tr('AI bạn chọn, nếu đã thêm key: từ khóa, câu trả lời của bạn trong hộp gợi ý, câu cần dịch, ghi chú bạn xin góp ý và những gì bạn nhập ở trang Viết kịch bản. Dùng Ý chính, Cách kể hoặc Hỏi AI thì AI nhận kịch bản của video đó và câu bạn hỏi. Ở Chat với AI, AI nhận câu bạn hỏi, tệp bạn đính kèm, phần Về bạn, cùng ngách, ý tưởng và bài viết của bạn nếu bạn cho đọc. Gemini nhận thêm link video để lấy kịch bản khi bạn mở ô Kịch bản.')}</li>
-        <li>{tr('GitHub: app hỏi xem có bản mới không và tải về. Bạn tắt được ở trên.')}</li></ul>
+      <h4>{tr('App gửi gì ra ngoài')}</h4><Sent />
       <p>{tr('Ảnh trong Thử ảnh bìa không rời khỏi máy.')}</p></div></section></>
 }

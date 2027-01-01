@@ -16,13 +16,16 @@ export function newer(a: string, b: string): boolean {
   return false
 }
 /** Đọc file build/release-notes.md: mỗi bản một mục "## 1.2.3", mỗi dòng "- " là một điểm mới, mỗi dòng "* " là câu đó bằng tiếng Anh (app trước 1.24.0 không đọc dòng này). Chỉ lấy các bản mới hơn bản đang dùng. */
-export function changes(text: string, current: string): Change[] {
+export const changes = (text: string, current: string): Change[] => entries(text).filter(c => newer(c.version, current))
+/** Có gì mới ở bản đang dùng và vài bản trước đó, bản mới nhất đứng đầu. */
+export const recent = (text: string, current: string, n: number): Change[] => entries(text).filter(c => !newer(c.version, current)).slice(0, n)
+function entries(text: string): Change[] {
   const list: Change[] = []
   for (const line of text.split(/\r?\n/)) {
     const head = /^## (\d+\.\d+\.\d+)\s*$/.exec(line), item = /^([-*]) (.+)$/.exec(line)
     if (head) list.push({ version: head[1]!, lines: [], en: [] }); else if (item) list.at(-1)?.[item[1] === '-' ? 'lines' : 'en'].push(item[2]!.trim())
   }
-  return list.filter(c => newer(c.version, current))
+  return list
 }
 
 /** Kiểm tra, tải ngầm, rồi chờ người dùng bấm cài. App không bao giờ tự đóng để cài. */

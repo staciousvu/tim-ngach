@@ -5,6 +5,8 @@
 - [Những con số bị bài thử canh](#những-con-số-bị-bài-thử-canh)
 - [Nút và ô nhập](#nút-và-ô-nhập)
 - [Khung chờ, dấu trên thẻ, phần đứng yên](#khung-chờ-dấu-trên-thẻ-phần-đứng-yên)
+- [Màn hình chào](#màn-hình-chào)
+- [Mèo hỗ trợ](#mèo-hỗ-trợ)
 - [Biểu tượng và cờ](#biểu-tượng-và-cờ)
 - [Hiệu ứng chuyển động](#hiệu-ứng-chuyển-động)
 - [Hai ngôn ngữ](#hai-ngôn-ngữ)
@@ -90,6 +92,23 @@ Học cách xếp đặt quen thuộc của ChatGPT, Claude, Gemini nhưng dùng
 - Chỉ tự cuộn theo chữ khi người dùng đang ở cuối; đã cuộn lên thì để yên và hiện nút xuống cuối.
 - Lời báo ở góc phải được đẩy lên trên ô nhắn tin khi đang ở trang này, để không che nút Gửi.
 - Model bị khóa: mờ, có hình ổ khóa, có dòng lý do. Không chỉ dựa vào màu.
+
+## Màn hình chào
+
+- Hiện **thay cho** cả app, không phải hộp thoại đè lên: chưa đồng ý thì chưa có gì để bấm phía sau.
+- Mỗi bước phải vừa một màn hình ở 900 × 600, để nút đi tiếp luôn nằm trong tầm mắt. Bài thử `--chao` canh điều này. Chỉ phần **Xem đủ những gì app gửi ra ngoài** khi mở ra mới được cuộn.
+- Nút đi tiếp ở bên phải, **Quay lại** ở bên trái. Bước nào không bắt buộc thì phải có nút "Để sau".
+- Chọn AI khác thì chỉ ô dán key làm mới. Đừng đặt `key` theo AI cho cả bước: trang sẽ chớp và phím mũi tên mất chỗ.
+- Nhập sai key thì báo ngay dưới ô nhập, và không bảo người dùng mở Cài đặt, vì họ chưa vào được đó.
+- Cách lấy key và danh sách app gửi gì chỉ viết **một chỗ**, `KeySteps.tsx` và `Privacy.tsx`.
+
+## Mèo hỗ trợ
+
+- Mèo ngồi sát trên dòng dưới cùng và **không được che nút nào khi trang đã cuộn hết**. `main` chừa chỗ ở đáy bằng biến `--end`: 32px, có mèo thì 80px. Thứ gì dính ở đáy trang (thanh chọn nhiều, nút đi tiếp của Viết kịch bản) phải tính theo `--end` và chừa bên phải cho mèo. Bài thử `--meo` cuộn hết từng trang để canh.
+- Trang Chat với AI có ô nhắn tin ở đáy nên mèo nhỏ lại và ngồi trên mép ô đó, nhờ `anchor-name` `--o-nhan` và `--o-khoa`. Đổi tên hai neo này là mèo mất chỗ ngồi.
+- Khung hỗ trợ không phải hộp thoại chặn cả app: đang đọc hướng dẫn vẫn bấm được trang phía sau.
+- **Mỗi khung hình vẽ lại đều tốn máy.** Lúc bình thường mèo chỉ nhích vài lần mỗi giây bằng `steps()`, chuột lại gần mới cử động mượt, sang app khác hai giây thì dừng hẳn. Thêm cử động mới thì chạy `--meo` và xem dòng CPU nó in ra.
+- `Cat.tsx` chỉ đổi tên lớp; cử động viết trong `style.css`, nên tắt hiệu ứng là tự dừng.
 
 ## Biểu tượng và cờ
 

@@ -2,6 +2,16 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.34.0
+- Mèo hỗ trợ ở góc dưới bên phải, trang nào cũng có. Bấm vào để xem cách dùng trang đang mở, tìm trong hướng dẫn, dán link video, ghi nhanh ý tưởng. Tắt được trong Cài đặt, Chung.
+- Gửi ngách cho người khác: lưu một ngách ra file, bạn chọn phần nào đem theo. Người nhận bấm Mở ngách được gửi trong Ngách đã lưu.
+- Nút Báo lỗi ở cuối dòng dưới cùng: app soạn sẵn nội dung, che key, email và tên tài khoản Windows. Bạn đọc rồi tự gửi, app không tự gửi gì.
+- Màn hình chào cho người mới, chỉ từng bước lấy key. Ai đang dùng app thì lần mở tới đọc và đồng ý điều khoản một lần, dữ liệu vẫn còn nguyên.
+* A helper cat sits in the bottom right corner of every page. Click it to see how to use the page you are on, search the guide, paste a video link or jot down an idea. You can turn it off in Settings, General.
+* Send a niche to someone: save one niche to a file and choose what goes with it. The other person clicks Open shared niche in Saved niches.
+* Report a problem button at the end of the bottom line: the app prepares the text and hides keys, email addresses and your Windows account name. You read it and send it yourself; the app sends nothing on its own.
+* A welcome screen for newcomers, with step-by-step help to get a key. If you already use the app, you read and accept the terms once the next time it opens. Your data stays as it is.
+
 ## 1.33.0
 - Trang Chat với AI, nút ngay trên Cài đặt: hỏi cách dùng app, nhờ góp ý ngách và bài đang viết, hoặc hỏi bất kỳ chuyện gì. Chữ hiện dần, kèm từng việc app đang làm và còn khoảng bao lâu.
 - Đính kèm ảnh, PDF, Word, Excel, PowerPoint và tệp chữ. Kéo thả hoặc dán vào cũng được.

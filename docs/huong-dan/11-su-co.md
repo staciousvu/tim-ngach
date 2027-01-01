@@ -35,6 +35,15 @@ Dữ liệu thật và dữ liệu mẫu nằm ở hai file. App dùng `data.db`
 **Video mẫu hiện "Không còn dữ liệu".**
 Quá 30 ngày chưa cập nhật, hoặc video đã bị gỡ. Bấm **Cập nhật số liệu**.
 
+**Mở app chỉ thấy trang điều khoản.**
+App hỏi đồng ý một lần trên mỗi máy, và hỏi lại khi điều khoản đổi. Bấm **Đồng ý và vào app**, dữ liệu vẫn nguyên. Bấm **Không đồng ý, thoát** thì app đóng và không xóa gì.
+
+**"File này không phải file ngách…" hoặc "Đây là file ngách được gửi, không phải bản sao lưu".**
+Có hai loại file `.json`. File ngách người khác gửi: mở ở **Ngách đã lưu**, nút **Mở ngách được gửi**. Bản sao lưu: mở ở Cài đặt, Dữ liệu, **Khôi phục từ file**. Đúng chỗ mà vẫn báo thì file bị hỏng lúc gửi, nhờ người gửi lưu lại.
+
+**Mở ngách được gửi mà không thấy tên và số của video mẫu.**
+File chỉ có link. App cần key YouTube để tự lấy số: thêm key, rồi bấm **Cập nhật số liệu**. Người gửi dùng dữ liệu mẫu thì file không có video mẫu.
+
 **Lỡ khôi phục nhầm.**
 Cài đặt, Dữ liệu, **Quay về trước lần khôi phục**. App giữ bản ngay trước lần khôi phục gần nhất.
 
@@ -117,7 +126,9 @@ Xem lời báo lỗi trong Cài đặt, Dữ liệu. Thường do thư mục đ�
 
 ## Tìm nguyên nhân khi app báo "Có lỗi trong app"
 
-Câu này nghĩa là lỗi **ngoài dự kiến**. Chi tiết chỉ ghi ra console của tiến trình chính, dạng `tên lệnh: lời lỗi`.
+Câu này nghĩa là lỗi **ngoài dự kiến**. Cách nhanh nhất: bấm **Báo lỗi** ngay cạnh lời báo, mở **Xem nội dung sẽ gửi**. Phần **Lỗi gần đây** ghi `tên lệnh: lời lỗi`, tìm tên đó trong `handlers` ở `src/main/main.ts`. Phần này chỉ nằm trong bộ nhớ, tắt app là mất.
+
+Cần xem kỹ hơn thì chạy từ mã nguồn:
 
 1. Ghi lại đang ở trang nào, bấm gì.
 2. Thoát app thật. Chép cả thư mục dữ liệu ra chỗ khác để thử trên bản chép:

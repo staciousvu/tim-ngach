@@ -1,14 +1,15 @@
 import { fold } from './filters.ts'
 import { found } from './lang.ts'
+import { type Page, PAGE_NAME, PART_NAME, type SettingsPart } from './prefs.ts'
 
 /** Các file trong docs/huong-dan đi kèm app để trợ lý tra cách dùng. Sửa hướng dẫn là trợ lý biết theo, không phải chép lại ở đâu khác. */
 export const GUIDES = ['01-cai-dat-va-key.md', '02-su-dung.md', '11-su-co.md']
 /** Một mục hướng dẫn. also: từ khóa tiếng Anh, vì tài liệu viết bằng tiếng Việt, và cách người mới hay hỏi về mục đó. */
-export interface Section { title: string; text: string; also: string }
+export interface Section { title: string; text: string; also: string; /** Nằm trong file thứ mấy của GUIDES. */ book: number }
 /** Mục viết cho người sửa mã, người dùng app không cần. */
 const CODE = /^(Khi sửa mã|Tìm nguyên nhân khi app báo)/
 const ALSO: [RegExp, string][] = [
-  [/^Cài app/, 'install setup download installer windows smartscreen'], [/^Lần mở đầu/, 'first start open beginner sample data'], [/^Lấy key YouTube$/, 'get youtube api key google cloud console'], [/Hạn mức của key/, 'youtube quota limit units'],
+  [/^Cài app/, 'install setup download installer windows smartscreen'], [/^Lần mở đầu/, 'first start open beginner sample data welcome terms agree màn hình chào đồng ý điều khoản'], [/^Lấy key YouTube$/, 'get youtube api key google cloud console'], [/Hạn mức của key/, 'youtube quota limit units'],
   [/^Lấy key AI$/, 'get ai api key gemini chatgpt claude openai anthropic free price'], [/Thêm key dự phòng/, 'backup spare extra api key rotate limit ran out'], [/Chọn model/, 'choose change model ai price cheap best đổi model đổi ai'],
   [/^Trang Cài đặt, từng nhóm$/, 'settings page options'], [/: Chung$/, 'general settings theme dark change language start page background menu animation nền tối nền sáng đổi ngôn ngữ tiếng anh'], [/: Về bạn$/, 'about you profile personal answer style tone name ai gọi tôi bằng gọi tôi là xưng hô cách trả lời'], [/: Tìm kiếm$/, 'search settings default countries small channel'], [/: Thông báo$/, 'notifications alerts quiet hours'], [/: API key$/, 'api key settings add delete'], [/: Dữ liệu$/, 'data settings download folder drive storage'], [/: Chấm điểm tự động$/, 'auto scoring locked score'], [/: Giới thiệu$/, 'about version privacy'],
   [/^Sao lưu/, 'backup back up restore data another computer export import chuyển dữ liệu sang máy khác mất dữ liệu'], [/^Cập nhật app/, 'update new version upgrade'], [/^Về lại bản cũ/, 'old version downgrade uninstall move computer'],
@@ -16,16 +17,16 @@ const ALSO: [RegExp, string][] = [
   [/^Bảng kết quả/, 'results table filter sort export excel columns'], [/Chọn nhiều/, 'select multiple videos channels batch'], [/^Hoàn tác/, 'undo deleted mistake restore'], [/^Dấu ba chấm/, 'three dots menu actions video'], [/^Danh sách chờ/, 'queue waiting list batch scan'], [/^Từ khóa$/, 'keywords tags saved phrases import csv'],
   [/^Độ bền/, 'topic durability evergreen wikipedia chart trend long term'], [/^So nước/, 'compare countries'], [/^Soi kênh/, 'inspect channel analyze competitor'], [/^Kênh theo dõi/, 'follow channels new videos tracking'], [/^Tìm trong kho/, 'search library stored local'], [/^Ngách đã lưu/, 'saved niches notes rating status score'],
   [/^Ý tưởng video/, 'video ideas board stages'], [/^Viết kịch bản/, 'write script ai outline opening'], [/^Thử ảnh bìa/, 'test thumbnail preview title'], [/^Xem ảnh bìa/, 'view thumbnail play video download image'], [/^Kịch bản$/, 'transcript subtitles translate bilingual summary'], [/^Video tương tự/, 'similar related videos'], [/^Đọc bình luận/, 'comments read'],
-  [/^Chia nhỏ/, 'split niche smaller sub-niche long tail narrow down'], [/^Chưa biết/, 'no idea topic suggestions inspiration combine niches mix'], [/^10 video/, 'ten video ideas suggest titles'], [/^Đi nhanh/, 'quick jump ctrl k go to'], [/^Phím tắt/, 'keyboard shortcuts hotkeys'], [/^Chat với AI/, 'ai chat assistant ask question message attach file image conversation gửi ảnh gửi tệp gửi file đính kèm tệp cuộc trò chuyện nhắn tin trợ lý hỏi ai'],
+  [/^Chia nhỏ/, 'split niche smaller sub-niche long tail narrow down'], [/^Chưa biết/, 'no idea topic suggestions inspiration combine niches mix'], [/^10 video/, 'ten video ideas suggest titles'], [/^Gửi ngách/, 'send share niche friend file open received chia sẻ gửi cho bạn bè mở file'], [/^Mèo hỗ trợ/, 'cat helper assistant corner mascot paste link quick idea help panel con mèo ở góc là gì tắt con mèo trợ giúp dán link'], [/^Báo lỗi/, 'report problem bug contact feedback support liên hệ góp ý người làm app'], [/^Đi nhanh/, 'quick jump ctrl k go to'], [/^Phím tắt/, 'keyboard shortcuts hotkeys'], [/^Chat với AI/, 'ai chat assistant ask question message attach file image conversation gửi ảnh gửi tệp gửi file đính kèm tệp cuộc trò chuyện nhắn tin trợ lý hỏi ai'],
   [/^YouTube và quét/, 'youtube scan error problem not working quota'], [/^Dữ liệu và key/, 'data key problem lost missing error'], [/^Kịch bản và AI/, 'transcript ai error problem gemini chatgpt claude busy limit'], [/^Xem video và ảnh/, 'video thumbnail problem cannot play'], [/^Thông báo và chạy nền/, 'notification background problem startup tray'],
 ]
 /** Chữ nút trong tài liệu đổi sang ngôn ngữ app đang dùng, để trợ lý nói đúng tên nút người dùng đang thấy. */
 const inApp = (s: string) => s.replace(/\*\*([^*\n]+)\*\*/g, (m, t: string) => { const x = found(t); return x ? `**${x}**` : m })
 /** Tách các file hướng dẫn thành từng mục, bỏ link và bỏ mục dành cho người sửa mã. */
 export function readGuide(docs: string[]): Section[] {
-  return docs.flatMap(doc => {
+  return docs.flatMap((doc, book) => {
     const out: Section[] = []; let top = '', code = false, at: { title: string; lines: string[] } | null = null
-    const end = () => { const text = at?.lines.join('\n').replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\n{3,}/g, '\n\n').trim(); if (at && text && !CODE.test(at.title)) { const t = at.title; out.push({ title: t, text, also: ALSO.find(([r]) => r.test(t))?.[1] ?? '' }) } at = null }
+    const end = () => { const text = at?.lines.join('\n').replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\n{3,}/g, '\n\n').trim(); if (at && text && !CODE.test(at.title)) { const t = at.title; out.push({ title: t, text, also: ALSO.find(([r]) => r.test(t))?.[1] ?? '', book }) } at = null }
     for (const l of doc.replace(/\r/g, '').split('\n')) {
       if (l.trim().startsWith('```')) code = !code
       const h = code ? null : /^(#{1,3}) +(.+)$/.exec(l); if (!h) { at?.lines.push(l); continue }
@@ -64,4 +65,19 @@ export function choose(guide: Section[], ask: string, past: string[], size: numb
   const top = l[0]?.n ?? 0, out: Section[] = []; if (top < ENOUGH) return out
   for (const { g, n } of l) { if (n < Math.max(ENOUGH * .8, top * .45) || out.length >= 4) break; const room = size - out.reduce((a, x) => a + x.text.length, 0); if (room < 400) break; const text = inApp(g.text); out.push({ ...g, title: found(g.title) ?? g.title, text: text.length > room ? `${text.slice(0, room - 1)}…` : text }) }
   return out
+}
+
+/** Tên mục hướng dẫn của một trang, hoặc của một nhóm trong Cài đặt. Trùng với tên mục trong tài liệu, có bài thử canh. */
+export const helpTitle = (p: Page, part: SettingsPart = 'chung') => p === 'caidat' ? `Trang Cài đặt, từng nhóm: ${PART_NAME[part]}` : PAGE_NAME[p]
+/** Các mục con nằm trong một mục. */
+export const under = (guide: Section[], title: string) => guide.filter(g => g.title.startsWith(`${title}: `))
+/** Tên mục và chữ trên nút theo ngôn ngữ của app. Phần còn lại của bài chỉ có tiếng Việt. */
+export const readable = (g: Section) => ({ title: g.title.split(': ').map(t => found(t) ?? t).join(': '), text: inApp(g.text) })
+/** Tìm trong lúc gõ: mục có tên hoặc từ khóa chứa đủ các chữ đang gõ đứng trước, chữ cuối gõ dở cũng được. Sau đó là các mục hợp với cả câu. */
+export function lookup(guide: Section[], ask: string, max = 7): Section[] {
+  const words = split(fold(ask)), line = words.join(' '); if (!words.length) return []
+  const flat = (s: string) => ` ${split(fold(s)).join(' ')}`, all = (s: string) => words.every(w => s.includes(` ${w}`))
+  const rank = (g: Section) => { const t = flat(g.title), en = flat(readable(g).title); return t.startsWith(` ${line}`) || en.startsWith(` ${line}`) ? 0 : t.includes(` ${line}`) || en.includes(` ${line}`) ? 1 : all(t) || all(en) ? 2 : all(`${t}${en}${flat(g.also)}`) ? 3 : 4 }
+  const named = guide.map(g => ({ g, n: rank(g) })).filter(x => x.n < 4).sort((a, b) => a.n - b.n).map(x => x.g)
+  return [...new Set([...named, ...score(guide, ask).filter(x => x.n >= ENOUGH * .8).map(x => x.g)])].slice(0, max)
 }

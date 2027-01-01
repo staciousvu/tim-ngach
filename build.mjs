@@ -12,4 +12,5 @@ cpSync('node_modules/flag-icons/LICENSE', 'dist/flags/LICENSE')
 // Trợ lý trong trang Chat với AI tra cách dùng app từ chính tài liệu hướng dẫn
 const { GUIDES } = await import('./src/core/guide.ts')
 for (const f of GUIDES) cpSync(`docs/huong-dan/${f}`, `dist/huong-dan/${f}`)
+cpSync('build/release-notes.md', 'dist/release-notes.md') // phần Có gì mới của bản đang dùng
 cpSync('src/ui/index.html', 'dist/index.html'); cpSync('assets/icon.png', 'dist/icon.png')

@@ -7,6 +7,7 @@
 - [Hạn 30 ngày](#hạn-30-ngày)
 - [Quy tắc đổi cấu trúc](#quy-tắc-đổi-cấu-trúc)
 - [File sao lưu](#file-sao-lưu)
+- [File ngách để gửi](#file-ngách-để-gửi)
 - [Mở dữ liệu ra xem](#mở-dữ-liệu-ra-xem)
 
 ## Các file trên máy
@@ -96,6 +97,7 @@ Bảng `wiki` xóa hết dòng của tháng cũ mỗi khi ghi dòng của tháng
 | `filters` | prefs | Bộ lọc đã lưu |
 | `theme` | prefs | `auto`, `light`, `dark` |
 | `background` | prefs | `1` hoặc `0`. Chưa có nghĩa là chưa hỏi người dùng |
+| `dongy` | prefs | Đã đồng ý điều khoản bản nào, lúc nào: `{v, at}`. Chưa có, hoặc `v` nhỏ hơn `TERMS`, thì app hỏi lại. Không vào bản sao lưu: mỗi máy tự đồng ý |
 | `saoluu` | prefs | `{dir, last, error}` |
 | `noiluu` | prefs | Thư mục lưu file tải về. Rỗng là theo mặc định. Đường dẫn chỉ đúng trên máy này nên không có trong bản sao lưu |
 | `cuaso` | prefs | Chỗ và cỡ cửa sổ, đang phóng to hay không |
@@ -126,6 +128,7 @@ Kiểu `Prefs` trong [`src/core/prefs.ts`](../../src/core/prefs.ts). Đọc luô
 | `tone` | `ke` | Giọng kể chọn lần trước khi viết kịch bản |
 | `into` | rỗng | Tiếng chọn lần trước khi dịch kịch bản của video. Rỗng là theo ngôn ngữ của app |
 | `motion` | bật | Hiệu ứng chuyển động |
+| `cat` | bật | Mèo hỗ trợ ở góc màn hình |
 | `me` | trống, độ dài Vừa, được đọc | Phần Về bạn: `name`, `about`, `how`, `size` (`ngan`, `vua`, `ky`), `read` là cho AI đọc ngách, ý tưởng, bài viết |
 
 ## Hạn 30 ngày
@@ -162,6 +165,23 @@ JSON, kiểu `Backup` trong [`src/core/backup.ts`](../../src/core/backup.ts):
 - Đọc file thì đi qua `unpack`: bỏ phần sai, từ chối file lạ. `format` khác 1 thì báo cần cập nhật app.
 - Chỉ tăng `format` khi bản cũ đọc file mới sẽ **hiểu sai**. Thêm trường tùy chọn thì không tăng.
 - `talks` là trường tùy chọn. File không có trường này thì khôi phục không đụng tới các cuộc trò chuyện đang có.
+
+## File ngách để gửi
+
+JSON, kiểu `Gift` trong [`src/core/gift.ts`](../../src/core/gift.ts). Tên file là `Creator Manager - <tên ngách>.json`:
+
+```
+{
+  app: "creator-manager-ngach", format: 1, version: "1.34.0", at: <mili giây>, by: <tên người gửi hoặc rỗng>,
+  niche: { name, tags, query, notes, ideas, ratings, preset, weights },
+  items: [["video", <mã>], ["channel", <mã>]],
+  ideas: [{ title, notes, refs: [mã video] }]
+}
+```
+
+- `app` **cố ý khác** `timngach`. Nếu giống, bản app cũ sẽ tưởng là bản sao lưu và thay toàn bộ dữ liệu của người nhận.
+- Mở nhầm chỗ thì mỗi bên chỉ sang nút của bên kia: file ngách ở **Khôi phục từ file**, bản sao lưu ở **Mở ngách được gửi**.
+- `open` đọc và làm sạch, `put` ghi vào kho trong một lần trọn vẹn và trả về hàm hoàn tác.
 
 ## Mở dữ liệu ra xem
 

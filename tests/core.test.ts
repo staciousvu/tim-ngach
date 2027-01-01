@@ -963,3 +963,8 @@ test('giao diện: nút hành động nào cũng có biểu tượng', () => {
   const dir = new URL('../src/ui/', import.meta.url), bare = readdirSync(dir).filter(f => f.endsWith('.tsx')).flatMap(f => [...readFileSync(new URL(f, dir), 'utf8').matchAll(/<button\b(?:(?!<\/button>)[\s\S])*<\/button>/g)].map(m => m[0]).filter(b => !/className="(text|asbtn|title|chan)\b|aria-pressed/.test(b) && !b.includes('<Icon') && />\{[^<]*\btr[(`][^<]*<\/button>$/.test(b)).map(b => `${f}: ${b.slice(-90)}`))
   assert.deepEqual(bare, [])
 })
+test('thử key YouTube lúc nhập: key sai thì chỉ cách sửa ngay tại ô nhập, không bảo đi tìm trong Cài đặt', async () => {
+  const api = (reason: string) => new YouTubeApi('x', (async () => new Response(JSON.stringify({ error: { message: 'x', details: [{ reason }] } }), { status: 400 })) as unknown as typeof fetch)
+  await assert.rejects(api('API_KEY_INVALID').check(), (e: any) => e.code === 'key' && /YouTube không nhận API key này/.test(e.message) && !/Cài đặt/.test(e.message)); await assert.rejects(api('SERVICE_DISABLED').check(), /chưa bật "YouTube Data API v3"/); await assert.rejects(api('API_KEY_INVALID').categories('US'), /trong Cài đặt/)
+  await new YouTubeApi('x', (async () => new Response('{"items":[]}')) as unknown as typeof fetch).check()
+})

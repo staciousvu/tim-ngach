@@ -84,6 +84,9 @@ test('mọi câu app hiện ra đều có bản tiếng Anh', () => {
 /** Chữ Việt để nguyên có chủ đích: lời dặn AI bản tiếng Việt, và chữ app dò trong trang YouTube tiếng Việt. Nước, thể loại, bảng từ có bản hai thứ tiếng ngay trong file của chúng. assistant.ts chỉ có lời dặn AI, guide.ts chỉ có từ để dò trong tài liệu. */
 const KEPT: Record<string, RegExp> = { 'core/assistant.ts': /^/, 'core/guide.ts': /^/, 'core/ai.ts': /^(Bạn |<tu_khoa>|- \{0\} \(người xem ở)/, 'core/lang.ts': /^nhiều$/, 'ui/Ideas.tsx': /^bước$/, 'ui/Saved.tsx': /^bước$/, 'core/script.ts': /^(giờ|phút|giây|0\\s.*)$/, 'core/wiki.ts': /^tháng \{0\}\/\{1\}$/, 'core/spark.ts': /^(Gợi ý 10|Bạn giúp|\{0\} (Dựa|Ghép))/, 'core/split.ts': /^Bạn giúp/, 'core/digest.ts': /^Bạn (giúp|tóm tắt)/, 'core/pitch.ts': /^Bạn giúp/, 'core/telling.ts': /^Bạn chỉ cho/,
   'core/write.ts': /^(Bạn (viết|chuyển) kịch bản|flags: |Viết (ba cách|lời đọc|lại <)|Lập (dàn ý cho|\{0\} đoạn)|<cach_ke_mau>|Giọng kể: |Mở đầu(: | của video)|Giữ người nghe: |Đáng học: |Rút gọn <|Khoảng \{0\} chữ|Đây là đoạn cuối cùng)/ }
+test('tên các bước ở màn hình chào đều có bản tiếng Anh, kể cả tên không có dấu', () => {
+  const steps = [.../const STEPS = \[(.+?)\]/.exec(readFileSync('src/ui/Welcome.tsx', 'utf8'))![1]!.matchAll(/'([^']+)'/g)].map(m => m[1]!); assert.equal(steps.length, 4); assert.deepEqual(steps.filter(s => !Object.hasOwn(EN, s)), [])
+})
 test('không còn chữ tiếng Việt nào nằm ngoài bảng dịch', () => {
   const stray = files.filter(f => !/^core\/(places|words|categories)\.ts$/.test(f.name)).flatMap(f => f.plain.filter(s => VIET.test(s) && !Object.hasOwn(EN, s) && !KEPT[f.name]?.test(s)).map(s => [f.name, s.slice(0, 90)]))
   assert.deepEqual(stray, [])

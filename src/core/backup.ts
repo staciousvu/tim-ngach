@@ -36,10 +36,11 @@ export function pack(real: Store | null, sample: Store | null, prefs: Store, ver
 export const worthSaving = (b: Backup) => !empty(b.real) || !empty(b.sample) || b.shared.files.length > 0 || !!b.shared.settings.filters || !!b.shared.talks?.length
 
 const bad = () => new AppError('input', tr('File này không phải bản sao lưu của Creator Manager, hoặc đã bị hỏng.'))
-const list = (v: unknown): any[] => Array.isArray(v) ? v : [], when = (v: unknown) => typeof v === 'number' && v > 0 ? v : 0
-const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null, text = (v: unknown, max = 100_000) => typeof v === 'string' ? v.slice(0, max) : ''
-const id = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{1,40}$/.test(v)
-function cleanNiche(x: any): Niche | null {
+export const list = (v: unknown): any[] => Array.isArray(v) ? v : [], when = (v: unknown) => typeof v === 'number' && v > 0 ? v : 0
+const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null
+export const text = (v: unknown, max = 100_000) => typeof v === 'string' ? v.slice(0, max) : ''
+export const id = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{1,40}$/.test(v)
+export function cleanNiche(x: any): Niche | null {
   if (!Number.isInteger(x?.id) || !text(x.name).trim()) return null
   const rate = (v: unknown) => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 5
   let query: Niche['query'] = null; try { if (x.query) query = cleanQuery(x.query) } catch { /* lần quét không dùng được thì bỏ */ }
@@ -73,6 +74,7 @@ function cleanSettings(s: any): Record<string, string> {
 /** Đọc file sao lưu, bỏ phần không hợp lệ. File có thể bị sửa tay hoặc hỏng một phần. */
 export function unpack(raw: string): Backup {
   let b: any; try { b = JSON.parse(raw.replace(/^\ufeff/, '')) } catch { throw bad() }
+  if (b?.app === 'creator-manager-ngach') throw new AppError('input', tr('Đây là file ngách được gửi, không phải bản sao lưu. Mở nó ở trang Ngách đã lưu, nút Mở ngách được gửi.'))
   if (b?.app !== 'timngach' || !when(b.at)) throw bad()
   if (b.format !== 1) throw new AppError('input', tr('Bản sao lưu này do phiên bản app mới hơn tạo ra. Cập nhật app rồi khôi phục lại.'))
   const files = list(b.shared?.files).filter(f => { try { const t = JSON.parse(f.json); return text(f.name) && Array.isArray(t.columns) && Array.isArray(t.rows) && [...t.rows, t.columns].every((r: unknown) => Array.isArray(r) && r.every(c => typeof c === 'string')) && (t.keyword === null || Number.isInteger(t.keyword)) } catch { return false } })

@@ -20,8 +20,8 @@ export interface NewChannel { subs: number | null; views: number | null; months:
 /** Báo của Windows. Trong giờ yên tĩnh thì giữ lại, hết giờ mới hiện. from, to là giờ trong ngày, có thể vắt qua nửa đêm. */
 export interface Tell { goal: boolean; follow: boolean; niche: boolean; quiet: boolean; from: number; to: number }
 /** Lựa chọn cá nhân trong Cài đặt. */
-/** update: app tự kiểm tra và tải bản mới. script: kiểu xem kịch bản: đoạn văn, theo phút, hoặc bản gốc và bản dịch song song. motion: hiệu ứng chuyển động. lang: ngôn ngữ của app. tone: giọng kể chọn lần trước khi viết kịch bản. into: tiếng chọn lần trước khi dịch kịch bản của video, rỗng là theo ngôn ngữ của app. models: model đã chọn của từng AI. */
-export interface Prefs { lang: Lang; scan: ScanOptions; fresh: NewChannel; start: Page; hidden: Page[]; tell: Tell; update: boolean; script: 'doan' | 'phut' | 'song'; ai: Ai; models: Record<Ai, string>; motion: boolean; tone: Tone; into: string; me: Me }
+/** update: app tự kiểm tra và tải bản mới. script: kiểu xem kịch bản: đoạn văn, theo phút, hoặc bản gốc và bản dịch song song. motion: hiệu ứng chuyển động. lang: ngôn ngữ của app. tone: giọng kể chọn lần trước khi viết kịch bản. into: tiếng chọn lần trước khi dịch kịch bản của video, rỗng là theo ngôn ngữ của app. models: model đã chọn của từng AI. cat: con mèo hỗ trợ ở góc màn hình. */
+export interface Prefs { lang: Lang; scan: ScanOptions; fresh: NewChannel; start: Page; hidden: Page[]; tell: Tell; update: boolean; script: 'doan' | 'phut' | 'song'; ai: Ai; models: Record<Ai, string>; motion: boolean; cat: boolean; tone: Tone; into: string; me: Me }
 /** AI chọn được trong Cài đặt. Chọn cái nào thì mọi việc cần AI đều gọi đúng cái đó. Riêng link YouTube thì chỉ Gemini đọc được, xem linkModel. */
 export const AIS = ['gemini', 'chatgpt', 'claude'] as const
 export type Ai = typeof AIS[number]
@@ -39,7 +39,7 @@ export const MONTHS = [1, 3, 6, 12, 24, 36]
 export const DEFAULTS: Prefs = {
   lang: 'vi',
   scan: { countries: ['US'], days: 30, durations: ['medium', 'long'], order: 'viewCount' }, fresh: { subs: 10_000, views: 50_000, months: 12 },
-  start: 'danhcho', hidden: [], tell: { goal: true, follow: true, niche: true, quiet: false, from: 22, to: 7 }, update: true, script: 'doan', ai: 'gemini', models: DEFAULT_MODEL, motion: true, tone: 'ke', into: '', me: NOBODY,
+  start: 'danhcho', hidden: [], tell: { goal: true, follow: true, niche: true, quiet: false, from: 22, to: 7 }, update: true, script: 'doan', ai: 'gemini', models: DEFAULT_MODEL, motion: true, cat: true, tone: 'ke', into: '', me: NOBODY,
 }
 /** Đọc lựa chọn đã lưu, chỗ nào thiếu hoặc sai thì dùng mặc định. */
 export function cleanPrefs(x: any): Prefs {
@@ -56,7 +56,7 @@ export function cleanPrefs(x: any): Prefs {
     // Trang mở đầu và Cài đặt luôn có trong menu, để không bao giờ mất đường quay lại.
     start, hidden: some(x?.hidden, PAGES, []).filter(p => p !== start && p !== 'caidat'),
     tell: { goal: yes(x?.tell?.goal, d.tell.goal), follow: yes(x?.tell?.follow, d.tell.follow), niche: yes(x?.tell?.niche, d.tell.niche), quiet: yes(x?.tell?.quiet, d.tell.quiet), from, to: to === from ? (from + 1) % 24 : to },
-    update: yes(x?.update, d.update), script: one(x?.script, ['doan', 'phut', 'song'] as const, d.script), ai: one(x?.ai, AIS, d.ai), models: cleanModels(x?.models), motion: yes(x?.motion, d.motion), tone: one(x?.tone, Object.keys(TONES) as Tone[], d.tone), into: one(x?.into, ['', ...TONGUES] as string[], d.into),
+    update: yes(x?.update, d.update), script: one(x?.script, ['doan', 'phut', 'song'] as const, d.script), ai: one(x?.ai, AIS, d.ai), models: cleanModels(x?.models), motion: yes(x?.motion, d.motion), cat: yes(x?.cat, d.cat), tone: one(x?.tone, Object.keys(TONES) as Tone[], d.tone), into: one(x?.into, ['', ...TONGUES] as string[], d.into),
     me: { name: text(x?.me?.name, 60), about: text(x?.me?.about, 2000), how: text(x?.me?.how, 1000), size: one(x?.me?.size, ['ngan', 'vua', 'ky'] as const, d.me.size), read: yes(x?.me?.read, d.me.read) },
   }
 }

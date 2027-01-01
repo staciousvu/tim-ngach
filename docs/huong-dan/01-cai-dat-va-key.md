@@ -22,8 +22,19 @@ App chỉ chạy trên Windows. Cài đè lên bản cũ thì dữ liệu còn n
 
 ## Lần mở đầu tiên
 
+App đi cùng bạn qua bốn bước, khoảng 5 phút nếu làm đủ. Bước 2 và 3 bỏ qua được, sau này thêm trong Cài đặt.
+
+1. **Chào mừng.** Chọn tiếng Việt hoặc English, đọc điều khoản và những gì app gửi ra ngoài, rồi bấm **Đồng ý và tiếp tục**. Bấm **Không đồng ý, thoát** thì app đóng lại. Chưa đồng ý thì app không hỏi YouTube gì cả.
+2. **Key YouTube.** Có từng bước lấy key kèm link. Chưa muốn lấy thì bấm **Để sau, xem bằng dữ liệu mẫu**.
+3. **Thêm AI.** Chọn Gemini, ChatGPT hoặc Claude rồi dán key. Không có AI thì app vẫn tìm ngách bình thường.
+4. **Bắt đầu.** Chọn một trong bốn lối vào: chưa biết làm gì, đã có từ khóa, xem đang có gì hot, hoặc hỏi AI.
+
+Lần sau mở app thì vào thẳng bên trong. Tắt app giữa chừng thì lần sau làm tiếp từ bước 2. Ai đã dùng app từ bản cũ chỉ thấy một trang điều khoản, đồng ý một lần là vào, dữ liệu còn nguyên.
+
+Nên biết thêm:
+
 - Chưa có key YouTube, app chạy bằng **dữ liệu mẫu**. Đầu trang có dòng "Dữ liệu mẫu. Kênh, video và số liệu đều là giả." Bạn bấm thử mọi nút được, không tốn gì.
-- App hỏi một lần **"Theo dõi ngách hằng ngày?"**. Chọn **Bật chạy nền** thì app khởi động cùng Windows và khi đóng cửa sổ sẽ thu về khay hệ thống (góc phải thanh tác vụ). Chọn **Không chạy nền** thì app vẫn cập nhật mỗi ngày một lần, nhưng chỉ lúc bạn mở app.
+- Ở bước 4 có công tắc **Cập nhật mỗi ngày, kể cả khi đóng cửa sổ**. Bật thì app khởi động cùng Windows và khi đóng cửa sổ sẽ thu về khay hệ thống (góc phải thanh tác vụ). Để tắt thì app vẫn cập nhật mỗi ngày một lần, nhưng chỉ lúc bạn mở app. Đổi lại được trong Cài đặt.
 - Ngách, từ khóa lưu trong lúc dùng dữ liệu mẫu **không chuyển sang** phần dữ liệu thật. Thêm key xong là một kho mới, trống. Xóa key thì kho mẫu hiện lại.
 
 ## Lấy key YouTube
@@ -103,6 +114,7 @@ Bên trái là danh sách nhóm, bên phải là nội dung. Mọi lựa chọn 
 | Màu nền | Theo Windows, Sáng, Tối |
 | Ngôn ngữ (Language) | Tiếng Việt hoặc English. Cả app đổi ngay, riêng ô chọn ngày đổi ở lần mở app sau |
 | Hiệu ứng chuyển động | Tắt thì mọi thứ hiện ra ngay. Khi Windows tắt hiệu ứng thì app cũng tắt theo |
+| Mèo hỗ trợ ở góc màn hình | Tắt thì mèo biến mất khỏi mọi trang. Xem [Mèo hỗ trợ](02-su-dung.md#mèo-hỗ-trợ) |
 | Mục hiện trong menu | Bỏ chọn trang không dùng. Dữ liệu trang đó vẫn còn. Trang hiện ra đầu tiên và Cài đặt không ẩn được |
 
 ### Về bạn
@@ -155,7 +167,7 @@ Sao lưu và khôi phục có thư mục riêng, xem [phần dưới](#sao-lưu-
 
 ### Giới thiệu
 
-Số bản, nút Kiểm tra bản mới, công tắc **Tự kiểm tra và tải bản mới**, phần quyền riêng tư và mục **App gửi gì ra ngoài**.
+Số bản, nút Kiểm tra bản mới, công tắc **Tự kiểm tra và tải bản mới**, mục **Liên hệ** có nút [Báo lỗi](02-su-dung.md#báo-lỗi-hoặc-góp-ý), phần quyền riêng tư và mục **App gửi gì ra ngoài**.
 
 ## Sao lưu và khôi phục
 

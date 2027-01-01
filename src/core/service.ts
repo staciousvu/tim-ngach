@@ -17,9 +17,10 @@ export type Gate = { stop: AppError | null }
 export const STOP: ErrorCode[] = ['key', 'quota', 'slow', 'network']
 type Job = { country: string; q: string; duration: Duration; key: string }
 
-export function parseChannelLink(input: string): { id: string } | { handle: string } | { username: string } | { video: string } {
+/** wrong: lời báo khi link không đọc được, mặc định nói về link kênh. */
+export function parseChannelLink(input: string, wrong = tr('Không đọc được link này. Dán link dạng youtube.com/@tenkenh, link kênh có /channel/ hoặc link một video của kênh.')): { id: string } | { handle: string } | { username: string } | { video: string } {
   const s = input.trim()
-  const bad = () => new AppError('input', tr('Không đọc được link này. Dán link dạng youtube.com/@tenkenh, link kênh có /channel/ hoặc link một video của kênh.'))
+  const bad = () => new AppError('input', wrong)
   if (/^UC[\w-]{22}$/.test(s)) return { id: s }
   if (/^@[^\s/?#]+$/.test(s)) return { handle: s }
   let u: URL
@@ -190,6 +191,12 @@ export class Service {
     else { channel = await this.yt.findChannel(ref); if (channel) this.store.putChannel(channel) }
     if (!channel) throw new AppError('notfound', tr('Không tìm thấy kênh này trên YouTube.'))
     return channel
+  }
+  /** Một link dán vào: link video thì ra video kèm kênh của nó, link kênh thì ra kênh. */
+  async lookup(link: string): Promise<{ row: Row | null; channel: Channel | null }> {
+    const ref = parseChannelLink(link, tr('Không đọc được link này. Dán link một video hoặc một kênh YouTube.')); if (!('video' in ref)) return { row: null, channel: await this.channel(link) }
+    const video = (await this.loadVideos([ref.video])).get(ref.video); if (!video) throw new AppError('notfound', tr('Video này không còn trên YouTube.'))
+    return { row: { country: '', video, channel: (await this.loadChannels([video.channelId])).get(video.channelId) ?? null }, channel: null }
   }
   /** Các video gần nhất của kênh, đọc tới khi đủ video dài. Kênh chưa đăng gì thì YouTube báo không tìm thấy danh sách. */
   private async uploads(c: Channel, maxAge: number): Promise<string[]> {

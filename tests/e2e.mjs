@@ -1,4 +1,4 @@
-// Chạy app thật bằng dữ liệu mẫu trong thư mục tạm. node tests/e2e.mjs [đường dẫn .exe] [--kich-ban, --giao-dien, --chia-nho, --goi-y, --go-tu, --lay-kich-ban, --key, --viet, --cai-dat, --hieu-ung, --ngon-ngu, --tai-ve, --ket-qua, --chon, --chat hoặc --menu: chỉ chạy phần đó] 
+// Chạy app thật bằng dữ liệu mẫu trong thư mục tạm. node tests/e2e.mjs [đường dẫn .exe] [--kich-ban, --giao-dien, --chia-nho, --goi-y, --go-tu, --lay-kich-ban, --key, --viet, --cai-dat, --hieu-ung, --ngon-ngu, --tai-ve, --meo, --ket-qua, --chon, --chat, --chao hoặc --menu: chỉ chạy phần đó] 
 import { _electron } from 'playwright-core'
 import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -23,6 +23,9 @@ import { typing } from './e2e-go-tu.mjs'
 import { fetching } from './e2e-lay-kich-ban.mjs'
 import { spareKeys } from './e2e-key.mjs'
 import { chatting } from './e2e-chat.mjs'
+import { enter } from './e2e-vao.mjs'
+import { helping } from './e2e-meo.mjs'
+import { welcoming } from './e2e-chao.mjs'
 const only = process.argv.includes('--kich-ban'), look = process.argv.includes('--giao-dien'), split = process.argv.includes('--chia-nho'), exe = process.argv.slice(2).find(x => !x.startsWith('--')), out = process.env.SHOTS || join(tmpdir(), 'timngach-shots'); mkdirSync(out, { recursive: true })
 const data = mkdtempSync(join(tmpdir(), 'timngach-'))
 const start = () => _electron.launch({ colorScheme: null, ...(exe ? { executablePath: exe, args: [] } : { args: ['.'] }), env: { ...process.env, TIMNGACH_DATA: data } })
@@ -35,11 +38,13 @@ watch(); await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
 // Mỗi lần chụp ảnh đều kiểm tra menu trái và vùng nội dung không bị tràn ngang
 const shot = async n => { assert.deepEqual(await p.evaluate(() => ['nav', 'main:not([inert])', ...[...document.querySelectorAll('nav button')].map((_, i) => i)].filter(k => { const e = typeof k === 'number' ? document.querySelectorAll('nav button')[k] : document.querySelector(k); return e.scrollWidth > e.clientWidth })), [], 'tràn ngang ở ' + n); return p.screenshot({ path: join(out, n + '.png') }) }
 await app.evaluate(({ app }) => { app.setLoginItemSettings = () => { globalThis.touched = true } }) // mục khởi động cùng Windows là của app thật
-await p.getByRole('button', { name: 'Không chạy nền' }).click(); await p.locator('dialog').first().waitFor({ state: 'detached' }); assert.equal(await app.evaluate(() => globalThis.touched ?? false), false, 'chạy thử không được đổi mục khởi động cùng Windows')
+if (process.argv.includes('--chao')) { p.setDefaultTimeout(8_000); await welcoming({ app, p, start, data, out, errs }); assert.deepEqual(errs, []); console.log('Phần màn hình chào, báo lỗi và gửi ngách đạt. Ảnh:', out); process.exit(0) }
+await enter(p); assert.equal(await app.evaluate(() => globalThis.touched ?? false), false, 'chạy thử không được đổi mục khởi động cùng Windows')
 const nav = n => p.locator('nav').getByRole('button', { name: n, exact: true }).click(), center = async d => { await d.evaluate(e => e.scrollIntoView({ block: 'center' })); await p.waitForTimeout(300) }
 const cfg = async t => { await nav('Cài đặt'); await p.getByRole('group', { name: 'Nhóm cài đặt' }).getByRole('button', { name: t, exact: true }).click() }
 if (look) { await controls({ app, p, shot, nav }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần giao diện đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--viet')) { await writing({ app, p, shot, nav, out }).catch(async e => { await p.screenshot({ path: join(out, 'loi.png') }); await app.close(); throw e }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần 10 video và viết kịch bản đạt. Ảnh:', out); process.exit(0) }
+if (process.argv.includes('--meo')) { p.setDefaultTimeout(8_000); await helping({ app, p, shot, nav, data, out }).catch(async e => { await cleanShortcuts(app, false); await app.close(); throw e }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần mèo hỗ trợ đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--goi-y')) { await sparking({ app, p, shot, nav }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần gợi ý chủ đề đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--go-tu')) { await typing({ app, p, shot, nav }).catch(async e => { await p.screenshot({ path: join(out, 'loi.png') }); await app.close(); throw e }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần gợi ý khi gõ từ khóa đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--lay-kich-ban')) { await fetching({ app, p, data, shot, nav }).catch(async e => { await p.screenshot({ path: join(out, 'loi.png') }); await app.close(); throw e }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần lấy kịch bản đạt. Ảnh:', out); process.exit(0) }

@@ -3,13 +3,16 @@ import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import './style.css'
 import type { Niche, Query, QueueStatus, ScanResult, Unseen, Video } from '../core/types.ts'
-import { AI_NAME } from '../core/prefs.ts'
+import { helpTitle } from '../core/guide.ts'
+import { AI_NAME, PAGE_NAME } from '../core/prefs.ts'
+import { pageText } from '../core/rich.ts'
 import type { UpdateStatus } from '../core/update.ts'
 import { Comments } from './Comments.tsx'
 import { type Showing, Viewer } from './Cover.tsx'
 import { Durable } from './Durable.tsx'
 import { Follow } from './Follow.tsx'
 import { ForYou } from './ForYou.tsx'
+import { Helper } from './Helper.tsx'
 import { IdeaDialog, Ideas } from './Ideas.tsx'
 import { Jump, useKeyboard } from './Jump.tsx'
 import { Keywords } from './Keywords.tsx'
@@ -19,6 +22,7 @@ import { ChannelPage, Compare } from './Other.tsx'
 import { pickedText } from './Pick.tsx'
 import { PitchDialog, type PitchReq } from './Pitch.tsx'
 import { QueuePage } from './Queue.tsx'
+import { ReportDialog } from './Report.tsx'
 import { Saved } from './Saved.tsx'
 import { type Preset, Search } from './Search.tsx'
 import { ScriptPanel } from './Script.tsx'
@@ -29,6 +33,7 @@ import { Stock } from './Stock.tsx'
 import { TalkPage } from './Talk.tsx'
 import { ThumbTest } from './ThumbTest.tsx'
 import { UpdateButton, UpdateDialog } from './Update.tsx'
+import { Welcome } from './Welcome.tsx'
 import { WritePage } from './Write.tsx'
 import { locale, setLang, tr, trs } from '../core/lang.ts'
 
@@ -46,7 +51,7 @@ function App() {
   const [topic, setTopic] = useState<{ text: string; seq: number } | null>(null), [thumb, setThumb] = useState<{ text: string; seq: number } | null>(null), [ideaId, setIdeaId] = useState<number | null>(null), [nicheId, setNicheId] = useState<number | null>(null), [jump, setJump] = useState(false)
   const [queue, setQueue] = useState<QueueStatus | null>(null), [idea, setIdea] = useState<IdeaReq | null>(null)
   const [unseen, setUnseen] = useState<Unseen>({ follow: 0, niches: {} }), [marks, setMarks] = useState<{ saved: AppCtx['saved']; seen: AppCtx['seen'] }>({ saved: {}, seen: new Set() })
-  const [update, setUpdate] = useState<UpdateStatus | null>(null), [asking, setAsking] = useState(false)
+  const [update, setUpdate] = useState<UpdateStatus | null>(null), [asking, setAsking] = useState(false), [telling, setTelling] = useState(false), [question, setQuestion] = useState<{ text: string; seq: number } | null>(null)
   /** Các trang Video tương tự đang mở chồng lên nhau. Trang bên dưới vẫn còn nguyên nên quay lại là về đúng chỗ. */
   const [near, setNear] = useState<Near[]>([])
   /** Trang Viết kịch bản đang mở, luôn nằm trên cùng. pitch: hộp gợi ý 10 video. */
@@ -63,6 +68,7 @@ function App() {
     window.api.onKey(m => { reload(); if (!m || m.why === 'phut') return
       const tell = () => document.querySelector('dialog[open]') ? void setTimeout(tell, 400) : say( // hộp thoại đang mở che mất dòng báo, nên đợi đóng hộp
         m.why === 'ngay' ? tr`Một key ${AI_NAME[m.ai]} đã hết lượt hôm nay. App đang dùng key dự phòng ${m.to}.` : m.why === 'tien' ? tr`Một key ${AI_NAME[m.ai]} đã hết tiền hoặc chưa bật thanh toán. App đang dùng key dự phòng ${m.to}.` : m.why === 'model' ? tr`Một key ${AI_NAME[m.ai]} chưa dùng được model đang chọn. App đang dùng key dự phòng ${m.to}.` : tr`Một key ${AI_NAME[m.ai]} bị từ chối. App đang dùng key dự phòng ${m.to}.`); tell() })
+    window.addEventListener('error', e => void call('fault', e.message).catch(() => {})); window.addEventListener('unhandledrejection', e => void call('fault', String(e.reason)).catch(() => {}))
     window.api.onUpdate(s => { setUpdate(s); if (s.state !== 'ready') setAsking(false) }); void run(async () => { const r = await call<{ status: UpdateStatus; said: string | null }>('update'); setUpdate(r.status); if (r.said) say(r.said) }) }, [])
   const readQueue = useCallback(() => { void run(async () => setQueue(await call('queue'))) }, [run])
   useEffect(() => window.api.onQueue(readQueue), [])
@@ -78,16 +84,20 @@ function App() {
   const menu = useRef<HTMLElement>(null); useMotion(boot?.prefs.motion ?? true); useSlide(menu, '[aria-current]', boot && page + boot.prefs.lang); useEffect(() => { if (boot) document.documentElement.lang = boot.prefs.lang }, [boot?.prefs.lang])
   if (!boot) return null
   setLang(boot.prefs.lang) // trước khi vẽ bất cứ chữ nào, và mỗi lần đổi trong Cài đặt
+  const fresh = !boot.agreed || !boot.askedBackground // chưa qua màn hình chào
   const change = (b: Boot) => { if (b.sample !== boot.sample) { setResult(null); setTarget(null); setPreset(null); setChanged(c => c + 1) } setBoot(b) }
-  const ctx: AppCtx = { boot, setBoot: change, reload, update, askUpdate: () => setAsking(true), unseen, readUnseen, go: (p, x, k) => { if (x) setPart(x); open(p); setNeed(k ?? null) }, toast: say, undo: (m, id, done, after) => say(m, false, id ? { id, done, after } : undefined), run, changed,
+  const ctx: AppCtx = { boot, setBoot: change, reload, update, askUpdate: () => setAsking(true), report: () => setTelling(true), ask: text => { setQuestion({ text, seq: ++seq.current }); open('hoi') }, unseen, readUnseen, go: (p, x, k) => { if (x) setPart(x); open(p); setNeed(k ?? null) }, toast: say, undo: (m, id, done, after) => say(m, false, id ? { id, done, after } : undefined), run, changed,
     follows, setFollows, comments: setTalk, script: setScript, follow: (id, title) => { const on = !follows.includes(id); void run(async () => { setFollows(await call('follow', id, on)); say(on ? tr`Đã theo dõi ${title}.` : tr`Đã bỏ theo dõi ${title}.`) }) },
     ...marks, see, web: href => { void call('openLink', href); const id = /^https:\/\/www\.youtube\.com\/watch\?v=([\w-]+)$/.exec(href)?.[1]; if (id) see(id) },
     save: (x, q = null, saved) => setSaving({ items: [x].flat(), q, saved }), openNiche: id => { setNicheId(id); open('luu') }, openChannel: id => { setTarget({ id, seq: ++seq.current }); open('kenh') }, openQuery: (q, old, small) => { setPreset({ q, old, small, seq: ++seq.current }); open('tim') }, spark: () => { setPreset({ spark: true, seq: ++seq.current }); open('tim') },
     similar: (video, country) => { const from = document.activeElement; setNear(l => [...l.slice(-9), { seq: ++seq.current, video, country, from }]) }, covered: near.length > 0 || !!writing, write: id => { hush(); setWriting({ id, seq: ++seq.current, from: document.activeElement }) }, pitch: o => setPitch({ ...o, seq: ++seq.current }), cover: (r, rows = [r], o = {}) => { const list = [...new Map(rows.filter(x => x.video.thumb).map(x => [x.video.id, x])).values()], at = list.findIndex(x => x.video.id === r.video.id); if (at < 0) return setShowing({ rows: [r], at: 0, ...o }); list[at] = r; setShowing({ rows: list, at, ...o }) }, idea: (v, saved) => setIdea({ videos: [v].flat(), saved }), openIdea: id => { setIdeaId(id); open('ytuong') }, topic: text => { setTopic({ text, seq: ++seq.current }); open('doben') }, tryThumb: text => { setThumb({ text, seq: ++seq.current }); open('thuanh') }, queue, enqueue: async list => { const n = await run(() => call<number>('queueAdd', list)); if (n === undefined) return false; say(n ? tr`Đã thêm ${n} mục vào danh sách chờ.` : tr('Các mục này đã có trong danh sách chờ.')); return true },
     fillSearch: (term, country) => { setPreset({ term, country, seq: ++seq.current }); open('tim') } }
+  const over = writing ? tr('Viết kịch bản') : near.length ? tr('Video tương tự') : '' // trang đang đè lên trang chọn ở menu
   const waiting = queue?.items.filter(i => i.state === 'cho').length ?? 0
   const count: Partial<Record<Page, [number, string]>> = { hangcho: [waiting, tr('mục đang chờ')], theodoi: [unseen.follow, tr('video mới chưa xem')], luu: [Object.values(unseen.niches).reduce((a, b) => a + b, 0), tr('video mới chưa xem')] }
   const item = ([p, vn]: [Page, string]) => { const t = trs(vn), n = count[p]?.[0]; return <li key={p}><button aria-label={t} title={n ? `${t}: ${n} ${count[p]![1]}` : slim ? t : undefined} aria-current={page === p ? 'page' : undefined} onClick={() => open(p)}><Icon n={p} /><span className="t">{t}</span>{!!n && <span className="badge t" aria-hidden="true">{n > 99 ? '99+' : n}</span>}</button></li> }
+  const notes = <div className={`toast ${toast?.bad ? 'bad' : ''}`} role={toast?.bad ? 'alert' : 'status'}>{toast && <p key={toast.n} className={toast.out ? 'out' : undefined} onMouseEnter={() => { if (!toast.out) clearTimeout(timer.current) }} onMouseLeave={() => { if (!toast.out) fade(4000) }}><span>{toast.m}</span>{toast.bad && <Swap error={toast.m} again={name => say(tr`Đã đổi sang ${name}. Bấm lại việc vừa rồi.`)} />}{toast.bad && !fresh && toast.m === tr('Có lỗi trong app. Thử lại; nếu vẫn lỗi, mở lại app.') && <button className="undo" onClick={() => { hush(); setTelling(true) }}><Icon n="loi" />{tr('Báo lỗi')}</button>}{toast.back && <button className="undo" onClick={() => undo(toast.back!)}><Icon n="hoantac" />{tr('Hoàn tác')}</button>}<button aria-label={tr('Đóng thông báo')} onClick={hush}>×</button></p>}</div>
+  if (fresh) return <Ctx.Provider value={ctx}><div className="titlebar"><span /></div><Welcome onDone={next => { setJump(false); next?.() }} />{notes}</Ctx.Provider>
   return <Ctx.Provider value={ctx}><div className="titlebar"><button aria-label={slim ? tr('Mở rộng menu') : tr('Thu gọn menu')} aria-expanded={!slim} onClick={() => { localStorage.slim = slim ? '0' : '1'; setSlim(!slim) }}><Icon n="menu" /></button><img src="icon.png" alt="" /><span>Creator Manager</span>
       <button className="seek" onClick={() => setJump(true)}><Icon n="tim" /><span>{tr('Đi nhanh tới…')}</span><kbd>Ctrl+K</kbd></button></div>
     <nav ref={menu} className={slim ? 'slim' : ''}><div className="pages">{NAV.filter(g => g.title).map(g => ({ ...g, items: g.items.filter(([p]) => p === page || !boot.prefs.hidden.includes(p)) })).filter(g => g.items.length).map(g => <Fragment key={g.title}><h2>{tr(g.title)}</h2><ul>{g.items.map(item)}</ul></Fragment>)}</div>
@@ -95,10 +105,12 @@ function App() {
     <main inert={near.length > 0 || !!writing}>{boot.sample && <p className="sample"><Icon n="info" /><b>{tr('Dữ liệu mẫu.')}</b> {tr('Kênh, video và số liệu đều là giả.')} <button className="text" onClick={() => ctx.go('caidat', 'key', 'youtube')}>{tr('Thêm API key để quét thật')}</button></p>}
       <div hidden={page !== 'danhcho'} key={boot.sample ? 'ds' : 'dr'}><ForYou on={page === 'danhcho'} /></div>
       <div hidden={page !== 'tim'} key={boot.sample ? 's' : 'r'}><Search result={result} preset={preset} setResult={(data, query, keep) => setResult({ data, query, seq: keep && result ? result.seq : ++seq.current })} /></div>
-      {page === 'tukhoa' && <Keywords result={result} />}{page === 'nuoc' && <Compare result={result} />}<div hidden={page !== 'kenh'} key={boot.sample ? 'ks' : 'kr'}><ChannelPage target={target} on={page === 'kenh'} /></div><div hidden={page !== 'theodoi'} key={boot.sample ? 'ts' : 'tr'}><Follow on={page === 'theodoi'} /></div><div hidden={page !== 'kho'} key={boot.sample ? 'os' : 'or'}><Stock on={page === 'kho'} /></div>{page === 'hangcho' && <QueuePage key={boot.sample ? 'qs' : 'qr'} />}{page === 'luu' && <Saved first={nicheId} onOpened={() => setNicheId(null)} />}{page === 'ytuong' && <Ideas first={ideaId} onOpened={() => setIdeaId(null)} />}<div hidden={page !== 'doben'}><Durable target={topic} /></div><div hidden={page !== 'thuanh'} key={boot.sample ? 'as' : 'ar'}><ThumbTest on={page === 'thuanh'} result={result} target={thumb} /></div><div hidden={page !== 'hoi'}><TalkPage on={page === 'hoi'} /></div>{page === 'caidat' && <Settings part={part} setPart={p => { setPart(p); setNeed(null) }} need={need} />}</main>
+      {page === 'tukhoa' && <Keywords result={result} />}{page === 'nuoc' && <Compare result={result} />}<div hidden={page !== 'kenh'} key={boot.sample ? 'ks' : 'kr'}><ChannelPage target={target} on={page === 'kenh'} /></div><div hidden={page !== 'theodoi'} key={boot.sample ? 'ts' : 'tr'}><Follow on={page === 'theodoi'} /></div><div hidden={page !== 'kho'} key={boot.sample ? 'os' : 'or'}><Stock on={page === 'kho'} /></div>{page === 'hangcho' && <QueuePage key={boot.sample ? 'qs' : 'qr'} />}{page === 'luu' && <Saved first={nicheId} onOpened={() => setNicheId(null)} />}{page === 'ytuong' && <Ideas first={ideaId} onOpened={() => setIdeaId(null)} />}<div hidden={page !== 'doben'}><Durable target={topic} /></div><div hidden={page !== 'thuanh'} key={boot.sample ? 'as' : 'ar'}><ThumbTest on={page === 'thuanh'} result={result} target={thumb} /></div><div hidden={page !== 'hoi'}><TalkPage on={page === 'hoi'} question={question} /></div>{page === 'caidat' && <Settings part={part} setPart={p => { setPart(p); setNeed(null) }} need={need} />}</main>
     {near.map((n, i) => <main key={n.seq} inert={i < near.length - 1 || !!writing}><SimilarPage near={n} onBack={back} /></main>)}
     {writing && <main key={writing.seq}><WritePage id={writing.id} onBack={stop} /></main>}
-    <footer className="status"><span>{writing ? tr('Bấm một bước bên trái để xem lại hoặc sửa.') : near.length ? tr('Bấm Quay lại để về đúng chỗ vừa xem.') : result && page === 'tim' ? tr`Đã quét ${result.data.rows.length.toLocaleString(locale())} video.` : tr(HINT[page])}</span></footer>
+    <footer className="status"><span>{writing ? tr('Bấm một bước bên trái để xem lại hoặc sửa.') : near.length ? tr('Bấm Quay lại để về đúng chỗ vừa xem.') : result && page === 'tim' ? tr`Đã quét ${result.data.rows.length.toLocaleString(locale())} video.` : tr(HINT[page])}</span><button onClick={() => setTelling(true)}><Icon n="loi" />{tr('Báo lỗi')}</button></footer>
+    {boot.prefs.cat && <Helper topic={writing ? 'Viết kịch bản' : near.length ? 'Video tương tự' : helpTitle(page, part)} name={over || pageText(page, page === 'caidat' ? part : undefined)} />}
+    {telling && <ReportDialog page={over || trs(PAGE_NAME[page])} onClose={() => setTelling(false)} />}
     {jump && <Jump onClose={() => setJump(false)} />}
     {talk && <Comments video={talk} onClose={() => setTalk(null)} />}
     {script && <ScriptPanel key={script.id} video={script} onClose={() => setScript(null)} onOpen={() => ctx.web(`https://www.youtube.com/watch?v=${script.id}`)} onKey={k => { flushSync(() => setScript(null)); ctx.go('caidat', 'key', k) }} onWrite={id => { flushSync(() => setScript(null)); ctx.write(id) }} />}
@@ -107,8 +119,7 @@ function App() {
     {asking && update?.state === 'ready' && <UpdateDialog u={update} onClose={() => setAsking(false)} />}
     {showing && <Viewer show={showing} onClose={() => setShowing(null)} />}
     {saving && <SaveDialog req={saving} onClose={() => setSaving(null)} />}
-    {!boot.askedBackground && <Dialog title={tr('Theo dõi ngách hằng ngày?')} onClose={() => run(async () => setBoot(await call('setBackground', false)))}><p>{tr('App có thể khởi động cùng Windows, chạy nền và cập nhật các kênh, video bạn đã lưu mỗi ngày một lần. Bạn đổi được trong Cài đặt.')}</p><div className="acts"><button onClick={() => run(async () => setBoot(await call('setBackground', false)))}><Icon n="clear" />{tr('Không chạy nền')}</button><button className="primary" onClick={() => run(async () => setBoot(await call('setBackground', true)))}><Icon n="check" />{tr('Bật chạy nền')}</button></div></Dialog>}
-    <div className={`toast ${toast?.bad ? 'bad' : ''}`} role={toast?.bad ? 'alert' : 'status'}>{toast && <p key={toast.n} className={toast.out ? 'out' : undefined} onMouseEnter={() => { if (!toast.out) clearTimeout(timer.current) }} onMouseLeave={() => { if (!toast.out) fade(4000) }}><span>{toast.m}</span>{toast.bad && <Swap error={toast.m} again={name => say(tr`Đã đổi sang ${name}. Bấm lại việc vừa rồi.`)} />}{toast.back && <button className="undo" onClick={() => undo(toast.back!)}><Icon n="hoantac" />{tr('Hoàn tác')}</button>}<button aria-label={tr('Đóng thông báo')} onClick={hush}>×</button></p>}</div></Ctx.Provider>
+    {notes}</Ctx.Provider>
 }
 
 function SaveDialog({ req, onClose }: { req: SaveReq; onClose(): void }) {

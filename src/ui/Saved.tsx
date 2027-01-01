@@ -5,6 +5,7 @@ import type { Idea, News, Niche, NicheItem, RatingKey, Row, Status } from '../co
 import { STAGES } from './Ideas.tsx'
 import { SaveButton } from './Marks.tsx'
 import { Menu } from './Menu.tsx'
+import { SendNiche, useGift } from './Gift.tsx'
 import { rowActions, VideoCard } from './Results.tsx'
 import { AI_NAME } from '../core/prefs.ts'
 import { call, callLive, date, dateTime, Dialog, fmt, Icon, Link, Num, parseNum, useAi, useApp, useVisible, Switch } from './lib.tsx'
@@ -13,33 +14,36 @@ import { lang, locale, tr, trs } from '../core/lang.ts'
 const one = (v: number) => v.toLocaleString(locale(), { maximumFractionDigits: 1 })
 /** first: ngách cần mở ngay, khi đi tới từ hộp Đi nhanh. */
 export function Saved({ first, onOpened }: { first: number | null; onOpened(): void }) {
-  const app = useApp(), [list, setList] = useState<Niche[] | null>(null), [id, setId] = useState<number | null>(null), [st, setSt] = useState<Status | ''>(''), [name, setName] = useState(''), [busy, setBusy] = useState(false)
+  const app = useApp(), [list, setList] = useState<Niche[] | null>(null), [id, setId] = useState<number | null>(null), [st, setSt] = useState<Status | ''>(''), [name, setName] = useState(''), [busy, setBusy] = useState(false), [turn, setTurn] = useState(0)
   /** Lưu nốt những gì vừa sửa ở ngách đang mở, để danh sách và file xuất không lấy bản cũ. */
   const save = useRef<() => Promise<void>>(async () => {})
-  const load = () => app.run(async () => { await save.current(); const l = await call<Niche[]>('niches'); setList(l); setId(i => l.some(n => n.id === i) ? i : l[0]?.id ?? null) })
+  const load = () => app.run(async () => { await save.current(); const l = await call<Niche[]>('niches'); setList(l); setId(i => l.some(n => n.id === i) ? i : l[0]?.id ?? null); setTurn(t => t + 1) })
   useEffect(() => { void load() }, [app.changed, app.boot.sample])
   useEffect(() => { if (first === null) return; setSt(''); setId(first); onOpened() }, [first])
   const create = () => app.run(async () => { const n = await call<Niche>('createNiche', name); setName(''); setSt(''); setId(n.id); setList(l => [n, ...(l ?? [])]) })
+  const gift = useGift(id => { setSt(''); setId(id); return load() })
   const shown = list?.filter(n => !st || n.status === st) ?? []
-  return <><header className="head"><h1>{tr('Ngách đã lưu')}</h1><div className="acts"><button disabled={busy || !list?.length} onClick={async () => { setBusy(true); const n = await app.run(async () => { await save.current(); return call<number>('refreshNow') }); setBusy(false); if (n !== undefined) { app.toast(n ? tr`Đã cập nhật ${n} mục.` : tr('Chưa có kênh hoặc video mẫu để cập nhật.')); app.reload(true) } }}><Icon n="refresh" />{busy ? tr('Đang cập nhật…') : tr('Cập nhật số liệu')}</button>
+  return <><header className="head"><h1>{tr('Ngách đã lưu')}</h1><div className="acts"><button onClick={gift.receive}><Icon n="import" />{tr('Mở ngách được gửi')}</button><button disabled={busy || !list?.length} onClick={async () => { setBusy(true); const n = await app.run(async () => { await save.current(); return call<number>('refreshNow') }); setBusy(false); if (n !== undefined) { app.toast(n ? tr`Đã cập nhật ${n} mục.` : tr('Chưa có kênh hoặc video mẫu để cập nhật.')); app.reload(true) } }}><Icon n="refresh" />{busy ? tr('Đang cập nhật…') : tr('Cập nhật số liệu')}</button>
     <button disabled={!list?.length} onClick={() => app.run(async () => { await save.current(); if (await call('exportNiches') as unknown) app.toast(tr('Đã lưu file Excel.')) })}><Icon n="out" />{tr('Xuất Excel')}</button></div></header>
     <div className="saved"><aside>
       <form className="join" onSubmit={e => { e.preventDefault(); if (name.trim()) void create() }}><input aria-label={tr('Tên ngách mới')} value={name} onChange={e => setName(e.target.value)} placeholder={tr('Tên ngách mới')} maxLength={120} /><button disabled={!name.trim()}><Icon n="add" />{tr('Thêm')}</button></form>
       <label className="inline">{tr('Trạng thái')}<select value={st} onChange={e => setSt(e.target.value as Status | '')}><option value="">{tr('Tất cả')}</option>{Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{tr(v)}</option>)}</select></label>
       <ul>{shown.map(n => { const s = ownScore(n.ratings, n.weights); return <li key={n.id}><button aria-current={n.id === id} onClick={() => setId(n.id)}><b>{n.name}</b><span>{tr(STATUS[n.status])}{!!app.unseen.niches[n.id] && <em>{tr`${fmt(app.unseen.niches[n.id])} video mới`}</em>}{s.score !== null && <mark title={tr`Điểm bạn tự chấm, đã chấm ${s.rated} trong ${s.total} mục`}>{one(s.score)}/5{s.rated < s.total && tr` (${s.rated}/${s.total} mục)`}</mark>}</span></button></li> })}</ul>
       {list && !shown.length && <p className="muted">{list.length ? tr('Không có ngách ở trạng thái này.') : tr('Chưa có ngách nào. Đặt tên ở trên, hoặc bấm Lưu ở một video bạn tìm được.')}</p>}
-    </aside>{id !== null && list ? <Detail key={id} id={id} save={save} onChange={n => setList(l => l!.map(x => x.id === n.id ? n : x))} onDelete={back => { setId(null); void load(); app.undo(tr('Đã xóa ngách.'), back, tr('Đã lấy lại ngách.'), () => setId(id)) }} /> : <div />}</div></>
+    </aside>{id !== null && list ? <Detail key={id} id={id} turn={turn} save={save} onChange={n => setList(l => l!.map(x => x.id === n.id ? n : x))} onDelete={back => { setId(null); void load(); app.undo(tr('Đã xóa ngách.'), back, tr('Đã lấy lại ngách.'), () => setId(id)) }} /> : <div />}</div>
+    {gift.box}</>
 }
 
-function Detail({ id, save, onChange, onDelete }: { id: number; save: { current: () => Promise<void> }; onChange(n: Niche): void; onDelete(back: number): void }) {
-  const app = useApp(), { name: ai, want } = useAi(), [n, setN] = useState<Niche | null>(null), [items, setItems] = useState<NicheItem[]>([]), [ideas, setIdeas] = useState<Idea[]>([]), [news, setNews] = useState<News | null>(null), seen = useVisible(), [idea, setIdea] = useState(''), [ask, setAsk] = useState<'delete' | 'ai' | null>(null), [preview, setPreview] = useState(''), [busy, setBusy] = useState(false), [draft, setDraft] = useState(''), [tags, setTags] = useState('')
+/** turn: tăng lên mỗi lần danh sách vừa đọc lại. Ngách mất rồi thì danh sách đã bỏ trang này đi trước, nên không đọc nhầm một ngách vừa bị xóa. */
+function Detail({ id, turn, save, onChange, onDelete }: { id: number; turn: number; save: { current: () => Promise<void> }; onChange(n: Niche): void; onDelete(back: number): void }) {
+  const app = useApp(), { name: ai, want } = useAi(), [n, setN] = useState<Niche | null>(null), [items, setItems] = useState<NicheItem[]>([]), [ideas, setIdeas] = useState<Idea[]>([]), [news, setNews] = useState<News | null>(null), seen = useVisible(), [idea, setIdea] = useState(''), [ask, setAsk] = useState<'delete' | 'ai' | 'send' | null>(null), [preview, setPreview] = useState(''), [busy, setBusy] = useState(false), [draft, setDraft] = useState(''), [tags, setTags] = useState('')
   // AI viết thêm thì trang đi theo chữ mới, trừ khi người dùng đã cuộn lên đọc phần trên.
   const tip = useRef<HTMLParagraphElement>(null), tall = useRef(0)
   useLayoutEffect(() => { const m = busy && tip.current?.closest('main'); if (!m) return; if (!draft || tall.current - m.scrollTop - m.clientHeight < 48) m.scrollTop = m.scrollHeight; tall.current = m.scrollHeight }, [draft, busy])
   const pending = useRef<Partial<Niche>>({}), timer = useRef(0)
   const flush = async () => { clearTimeout(timer.current); const p = pending.current; if (Object.keys(p).length) { pending.current = {}; await app.run(() => call('patchNiche', id, p)) } }
   const load = () => app.run(async () => { const d = await call<{ niche: Niche; items: NicheItem[]; ideas: Idea[]; news: News }>('niche', id, document.visibilityState === 'visible'); const cur = { ...d.niche, ...pending.current }; setNews(d.news); app.readUnseen(); setN(cur); setItems(d.items); setIdeas(d.ideas); return cur })
-  useEffect(() => { void load().then(d => d && setTags(d.tags.join(', '))) }, [app.changed])
+  useEffect(() => { void load().then(d => d && setTags(d.tags.join(', '))) }, [turn])
   useEffect(() => { if (seen && n) void load() }, [seen]) // mở lại cửa sổ thì mới tính là đang xem
   useEffect(() => { save.current = flush; const f = () => { void flush() }; window.addEventListener('blur', f); window.addEventListener('beforeunload', f); return () => { window.removeEventListener('blur', f); window.removeEventListener('beforeunload', f); void flush() } }, [])
   if (!n) return <div />
@@ -51,7 +55,7 @@ function Detail({ id, save, onChange, onDelete }: { id: number; save: { current:
   const help: Record<RatingKey, [string, () => void]> = { antoan: [tr('Đọc quy định kiếm tiền của YouTube'), () => rules('1311392')], nhucau: [n.query ? tr('Quét lại ngách này') : tr('Quét thử ngách này'), () => scan()], doben: [tr('Xem lượt đọc trên Wikipedia'), () => app.topic(n.name)],
     canhtranh: [n.query ? tr('Quét và chỉ xem kênh mới, nhỏ') : tr('Quét thử ngách này'), () => scan(true)], bkt: [tr('Xem điều kiện bật kiếm tiền'), () => rules('72851')], khonglomat: [tr('Xem 10 video dễ làm trước'), pitch] }
   return <article className="detail">
-    <div className="top"><input className="name" aria-label={tr('Tên ngách')} value={n.name} maxLength={120} onChange={e => patch({ name: e.target.value })} /><button onClick={() => app.run(async () => { await flush(); if (await call('exportPdf', id) as unknown) app.toast(tr('Đã lưu file PDF.')) })}><Icon n="pdf" />{tr('Xuất PDF')}</button><button onClick={() => setAsk('delete')}><Icon n="del" />{tr('Xóa ngách')}</button></div>
+    <div className="top"><input className="name" aria-label={tr('Tên ngách')} value={n.name} maxLength={120} onChange={e => patch({ name: e.target.value })} /><button onClick={() => void flush().then(() => setAsk('send'))}><Icon n="gui" />{tr('Gửi ngách')}</button><button onClick={() => app.run(async () => { await flush(); if (await call('exportPdf', id) as unknown) app.toast(tr('Đã lưu file PDF.')) })}><Icon n="pdf" />{tr('Xuất PDF')}</button><button onClick={() => setAsk('delete')}><Icon n="del" />{tr('Xóa ngách')}</button></div>
     <div className="tabs" role="group" aria-label={tr('Trạng thái')}>{(Object.keys(STATUS) as Status[]).map(k => <button key={k} aria-pressed={n.status === k} onClick={() => patch({ status: k })}>{tr(STATUS[k])}</button>)}</div>
     <label className="block">{tr('Nhãn, cách nhau bằng dấu phẩy')}<input value={tags} onChange={e => { setTags(e.target.value); patch({ tags: [...new Set(e.target.value.split(',').map(t => t.trim()).filter(Boolean))] }) }} /></label>
 
@@ -77,6 +81,7 @@ function Detail({ id, save, onChange, onDelete }: { id: number; save: { current:
 
     <section><h2>{tr('Góp ý từ AI')}</h2>{ai ? <button disabled={busy} onClick={() => app.run(async () => { await flush(); setPreview(await call<string>('aiPreview', id)); setAsk('ai') })}><Icon n="mat" />{busy ? tr`${ai} đang trả lời…` : tr('Xem trước nội dung gửi')}</button> : <p className="muted">{tr('Đang tắt.')} <button className="text" onClick={() => app.go('caidat', 'key', want)}>{tr`Thêm key ${AI_NAME[want]}`}</button> {tr('để dùng.')}</p>}{busy ? <p className="ai" aria-busy="true" ref={tip}><span className="typing">{draft || tr`${ai} đang đọc ghi chú của bạn… `}</span></p> : n.aiText && <p className="ai">{n.aiText}</p>}</section>
 
+    {ask === 'send' && <SendNiche n={n} items={items} ideas={ideas} onClose={() => setAsk(null)} />}
     {ask === 'delete' && <Dialog title={tr('Xóa ngách này?')} onClose={() => setAsk(null)}><p>{tr`Ghi chú, điểm tự chấm, mẫu và mốc báo của "${n.name}" sẽ bị xóa. Lỡ tay thì bấm Hoàn tác ngay sau đó.`}{ideas.length > 0 && tr(' Các ý tưởng vẫn còn ở trang Ý tưởng video.')}</p><div className="acts"><button autoFocus onClick={() => setAsk(null)}><Icon n="back" />{tr('Giữ lại')}</button><button className="danger" onClick={() => app.run(async () => { await flush(); onDelete(await call<number>('deleteNiche', id)) })}><Icon n="del" />{tr('Xóa ngách')}</button></div></Dialog>}
     {ask === 'ai' && <Dialog title={tr`Gửi nội dung này cho ${ai}?`} onClose={() => setAsk(null)}><p>{tr`Chỉ có chữ và điểm bạn tự nhập. Kiểm tra để chắc rằng bạn không dán số liệu YouTube vào ghi chú.${ai === 'Gemini' ? tr(' Với key miễn phí, Google có thể dùng nội dung này để cải thiện sản phẩm của họ.') : tr(' Lượt gửi này có tính phí.')}`}</p><pre>{preview}</pre><div className="acts"><button onClick={() => setAsk(null)}><Icon n="clear" />{tr('Không gửi')}</button><button className="primary" onClick={async () => { setAsk(null); setDraft(''); setBusy(true); const t = await app.run(() => callLive<string, string>(`gopy:${id}`, setDraft, 'aiAsk', id, preview)); setBusy(false); if (t) setN(x => x && { ...x, aiText: t }) }}><Icon n="ai" />{tr('Gửi')}</button></div></Dialog>}
   </article>

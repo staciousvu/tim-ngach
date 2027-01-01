@@ -1,4 +1,5 @@
 // Chạy app thật với key giả và YouTube giả lập, để thử phần báo video mới. node tests/notice.mjs [đường dẫn .exe]
+import { enter } from './e2e-vao.mjs'
 import { _electron } from 'playwright-core'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -11,7 +12,7 @@ const sql = (file, f) => { const db = new DatabaseSync(join(data, file)); try { 
 const setting = (file, k, v) => sql(file, db => v === undefined ? db.prepare('select v from setting where k=?').get(k)?.v : db.prepare('insert or replace into setting values(?,?)').run(k, v))
 /** uploads, found: video kênh đăng và video tìm thấy. Không có gì ra ngoài mạng. */
 async function start(uploads, found) {
-  const app = await _electron.launch({ colorScheme: null, ...(exe ? { executablePath: exe, args: [] } : { args: ['.'] }), env: { ...process.env, TIMNGACH_DATA: data } }), p = await app.firstWindow()
+  const app = await _electron.launch({ colorScheme: null, ...(exe ? { executablePath: exe, args: [] } : { args: ['.'] }), env: { ...process.env, TIMNGACH_DATA: data } }), p = await app.firstWindow(); await enter(p)
   await app.evaluate(({ protocol, Notification }, { uploads, found, CH }) => {
     globalThis.pops = []; Notification.prototype.show = function () { globalThis.pops.push(this) }
     const day = n => new Date(Date.now() - n * 86_400_000).toISOString(), age = id => id.startsWith('moi') ? new Date().toISOString() : day(5)

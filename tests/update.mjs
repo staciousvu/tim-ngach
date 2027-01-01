@@ -1,6 +1,7 @@
 // Thử cập nhật thật từ đầu tới cuối: đóng gói hai bản app thử, cài bản cũ, bấm Cập nhật, chờ app tự mở lại ở bản mới. node tests/update.mjs
 // Bản cũ mang tên cũ của app, bản mới mang tên mới: đổi tên thì vẫn phải nâng cấp tại chỗ, lối tắt được đổi tên chứ không đẻ thêm.
 // App thử có tên, mã và chỗ cài riêng, lấy bản mới từ máy này, nên không đụng tới app đang dùng.
+import { enter } from './e2e-vao.mjs'
 import { _electron } from 'playwright-core'
 import { build, Platform } from 'electron-builder'
 import { spawn, spawnSync } from 'node:child_process'
@@ -46,9 +47,9 @@ for (const v of [OLD, NEW]) {
 let app
 try {
   await setup(file(OLD), '/S', '/currentuser', `/D=${home}`); assert.ok(existsSync(exe), 'cài được bản cũ'); assert.deepEqual([OLD, NEW].map(v => existsSync(link(v))), [true, false], 'lối tắt mang tên cũ')
-  const open = async () => { app = await _electron.launch({ executablePath: exe, args: [], colorScheme: null }); const p = await app.firstWindow(); await p.locator('nav').waitFor(); return p }, shot = (p, n) => shots ? p.screenshot({ path: join(shots, n + '.png') }) : null
-  let p = await open(); const no = () => p.getByRole('button', { name: 'Không chạy nền' }), set = async () => { await p.locator('nav').getByRole('button', { name: 'Cài đặt' }).click(); await p.getByRole('button', { name: 'Giới thiệu', exact: true }).click(); return p.locator('section', { has: p.getByRole('heading', { name: 'Phiên bản' }) }) }
-  await no().click(); let box = await set(); await box.getByText(`Bạn đang dùng bản ${OLD}.`).waitFor()
+  const open = async () => { app = await _electron.launch({ executablePath: exe, args: [], colorScheme: null }); const p = await app.firstWindow(); await enter(p); return p }, shot = (p, n) => shots ? p.screenshot({ path: join(shots, n + '.png') }) : null
+  let p = await open(); const set = async () => { await p.locator('nav').getByRole('button', { name: 'Cài đặt' }).click(); await p.getByRole('button', { name: 'Giới thiệu', exact: true }).click(); return p.locator('section', { has: p.getByRole('heading', { name: 'Phiên bản' }) }) }
+  let box = await set(); await box.getByText(`Bạn đang dùng bản ${OLD}.`).waitFor()
 
   // Chưa đăng bản nào thì không có nút; đăng rồi thì bấm kiểm tra là tải về
   await box.getByText('Chưa có bản nào mới hơn.').waitFor({ timeout: 30_000 }); assert.equal(await p.locator('nav .rise').count(), 0); live = true; await box.getByRole('button', { name: 'Kiểm tra bản mới' }).click()
@@ -62,7 +63,7 @@ try {
 
   // Lên bản mới rồi: báo một lần, không còn nút
   { const db = new DatabaseSync(join(data, 'prefs.db')); db.prepare("update setting set v=? where k='phienban'").run(OLD); db.close() }
-  p = await open(); await p.getByText(`Đã cập nhật lên bản ${NEW}.`).waitFor(); assert.equal(await no().count(), 0, 'giữ nguyên lựa chọn cũ'); box = await set(); await box.getByText(`Bạn đang dùng bản ${NEW}.`).waitFor(); await box.getByText('Chưa có bản nào mới hơn.').waitFor({ timeout: 30_000 }); await shot(p, 'u3-moi-nhat')
+  p = await open(); await p.getByText(`Đã cập nhật lên bản ${NEW}.`).waitFor(); assert.equal(await p.locator('.welcome').count(), 0, 'giữ nguyên lựa chọn cũ'); box = await set(); await box.getByText(`Bạn đang dùng bản ${NEW}.`).waitFor(); await box.getByText('Chưa có bản nào mới hơn.').waitFor({ timeout: 30_000 }); await shot(p, 'u3-moi-nhat')
   await box.getByLabel('Tự kiểm tra và tải bản mới').uncheck(); await wait(500); await app.close(); app = null
   console.log('Cập nhật app: đạt.')
 } finally {
