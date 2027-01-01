@@ -127,3 +127,4 @@ Chưa cái nào được duyệt để dựng. Trước khi làm phải hỏi l�
 | 1.40.0 | Tạo và sửa ảnh trong trang Chat bằng ChatGPT hoặc Gemini, báo giá trước, menu dấu cộng ở ô nhắn tin |
 | 1.40.1 | Nút Online với bảng tình trạng app, báo khi mất mạng, dòng bản quyền |
 | 1.41.0 | Độ bền chủ đề lần hai: kết luận và điểm, mùa, nhánh nhỏ, so sánh, ngôn ngữ, chủ đề đang lên, theo dõi, nhờ AI, xuất báo cáo |
+| 1.42.0 | Danh sách chờ lần hai: nhờ AI viết, dịch và chia nhóm từ khóa, mẫu quét, hẹn giờ, tiến độ, xem nhanh, gộp kết quả, chọn nhiều, xuất Excel, câu con mèo nói |

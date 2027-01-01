@@ -45,7 +45,7 @@ E:\Tim-ngach
 | Cây thể loại | `CategoryPicker.tsx` | `categories.ts` | cây thể loại |
 | Dịch từ khóa | `Translate.tsx` | `ai.ts` (`translate`) | dịch từ khóa |
 | Dành cho bạn | `ForYou.tsx` | `service.ts`, `trends.ts` | Dành cho bạn |
-| Danh sách chờ | `Queue.tsx` | `queue.ts` | danh sách chờ |
+| Danh sách chờ | `Queue.tsx` (trang, tiến độ, nhóm), `QueueAdd.tsx` (thêm từ khóa), `QueueRow.tsx` (một mục), `QueueEdit.tsx`, `QueueMerged.tsx`, `QueueAi.tsx` | `queue.ts`, `lineup.ts`, `queueai.ts`, `export.ts`, `service.ts` (`merge`) | tests/queue.test.ts |
 | Từ khóa, file CSV | `Keywords.tsx` | `words.ts`, `csv.ts` | gợi ý từ khóa, CSV |
 | Độ bền chủ đề | `Durable.tsx` (trang đầu), `Topic.tsx` (một chủ đề), `TopicTabs.tsx` (sáu thẻ), `Advice.tsx` (nhờ AI), `Chart.tsx` | `wiki.ts`, `lasting.ts`, `rising.ts`, `topics.ts`, `advice.ts`, `topicsheet.ts` | tests/lasting.test.ts, tests/topics.test.ts |
 | So nước, Soi kênh | `Other.tsx`, `Channels.tsx` (`ChannelCard`) | `service.ts`, `db.ts` (`peeks`) | soi kênh, kênh vừa soi |
@@ -98,7 +98,9 @@ E:\Tim-ngach
 | `youtube.ts` | Gọi YouTube Data API, đổi lỗi của họ thành lời dễ hiểu | `YouTube` (khuôn chung), `YouTubeApi`, `toVideo`, `toChannel` |
 | `sample.ts` | YouTube giả để chạy không cần key | `SampleYouTube` |
 | `service.ts` | Nghiệp vụ quét, bộ nhớ 24 giờ, Dành cho bạn, soi kênh, kênh theo dõi, video mới | `Service`, `Gate`, `parseChannelLink`, `LONG` |
-| `queue.ts` | Danh sách chờ | `Queue`, `nextReset`, `cleanQuery` |
+| `queue.ts` | Danh sách chờ: chạy, lưu, hoàn tác | `Queue`, `nextReset`, `cleanQuery` |
+| `lineup.ts` | Phần tính của Danh sách chờ: lọc, xếp, nhóm, hẹn giờ, ước tính, đọc chữ dán vào, mẫu quét, câu con mèo nói | `arrange`, `blocks`, `left`, `turns`, `wider`, `readWords`, `cleanKits`, `catLine` |
+| `queueai.ts` | Năm việc nhờ AI ở Danh sách chờ | `askQueue`, `queueKey` |
 | `monitor.ts` | Việc hằng ngày, mốc báo | `runDaily`, `refresh`, `worthKeeping` |
 | `filters.ts` | Lọc và xếp video, kênh. Chạy trong cửa sổ | `applyFilter`, `sortRows`, `channelsOf`, `matcher`, `span` |
 | `words.ts` | Tách chữ từ tiêu đề, thẻ. Kiểu tiêu đề, cụm lặp lại | `suggestions`, `phrases`, `STYLES`, `isQuestion` |
@@ -205,6 +207,7 @@ E:\Tim-ngach
 | File | Việc |
 |---|---|
 | `ForYou.tsx`, `Search.tsx`, `Queue.tsx`, `Keywords.tsx`, `Durable.tsx`, `Follow.tsx`, `Stock.tsx`, `Saved.tsx`, `Ideas.tsx`, `ThumbTest.tsx`, `Settings.tsx` | Mỗi file một trang |
+| `QueueAdd.tsx`, `QueueRow.tsx`, `QueueEdit.tsx`, `QueueMerged.tsx`, `QueueAi.tsx` | Các phần của trang Danh sách chờ: khung thêm từ khóa, một mục, hộp sửa, bảng gộp, phần nhờ AI dùng chung |
 | `Other.tsx` | Hai trang nhỏ: So nước, Soi kênh |
 | `Talk.tsx`, `Turn.tsx`, `AskBox.tsx` | Trang Chat với AI, một lượt hỏi đáp `Exchange` và nút chỉ có hình `Tool`, ô nhắn tin có `/` và `@` cùng hộp Câu dặn mẫu |
 | `Keep.tsx`, `Rich.tsx`, `Papers.tsx` | Lưu câu trả lời vào app, chữ trả lời đã định dạng, ảnh và tệp đính kèm |
@@ -225,7 +228,7 @@ E:\Tim-ngach
 | `KeySteps.tsx`, `Privacy.tsx` | Cách lấy từng key; câu về điều khoản và danh sách app gửi gì ra ngoài. Dùng chung cho màn hình chào và Cài đặt |
 | `Report.tsx`, `Gift.tsx` | Hộp Báo lỗi; hộp gửi ngách; `useGift` mở ngách được gửi, dùng ở Ngách đã lưu và ở khung hỗ trợ |
 | `Online.tsx` | Nút Online trên thanh tiêu đề và bảng tình trạng app |
-| `Cat.tsx`, `Helper.tsx` | Con mèo biết cử động; khung hỗ trợ và các màn trong khung |
+| `Cat.tsx`, `Helper.tsx` | Con mèo biết cử động; khung hỗ trợ và các màn trong khung, câu mèo nói `Mew` (gọi bằng `app.mew`) |
 | `Menu.tsx`, `Row.tsx`, `Chart.tsx`, `Update.tsx` | Menu ba chấm, dòng cài đặt, biểu đồ, nút và hộp cập nhật |
 | `Fonts.tsx` | Hai dòng Phông chữ, Cỡ chữ trong Cài đặt và hộp tìm phông |
 

@@ -146,7 +146,7 @@ Mã: [`hints.ts`](../../src/core/hints.ts).
 
 ## Danh sách chờ
 
-Mã: [`src/core/queue.ts`](../../src/core/queue.ts).
+Mã: [`src/core/queue.ts`](../../src/core/queue.ts) chạy và lưu, [`src/core/lineup.ts`](../../src/core/lineup.ts) sắp xếp, lọc, ước tính, [`src/core/queueai.ts`](../../src/core/queueai.ts) nhờ AI.
 
 - Tối đa 500 mục **đang đợi**. Mục y hệt đang đợi thì không thêm lần nữa.
 - Chạy lần lượt, nghỉ 2 giây giữa hai mục.
@@ -161,6 +161,15 @@ Mã: [`src/core/queue.ts`](../../src/core/queue.ts).
 - Mục hỏng vì lý do riêng (từ khóa lạ) thì ghi lỗi và đi tiếp mục sau.
 - Trạng thái nằm trong cơ sở dữ liệu nên tắt app không mất.
 - Thêm key YouTube mới thì bỏ thời gian đợi và chạy ngay.
+- **Thứ tự:** mục đợi đứng theo `pos`, chưa có thì theo mã. Thả vào giữa nhóm nào thì vào nhóm đó. **Quét ngay** lúc đang tạm dừng chỉ chạy đúng một mục rồi dừng tiếp.
+- **Hẹn giờ và lặp lại:** chưa tới giờ hẹn thì bỏ qua, không chặn mục sau. Chỉ cho lặp 1, 7 hoặc 14 ngày, vì sau 30 ngày app phải xóa mã video cũ nên không còn gì để so ra video mới.
+- **Video mới:** mỗi lần quét lại, app so mã video với các lần trước của chính mục đó. Lần đầu không có nhãn Mới.
+- **Ra ít video** là dưới 10 (`FEW`). Đây là đếm số kết quả, không phải chỉ số tính từ view.
+- **Ước tính còn bao lâu** lấy từ thời gian thật của các mục trước, mục gần đây nặng hơn, cộng 2 giây nghỉ mỗi mục. Chưa có mục nào thì không đoán.
+- **Gộp kết quả** chỉ đọc số đã có trong máy, không tốn lượt YouTube. Mục đã quá hạn thì báo tên để quét lại.
+- **AI chỉ nhận chữ:** từ khóa, điều người dùng nhờ, tên nước. Số video tìm được và mọi số của YouTube không gửi đi, kể cả khi nhờ viết lại từ ra ít video.
+- Sửa nước, số ngày, độ dài, cách ưu tiên hay chữ của từ khóa thì mục đó quét lại. Sửa nhóm hoặc lịch thì giữ kết quả.
+- Sao lưu giữ mục đang đợi và mục lặp lại, cùng nhóm, lịch và nghĩa của từ khóa. Mẫu quét cũng có trong bản sao lưu.
 
 ## Cập nhật hằng ngày và mốc báo
 
@@ -188,8 +197,8 @@ Thứ tự: xóa dữ liệu quá hạn, cập nhật mẫu, ghi "hôm nay đã 
 
 ## Thông báo
 
-- Ba loại, tắt mở riêng: chạm mốc, kênh theo dõi có video mới, ngách tự quét có video mới.
-- Đang nhìn vào app thì tin có video mới chỉ hiện trong app, không bật thông báo Windows.
+- Năm loại, tắt mở riêng: chạm mốc, kênh theo dõi có video mới, ngách tự quét có video mới, chủ đề theo dõi đổi chiều, danh sách chờ quét xong.
+- Đang nhìn vào app thì tin có video mới và tin danh sách chờ quét xong chỉ hiện trong app, không bật thông báo Windows.
 - Chỉ báo khi có **thêm** video mới so với lần trước, không nhắc lại mỗi ngày.
 - Giờ yên tĩnh: giữ lại, kể cả khi tắt app, hết giờ mới hiện. Tin chạm mốc giữ quá 7 ngày thì bỏ.
 - Bấm thông báo thì mở đúng trang.

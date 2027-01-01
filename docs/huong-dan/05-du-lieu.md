@@ -58,7 +58,7 @@ Cả ba file `.db` dùng chung một lược đồ (`SCHEMA` trong [`src/core/db
 | `idea` | id, json | Ý tưởng video. Bài đang viết nằm trong trường `draft`, xem kiểu `Draft` trong `draft.ts` |
 | `keyword` | id, text, country, at | Từ khóa đã lưu |
 | `follow` | channel, at | Kênh theo dõi, chỉ giữ mã kênh |
-| `queue` | id, json | Danh sách chờ |
+| `queue` | id, json | Danh sách chờ, kiểu `QueueItem`. Trường tùy chọn: `group` (nhóm), `every` (lặp mấy ngày), `after` (hẹn lúc nào), `pos` (thứ tự), `mean` (nghĩa của từ khóa), `fresh` (số video mới lần quét lại) |
 | `script` | video, json, at | Kịch bản: mảng các câu `{at, text, p, head}`, kèm bản dịch theo mã tiếng trong `TONGUES`: `vi`, `en`, `ja`, `zh-Hant`… Bản app trước 1.32.0 chỉ hiện `vi` và `en`, các tiếng khác vẫn nằm yên |
 | `telling` | video, json, at | Cách kể của một video, kiểu `Telling` trong `telling.ts` |
 | `script_until` | video, sec | Mới lấy tới giây nào. Không có dòng nghĩa là đã đủ |
@@ -110,6 +110,8 @@ Bảng `wiki` xóa hết dòng của tháng cũ mỗi khi ghi dòng của tháng
 | `goiy` | prefs | Câu trả lời lần trước ở hộp Chưa biết làm gì |
 | `lastDaily` | data | Ngày đã cập nhật gần nhất theo giờ máy. Tháng và ngày một chữ số thì không thêm số 0, ví dụ `2027-1-5` |
 | `vuasoi` | data, mau | Mã của các kênh vừa soi, mới nhất đứng trước. Không có trong file sao lưu |
+| `mauquet` | prefs | Các mẫu quét đã lưu, kiểu `Kit` trong `lineup.ts`. Có trong bản sao lưu |
+| `hangcho.lau` | data, mau | Một mục thường quét mấy giây, để ước tính còn bao lâu |
 | `hangcho.dung` | data, mau | `1` là đang tạm dừng danh sách chờ |
 | `hangcho.doi` | data, mau | `{until, message}`: đang đợi tới lúc nào và vì sao |
 
@@ -124,7 +126,7 @@ Kiểu `Prefs` trong [`src/core/prefs.ts`](../../src/core/prefs.ts). Đọc luô
 | `fresh` | 10.000 sub, 50.000 view, 12 tháng | Thế nào là kênh mới nhỏ |
 | `start` | `danhcho` | Trang mở đầu |
 | `hidden` | trống | Trang ẩn khỏi menu. Trang mở đầu và Cài đặt không bao giờ bị ẩn |
-| `tell` | mốc, kênh, ngách, chủ đề theo dõi đều bật; yên tĩnh tắt, 22 đến 7 | Thông báo |
+| `tell` | mốc, kênh, ngách, chủ đề theo dõi, danh sách chờ (`queue`) đều bật; yên tĩnh tắt, 22 đến 7 | Thông báo |
 | `update` | bật | Tự kiểm tra bản mới |
 | `script` | `doan` | Xem kịch bản theo đoạn văn, hoặc `phut` (theo phút), `song` (song ngữ) |
 | `ai` | `gemini` | AI đã chọn |
@@ -179,7 +181,7 @@ JSON, kiểu `Gift` trong [`src/core/gift.ts`](../../src/core/gift.ts). Tên fil
 
 ```
 {
-  app: "creator-manager-ngach", format: 1, version: "1.41.0", at: <mili giây>, by: <tên người gửi hoặc rỗng>,
+  app: "creator-manager-ngach", format: 1, version: "1.42.0", at: <mili giây>, by: <tên người gửi hoặc rỗng>,
   niche: { name, tags, query, notes, ideas, ratings, preset, weights },
   items: [["video", <mã>], ["channel", <mã>]],
   ideas: [{ title, notes, refs: [mã video] }]

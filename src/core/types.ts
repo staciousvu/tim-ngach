@@ -15,7 +15,9 @@ export interface Row { country: string; video: Video; channel: Channel | null
   /** Chỉ có khi một dòng đại diện cho video tìm thấy ở nhiều nước. */
   countries?: string[]
   /** Video mới từ lần xem trước, và lúc app thấy nó lần đầu. */
-  fresh?: boolean; spottedAt?: number }
+  fresh?: boolean; spottedAt?: number
+  /** Các từ khóa đã ra video này, khi gộp nhiều mục trong danh sách chờ. */
+  from?: string[] }
 /** Video mới xuất hiện ở lần quét tự động của một ngách. fetchedAt: giờ của số cũ nhất. */
 export interface News { rows: Row[]; fetchedAt: number | null }
 /** Số video mới chưa xem: ở Kênh theo dõi và ở từng ngách. */
@@ -41,11 +43,20 @@ export interface ScanResult {
 }
 /** Một lần quét ở Tìm ngách, để mở lại. */
 export interface Recent { query: Query; at: number }
-/** Đang hỏi YouTube về nước nào, là nước thứ mấy. null: tìm xong, đang đọc số của từng video. */
-export type Step = { country: string; at: number; of: number } | null
+/** Đang hỏi YouTube về nước nào, là nước thứ mấy, đã thấy bao nhiêu video. null: tìm xong, đang đọc số của từng video. */
+export type Step = { country: string; at: number; of: number; got: number } | null
 /** Mục trong danh sách chờ quét. count: số video khác nhau tìm được. */
-export interface QueueItem { id: number; query: Query; state: 'cho' | 'xong' | 'loi'; note: string; count: number | null; at: number; doneAt: number | null }
-export interface QueueStatus { items: QueueItem[]; running: number | null; paused: boolean; wait: { until: number; message: string } | null }
+export interface QueueItem { id: number; query: Query; state: 'cho' | 'xong' | 'loi'; note: string; count: number | null; at: number; doneAt: number | null
+  /** Tên nhóm. every: mấy ngày quét lại một lần. after: hẹn giờ, trước giờ đó thì không quét. pos: chỗ đứng sau khi đổi thứ tự, không có thì theo lúc thêm. */
+  group?: string; every?: number; after?: number; pos?: number
+  /** Nghĩa của từ khóa bằng tiếng của người dùng, để nhìn một từ tiếng Nhật vẫn biết mình đã thêm gì. */
+  mean?: string
+  /** Số video lần trước chưa có. Chỉ có từ lần quét thứ hai. */
+  fresh?: number
+  /** Người dùng bấm quét lại nên phải lấy số mới, không dùng kết quả trong ngày. */
+  anew?: boolean }
+/** step, got: đang hỏi nước nào, đã thấy bao nhiêu video. since: mục đang quét bắt đầu lúc nào. usual: một mục thường mất bao nhiêu giây. */
+export interface QueueStatus { items: QueueItem[]; running: number | null; paused: boolean; wait: { until: number; message: string } | null; step: Step; got: number; since: number | null; usual: number | null }
 export type Stage = 'ytuong' | 'kichban' | 'dung' | 'dang'
 /** Ý tưởng do người dùng tự viết. refs là mã video mẫu; số liệu của video mẫu nằm riêng và tự xóa sau 30 ngày. */
 export interface Idea { id: number; title: string; stage: Stage; notes: string; niche: number | null; refs: string[]; createdAt: number; updatedAt: number

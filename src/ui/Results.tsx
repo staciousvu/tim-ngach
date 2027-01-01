@@ -43,12 +43,13 @@ export function VideoCard({ r, rows, hideCountry, spotted, near, buttons, tick, 
         <Shot r={r} rows={rows} />{tick}
         <Link href={watch(r.video.id)} className="title">{r.fresh && <New />}<Title text={r.video.title} near={near} /></Link>
         {!hideCountry && <div className="who">{r.channel?.thumb ? <img src={r.channel.thumb} alt="" loading="lazy" /> : <span className="noimg" />}<div><button className="chan" onClick={() => app.openChannel(r.video.channelId)} title={tr`Soi kênh ${r.video.channelTitle}`}>{r.video.channelTitle}</button>{r.channel && <p>{r.channel.subs == null ? tr('Ẩn số sub') : tr`${fmt(r.channel.subs)} sub`}</p>}</div></div>}
-        <div className="facts"><span className="strong"><Icon n="mat" />{tr`${fmt(r.video.views)} view`}</span><span title={tr('Độ dài')}><Icon n="gio" /><span className="sr">{tr('Độ dài')} </span>{dur(r.video.durationSec)}</span><span title={tr('Ngày đăng')}><Icon n="lich" /><span className="sr">{tr('Đăng ngày')} </span>{date(r.video.publishedAt)}</span>{spotted && r.spottedAt && <span>{tr`Thấy ngày ${date(r.spottedAt)}`}</span>}</div>
+        <div className="facts"><span className="strong"><Icon n="mat" />{tr`${fmt(r.video.views)} view`}</span><span title={tr('Độ dài')}><Icon n="gio" /><span className="sr">{tr('Độ dài')} </span>{dur(r.video.durationSec)}</span><span title={tr('Ngày đăng')}><Icon n="lich" /><span className="sr">{tr('Đăng ngày')} </span>{date(r.video.publishedAt)}</span>{r.from && <span title={tr('Từ khóa')}><Icon n="tukhoa" /><span className="sr">{tr('Từ khóa')} </span>{r.from.join(', ')}</span>}{spotted && r.spottedAt && <span>{tr`Thấy ngày ${date(r.spottedAt)}`}</span>}</div>
         <footer>{!hideCountry && <Country list={places(r).filter(Boolean)} max={1} />}{buttons}</footer></li>
 }
 /** hideCountry: danh sách của một kênh. noCountry: nhiều kênh nhưng không gắn với nước nào. near: các cụm chữ đang tìm, rows xếp sẵn theo thứ tự sát chủ đề. */
 export function Results({ rows, query, hideCountry, noCountry = hideCountry || rows.every(r => !places(r).some(Boolean)), videoOnly = hideCountry, gridFirst, sortBy = 'views', small, near, fetch }: { /** Lọc sẵn kênh mới, nhỏ, view cao. */ small?: boolean; rows: Row[]; query?: Query | null; hideCountry?: boolean; noCountry?: boolean; videoOnly?: boolean; gridFirst?: boolean; sortBy?: SortKey; near?: string[]; fetch?: Fetch }) {
   const app = useApp()
+  const mixed = rows.some(r => r.from) // bảng gộp nhiều từ khóa
   const cols = hideCountry ? COLS.filter(([k]) => !['subs', 'videoCount', 'created'].includes(k)) : COLS
   const mark = app.boot.prefs.fresh, young = () => ({ maxSubs: mark.subs, minViews: mark.views, channelAfter: monthsAgo(mark.months) }), [f, setF] = useState<Filter>(small ? young : {}), [sort, setSort] = useState<[SortKey | 'gan', boolean]>([near ? 'gan' : sortBy, true]), [max, setMax] = useState(100)
   const [tab, setTab] = useState<'video' | 'kenh'>('video'), [cv, setCv] = useState<ChannelView>({ f: {}, sort: ['subs', true] })
@@ -110,14 +111,14 @@ export function Results({ rows, query, hideCountry, noCountry = hideCountry || r
     {!shown.length ? <p className="empty">{rows.length ? tr('Không có video nào khớp bộ lọc. Nới bớt điều kiện hoặc bấm Bỏ lọc.') : tr('YouTube không trả về video nào. Thử từ khóa rộng hơn hoặc khoảng ngày dài hơn.')}</p>
       : side ? <Titles rows={shown} buttons={r => <Menu label={tr`Thao tác khác với ${r.video.title}`} items={rowActions(app, r, hideCountry, shown)} />} />
       : grid ? <ul className="cards">{shown.slice(0, max).map(r => <VideoCard key={r.country + r.video.id} r={r} rows={shown} hideCountry={hideCountry} near={near} buttons={buttons(r)} tick={tick(r)} on={picks.has(r.video.id)} />)}</ul>
-      : <Sheet><table><thead><tr><th><div className="vid"><TickAll p={picks} />Video</div></th>{!noCountry && <th>{tr('Nước')}</th>}
+      : <Sheet><table><thead><tr><th><div className="vid"><TickAll p={picks} />Video</div></th>{!noCountry && <th>{tr('Nước')}</th>}{mixed && <th>{tr('Từ khóa')}</th>}
       {cols.map(([k, t]) => <th key={k} className="r" aria-sort={sort[0] === k ? (sort[1] ? 'descending' : 'ascending') : 'none'}><button className="sort" onClick={() => setSort([k, sort[0] === k ? !sort[1] : true])}>{tr(t)}<i>{sort[0] === k ? (sort[1] ? '▼' : '▲') : ''}</i></button></th>)}
       <th><span className="sr">{tr('Thao tác')}</span></th></tr></thead>
       <tbody>{shown.slice(0, max).map(r => <tr key={r.country + r.video.id} className={look(app, r, picks.has(r.video.id))}>
         <td><div className="vid">{tick(r)}<Peek r={r} rows={shown} />
           <div><Link href={watch(r.video.id)} className="title">{r.fresh && <New />}<Title text={r.video.title} near={near} /></Link>
             <button className="chan" onClick={() => app.openChannel(r.video.channelId)} title={tr('Soi kênh này')}>{r.video.channelTitle}</button><Watched id={r.video.id} /></div></div></td>
-        {!noCountry && <td><Country list={places(r).filter(Boolean)} /></td>}
+        {!noCountry && <td><Country list={places(r).filter(Boolean)} /></td>}{mixed && <td className="from-key" title={r.from?.join(', ')}>{r.from && (r.from.length > 2 ? <>{r.from[0]}{tr` và ${r.from.length - 1} từ nữa`}</> : r.from.join(', '))}</td>}
         <td className="r strong">{fmt(r.video.views)}</td>{!hideCountry && <><td className="r">{r.channel ? fmt(r.channel.subs) : ''}</td><td className="r">{r.channel ? fmt(r.channel.videoCount) : ''}</td></>}
         <td className="r">{date(r.video.publishedAt)}</td>{!hideCountry && <td className="r">{date(r.channel?.createdAt)}</td>}<td className="r">{dur(r.video.durationSec)}</td>
         <td>{buttons(r)}</td></tr>)}</tbody></table></Sheet>}

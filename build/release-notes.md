@@ -2,6 +2,20 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.42.0
+- Trang Danh sách chờ làm mới. Thêm từ khóa bằng cách gõ, dán từ Excel, mở file CSV, hoặc nói điều bạn muốn để AI viết từng từ kèm nghĩa.
+- Dịch từ khóa theo từng nước, chia nhóm bằng AI, lưu mẫu quét, hẹn giờ và quét lặp lại mỗi tuần.
+- Khung tiến độ cho biết app đang quét từ nào, đã thấy bao nhiêu video, còn khoảng bao lâu. Kéo thả để đổi thứ tự.
+- Xem nhanh 5 video nhiều view ngay trong dòng, gộp nhiều từ khóa thành một bảng, xuất Excel mỗi từ khóa một trang.
+- Mục ra ít video có nút Gỡ giúp. Chọn nhiều mục để sửa hoặc quét lại một lần, có Hoàn tác.
+- Con mèo nói ngắn gọn app vừa làm xong việc gì ở trang này.
+* The Queue page is rebuilt. Type keywords, paste from Excel, open a CSV file, or say what you want and let the AI write them one by one with their meaning.
+* Translate keywords for each country, group them with AI, save scan presets, schedule a scan and repeat it every week.
+* The progress panel shows which keyword is being scanned, how many videos were found and roughly how long is left. Drag to reorder.
+* Take a quick look at the top 5 videos in place, merge several keywords into one table, and export to Excel with one sheet per keyword.
+* Items with few videos get a Fix this button. Select many items to edit or rescan at once, with Undo.
+* The cat tells you in a few words what the app has just finished on this page.
+
 ## 1.41.0
 - Trang Độ bền chủ đề làm mới: mở ra là thấy nên làm hay không, thẻ điểm, và nút cho việc nên làm tiếp. Chưa nghĩ ra chủ đề thì bấm một chủ đề đang lên ở Wikipedia.
 - Biểu đồ chọn được khoảng thời gian, chồng các năm, xem đường xu hướng và ước đoán 12 tháng tới. Bấm vào chỗ tăng vọt để xem chuyện gì đã xảy ra.

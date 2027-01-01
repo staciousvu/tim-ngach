@@ -95,7 +95,12 @@ Tất cả nằm trong đối tượng `handlers` ở [`src/main/main.ts`](../..
 | | `categories`, `popular` | Bảng video phổ biến của YouTube |
 | | `terms`, `gaps`, `translate` | Từ khóa của thể loại theo nước, nước nào thiếu bản dịch, nhờ AI dịch |
 | Dành cho bạn | `forYouPrefs`, `setForYouPrefs`, `trends`, `trending`, `trendingMore` | |
-| Danh sách chờ | `queue`, `queueAdd`, `queuePause`, `queueRetry`, `queueRemove`, `queueClear` | |
+| Danh sách chờ | `queue`, `queueAdd`, `queueFill` | Trạng thái; thêm một loạt giống nhau; thêm nhiều loạt khác nhóm, khác lịch và trả về mã hoàn tác |
+| | `queuePause`, `queueFirst`, `queueMove` | Tạm dừng hoặc chạy tiếp, quét ngay một mục, đổi thứ tự |
+| | `queueAgain`, `queueEdit`, `queueRemove`, `queueClear` | Quét lại, sửa, xóa, dọn mục đã xong. Đều trả về mã hoàn tác |
+| | `queueLook`, `queueMerge`, `exportQueue` | 5 video nhiều view nhất; gộp nhiều mục (mã việc `hang:gop`); xuất Excel (mã việc `hang:xuat`) |
+| | `queueAsk` | Nhờ AI một việc: `loi`, `thieu`, `ngan`, `nhom`, `dich`. Chữ về dần |
+| | `wordsFromFile`, `kits`, `setKits` | Đọc từ khóa trong file CSV; mẫu quét |
 | Kênh | `profile` | Soi kênh, và ghi kênh đó vào danh sách vừa soi |
 | | `peeks`, `dropPeek` | Kênh vừa soi và kênh theo dõi bằng số có sẵn trong máy, không gọi YouTube; bỏ một kênh |
 | | `follows`, `follow`, `followLink`, `feed`, `unseen` | Kênh theo dõi và số video mới chưa xem |

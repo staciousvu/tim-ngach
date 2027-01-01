@@ -155,6 +155,7 @@ Tên, mã và giá nằm **một chỗ duy nhất**: `MODELS` trong [`src/core/m
 | Chưa biết làm gì, Ghép ngách | Lựa chọn của người dùng, tên nước, tên chủ đề đã có | như trên |
 | 10 video để làm | Chủ đề, tên nước, tên các ý tưởng đã có và các video đã gợi ý | như trên |
 | Nhờ AI ở Độ bền chủ đề | Tên chủ đề, ngôn ngữ, số của Wikipedia và điểm app đã tính. Gợi ý video thì thêm tên các ý tưởng đã lưu để khỏi trùng | Mọi thứ lấy từ YouTube |
+| Nhờ AI ở Danh sách chờ | Điều người dùng gõ, các từ khóa trong danh sách hoặc trong nhóm, tên nước và tên ngôn ngữ | Số video tìm được, kết quả quét, mọi thứ lấy từ YouTube |
 | Viết kịch bản | Tên video, góc kể, điều muốn nói, giọng, độ dài, tài liệu người dùng dán vào (tối đa 60.000 ký tự), dàn ý, phần cuối của đoạn trước, cách kể của video mẫu | Lời của video mẫu, số liệu, thẻ |
 | Dịch bài đã viết | Tên video và các đoạn chưa dịch, khoảng 6.000 ký tự một lượt | như trên |
 | Phân tích cách kể | Kịch bản của video, kèm mốc phút (tối đa 200.000 ký tự) | Tên video, tên kênh, số liệu |

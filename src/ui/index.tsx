@@ -2,7 +2,8 @@ import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useSt
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import './style.css'
-import type { Niche, Query, QueueStatus, ScanResult, Unseen, Video } from '../core/types.ts'
+import { catLine } from '../core/lineup.ts'
+import type { Niche, Query, QueueItem, QueueStatus, ScanResult, Unseen, Video } from '../core/types.ts'
 import { helpTitle } from '../core/guide.ts'
 import { rights } from '../core/health.ts'
 import { GIVER_NAME, PAGE_NAME } from '../core/prefs.ts'
@@ -60,6 +61,7 @@ function App() {
   /** Trang Viết kịch bản đang mở, luôn nằm trên cùng. pitch: hộp gợi ý 10 video. */
   const [writing, setWriting] = useState<{ id: number; seq: number; from: Element | null } | null>(null), [pitch, setPitch] = useState<(PitchReq & { seq: number }) | null>(null)
   const [showing, setShowing] = useState<Showing | null>(null), [saving, setSaving] = useState<SaveReq | null>(null), [slim, setSlim] = useState(localStorage.slim === '1'), timer = useRef(0), seq = useRef(0), begun = useRef(false)
+  const was = useRef<QueueItem[] | null>(null), [news, setNews] = useState<{ m: string; n: number } | null>(null), mew = useCallback((m: string) => setNews({ m, n: ++seq.current }), [])
   const hush = useCallback(() => { clearTimeout(timer.current); if (!moving()) return setToast(null); setToast(t => t && { ...t, out: true }); timer.current = window.setTimeout(() => setToast(null), 180) }, [])
   const fade = useCallback((ms: number) => { clearTimeout(timer.current); timer.current = window.setTimeout(hush, ms) }, [])
   const say = useCallback((m: string, bad = false, back?: Back) => { setToast({ m, bad, n: ++seq.current, back }); fade(back ? 10_000 : bad ? 9000 : 4000) }, [])
@@ -73,9 +75,9 @@ function App() {
         m.why === 'ngay' ? tr`Một key ${GIVER_NAME[m.ai]} đã hết lượt hôm nay. App đang dùng key dự phòng ${m.to}.` : m.why === 'tien' ? tr`Một key ${GIVER_NAME[m.ai]} đã hết tiền hoặc chưa bật thanh toán. App đang dùng key dự phòng ${m.to}.` : m.why === 'model' ? tr`Một key ${GIVER_NAME[m.ai]} chưa dùng được model đang chọn. App đang dùng key dự phòng ${m.to}.` : tr`Một key ${GIVER_NAME[m.ai]} bị từ chối. App đang dùng key dự phòng ${m.to}.`); tell() })
     window.addEventListener('error', e => void call('fault', e.message).catch(() => {})); window.addEventListener('unhandledrejection', e => void call('fault', String(e.reason)).catch(() => {}))
     window.api.onUpdate(s => { setUpdate(s); if (s.state !== 'ready') setAsking(false) }); void run(async () => { const r = await call<{ status: UpdateStatus; said: string | null }>('update'); setUpdate(r.status); if (r.said) say(r.said) }) }, [])
-  const readQueue = useCallback(() => { void run(async () => setQueue(await call('queue'))) }, [run])
+  const readQueue = useCallback(() => { void run(async () => { const now = await call<QueueStatus>('queue'), line = was.current && catLine(was.current, now.items); was.current = now.items; setQueue(now); if (line) mew(line) }) }, [run])
   useEffect(() => window.api.onQueue(readQueue), [])
-  useEffect(() => { if (boot) { readQueue(); void run(async () => setFollows(await call('follows'))) } }, [boot?.sample])
+  useEffect(() => { was.current = null; if (boot) { readQueue(); void run(async () => setFollows(await call('follows'))) } }, [boot?.sample])
   const readUnseen = useCallback(() => { void run(async () => setUnseen(await call('unseen'))) }, [run])
   useEffect(() => { if (boot) readUnseen() }, [boot?.sample, changed, follows])
   // Đọc lại khi đổi trang, vì ở Ngách đã lưu người dùng có thể vừa bỏ bớt hoặc đổi tên ngách.
@@ -90,7 +92,7 @@ function App() {
   setLang(boot.prefs.lang) // trước khi vẽ bất cứ chữ nào, và mỗi lần đổi trong Cài đặt
   const fresh = !boot.agreed || !boot.askedBackground // chưa qua màn hình chào
   const change = (b: Boot) => { if (b.sample !== boot.sample) { setResult(null); setTarget(null); setPreset(null); setChanged(c => c + 1) } setBoot(b) }
-  const ctx: AppCtx = { boot, setBoot: change, reload, update, askUpdate: () => setAsking(true), report: () => setTelling(true), ask: (text, ref) => { setQuestion({ text, ref, seq: ++seq.current }); open('hoi') }, unseen, readUnseen, go: (p, x, k) => { if (x) setPart(x); open(p); setNeed(k ?? null) }, toast: say, undo: (m, id, done, after) => say(m, false, id ? { id, done, after } : undefined), run, changed,
+  const ctx: AppCtx = { boot, setBoot: change, reload, update, askUpdate: () => setAsking(true), report: () => setTelling(true), ask: (text, ref) => { setQuestion({ text, ref, seq: ++seq.current }); open('hoi') }, unseen, readUnseen, go: (p, x, k) => { if (x) setPart(x); open(p); setNeed(k ?? null) }, toast: say, undo: (m, id, done, after) => say(m, false, id ? { id, done, after } : undefined), run, mew, changed,
     follows, setFollows, comments: setTalk, script: setScript, follow: (id, title) => { const on = !follows.includes(id); void run(async () => { setFollows(await call('follow', id, on)); say(on ? tr`Đã theo dõi ${title}.` : tr`Đã bỏ theo dõi ${title}.`) }) },
     ...marks, see, web: href => { void call('openLink', href); const id = /^https:\/\/www\.youtube\.com\/watch\?v=([\w-]+)$/.exec(href)?.[1]; if (id) see(id) },
     save: (x, q = null, saved) => setSaving({ items: [x].flat(), q, saved }), openNiche: id => { setNicheId(id); open('luu') }, openChannel: id => { setTarget({ id, seq: ++seq.current }); open('kenh') }, openQuery: (q, old, small) => { setPreset({ q, old, small, seq: ++seq.current }); open('tim') }, spark: () => { setPreset({ spark: true, seq: ++seq.current }); open('tim') },
@@ -113,7 +115,7 @@ function App() {
     {near.map((n, i) => <main key={n.seq} inert={i < near.length - 1 || !!writing}><SimilarPage near={n} onBack={back} /></main>)}
     {writing && <main key={writing.seq}><WritePage id={writing.id} onBack={stop} /></main>}
     <footer className="status"><span>{writing ? tr('Bấm một bước bên trái để xem lại hoặc sửa.') : near.length ? tr('Bấm Quay lại để về đúng chỗ vừa xem.') : result && page === 'tim' ? tr`Đã quét ${result.data.rows.length.toLocaleString(locale())} video.` : tr(HINT[page])}</span><p className="rights"><span>Copyright</span> {rights(Date.now())}<Verified /><small>v{boot.version}</small></p><button onClick={() => setTelling(true)}><Icon n="loi" />{tr('Báo lỗi')}</button></footer>
-    {boot.prefs.cat && <Helper topic={writing ? 'Viết kịch bản' : near.length ? 'Video tương tự' : helpTitle(page, part)} name={over || pageText(page, page === 'caidat' ? part : undefined)} />}
+    {boot.prefs.cat && <Helper news={news} topic={writing ? 'Viết kịch bản' : near.length ? 'Video tương tự' : helpTitle(page, part)} name={over || pageText(page, page === 'caidat' ? part : undefined)} />}
     {telling && <ReportDialog page={over || trs(PAGE_NAME[page])} onClose={() => setTelling(false)} />}
     {jump && <Jump onClose={() => setJump(false)} />}
     {talk && <Comments video={talk} onClose={() => setTalk(null)} />}

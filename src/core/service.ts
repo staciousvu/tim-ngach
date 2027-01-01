@@ -16,6 +16,7 @@ const ENOUGH = 50, PAGES = 4
 export type Gate = { stop: AppError | null }
 export const STOP: ErrorCode[] = ['key', 'quota', 'slow', 'network']
 type Job = { country: string; q: string; duration: Duration; key: string }
+export interface Merged { rows: Row[]; gone: string[]; fetchedAt: number | null }
 
 /** wrong: lời báo khi link không đọc được, mặc định nói về link kênh. */
 export function parseChannelLink(input: string, wrong = tr('Không đọc được link này. Dán link dạng youtube.com/@tenkenh, link kênh có /channel/ hoặc link một video của kênh.')): { id: string } | { handle: string } | { username: string } | { video: string } {
@@ -65,7 +66,7 @@ export class Service {
       let hit = this.cached(j, maxAge)
       if ((!hit || hit.at <= this.clock() - maxAge) && !failed.some(f => f.country === j.country)) try {
         if (gate.stop) throw gate.stop
-        if (told !== j.country) tell?.({ country: told = j.country, at: places.indexOf(j.country) + 1, of: places.length })
+        if (told !== j.country) tell?.({ country: told = j.country, at: places.indexOf(j.country) + 1, of: places.length, got: new Set([...ids.values()].flatMap(s => [...s])).size })
         hit = { ...await this.page(q, j, null), at: this.clock() }
         this.store.putSearch(j.key, hit.ids, hit.next, hit.at); fresh = true
       } catch (e) {
@@ -269,6 +270,29 @@ export class Service {
       this.store.spot([...this.lists(q)].flatMap(([key, l]) => mark(l.ids, before.has(key) ? now : 0)), now)
     }
     return r
+  }
+  /** Kết quả còn giữ trong máy của một lần quét, mỗi video một dòng. Không gọi YouTube. since: video app thấy lần đầu từ lúc đó thì đánh dấu mới. */
+  kept(q: Query, o?: { scope: string; since: number }): ScanResult {
+    this.store.purge(this.clock())
+    const at = new Map<string, string[]>(), hits = this.jobs(q).map(j => ({ country: j.country, hit: this.store.search(j.key, 0) })), fresh = new Set(o && this.store.spots(o.scope, o.since - 1).map(s => s.id))
+    for (const { country, hit } of hits) for (const id of hit?.ids ?? []) { const l = at.get(id) ?? []; if (country !== ANY && !l.includes(country)) l.push(country); at.set(id, l) }
+    const rows = [...at].flatMap(([id, countries]): Row[] => { const video = this.store.video(id); return video ? [{ country: countries[0] ?? '', ...(countries.length > 1 && { countries }), video, channel: this.store.channel(video.channelId), ...(fresh.has(id) && { fresh: true }) }] : [] })
+    return { rows, done: [...new Set(hits.filter(h => h.hit).map(h => h.country))], failed: [], fetchedAt: rows.length ? Math.min(...rows.map(r => r.video.fetchedAt)) : null, more: hits.some(h => h.hit?.next) }
+  }
+  /** Gộp kết quả của nhiều lần quét, mỗi video một dòng kèm các từ khóa đã ra nó. gone: lần quét không còn kết quả trong máy. step: báo đang đọc mục thứ mấy, đã có bao nhiêu video. */
+  async merge(list: { name: string; q: Query; mark?: { scope: string; since: number } }[], step?: (at: number, of: number, got: number, name: string) => Promise<void>): Promise<Merged> {
+    const all = new Map<string, Row>(), gone: string[] = []; let fetchedAt: number | null = null
+    for (const [n, { name, q, mark }] of list.entries()) {
+      await step?.(n + 1, list.length, all.size, name)
+      const r = this.kept(q, mark); if (!r.rows.length) { gone.push(name); continue }
+      fetchedAt = Math.min(fetchedAt ?? r.fetchedAt!, r.fetchedAt!)
+      for (const x of r.rows) {
+        const had = all.get(x.video.id); if (!had) { all.set(x.video.id, { ...x, from: [name] }); continue }
+        const countries = [...new Set([...(had.countries ?? [had.country]), ...(x.countries ?? [x.country])])].filter(Boolean)
+        all.set(x.video.id, { ...had, country: countries[0] ?? '', ...(countries.length > 1 && { countries }), from: had.from!.includes(name) ? had.from! : [...had.from!, name], ...((had.fresh || x.fresh) && { fresh: true }) })
+      }
+    }
+    return { rows: [...all.values()], gone, fetchedAt }
   }
   /** Video mới xuất hiện ở một ngách: trong 7 ngày qua và mọi video chưa xem. */
   news(n: Niche, look: boolean): News {

@@ -52,7 +52,7 @@ export async function splitting({ app, p, shot, nav }) {
 
   // Lưu từ khóa rồi quét: nhiều từ thì vào Danh sách chờ
   await box.getByRole('button', { name: 'Lưu từ khóa' }).click(); await box.getByText('Đã lưu 2 từ khóa').waitFor(); await box.getByRole('button', { name: 'Lưu từ khóa' }).click(); await box.getByText('Các từ này đã lưu từ trước').waitFor()
-  await box.getByRole('button', { name: 'Quét 2 từ đã chọn' }).click(); await box.waitFor({ state: 'detached' }); await main.getByRole('heading', { name: 'Danh sách chờ quét' }).waitFor(); await main.locator('.keys:visible tbody').getByText('retiring at 60 with no savings').waitFor(); assert.equal(await main.locator('.keys:visible tbody tr').count(), 2)
+  await box.getByRole('button', { name: 'Quét 2 từ đã chọn' }).click(); await box.waitFor({ state: 'detached' }); await main.getByRole('heading', { name: 'Danh sách chờ quét' }).waitFor(); await main.locator('.q-row').getByText('retiring at 60 with no savings', { exact: true }).waitFor(); assert.equal(await main.locator('.q-row').count(), 2)
   await nav('Từ khóa'); await main.getByRole('button', { name: /^Đã lưu/ }).click(); await main.locator('.keys:visible tbody').getByText('how to pay off debt on low income').waitFor()
 
   // Một từ thì quét luôn tại chỗ. Mở lại hộp vẫn ở cây finance, và có thêm chữ thật từ lần quét

@@ -126,10 +126,40 @@ Tìm video tương tự, Đọc bình luận, [Lấy kịch bản](#kịch-bản
 
 Xếp nhiều từ khóa để app quét dần, không cần ngồi đợi.
 
-- Thẻ **Từ khóa**: mỗi dòng một từ. Thẻ **Thể loại**: tối đa 30 thể loại mỗi lần. Tổng số mục đang đợi tối đa 500.
+### Thêm từ khóa vào danh sách
+
+Bấm **Thêm từ khóa**. Bên trái là danh sách sẽ thêm, bên phải là chỗ nhờ AI.
+
+- **Tự gõ hoặc dán:** mỗi dòng một từ. Dán từ Excel cũng được, app tự tách dòng, bỏ số thứ tự và từ trùng, rồi báo từ nào đã có trong danh sách chờ.
+- **Lấy từ chỗ khác:** mở file CSV, lấy từ **Từ khóa đã lưu** hoặc **Chủ đề đang lên** của Wikipedia.
+- **Nhờ AI:** gõ một chủ đề, hoặc nói thẳng điều bạn muốn, ví dụ "10 từ khóa về lịch sử La Mã ở Mỹ và Anh, 3 tháng gần đây". AI viết từng từ kèm nghĩa, đánh dấu từ nào thì từ đó vào danh sách. Bạn nói tới nước, số ngày hay nhóm thì app đặt luôn, có nút **Trả lại như cũ**. **Tìm thêm góc khác** để lấy thêm.
+- **Quét thế nào:** nước, số ngày, độ dài, khi nào quét (ngay, tối nay, sáng mai, hoặc giờ bạn chọn), quét lặp lại mỗi ngày, mỗi tuần hoặc hai tuần một lần, và tên nhóm. Hay dùng kiểu nào thì bấm **Lưu lựa chọn này thành mẫu**, lần sau bấm một cái là xong.
+- **Mỗi nước một thứ tiếng:** bấm **Dịch … từ khóa**, AI điền vào bảng, bạn sửa thẳng trong ô rồi mới thêm.
+- **Chia nhóm bằng AI:** gom những từ cùng chủ đề vào nhóm có tên, sửa tên được.
+- Thẻ **Thể loại**: tối đa 30 thể loại mỗi lần. Tổng số mục đang đợi tối đa 500.
+
+### Theo dõi lúc đang quét
+
+- Khung trên cùng cho biết app đang quét từ nào, tới nước thứ mấy, đã thấy bao nhiêu video, xong mấy mục và còn khoảng bao lâu. App cần quét vài mục mới đoán được thời gian.
 - App quét lần lượt, nghỉ 2 giây giữa hai mục, khi app đang mở hoặc chạy nền.
+- **Đổi thứ tự:** kéo tay cầm ở đầu dòng, hoặc chọn tay cầm rồi bấm mũi tên lên, xuống. Thả vào nhóm khác thì từ khóa chuyển sang nhóm đó. **Quét ngay** đưa một mục lên đầu. Đang tạm dừng thì app chỉ quét đúng mục ấy.
 - **Hết lượt trong ngày:** app dừng, hiện giờ chạy tiếp, hôm sau tự chạy. Đóng mở app không mất danh sách.
-- **Tạm dừng**, **Chạy tiếp**, **Thử lại ngay**, **Dọn mục đã xong**, và từng mục có **Mở kết quả** hoặc **Quét lại**. Kết quả quá 30 ngày đã bị xóa nên chỉ còn nút Quét lại.
+- **Xong hết** thì app báo bằng thông báo Windows khi bạn đang ở cửa sổ khác. Con mèo ở góc cũng nói ngắn gọn app vừa làm xong gì.
+
+### Xem kết quả và gỡ mục ra ít video
+
+- **Xem nhanh** mở 5 video nhiều view nhất ngay trong dòng. **Mở kết quả** sang Tìm ngách với đủ bộ lọc.
+- **Gộp kết quả** ghép nhiều từ khóa thành một bảng: mỗi video chỉ hiện một lần, có cột cho biết từ nào tìm ra nó, lọc và xếp chung được. App đọc số đã có trong máy, không hỏi lại YouTube.
+- **Ra dưới 10 video:** bấm **Gỡ giúp**. Chọn tìm trong khoảng ngày dài hơn, tìm ở mọi nước, lấy cả hai độ dài, hoặc nhờ AI viết từ ngắn hơn. Bấm cách nào thì app quét lại ngay.
+- **Quét lại** thì video chưa từng thấy có nhãn **Mới**. Kết quả quá 30 ngày đã bị xóa nên chỉ còn nút Quét lại.
+
+### Sắp xếp, chọn nhiều, xuất Excel
+
+- **Tìm và lọc:** gõ từ khóa hoặc tên nhóm, không cần dấu. Bấm **Đang chờ**, **Xong**, **Lỗi**, **Có video mới**, **Ra ít video** để lọc. Đang lọc hoặc xếp kiểu khác thì không đổi thứ tự quét được.
+- **Nhóm:** bấm tên nhóm để gấp, mở. **Tìm góc còn thiếu** nhờ AI đọc các từ trong nhóm rồi viết những góc chưa có.
+- **Chọn nhiều mục** rồi **Quét lại**, **Sửa** (nước, số ngày, độ dài, lịch, nhóm), gộp, xuất hoặc xóa một lần. Bấm nhầm thì có **Hoàn tác**.
+- **Dấu ba chấm của từng mục:** lưu thành ngách, chia nhỏ từ khóa, 10 video để làm, xem độ bền chủ đề, chép từ khóa, sửa.
+- **Dấu ba chấm ở khung trên cùng:** **Xuất Excel cả danh sách** (một trang tổng hợp, rồi mỗi từ khóa một trang), **Thử lại các mục lỗi**, **Dọn mục đã xong** (mục quét lặp lại thì giữ).
 
 ## Từ khóa
 
@@ -514,6 +544,7 @@ Con mèo ngồi ở góc dưới bên phải, trang nào cũng có. Bấm vào t
 Dòng cuối có **Phím tắt**, **Có gì mới** (ba bản gần nhất) và **Báo lỗi**.
 
 - ↑ ↓ để đi giữa các dòng, Esc hoặc bấm ra ngoài để đóng. Đang đọc một bài thì bấm ra ngoài không đóng, bấm × hoặc Esc.
+- Ở Danh sách chờ, mèo nói ngắn gọn app vừa làm xong gì, vài giây thì tự ẩn. Bấm vào câu nói để ẩn ngay.
 - Mèo nhìn theo chuột khi chuột lại gần, để yên một lúc hoặc sang app khác thì mèo ngủ. Tắt **Hiệu ứng chuyển động** thì mèo ngồi yên; tắt **Mèo hỗ trợ ở góc màn hình** thì mèo biến mất. Cả hai ở Cài đặt, Chung.
 
 ## Đi nhanh

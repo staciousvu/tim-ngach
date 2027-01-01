@@ -2,7 +2,8 @@ import ExcelJS from 'exceljs'
 import type { ChannelRow } from './filters.ts'
 import { countryName } from './places.ts'
 import { CHECKLIST, ownIncome, ownScore, PRESETS, STATUS } from './review.ts'
-import type { Niche, NicheItem, Row } from './types.ts'
+import { nameOf, nextTime, termOf } from './lineup.ts'
+import type { Niche, NicheItem, QueueItem, Row } from './types.ts'
 import { dayText, lang, locale, tr } from './lang.ts'
 
 const OWN = 'Đánh giá của bạn, không phải từ YouTube'
@@ -21,10 +22,27 @@ function sheet(wb: ExcelJS.Workbook, name: string, note: string, cols: [string, 
   s.autoFilter = { from: { row: 2, column: 1 }, to: { row: 2, column: cols.length } }
   return s
 }
+function videoSheet(wb: ExcelJS.Workbook, name: string, rows: Row[], sample: boolean) {
+  const from = rows.some(r => r.from), s = sheet(wb, name, tr(sample ? SAMPLE : EXPIRE), [...(from ? [[tr('Từ khóa'), 36] as [string, number]] : []), [tr('Nước'), 14], ['Video', 60], ['Link video', 44], [tr('Kênh'), 28], [tr('Link kênh'), 56], [tr('View'), 14], [tr('Like'), 12], [tr('Bình luận'), 12], [tr('Sub'), 14], [tr('Số video của kênh'), 18], [tr('Ngày đăng'), 13], [tr('Ngày tạo kênh'), 15], [tr('Độ dài (phút)'), 14], [tr('Ngày lấy số'), 13]])
+  for (const { country, countries, video: v, channel: c, from: f } of rows) s.addRow([...(from ? [(f ?? []).join(', ')] : []), (countries ?? [country]).map(countryName).join(', '), v.title, videoUrl(v.id), v.channelTitle, channelUrl(v.channelId), n(v.views), n(v.likes), n(v.comments), n(c?.subs), n(c?.videoCount), day(v.publishedAt), day(c?.createdAt ?? ''), Math.round(v.durationSec / 6) / 10, day(v.fetchedAt)])
+}
 export async function rowsToExcel(rows: Row[], sample = false): Promise<Uint8Array> {
-  const wb = new ExcelJS.Workbook()
-  const s = sheet(wb, tr('Kết quả'), tr(sample ? SAMPLE : EXPIRE), [[tr('Nước'), 14], ['Video', 60], ['Link video', 44], [tr('Kênh'), 28], [tr('Link kênh'), 56], [tr('View'), 14], [tr('Like'), 12], [tr('Bình luận'), 12], [tr('Sub'), 14], [tr('Số video của kênh'), 18], [tr('Ngày đăng'), 13], [tr('Ngày tạo kênh'), 15], [tr('Độ dài (phút)'), 14], [tr('Ngày lấy số'), 13]])
-  for (const { country, countries, video: v, channel: c } of rows) s.addRow([(countries ?? [country]).map(countryName).join(', '), v.title, videoUrl(v.id), v.channelTitle, channelUrl(v.channelId), n(v.views), n(v.likes), n(v.comments), n(c?.subs), n(c?.videoCount), day(v.publishedAt), day(c?.createdAt ?? ''), Math.round(v.durationSec / 6) / 10, day(v.fetchedAt)])
+  const wb = new ExcelJS.Workbook(); videoSheet(wb, tr('Kết quả'), rows, sample)
+  return new Uint8Array(await wb.xlsx.writeBuffer())
+}
+/** Tên trang Excel: tối đa 31 chữ, không có ký tự Excel cấm, không trùng nhau dù khác hoa thường. */
+function sheetName(text: string, used: Set<string>): string {
+  const base = text.replace(/[*?:\\/[\]']/g, ' ').replace(/\s+/g, ' ').trim() || '-'
+  for (let n = 1; ; n++) { const tail = n > 1 ? ` (${n})` : '', s = base.slice(0, 31 - tail.length).trim() + tail; if (!used.has(s.toLowerCase())) { used.add(s.toLowerCase()); return s } }
+}
+/** Cả danh sách chờ: trang đầu là tổng hợp, sau đó mỗi từ khóa còn kết quả có một trang video. */
+export async function queueToExcel(list: { item: QueueItem; rows: Row[] }[], sample = false, step?: (at: number, of: number, name: string) => Promise<void>): Promise<Uint8Array> {
+  const wb = new ExcelJS.Workbook(), sum = tr('Tổng hợp'), used = new Set([sum.toLowerCase()]), STATE = { cho: tr('Đang chờ'), xong: tr('Xong'), loi: tr('Lỗi') }, moment = (t: number | null) => t ? new Date(t).toLocaleString(locale()) : ''
+  const s = sheet(wb, sum, tr(sample ? SAMPLE : EXPIRE), [[tr('Nhóm'), 24], [tr('Từ khóa'), 48], [tr('Nước'), 28], [tr('Số ngày'), 10], [tr('Trạng thái'), 12], [tr('Số video'), 10], [tr('Video mới'), 10], [tr('Lúc xong'), 20], [tr('Lần quét sau'), 20], [tr('Ghi chú'), 40], [tr('Trang'), 32]])
+  for (const [n, { item: i, rows }] of list.entries()) {
+    await step?.(n + 1, list.length, nameOf(i.query)); const name = rows.length ? sheetName(nameOf(i.query), used) : ''; if (name) videoSheet(wb, name, rows, sample)
+    s.addRow([i.group ?? '', termOf(i.query), Object.keys(i.query.terms).map(countryName).join(', '), i.query.days, STATE[i.state], i.count ?? '', i.fresh ?? '', moment(i.doneAt), moment(nextTime(i)), i.note, name])
+  }
   return new Uint8Array(await wb.xlsx.writeBuffer())
 }
 export async function channelsToExcel(list: ChannelRow[], sample = false): Promise<Uint8Array> {

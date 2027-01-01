@@ -7,10 +7,12 @@ import { tr } from '../core/lang.ts'
 /** Mã các mục đã đánh dấu. Trang giữ, để đổi bảng sang lưới hay đổi thẻ rồi quay lại vẫn còn. */
 export type Ticked = [ReadonlySet<string>, (s: ReadonlySet<string>) => void]
 export type Picks = ReturnType<typeof usePicks>
-export const pickedText = (kind: ItemKind, n: number) => kind === 'video' ? tr`Đã chọn ${fmt(n)} video` : tr`Đã chọn ${fmt(n)} kênh`
+/** muc: một mục ở Danh sách chờ. */
+type Kind = ItemKind | 'muc'
+export const pickedText = (kind: Kind, n: number) => kind === 'muc' ? tr`Đã chọn ${fmt(n)} mục` : kind === 'video' ? tr`Đã chọn ${fmt(n)} video` : tr`Đã chọn ${fmt(n)} kênh`
 /** Chọn nhiều mục để làm một việc một lần. list: các mục đang hiện, theo thứ tự; every: cả danh sách.
  *  Việc làm chỉ đụng tới mục đang hiện (on). Mục đã đánh dấu mà bị bộ lọc ẩn (hidden) thì chờ ở đó, bỏ lọc là hiện lại. */
-export function usePicks(kind: ItemKind, list: string[], every: string[], [ticked, put]: Ticked) {
+export function usePicks(kind: Kind, list: string[], every: string[], [ticked, put]: Ticked) {
   const last = useRef<string | null>(null), ids = useMemo(() => [...new Set(list)], [list]), on = ids.filter(i => ticked.has(i))
   // Xong việc thì thanh nút, và có khi cả hộp vừa đóng, biến mất cùng lúc. Chờ vẽ lại xong mới trả con trỏ bàn phím về ô vừa bấm; ô đó không còn thì về ô đầu.
   // Tìm lại ô theo mã chứ không giữ ô cũ, vì đổi bộ lọc hay đổi cách xem là các ô được vẽ mới.

@@ -11,6 +11,7 @@ import { CHECKLIST, PRESETS, STATUS } from './review.ts'
 import { type Chat, cleanChats, cleanPoints, type Point } from './digest.ts'
 import { cleanLines, type Script } from './script.ts'
 import { cleanTelling, type Telling } from './telling.ts'
+import { cleanExtra, cleanKits } from './lineup.ts'
 import { AppError, type Alert, type Idea, type Niche } from './types.ts'
 import { tr } from './lang.ts'
 
@@ -22,11 +23,11 @@ export interface Shared { settings: Record<string, string>; files: { name: strin
 /** real: phần làm với key thật. sample: phần làm trong bản mẫu. null: máy chưa có phần đó. */
 export interface Backup { app: 'timngach'; format: 1; version: string; at: number; real: Own | null; sample: Own | null; shared: Shared }
 /** Các lựa chọn được đem theo. Chạy nền và thư mục sao lưu là chuyện riêng của từng máy nên không đem theo. */
-const CARRY = ['filters', 'danhcho', 'dich', 'theme', 'canhan', 'chudetheo']
+const CARRY = ['filters', 'danhcho', 'dich', 'theme', 'canhan', 'chudetheo', 'mauquet']
 
 export const own = (s: Store): Own => ({
   niches: s.niches(), items: s.links(), alerts: s.allAlerts().map(({ id: _, ...a }) => a), keywords: s.keywords().map(({ id: _, ...k }) => k).reverse(),
-  follows: s.follows().reverse(), queue: s.queue().filter(i => i.state !== 'xong').map(i => i.query), ideas: s.ideas(), scripts: s.scripts(), tellings: s.tellings(), points: s.allPoints(), chats: s.allChats(),
+  follows: s.follows().reverse(), queue: s.queue().filter(i => i.state !== 'xong' || i.every).map(i => ({ ...i.query, ...cleanExtra(i) })), ideas: s.ideas(), scripts: s.scripts(), tellings: s.tellings(), points: s.allPoints(), chats: s.allChats(),
 })
 export const empty = (o: Own | null) => !o || !(o.niches.length || o.keywords.length || o.follows.length || o.ideas.length || o.queue.length || o.scripts?.length)
 export function pack(real: Store | null, sample: Store | null, prefs: Store, version: string, at: number): Backup {
@@ -56,7 +57,7 @@ function cleanOwn(o: any): Own | null {
   return { niches, items: list(o.items).filter(i => Array.isArray(i) && known.has(i[0]) && kind(i[1]) && id(i[2])).map(i => [i[0], i[1], i[2]]),
     alerts: list(o.alerts).filter(a => kind(a?.kind) && id(a.ref) && num(a.target)).map(a => ({ kind: a.kind, ref: a.ref, metric: a.kind === 'video' ? 'views' as const : 'subs' as const, target: Math.round(a.target), firedAt: when(a.firedAt) || null })),
     keywords: list(o.keywords).filter(k => text(k?.text).trim()).map(k => ({ text: text(k.text, 200).trim(), country: COUNTRIES.some(c => c.code === k.country) ? k.country : '', at: when(k.at) })),
-    follows: list(o.follows).filter(c => typeof c === 'string' && /^UC[\w-]{22}$/.test(c)), queue: list(o.queue).flatMap(q => { try { return [cleanQuery(q)] } catch { return [] } }),
+    follows: list(o.follows).filter(c => typeof c === 'string' && /^UC[\w-]{22}$/.test(c)), queue: list(o.queue).flatMap(q => { try { return [{ ...cleanQuery(q), ...cleanExtra(q) }] } catch { return [] } }),
     ideas: list(o.ideas).flatMap((x): Idea[] => { const c = cleanIdea(x ?? {}); return c.title && Number.isInteger(x.id) ? [{ stage: 'ytuong', notes: '', refs: [], ...c, title: c.title, niche: known.has(c.niche!) ? c.niche! : null, id: x.id, createdAt: when(x.createdAt), updatedAt: when(x.updatedAt) }] : [] }),
     ...(Array.isArray(o.tellings) && { tellings: list(o.tellings).flatMap((x): [string, Telling][] => { const t = cleanTelling(x?.[1]); return id(x?.[0]) && t ? [[x[0], t]] : [] }) }),
     ...(Array.isArray(o.points) && { points: list(o.points).flatMap((x): [string, Point[]][] => { const l = cleanPoints(x?.[1]); return id(x?.[0]) && l.length ? [[x[0], l]] : [] }) }),
@@ -70,6 +71,7 @@ function cleanSettings(s: any): Record<string, string> {
   const d = json('dich'); if (d && typeof d === 'object' && !Array.isArray(d)) o.dich = JSON.stringify(Object.fromEntries(Object.entries(d).filter(([, v]) => v && typeof v === 'object').map(([k, v]) => [k, Object.fromEntries(Object.entries(v as object).filter(([, t]) => typeof t === 'string' && t))])))
   if (['auto', 'light', 'dark'].includes(s?.theme)) o.theme = s.theme
   const c = json('canhan'); if (c && typeof c === 'object') o.canhan = JSON.stringify(cleanPrefs(c))
+  const m = cleanKits(json('mauquet')); if (m.length) o.mauquet = JSON.stringify(m)
   const w = cleanWatched(json('chudetheo')); if (w.length) o.chudetheo = JSON.stringify(w)
   return o
 }

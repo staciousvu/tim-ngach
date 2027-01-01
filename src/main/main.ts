@@ -8,8 +8,8 @@ import { type Backup, fileName, KEEP, pack, summary, tooOld, unpack, WEEK, worth
 import { DAY, KEEP_DAYS, nicheScope, Store } from '../core/db.ts'
 import { type Cover, fetchCover, safeName, saveFolder } from '../core/cover.ts'
 import { decode, guessSource, parseCsv, SOURCES, type Source } from '../core/csv.ts'
-import { channelsToExcel, nichesToExcel, nicheToHtml, rowsToExcel } from '../core/export.ts'
-import { type ChannelRow, type Filter, openFilter, packFilter, type StoredFilter } from '../core/filters.ts'
+import { channelsToExcel, nichesToExcel, nicheToHtml, queueToExcel, rowsToExcel } from '../core/export.ts'
+import { type ChannelRow, type Filter, openFilter, packFilter, sortRows, type StoredFilter } from '../core/filters.ts'
 import { change, type Change, cleanDraft, type Draft, fresh, loses, nextId, stale } from '../core/draft.ts'
 import { cleanIdea, stamp } from '../core/ideas.ts'
 import { BRUSH, type Painter, SHAPES } from '../core/draw.ts'
@@ -35,12 +35,14 @@ import { type How, translateDraft, writeOpenings, writeOutline, writePart } from
 import { APP_REFERER, isVideoId, PLAYER } from '../core/player.ts'
 import { refresh, runDaily } from '../core/monitor.ts'
 import { SampleYouTube } from '../core/sample.ts'
+import { cleanKits, doneText, type Extra, type Kit, nameOf, readWords } from '../core/lineup.ts'
 import { cleanQuery, nextMonth, Queue } from '../core/queue.ts'
+import { askQueue, type QueueJob, queueKey, type Wish } from '../core/queueai.ts'
 import { answerOf, type Chat, pointsOf } from '../core/digest.ts'
 import { PASTED, readScript, type Script } from '../core/script.ts'
 import { HOUR, Service } from '../core/service.ts'
 import { refsOf } from '../core/typing.ts'
-import { AppError, type ForYouPrefs, type Idea, type ItemKind, type Metric, type Niche, type Query, type Row } from '../core/types.ts'
+import { AppError, type ForYouPrefs, type Idea, type ItemKind, type Metric, type Niche, type Query, type QueueItem, type Row } from '../core/types.ts'
 import { category, categoryId, catTerm, DEFAULT_CATS, isGap, langOf, type Translated } from '../core/categories.ts'
 import { ANY, COUNTRIES } from '../core/places.ts'
 import { type Ai, AI_NAME, AIS, cleanPrefs, DAYS, type Giver, hasNews, isQuiet, least, linkModel, newsText, type Page, place, type Prefs, zoomOf } from '../core/prefs.ts'
@@ -106,9 +108,19 @@ function open() {
 /** Chưa đồng ý điều khoản thì app không tự hỏi YouTube. */
 const consent = () => agreed(prefs.setting('dongy'))
 async function runQueue() {
-  const q = ctx.queue; if (!consent()) return
-  try { if (await q.run() && q === ctx.queue) win?.webContents.send('changed', tr('Đã quét xong danh sách chờ.')) } catch (e) { console.error('queue', (e as Error).message) }
+  const q = ctx.queue, since = Date.now(); if (!consent()) return
+  try {
+    if (!await q.run() || q !== ctx.queue) return
+    const body = doneText(q.status().items, since); win?.webContents.send('changed', body ?? tr('Đã quét xong danh sách chờ.'))
+    if (body && !ctx.sample && !win?.isFocused() && personal().tell.queue) tell([{ title: tr('Danh sách chờ đã quét xong'), body, page: 'hangcho', at: Date.now(), about: 'queue' }]) // đang nhìn app thì dòng báo trong app là đủ
+  } catch (e) { console.error('queue', (e as Error).message) }
 }
+const chosenItems = (ids: number[]) => { const set = new Set(ids.map(Number)); return ctx.queue.status().items.filter(i => set.has(i.id)) }
+/** Mục đã quét từ hai lần trở lên thì biết video nào là mới. */
+const markOf = (i: QueueItem) => i.fresh && i.doneAt ? { scope: ctx.queue.scope(i.id), since: i.doneAt } : undefined
+/** Nhường cho cửa sổ vẽ xong rồi mới làm tiếp, để tiến độ hiện ra ngay. */
+const breathe = () => new Promise<void>(r => setTimeout(r, 0))
+const kits = (): Kit[] => { try { return cleanKits(JSON.parse(prefs.setting('mauquet') ?? '[]')) } catch { return [] } }
 const translated = (): Translated => { try { return JSON.parse(prefs.setting('dich') ?? '{}') } catch { return {} } }
 const terms = (id: string) => { const t = translated(); return Object.fromEntries([ANY, ...COUNTRIES.map(c => c.code)].map(c => [c, catTerm(id, c, t)])) }
 const pulling = new Map<string, Promise<Script>>(), turning = new Map<string, ReturnType<typeof translateNext>>(), splitting = new Map<string, Promise<Branch[]>>(), sparking = new Map<string, Promise<Spark[]>>(), going = new Map<string, Promise<any>>()
@@ -259,15 +271,16 @@ function savePic(c: { bytes: Uint8Array; ext: string }, name: string): { name: s
 async function copyPic(bytes: Uint8Array): Promise<void> { const i = nativeImage.createFromBuffer(Buffer.from(bytes)); if (i.isEmpty()) throw new AppError('other', tr('Không sao chép được ảnh này. Bạn thử Tải ảnh.')); await clipboard.write([new ClipboardItem({ 'image/png': new Blob([new Uint8Array(i.toPNG())], { type: 'image/png' }) })]) }
 /** Một ảnh trong cuộc trò chuyện. */
 const artOf = (id: unknown) => { const f = prefs.talkFile(Number(id)); if (f?.kind !== 'anh') throw new AppError('notfound', tr('Ảnh này không còn trong máy.')); return { f, ext: f.mime === 'image/jpeg' ? 'jpg' : f.mime.split('/')[1]! } }
-async function importCsv(): Promise<number | null> {
+/** Chọn một file CSV và đọc chữ trong đó. null: người dùng đổi ý. */
+async function openCsv(): Promise<{ name: string; text: string } | null> {
   const r = await dialog.showOpenDialog(win!, { properties: ['openFile'], filters: [{ name: 'CSV', extensions: ['csv', 'tsv', 'txt'] }] })
   const file = r.filePaths[0]; if (r.canceled || !file) return null
   let bytes: Uint8Array
   try { if (statSync(file).size > 10_000_000) throw new AppError('input', tr('File lớn hơn 10 MB. Xuất ít dòng hơn rồi nhập lại.')); bytes = readFileSync(file) }
   catch (e) { throw e instanceof AppError ? e : new AppError('other', tr('Không mở được file. Nếu file đang mở trong Excel, hãy đóng rồi thử lại.')) }
-  const text = decode(bytes), name = basename(file)
-  return prefs.addImport(name, guessSource(name, text), parseCsv(text), Date.now())
+  return { name: basename(file), text: decode(bytes) }
 }
+async function importCsv(): Promise<number | null> { const f = await openCsv(); return f && prefs.addImport(f.name, guessSource(f.name, f.text), parseCsv(f.text), Date.now()) }
 // Bộ lọc đã lưu là lựa chọn của người dùng, dùng chung cho dữ liệu mẫu và dữ liệu thật.
 type SavedFilter = { name: string; filter: StoredFilter }
 const rawFilters = (): SavedFilter[] => JSON.parse(prefs.setting('filters') ?? '[]')
@@ -422,10 +435,25 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   trending: (p: ForYouPrefs, fresh: boolean) => { const t = translated(); return ctx.service.trending(cleanForYou(p), fresh, (id, c) => catTerm(id, c, t)) },
   queue: () => ctx.queue.status(),
   queueAdd: (list: Query[]) => { const n = ctx.queue.add(list); void runQueue(); return n },
+  /** Thêm nhiều nhóm một lần, mỗi nhóm có tên, lịch lặp và giờ hẹn riêng. undo: mã để bỏ các mục vừa thêm, 0 là không có mục mới. */
+  queueFill: (sets: { list: Query[]; extra?: Extra }[]) => { const q = ctx.queue, ids = sets.flatMap(s => q.put(s.list, s.extra)); void runQueue(); return { added: ids.length, undo: ids.length ? undoable(() => { q.remove(ids) }) : 0 } },
   queuePause: (on: boolean) => { ctx.queue.pause(on); if (!on) void runQueue() },
-  queueRetry: (id: number) => { ctx.queue.retry(id); void runQueue() },
-  queueRemove: (id: number) => ctx.queue.remove(id),
-  queueClear: () => ctx.queue.clear(),
+  queueFirst: (id: number) => { ctx.queue.first(Number(id)); void runQueue() },
+  queueMove: (id: number, before: number | null) => ctx.queue.move(Number(id), before === null ? null : Number(before)),
+  queueAgain: (ids: number[]) => { const n = undoable(ctx.queue.again(ids)); void runQueue(); return n },
+  queueEdit: (ids: number[], p: Parameters<Queue['edit']>[1]) => { const n = undoable(ctx.queue.edit(ids, p)); void runQueue(); return n },
+  queueRemove: (ids: number[]) => undoable(ctx.queue.remove(ids)),
+  queueClear: () => undoable(ctx.queue.clear()),
+  /** Xem nhanh: vài video nhiều view nhất của một mục, lấy từ kết quả còn trong máy. */
+  queueLook: (id: number) => { const i = ctx.queue.status().items.find(x => x.id === Number(id)); if (!i) return null; const r = ctx.service.kept(i.query, markOf(i)); return { rows: sortRows(r.rows, 'views').slice(0, 5), all: r.rows.length, fetchedAt: r.fetchedAt } },
+  queueMerge: (ids: number[]) => { const tell = live('hang:gop'); return ctx.service.merge(chosenItems(ids).map(i => ({ name: nameOf(i.query), q: i.query, mark: markOf(i) })), async (at, of, got, name) => { tell({ at, of, got, name }); await breathe() }) },
+  exportQueue: (ids: number[]) => save(tr('Danh sách quét'), 'xlsx', async () => { const tell = live('hang:xuat'), l = chosenItems(ids); return queueToExcel(l.map(item => ({ item, rows: ctx.service.kept(item.query, markOf(item)).rows })), ctx.sample, async (at, of, name) => { tell({ at, of, got: 0, name }); await breathe() }) }),
+  /** Nhờ AI một việc ở Danh sách chờ. Chữ hiện dần theo mã của câu hỏi. */
+  queueAsk: (job: QueueJob, x: Wish) => { const id = queueKey(job, x); return share(id, () => askQueue(asker('gợi ý'), job, x, live(id))) },
+  /** Đọc từ khóa trong một file CSV, không lưu file lại. null: người dùng đổi ý. */
+  wordsFromFile: async () => { const f = await openCsv(); if (!f) return null; const t = parseCsv(f.text), k = t.keyword ?? 0; return { name: f.name, words: readWords(t.rows.map(r => r[k] ?? '').join('\n')) } },
+  kits: () => kits(),
+  setKits: (l: Kit[]) => { prefs.setSetting('mauquet', JSON.stringify(cleanKits(l))); return kits() },
   terms: (id: string) => { if (!category(id)) throw new AppError('input', tr('Chọn một thể loại trong danh sách.')); return terms(id) },
   /** Các thể loại đang phải tìm bằng tiếng Anh ở nước này. */
   gaps: (ids: string[], countries: string[]) => { const t = translated(); return ids.filter(i => category(i) && countries.some(c => isGap(i, c, t))) },
@@ -747,7 +775,7 @@ ipcMain.handle('api', async (e, name: string, args: unknown[]) => {
 
 // Thông báo tới trong giờ yên tĩnh được giữ lại, kể cả khi tắt app, hết giờ mới hiện.
 /** about: loại tin, để tắt báo loại nào thì tin đang chờ loại đó cũng thôi. Tin cũ không ghi là tin chạm mốc. */
-interface Note { title: string; body: string; page: Page; at: number; about?: 'goal' | 'topic' }
+interface Note { title: string; body: string; page: Page; at: number; about?: 'goal' | 'topic' | 'queue' }
 const held = (): { notes: Note[]; news: boolean } => { try { return { notes: [], news: false, ...JSON.parse(prefs.setting('chobao') ?? '{}') } } catch { return { notes: [], news: false } } }
 const shown: Notification[] = [] // giữ lại để bấm trong Trung tâm thông báo vẫn mở được app
 function pop(n: Note) {

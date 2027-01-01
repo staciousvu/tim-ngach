@@ -605,3 +605,16 @@ Người dùng thấy trang Độ bền chủ đề quá đơn giản: chỉ có
 - AI chỉ nói thêm điều con số chưa nói được. Kết luận và điểm do app tính, không có key AI vẫn dùng được đủ.
 - Điểm Độ bền của ngách là phần người dùng tự chấm, nên app chỉ gợi ý và chờ người dùng tự đánh dấu đồng ý.
 - Điều khoản ghi thêm phần gửi cho AI ở trang này nên `TERMS` tăng lên 3, app hỏi đồng ý lại một lần.
+
+## Bổ sung 1.42.0: Danh sách chờ lần hai
+
+Người dùng thấy trang Danh sách chờ quá sơ khai: một ô gõ và một bảng. Chọn làm cả 16 đề xuất, và muốn chỗ nào dùng AI được thì dùng, mọi việc đều hiện trực tiếp lên màn hình.
+
+- **Ba phần, từ trên xuống:** thêm từ khóa, tiến độ, danh sách theo nhóm. Danh sách trống thì mở sẵn phần thêm.
+- **Mỗi dòng nói ngay việc nên bấm tiếp:** đang đợi thì Quét ngay, xong thì Xem nhanh, ra ít video thì Gỡ giúp, lỗi thì Thử lại. Việc ít dùng nằm trong dấu ba chấm.
+- Việc nào chờ lâu cũng cho biết app đang làm gì và tới đâu: quét, dịch, chia nhóm, gộp kết quả, xuất Excel.
+- AI chỉ nhận chữ người dùng gõ, từ khóa và tên nước. Nhờ viết lại từ ra ít video cũng không gửi số video.
+- AI không tự thêm gì vào danh sách. Người dùng đánh dấu từng từ, xem lại bản dịch và tên nhóm rồi mới thêm.
+- Quét lặp lại tối đa 14 ngày một lần, vì mã video cũ chỉ được giữ 30 ngày nên lâu hơn thì không so ra video mới.
+- Con mèo chỉ nói khi có việc vừa xong. Mới mở app thì không kể chuyện cũ.
+- Phần gửi cho AI cùng loại với Tìm ngách và Chia nhỏ ngách (từ khóa, lời người dùng gõ), nên `TERMS` giữ nguyên 3. Câu trong phần riêng tư đã ghi thêm trang này.

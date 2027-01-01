@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite'
 import { ANY } from './places.ts'
+import { cleanExtra, type Extra } from './lineup.ts'
 import { AppError, type Alert, type Channel, type Idea, type ItemKind, type Metric, type Niche, type NicheItem, type Query, type QueueItem, type Recent, type Row, type Unseen, type Video } from './types.ts'
 import { tr } from './lang.ts'
 import type { Own, Saved, Shared } from './backup.ts'
@@ -21,7 +22,7 @@ const RECENTS = 8, PEEKS = 8, SEEN_DAYS = 365
 /** Hai lần tìm chỉ khác chữ hoa, khoảng trắng hay thứ tự nước là một. */
 export const queryKey = (q: Query) => JSON.stringify([Object.entries(q.terms).map(([c, t]) => [c, t.trim().replace(/\s+/g, ' ').toLowerCase()]).filter(([, t]) => t).sort(), q.days, [...q.durations].sort(), q.order])
 /** Tên các chỗ app nhớ video đã thấy và lần xem. */
-export const FOLLOWS = 'theodoi', channelScope = (id: string) => 'kenh:' + id, nicheScope = (id: number) => 'ngach:' + id
+export const FOLLOWS = 'theodoi', channelScope = (id: string) => 'kenh:' + id, nicheScope = (id: number) => 'ngach:' + id, queueScope = (id: number) => 'hang:' + id
 
 const SCHEMA = `
 create table if not exists video(id text primary key, json text not null, at integer not null);
@@ -147,7 +148,7 @@ export class Store {
   }
   unseen(): Unseen {
     const out: Unseen = { follow: 0, niches: {} }
-    for (const r of this.all(`select s.scope, count(*) n from spotted s join video v on v.id=s.video left join looked l on l.scope = case when s.scope like 'kenh:%' then '${FOLLOWS}' else s.scope end where s.first > coalesce(l.at, 0) group by s.scope`))
+    for (const r of this.all(`select s.scope, count(*) n from spotted s join video v on v.id=s.video left join looked l on l.scope = case when s.scope like 'kenh:%' then '${FOLLOWS}' else s.scope end where s.scope not like 'hang:%' and s.first > coalesce(l.at, 0) group by s.scope`))
       if (r.scope.startsWith('kenh:')) out.follow += r.n; else out.niches[+r.scope.slice(6)] = r.n
     return out
   }
@@ -228,8 +229,11 @@ export class Store {
 
   private rows<T extends { id: number }>(table: 'queue' | 'idea' | 'talk'): T[] { return this.all(`select id, json from ${table} order by id`).map(r => ({ ...JSON.parse(r.json), id: r.id }) as T) }
   private write<T extends { id: number }>(table: 'queue' | 'idea' | 'talk', x: T) { const { id, ...rest } = x; this.run(`update ${table} set json=? where id=?`, JSON.stringify(rest), id) }
-  queue(): QueueItem[] { return this.rows('queue') }
-  addQueue(query: Query, at: number) { const x: Omit<QueueItem, 'id'> = { query, state: 'cho', note: '', count: null, at, doneAt: null }; this.run('insert into queue(json) values(?)', JSON.stringify(x)) }
+  /** Theo thứ tự sẽ quét. */
+  queue(): QueueItem[] { return this.rows<QueueItem>('queue').sort((a, b) => (a.pos ?? a.id) - (b.pos ?? b.id)) }
+  addQueue(query: Query, at: number, extra: Extra = {}): number { const x: Omit<QueueItem, 'id'> = { query, state: 'cho', note: '', count: null, at, doneAt: null, ...extra }; return Number(this.run('insert into queue(json) values(?)', JSON.stringify(x)).lastInsertRowid) }
+  /** Ghi đè nhiều mục một lúc, mục đã xóa thì thêm lại đúng chỗ cũ. */
+  putQueue(list: QueueItem[]) { const put = this.db.prepare('insert or replace into queue(id, json) values(?,?)'); this.whole(() => { for (const { id, ...x } of list) put.run(id, JSON.stringify(x)) }) }
   setQueue(id: number, p: Partial<QueueItem>) { const x = this.queue().find(i => i.id === id); if (x) this.write('queue', { ...x, ...p, id }) }
   deleteQueue(id: number) { this.run('delete from queue where id=?', id) }
 
@@ -306,7 +310,7 @@ export class Store {
       this.dropOrphans()
       for (const k of o.keywords) this.addKeyword(k.text, k.country, k.at)
       o.follows.forEach((c, i) => this.follow(c, now - o.follows.length + i)) // tính như vừa theo dõi, để video cũ không thành video mới
-      for (const q of o.queue) this.addQueue(q as Query, now)
+      for (const q of o.queue) { const { group, every, after, mean, ...query } = q as Query & Extra; this.addQueue(query, now, cleanExtra({ group, every, after, mean }, now)) }
       for (const { id, ...x } of o.ideas) this.run('insert or ignore into idea(id, json) values(?,?)', id, JSON.stringify(x))
       if (o.tellings) { this.run('delete from telling'); for (const [video, t] of o.tellings) this.putTelling(video, t) }
       if (o.points) { this.run('delete from points'); for (const [video, l] of o.points) this.putPoints(video, l) }
