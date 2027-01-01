@@ -66,6 +66,9 @@ E:\Tim-ngach
 | Bình luận | `Comments.tsx` | `youtube.ts` | bình luận |
 | Chia nhỏ ngách | `Split.tsx` | `split.ts` | tests/split.test.ts |
 | Chưa biết làm gì | `Spark.tsx` | `spark.ts` | tests/spark.test.ts |
+| Chat với AI | `Talk.tsx`, `Rich.tsx`, `Papers.tsx`, `Brain.tsx` | `assistant.ts`, `room.ts`, `guide.ts`, `rich.ts` | tests/assistant.test.ts |
+| Đính kèm tệp, khóa model chưa dùng được | `Papers.tsx`, `Brain.tsx`, `Swap.tsx` | `attach.ts`, `choice.ts`, `spare.ts` (`down`) | tests/attach.test.ts |
+| Về bạn | `Settings.tsx` (`Self`) | `prefs.ts` (`Me`), `assistant.ts` | tests/assistant.test.ts |
 | Cài đặt, key | `Settings.tsx`, `Row.tsx` | `prefs.ts`, `main.ts` | cá nhân hóa |
 | Key và key dự phòng | `Settings.tsx` (`KeyCard`, `Ring`) | `spare.ts` | tests/spare.test.ts |
 | Chọn model | `Settings.tsx` (`Models`) | `models.ts` | tests/models.test.ts |
@@ -118,6 +121,12 @@ E:\Tim-ngach
 | `clock.ts` | Ước tính còn bao lâu nữa AI viết xong | `timeLeft`, `spanText` |
 | `spare.ts` | Đổi sang key dự phòng khi key đang dùng hết lượt | `Spares` |
 | `models.ts` | Model và giá của ba AI, lời báo khi key không dùng được model | `MODELS`, `DEFAULT_MODEL`, `modelOf`, `costOf` |
+| `assistant.ts` | Lời dặn trợ lý, chọn phần nào của người dùng được gửi, làm sạch cuộc trò chuyện | `prepare`, `reply`, `mine`, `cleanTalks` |
+| `room.ts` | Giữ các cuộc đang trả lời: hỏi, dừng, sửa, hai cuộc cùng lúc | `Room` |
+| `guide.ts` | Tách tài liệu thành từng mục, chọn mục hợp với câu hỏi | `GUIDES`, `readGuide`, `choose` |
+| `rich.ts` | Chữ AI viết thành đoạn, danh sách, bảng, nút mở trang | `blocks`, `plainOf`, `pageText` |
+| `attach.ts` | Kiểm tra tệp, AI nào đọc được loại nào, khuôn gửi của từng AI | `checkFile`, `takes`, `inText`, `MAX_BYTES` |
+| `choice.ts` | Model nào đang khóa và vì sao, đề xuất model nào | `locked`, `offers`, `advice` |
 | `live.ts` | Đọc JSON viết dở, gửi thưa ra | `loose`, `paced` |
 | `prefs.ts` | Lựa chọn cá nhân, chọn AI, giờ yên tĩnh, chỗ đặt cửa sổ | `cleanPrefs`, `DEFAULTS`, `writer`, `isQuiet`, `place` |
 | `backup.ts` | Gói và mở file sao lưu | `pack`, `unpack`, `tooOld` |
@@ -157,7 +166,8 @@ E:\Tim-ngach
 | `style.css` | Toàn bộ kiểu dáng |
 | `motion.ts` | Phần hiệu ứng cần mã: vạch menu trượt, hộp thoại mờ dần |
 | `trx.ts` | Dịch câu có phần tử giao diện ở giữa |
-| `Swap.tsx` | Nút **Đổi sang …** cạnh lời báo lỗi của AI |
+| `Swap.tsx` | Nút **Đổi sang …** cạnh lời báo lỗi của AI (`Swap`, `Trade`) |
+| `Brain.tsx` | Danh sách chọn AI và model, cái chưa dùng được thì khóa kèm lý do |
 | `css.d.ts` | Cho TypeScript biết file `.css` là hợp lệ |
 
 **Trang và phần dùng lại:**
@@ -166,6 +176,7 @@ E:\Tim-ngach
 |---|---|
 | `ForYou.tsx`, `Search.tsx`, `Queue.tsx`, `Keywords.tsx`, `Durable.tsx`, `Follow.tsx`, `Stock.tsx`, `Saved.tsx`, `Ideas.tsx`, `ThumbTest.tsx`, `Settings.tsx` | Mỗi file một trang |
 | `Other.tsx` | Hai trang nhỏ: So nước, Soi kênh |
+| `Talk.tsx`, `Rich.tsx`, `Papers.tsx` | Trang Chat với AI, chữ trả lời đã định dạng, ảnh và tệp đính kèm |
 | `Hints.tsx` | Ô gõ có danh sách gợi ý `HintInput` |
 | `Jump.tsx` | Hộp Đi nhanh `Jump` và phím tắt chung của app `useKeyboard` |
 | `Results.tsx`, `Channels.tsx`, `Titles.tsx` | Bảng kết quả dùng ở nhiều trang; menu ba chấm nằm ở `rowActions` |
@@ -186,7 +197,7 @@ Các trang Dành cho bạn, Tìm ngách, Soi kênh, Kênh theo dõi, Tìm trong 
 | File | Việc |
 |---|---|
 | `package.json` | Số bản, các lệnh `npm`, cấu hình đóng gói (phần `build`) |
-| `build.mjs` | Gộp mã, chép ảnh cờ của đúng các nước đang có, chép biểu tượng |
+| `build.mjs` | Gộp mã, chép ảnh cờ của đúng các nước đang có, chép biểu tượng, chép ba file hướng dẫn vào `dist/huong-dan` cho trợ lý chat đọc |
 | `tsconfig.json` | Luật kiểm tra kiểu |
 | `build/release-notes.md` | Phần "Có gì mới", đọc cả trong app lẫn khi đăng GitHub |
 | `.github/workflows/phat-hanh.yml` | Đẩy thẻ `v1.2.3` thì tự kiểm tra, đóng gói, đăng |

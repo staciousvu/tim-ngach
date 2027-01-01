@@ -9,4 +9,7 @@ await build({ ...common, entryPoints: ['src/ui/index.tsx'], outfile: 'dist/ui.js
 const { COUNTRIES } = await import('./src/core/places.ts')
 for (const { code } of COUNTRIES) cpSync(`node_modules/flag-icons/flags/4x3/${code.toLowerCase()}.svg`, `dist/flags/${code.toLowerCase()}.svg`)
 cpSync('node_modules/flag-icons/LICENSE', 'dist/flags/LICENSE')
+// Trợ lý trong trang Chat với AI tra cách dùng app từ chính tài liệu hướng dẫn
+const { GUIDES } = await import('./src/core/guide.ts')
+for (const f of GUIDES) cpSync(`docs/huong-dan/${f}`, `dist/huong-dan/${f}`)
 cpSync('src/ui/index.html', 'dist/index.html'); cpSync('assets/icon.png', 'dist/icon.png')

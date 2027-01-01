@@ -107,6 +107,11 @@ Tất cả nằm trong đối tượng `handlers` ở [`src/main/main.ts`](../..
 | | `exportScript` | Lưu file `.txt` hoặc `.srt`, trả về tên file, `null` là người dùng bấm hủy |
 | | `retell` | Tạo ý tưởng mới lấy video này làm mẫu, trả về mã ý tưởng |
 | Bình luận | `comments` | |
+| Chat với AI | `talks`, `talk`, `renameTalk`, `deleteTalk` | Danh sách các cuộc trò chuyện, đọc một cuộc, đổi tên, xóa (hoàn tác được) |
+| | `chatPut` | Ghi câu hỏi và tệp, chưa gọi AI. Mã cuộc là `null` thì mở cuộc mới |
+| | `chatRun`, `chatStop` | Trả lời câu gần nhất, dừng giữa chừng. Mã việc `chat:<mã cuộc>` |
+| | `chatHold`, `talkFile` | Giữ lại tệp nào cho câu sau, mở lại ảnh đã gửi |
+| | `wake` | Mở khóa mọi model đang nghỉ để thử lại |
 | AI gợi ý | `split`, `spark`, `sparkLast`, `pitch`, `pitched` | Chia nhỏ, gợi ý chủ đề, câu trả lời lần trước, 10 video, các video đã gợi ý |
 | Ngách | `niches`, `niche`, `createNiche`, `patchNiche`, `deleteNiche`, `addItems`, `removeItem`, `addAlert`, `deleteAlert`, `refreshNow` | `addItems` lưu một hay nhiều mục cùng loại |
 | | `aiPreview`, `aiAsk` | Xem trước và gửi góp ý. `aiAsk` từ chối nếu nội dung khác bản đã xem trước |
@@ -190,6 +195,8 @@ Cửa sổ nhỏ nhất 900 × 600, ban đầu 1320 × 860, nhớ chỗ và cỡ
 5. Phần dở chỉ để hiện. **Chỉ kết quả cuối** mới được lưu.
 
 Đang hỏi dở mà đóng hộp rồi mở lại thì dùng chung lần hỏi đó: `main.ts` giữ các lời hứa đang chạy trong `pulling`, `turning`, `splitting`, `sparking`.
+
+**Trang chat** đi cùng đường này nhưng câu trả lời là chữ thường nằm trong khuôn JSON một trường, và phần đang chạy do `Room` trong `room.ts` giữ. Gói gửi về mỗi lần gồm chữ đã viết và danh sách thứ đã đọc, nên các dòng "đang làm gì" là việc có thật. Ghi câu hỏi (`chatPut`) tách khỏi lúc gọi AI (`chatRun`), vì vậy AI hỏng hay app bị đóng thì câu hỏi vẫn còn.
 
 ## Bảo mật
 

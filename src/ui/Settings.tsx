@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import type { Summary } from '../core/backup.ts'
 import { DEFAULT_MODEL, modelOf, MODELS } from '../core/models.ts'
-import { type Ai, AI_NAME, AIS, DEFAULTS, freshText, HOURS, MONTHS, type NewChannel, type Page, type Prefs, type Tell } from '../core/prefs.ts'
+import { type Ai, AI_NAME, AIS, DEFAULTS, freshText, HOURS, type Me, MONTHS, type NewChannel, NOBODY, type Page, type Prefs, type Tell } from '../core/prefs.ts'
 import { Options } from './Options.tsx'
 import { Version } from './Update.tsx'
 import { type Boot, call, date, dateTime, Dialog, fmt, Icon, type KeyKind, type KeyState, Link, NAV, Num, PARTS, type SettingsPart, useAi, useApp } from './lib.tsx'
@@ -17,7 +17,7 @@ export function Settings({ part, setPart, need }: { part: SettingsPart; setPart(
   return <div className="config"><div className="config-side"><h1>{tr('Cài đặt')}</h1>
     <div className="side" ref={side} role="group" aria-label={tr('Nhóm cài đặt')}>{PARTS.map(([k, t, n]) => <button key={k} aria-pressed={part === k} onClick={() => pick(k)}><Icon n={n} />{tr(t)}</button>)}</div></div>
     <div className="settings"><h2 className="part">{tr(PARTS.find(([k]) => k === part)![1])}</h2>
-      {part === 'chung' ? <General /> : part === 'tim' ? <Finding /> : part === 'bao' ? <Telling /> : part === 'key' ? <Keys need={need} /> : part === 'dulieu' ? <><Downloads /><Backup /></> : part === 'chamdiem' ? <Locked /> : <About />}</div></div>
+      {part === 'chung' ? <General /> : part === 'veban' ? <Self /> : part === 'tim' ? <Finding /> : part === 'bao' ? <Telling /> : part === 'key' ? <Keys need={need} /> : part === 'dulieu' ? <><Downloads /><Backup /></> : part === 'chamdiem' ? <Locked /> : <About />}</div></div>
 }
 
 /** Lưu ngay khi đổi. Màn hình đổi trước rồi mới lưu, để bấm nhanh hai chỗ liền nhau không mất lần bấm trước. */
@@ -44,6 +44,31 @@ function General() {
       <Row icon="ngonngu" title={tr('Ngôn ngữ (Language)')} note={tr('Cả app đổi ngay. Riêng ô chọn ngày đổi theo ở lần mở app sau.')}><select aria-label={tr('Ngôn ngữ (Language)')} value={p.lang} onChange={e => save({ lang: e.target.value as Lang })}>{Object.entries(LANG_NAME).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></Row>
       <Toggle icon="hieuung" title={tr('Hiệu ứng chuyển động')} note={tr('Tắt thì mọi thứ hiện ra ngay. Khi Windows tắt hiệu ứng, app cũng tắt theo.')} on={p.motion} set={motion => save({ motion })} />
       <Row icon="list" title={tr('Mục hiện trong menu')} note={tr('Bỏ chọn những mục bạn không dùng, dữ liệu của mục đó vẫn còn. Trang hiện ra đầu tiên và Cài đặt luôn có trong menu.')} below={<div className="picker">{menu.map(([k, t]) => <Check key={k} on={!p.hidden.includes(k)} disabled={k === p.start} set={v => save({ hidden: v ? p.hidden.filter(x => x !== k) : [...p.hidden, k] })}><Icon n={k} />{trs(t)}</Check>)}</div>}><Reset show={p.hidden.length > 0} onClick={() => save({ hidden: [] })} /></Row></section></>
+}
+/** Ô chữ tự lưu: đợi người dùng ngừng gõ một chút rồi mới lưu, rời trang thì lưu luôn. */
+function useTyped(saved: string, save: (v: string) => void) {
+  const [v, setV] = useState(saved), timer = useRef(0), left = useRef<string | null>(null), keep = useRef(save); keep.current = save
+  const flush = () => { clearTimeout(timer.current); if (left.current !== null) { const x = left.current; left.current = null; keep.current(x) } }
+  useEffect(() => { if (left.current === null) setV(saved) }, [saved]); useEffect(() => flush, [])
+  return { value: v, onChange: (e: { target: { value: string } }) => { setV(e.target.value); left.current = e.target.value; clearTimeout(timer.current); timer.current = window.setTimeout(flush, 400) }, onBlur: flush }
+}
+const SIZES = [['ngan', 'Ngắn gọn'], ['vua', 'Vừa phải'], ['ky', 'Kỹ, có ví dụ']] as const, WAYS = ['Nói dễ hiểu, tránh từ chuyên môn.', 'Chỉ từng bước một.', 'Luôn có ví dụ cụ thể.', 'Góp ý thẳng, không khen xã giao.']
+/** Người dùng tự giới thiệu, để trang Chat với AI trả lời hợp ý. */
+function Self() {
+  const app = useApp(), { p, save } = usePrefs(), me = useRef(p.me); me.current = p.me
+  const set = (x: Partial<Me>) => { me.current = { ...me.current, ...x }; save({ me: me.current }) }, name = useTyped(p.me.name, v => set({ name: v })), about = useTyped(p.me.about, v => set({ about: v })), how = useTyped(p.me.how, v => set({ how: v }))
+  return <>
+    <section><h3>{tr('Bạn là ai')}</h3>
+      <Row icon="toi" title={tr('AI gọi bạn là')} note={tr('Ví dụ: Minh, anh Minh, chị Lan. Để trống cũng được.')}><input className="short" aria-label={tr('AI gọi bạn là')} maxLength={60} {...name} /></Row>
+      <Row icon="sua" title={tr('Về bạn và kênh của bạn')} note={tr('Bạn làm kênh gì, cho ai xem, đang ở bước nào. AI dựa vào đây để không phải hỏi lại.')} below={<textarea rows={4} aria-label={tr('Về bạn và kênh của bạn')} maxLength={2000} placeholder={tr('Ví dụ: Tôi mới làm YouTube, kênh kể chuyện lịch sử không lộ mặt, video khoảng 10 phút, người xem ở Mỹ.')} {...about} />} /></section>
+    <section><h3>{tr('Cách AI trả lời bạn')}</h3>
+      <Row icon="list" title={tr('Độ dài câu trả lời')}><select aria-label={tr('Độ dài câu trả lời')} value={p.me.size} onChange={e => set({ size: e.target.value as Me['size'] })}>{SIZES.map(([k, t]) => <option key={k} value={k}>{tr(t)}</option>)}</select></Row>
+      <Row icon="binhluan" title={tr('Dặn thêm')} note={tr('Cách xưng hô, giọng văn, điều nên tránh.')} below={<div className="told"><textarea rows={3} aria-label={tr('Dặn thêm')} maxLength={1000} placeholder={tr('Ví dụ: Xưng em, gọi tôi là anh. Đi thẳng vào việc.')} {...how} />
+        <div className="chips" role="group" aria-label={tr('Câu dặn có sẵn')}>{WAYS.map(w => tr(w)).filter(w => !how.value.includes(w)).map(w => <button key={w} onClick={() => { how.onChange({ target: { value: `${how.value.trim()} ${w}`.trim().slice(0, 1000) } }); how.onBlur() }}><Icon n="add" />{w}</button>)}</div></div>} /></section>
+    <section><h3>{tr('AI được đọc gì')}</h3>
+      <Toggle icon="mat" title={tr('Đọc ngách, ý tưởng và bài viết của tôi')} note={tr('Để bạn hỏi được kiểu "góp ý bài tôi đang viết". Chỉ gửi những gì bạn tự ghi trong app, không gửi view, sub, kênh hay video của YouTube.')} on={p.me.read} set={read => set({ read })} />
+      <p className="muted">{tr('Những điều trên được gửi cho AI bạn chọn, kèm mỗi câu hỏi ở trang Chat với AI. Các phần khác của app không dùng tới.')}</p>
+      <div className="acts"><button onClick={() => app.go('hoi')}><Icon n="hoi" />{tr('Mở Chat với AI')}</button>{!same(p.me, NOBODY) && <button onClick={() => set(NOBODY)}><Icon n="del" />{tr('Xóa phần Về bạn')}</button>}</div></section></>
 }
 function Background() {
   const app = useApp(); return <Toggle icon="nguon" title={tr('Khởi động cùng Windows và chạy nền')} note={tr('Khi bật, đóng cửa sổ thì app thu về khay hệ thống. Khi tắt, app vẫn cập nhật mỗi ngày một lần lúc bạn mở app.')} on={app.boot.background} set={on => void app.run(async () => app.setBoot(await call('setBackground', on)))} />
@@ -161,15 +186,15 @@ function Backup() {
   useEffect(() => { void load() }, [app.changed])
   if (!b) return null
   const day = (n: string) => date(n.slice(9, 19)), choose = () => app.run(async () => { const r = await call<Backups | null>('backupDir'); if (r) { setB(r); if (r.last) app.toast(tr('Đã lưu một bản vào thư mục này.')) } }).then(load)
-  const parts = ask && [ask.niches && tr`${fmt(ask.niches)} ngách`, ask.keywords && tr`${fmt(ask.keywords)} từ khóa`, ask.ideas && tr`${fmt(ask.ideas)} ý tưởng`, ask.follows && tr`${fmt(ask.follows)} kênh theo dõi`, ask.scripts && tr`${fmt(ask.scripts)} kịch bản`, ask.files && tr`${fmt(ask.files)} file đã nhập`].filter(Boolean)
+  const parts = ask && [ask.niches && tr`${fmt(ask.niches)} ngách`, ask.keywords && tr`${fmt(ask.keywords)} từ khóa`, ask.ideas && tr`${fmt(ask.ideas)} ý tưởng`, ask.follows && tr`${fmt(ask.follows)} kênh theo dõi`, ask.scripts && tr`${fmt(ask.scripts)} kịch bản`, ask.talks && tr`${fmt(ask.talks)} cuộc trò chuyện`, ask.files && tr`${fmt(ask.files)} file đã nhập`].filter(Boolean)
   return <section><h3>{tr('Sao lưu và khôi phục')}</h3>
     <Row icon="folder" title={tr('Thư mục tự lưu')} note={b.dir ? <span className="path">{b.dir}</span> : tr('App lưu một bản mỗi tuần vào thư mục bạn chọn. Chọn thư mục trong OneDrive thì có luôn bản ở ngoài máy.')} below={b.error ? <p className="warn flat">{b.error}</p> : b.dir && <p className="muted">{b.last ? tr`Lần gần nhất: ${dateTime(b.last)}. App giữ ${b.keep} bản mới nhất.` : b.found.length ? tr`Thư mục này đã có bản sao lưu ngày ${day(b.found[0]!)}. Bấm Khôi phục từ file để lấy lại.` : tr('Bạn chưa có gì để lưu. App sẽ tự lưu khi bạn có ngách, từ khóa hoặc ý tưởng.')}</p>}>
       {b.dir ? <><button onClick={choose}><Icon n="folder" />{tr('Đổi thư mục')}</button><button onClick={() => app.run(async () => setB(await call('backupOff')))}><Icon n="clear" />{tr('Tắt tự lưu')}</button></> : <button className="primary" onClick={choose}><Icon n="folder" />{tr('Chọn thư mục')}</button>}</Row>
-    <Row icon="save" title={tr('Lưu ra một file')} note={tr('Có ngách, từ khóa, ý tưởng, kịch bản, kênh theo dõi, bộ lọc, lựa chọn trong Cài đặt và file đã nhập.')}><button onClick={() => app.run(async () => { const f = await call<string | null>('backupNow'); if (f) app.toast(tr`Đã lưu: ${f}`) }).then(load)}><Icon n="save" />{tr('Lưu một bản ngay')}</button></Row>
+    <Row icon="save" title={tr('Lưu ra một file')} note={tr('Có ngách, từ khóa, ý tưởng, kịch bản, cuộc trò chuyện với AI, kênh theo dõi, bộ lọc, lựa chọn trong Cài đặt và file đã nhập.')}><button onClick={() => app.run(async () => { const f = await call<string | null>('backupNow'); if (f) app.toast(tr`Đã lưu: ${f}`) }).then(load)}><Icon n="save" />{tr('Lưu một bản ngay')}</button></Row>
     <Row icon="import" title={tr('Lấy lại từ bản đã lưu')} note={tr('App cho bạn xem trong file có gì trước khi thay dữ liệu đang có.')}><button onClick={() => app.run(async () => { const s = await call<Summary | null>('backupPick'); if (s) setAsk(s) })}><Icon n="import" />{tr('Khôi phục từ file')}</button></Row>
     {b.undo && <Row icon="back" title={tr('Lần khôi phục gần nhất')} note={tr('App giữ một bản của dữ liệu trước lần khôi phục đó.')}><button onClick={() => app.run(async () => setAsk(await call('backupUndo')))}><Icon n="hoantac" />{tr('Quay về trước lần khôi phục')}</button></Row>}
     <p className="muted">{tr('Các dữ liệu này chỉ nằm trên máy này. File không có API key và số liệu YouTube; số liệu được lấy lại khi app cập nhật. File không đặt mật khẩu, nên ai mở được thư mục thì đọc được ghi chú của bạn.')}</p>
-    {ask && <Dialog title={tr('Khôi phục bản này?')} onClose={() => setAsk(null)}><p>{tr`Bản lưu lúc ${new Date(ask.at).toLocaleString(locale(), lang() === 'en' ? { dateStyle: 'medium', timeStyle: 'short' } : undefined)}: ${parts!.length ? parts!.join(', ') : tr('không có ngách, từ khóa hay ý tưởng nào')}.`}</p><p>{tr('Nội dung này sẽ thay cho ngách, từ khóa, ý tưởng, kênh theo dõi, danh sách chờ, bộ lọc và lựa chọn trong Cài đặt đang có. App giữ lại một bản của dữ liệu hiện tại để bạn quay về được.')}</p>
+    {ask && <Dialog title={tr('Khôi phục bản này?')} onClose={() => setAsk(null)}><p>{tr`Bản lưu lúc ${new Date(ask.at).toLocaleString(locale(), lang() === 'en' ? { dateStyle: 'medium', timeStyle: 'short' } : undefined)}: ${parts!.length ? parts!.join(', ') : tr('không có ngách, từ khóa hay ý tưởng nào')}.`}</p><p>{tr('Nội dung này sẽ thay cho ngách, từ khóa, ý tưởng, cuộc trò chuyện với AI, kênh theo dõi, danh sách chờ, bộ lọc và lựa chọn trong Cài đặt đang có. App giữ lại một bản của dữ liệu hiện tại để bạn quay về được.')}</p>
       <div className="acts"><button autoFocus onClick={() => setAsk(null)}><Icon n="clear" />{tr('Không khôi phục')}</button><button className="primary" disabled={busy} onClick={async () => { setBusy(true); const ok = await app.run(async () => { await call('backupRestore'); return true }); if (ok) sessionStorage.told = tr('Đã khôi phục dữ liệu.'); else setBusy(false) }}><Icon n="lichsu" />{tr('Khôi phục')}</button></div></Dialog>}</section>
 }
 /** Phần chấm điểm từ số của YouTube, khóa tới khi Google cho phép. */
@@ -190,7 +215,7 @@ function About() {
         <li>{tr('YouTube: từ khóa khi bạn quét, thể loại bạn chọn ở Dành cho bạn, các kênh bạn theo dõi. Danh sách chờ tự quét khi app đang mở. Bình luận chỉ được đọc khi bạn mở và không lưu lại.')}</li>
         <li>{tr('Trình phát YouTube: khi bạn xem video trong app, YouTube biết bạn xem video đó như khi xem trên web.')}</li>
         <li>{tr('Google Trends: tên nước, để lấy từ khóa đang lên. Wikipedia: chữ bạn gõ ở ô Từ khóa của Tìm ngách và ở Độ bền chủ đề.')}</li>
-        <li>{tr('AI bạn chọn, nếu đã thêm key: từ khóa, câu trả lời của bạn trong hộp gợi ý, câu cần dịch, ghi chú bạn xin góp ý và những gì bạn nhập ở trang Viết kịch bản. Dùng Ý chính, Cách kể hoặc Hỏi AI thì AI nhận kịch bản của video đó và câu bạn hỏi. Gemini nhận thêm link video để lấy kịch bản khi bạn mở ô Kịch bản.')}</li>
+        <li>{tr('AI bạn chọn, nếu đã thêm key: từ khóa, câu trả lời của bạn trong hộp gợi ý, câu cần dịch, ghi chú bạn xin góp ý và những gì bạn nhập ở trang Viết kịch bản. Dùng Ý chính, Cách kể hoặc Hỏi AI thì AI nhận kịch bản của video đó và câu bạn hỏi. Ở Chat với AI, AI nhận câu bạn hỏi, tệp bạn đính kèm, phần Về bạn, cùng ngách, ý tưởng và bài viết của bạn nếu bạn cho đọc. Gemini nhận thêm link video để lấy kịch bản khi bạn mở ô Kịch bản.')}</li>
         <li>{tr('GitHub: app hỏi xem có bản mới không và tải về. Bạn tắt được ở trên.')}</li></ul>
       <p>{tr('Ảnh trong Thử ảnh bìa không rời khỏi máy.')}</p></div></section></>
 }

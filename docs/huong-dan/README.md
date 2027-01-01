@@ -1,6 +1,6 @@
 # Tài liệu app Creator Manager
 
-Mọi thứ cần biết để dùng, sửa và giữ app chạy lâu dài. Viết theo bản **1.32.0** (01/01/2027).
+Mọi thứ cần biết để dùng, sửa và giữ app chạy lâu dài. Viết theo bản **1.33.0** (01/01/2027).
 
 Tới bản 1.25.0 app tên là **Tìm Ngách**. Vì vậy kho mã, thư mục dữ liệu, file `TimNgach.exe` và file sao lưu vẫn mang tên cũ. [Đừng đổi những tên đó](12-cong-thuc-sua-app.md#đổi-tên-app).
 
@@ -18,8 +18,8 @@ Ba điều làm nên cách app được viết:
 
 | File | Có gì | Ai cần |
 |---|---|---|
-| [1. Cài app, key, Cài đặt](01-cai-dat-va-key.md) | Cài, lấy key YouTube và AI, từng mục Cài đặt, sao lưu, cập nhật, chuyển máy | Người dùng |
-| [2. Cách dùng từng trang](02-su-dung.md) | Từng trang, từng nút, phím tắt, quy trình gợi ý | Người dùng |
+| [1. Cài app, key, Cài đặt](01-cai-dat-va-key.md) | Cài, lấy key YouTube và AI, từng mục Cài đặt, sao lưu, cập nhật, chuyển máy | Người dùng, trợ lý chat |
+| [2. Cách dùng từng trang](02-su-dung.md) | Từng trang, từng nút, phím tắt, quy trình gợi ý | Người dùng, trợ lý chat |
 | [3. Nghiệp vụ](03-nghiep-vu.md) | Luật YouTube, quy tắc tính, giới hạn, quyết định đã chốt, từ điển | **Mọi người sửa app** |
 | [4. Công nghệ và kiến trúc](04-cong-nghe-va-kien-truc.md) | Bộ công nghệ, ba lớp, danh sách lệnh, việc chạy nền, bảo mật | Người sửa mã |
 | [5. Dữ liệu](05-du-lieu.md) | File trên máy, bảng, khóa, quy tắc đổi cấu trúc | Người sửa mã |
@@ -83,6 +83,7 @@ Dòng cuối mở app với dữ liệu riêng, không đụng tới app đang d
 | Thêm bài thử hay cờ chạy riêng | [9](09-kiem-thu.md) |
 | Đổi cách đóng gói, phát hành | [10](10-phat-hanh.md) |
 | Sửa một lỗi người dùng có thể gặp lại | [11](11-su-co.md) |
+| Đổi tên một mục trong file 1, 2, 11 | `ALSO` trong `src/core/guide.ts`, vì trợ lý chat đọc ba file này |
 | Việc sửa có nhiều chỗ dễ quên | [12](12-cong-thuc-sua-app.md) |
 | Làm xong hoặc bỏ một ý tưởng, gặp giới hạn mới | [13](13-gioi-han-va-y-tuong.md) |
 | Ra bản mới | Số bản ở đầu file này; [13, Các mốc phát triển](13-gioi-han-va-y-tuong.md#các-mốc-phát-triển) nếu là bản lớn |

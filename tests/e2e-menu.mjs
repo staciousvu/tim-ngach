@@ -29,7 +29,7 @@ export async function around({ app, p, shot, nav, cfg, out }) {
     await nav('Dành cho bạn'); await btn('Làm mới').click(); const hot = part('Từ khóa đang lên'), li = hot.locator('.hot>li'); await hot.getByText('từ thử 5').waitFor(); await part('Video đang nhiều view').locator('.cards li').nth(7).waitFor()
     const at = await rects(li); assert.equal(at.length, 6); assert.equal(new Set(at.map(r => r.x)).size, 2, 'hai cột'); assert.equal(new Set(at.map(r => r.h)).size, 1); await snap('n5-hai-cot')
     await size(900, 600); { const l = await rects(li); assert.equal(l.length, 6); assert.equal(new Set(l.map(r => r.x)).size, 2, 'cửa sổ nhỏ vẫn hai cột'); assert.equal(new Set(l.map(r => r.h)).size, 1) } await snap('n6-hai-cot-nho'); await size(1440, 900); await tone('dark'); await snap('n7-hai-cot-toi'); await tone('light')
-    await li.first().getByRole('button', { name: 'Tìm', exact: true }).click(); assert.equal(await main.getByRole('combobox', { name: 'Từ khóa', exact: true }).inputValue(), 'từ thử 9')
+    await li.first().getByRole('button', { name: 'Tìm', exact: true }).click(); await p.waitForTimeout(300); assert.equal(await main.getByRole('combobox', { name: 'Từ khóa', exact: true }).inputValue(), 'từ thử 9')
   })
 
   await step('thẻ video cao bằng nhau', async () => {
@@ -52,7 +52,7 @@ export async function around({ app, p, shot, nav, cfg, out }) {
   })
 
   await step('Ctrl+K', async () => {
-    await nav('Tìm ngách'); await key('Control+k'); await hits.nth(12).waitFor(); assert.equal(await hits.count(), 13, 'chưa gõ thì hiện đủ các trang'); await snap('n12-di-nhanh'); const type = async t => { await jump.getByRole('combobox').fill(t); await p.waitForTimeout(150) }
+    await nav('Tìm ngách'); await key('Control+k'); await hits.nth(13).waitFor(); assert.equal(await hits.count(), 14, 'chưa gõ thì hiện đủ các trang'); await snap('n12-di-nhanh'); const type = async t => { await jump.getByRole('combobox').fill(t); await p.waitForTimeout(150) }
     await key('Control+k'); await jump.waitFor({ state: 'detached' }); await p.getByRole('button', { name: /Đi nhanh tới/ }).click(); await jump.waitFor()
     await type('so nuoc'); assert.match(await hits.first().innerText(), /So nước/); await key('Enter'); await jump.waitFor({ state: 'detached' }); assert.equal(await title(), 'So nước')
     await key('Control+k'); await type('du lieu'); await key('Enter'); await p.waitForTimeout(300); assert.equal(await main.locator('h2.part').innerText(), 'Dữ liệu')

@@ -18,7 +18,7 @@
 - Ưu tiên thứ trình duyệt có sẵn: `select`, `dialog`, `details`, `popover`. App chạy trên Chromium đi kèm nên dùng được tính năng CSS mới.
 - Luôn thử cả nền sáng lẫn nền tối, cả tiếng Việt lẫn tiếng Anh, và cửa sổ nhỏ nhất 900 × 600.
 
-Khung app: thanh tiêu đề 40px, menu trái 210px (thu gọn còn 48px), dòng trạng thái 28px. Menu gồm phần cuộn được (`.pages`) và phần ghim ở đáy (nút cập nhật, Cài đặt). Ở cửa sổ nhỏ nhất cả menu phải vừa, không phải cuộn; thêm trang mà chật thì xem lại luật `max-height:660px` trong `style.css`.
+Khung app: thanh tiêu đề 40px, menu trái 210px (thu gọn còn 48px), dòng trạng thái 28px. Menu gồm phần cuộn được (`.pages`) và phần ghim ở đáy (nút cập nhật, Chat với AI, Cài đặt). Ở cửa sổ nhỏ nhất cả menu phải vừa, không phải cuộn; thêm trang mà chật thì xem lại luật `max-height:660px` trong `style.css`.
 
 ## Màu và chữ
 
@@ -69,7 +69,7 @@ Bài chạy app thật còn báo lỗi khi menu hay trang nào **tràn ngang**.
 ## Khung chờ, dấu trên thẻ, phần đứng yên
 
 - **Đang tải** thì dùng `Waiting` với kiểu gần giống nội dung sắp hiện (`luoi`, `bang`, `kenh`, `doi`, `dong`), luôn kèm một câu chữ. Khung chờ là `div`, không phải `li` hay `tr`, để bài thử và trình đọc màn hình không nhầm với dữ liệu thật.
-- **Chờ AI trong hộp Kịch bản** thì dùng `Doing`: `done` là các bước đã xong, `now` là bước đang làm, `at` và `total` để tính còn bao lâu. Chỉ ghi bước có thật, lấy từ dữ liệu AI đang trả về, không bịa bước cho đông.
+- **Chờ AI trong hộp Kịch bản và trang Chat với AI** thì dùng `Doing`: `done` là các bước đã xong, `now` là bước đang làm, `at` và `total` để tính còn bao lâu. Chỉ ghi bước có thật, lấy từ dữ liệu AI đang trả về, không bịa bước cho đông.
 - **Nút lưu** ở danh sách video, kênh luôn dùng `SaveButton`, đừng tự viết nút Lưu mới: nó tự đổi thành Đã lưu. Mở video ở trình duyệt thì gọi `app.web` để được ghi là đã xem.
 - **Đã xem** làm mờ ảnh và tiêu đề, nhưng chữ vẫn phải đạt độ tương phản 4,5 và luôn có nhãn chữ đi kèm.
 - **Đứng yên khi cuộn:** bọc bộ lọc trong `Hold`, bảng trong `Sheet`. `Hold` đo chiều cao của mình và đặt vào biến `--hold`; tên cột nằm ngay dưới đó. `Hold` chỉ bám khi cao dưới một phần ba vùng nội dung; `Sheet` chỉ cho tên cột bám khi bảng vừa bề ngang (`data-fit`), vì bảng phải cuộn ngang thì trình duyệt không cho tên cột bám theo trang.
@@ -78,6 +78,18 @@ Bài chạy app thật còn báo lỗi khi menu hay trang nào **tràn ngang**.
 - **Thẻ video** có số dòng cố định để các thẻ cùng hàng cao bằng nhau: tiêu đề hai dòng, tên kênh một dòng (dài thì cắt, rê chuột thấy đủ), số view một dòng riêng, độ dài và ngày đăng chung một dòng. Thêm thông tin vào thẻ thì giữ quy tắc này.
 - **Danh sách trong thẻ hẹp** (`.hot`, `.chcards`): cửa sổ dưới 1040px thì nút chỉ còn hình, chữ vẫn có cho trình đọc màn hình, nên nút phải có `title`.
 - Vùng nội dung có lề trên 16px mà `position:sticky` tính cả lề đó, nên các số `-16px`, `-17px` trong `style.css` là cố ý.
+
+## Trang Chat với AI
+
+Học cách xếp đặt quen thuộc của ChatGPT, Claude, Gemini nhưng dùng màu, chữ, nút của app:
+
+- Cột các cuộc trò chuyện bên trái; cửa sổ hẹp thì thành nút mở danh sách. Nội dung rộng tối đa 760px, ô nhắn tin luôn ở đáy.
+- Câu hỏi nằm trong khung bên phải, câu trả lời là chữ thường trên nền trang, không đóng khung, để đọc bài dài không mỏi.
+- Chữ AI viết **không bao giờ** đưa thẳng thành HTML. `blocks` trong `rich.ts` tách thành phần đã biết rồi React vẽ. Dấu chưa viết xong (chữ đậm, dòng bảng) thì ẩn cho tới khi đủ.
+- AI viết `[[mã trang]]` thì thành nút mở trang. Mã lạ thì bỏ.
+- Chỉ tự cuộn theo chữ khi người dùng đang ở cuối; đã cuộn lên thì để yên và hiện nút xuống cuối.
+- Lời báo ở góc phải được đẩy lên trên ô nhắn tin khi đang ở trang này, để không che nút Gửi.
+- Model bị khóa: mờ, có hình ổ khóa, có dòng lý do. Không chỉ dựa vào màu.
 
 ## Biểu tượng và cờ
 

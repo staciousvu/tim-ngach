@@ -62,6 +62,11 @@ Xem lời báo lỗi trong Cài đặt, Dữ liệu. Thường do thư mục đ�
 | Kịch bản AI viết có năm, con số sai | AI nhớ nhầm | Xem mục Chỗ cần kiểm tra. Dán nguồn vào **Tài liệu của bạn** ở bước 1 rồi bấm Viết lại |
 | Chia nhỏ ra đúng kết quả cũ | Được nhớ tới hết tháng | Đổi cách gõ chủ đề, hoặc bấm Thêm ngách khác |
 | AI trả lời bằng ngôn ngữ khác | Kết quả theo ngôn ngữ của app lúc hỏi | Đổi ngôn ngữ trong Cài đặt rồi hỏi lại |
+| Trang Chat với AI, model bị mờ, không bấm được | Chưa có key, hết lượt, hết tiền, hoặc không đọc được tệp đang đính kèm. Lý do ghi ngay dưới tên model | Bấm **Đổi sang …**, hoặc bỏ tệp ra. Vừa nạp tiền thì bấm **Cho thử lại** |
+| Chat báo không đọc được tệp đính kèm | Claude không nhận Word, Excel, PowerPoint; có model không nhận một loại ảnh | Lưu tệp thành PDF rồi thêm lại, hoặc đổi sang model app đề xuất |
+| Tệp báo nặng quá | Quá 12 MB cho một câu hỏi | Bỏ bớt tệp, hoặc tách PDF ra từng phần |
+| Trợ lý chat nói sai tên nút hoặc không biết một tính năng | Câu hỏi chưa trúng mục hướng dẫn nào | Nhắc đúng tên trang trong câu hỏi, ví dụ "ở trang Độ bền chủ đề…" |
+| Trợ lý chat không biết ngách của tôi | Nút **Đọc ngách, ý tưởng** đang tắt, hoặc chưa nhắc đúng tên ngách | Bật nút đó và gõ tên ngách trong câu hỏi |
 
 ## Xem video và ảnh bìa
 

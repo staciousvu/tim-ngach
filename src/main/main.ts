@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, s
 import { basename, join } from 'node:path'
 import { autoUpdater } from 'electron-updater'
 import { aiPrompt, askAi, askClaude, type Asker, type By, translate, translateNext } from '../core/ai.ts'
+import { factsOf, mine } from '../core/assistant.ts'
 import { type Backup, fileName, KEEP, pack, summary, tooOld, unpack, WEEK, worthSaving } from '../core/backup.ts'
 import { DAY, KEEP_DAYS, nicheScope, Store } from '../core/db.ts'
 import { type Cover, fetchCover, safeName, saveFolder } from '../core/cover.ts'
@@ -12,10 +13,14 @@ import { type ChannelRow, type Filter, openFilter, packFilter, type StoredFilter
 import { change, type Change, cleanDraft, type Draft, fresh, loses, nextId, stale } from '../core/draft.ts'
 import { cleanIdea, stamp } from '../core/ideas.ts'
 import { askGemini, checkGemini, pullNext } from '../core/gemini.ts'
+import { GUIDES, readGuide, type Section } from '../core/guide.ts'
 import { Spares } from '../core/spare.ts'
 import { hintLang, type Known } from '../core/hints.ts'
 import { askChatgpt, checkChatgpt } from '../core/openai.ts'
 import { paced } from '../core/live.ts'
+import { type Adding, Room } from '../core/room.ts'
+import { modelOf, MODELS } from '../core/models.ts'
+import type { Down } from '../core/choice.ts'
 import { type Ask, cleanAsk, type Spark, sparked, sparkId, sparkNext, type Way } from '../core/spark.ts'
 import { type Pitch, pitched, pitchId, pitchNext } from '../core/pitch.ts'
 import { type Branch, splitId, splitNext } from '../core/split.ts'
@@ -73,7 +78,7 @@ const spares = new Spares(Date.now, m => win?.webContents.send('key', m))
 
 // Dữ liệu mẫu và dữ liệu thật nằm ở hai file riêng, không bao giờ trộn vào nhau.
 interface Ctx { sample: boolean; store: Store; yt: YouTube; service: Service; queue: Queue }
-let ctx: Ctx, prefs: Store, win: BrowserWindow | null = null, tray: Tray | null = null, quitting = false, busy = false
+let ctx: Ctx, prefs: Store, room: Room, win: BrowserWindow | null = null, tray: Tray | null = null, quitting = false, busy = false
 function open() {
   const key = getKey('youtube'), sample = !key
   ctx?.queue.stop(); ctx?.store.close(); last = null
@@ -124,14 +129,22 @@ const theme = () => prefs.setting('theme') ?? 'auto'
 const applyTheme = () => { nativeTheme.themeSource = theme() === 'auto' ? 'system' : theme() as 'light' | 'dark' }
 // Nút thu nhỏ, phóng to, đóng là nút thật của Windows, chỉ đổi màu theo nền.
 const overlay = () => ({ color: '#00000000', symbolColor: nativeTheme.shouldUseDarkColors ? '#f5f5f5' : '#1b1b1b', height: 39 })
-const boot = () => ({ sample: ctx.sample, hasClaude: !!getKey('claude'), hasGemini: !!getKey('gemini'), hasChatgpt: !!getKey('chatgpt'), keys: Object.fromEntries(AIS.map(k => [k, keysOf(k).map(v => ({ tail: v.slice(-4), rest: spares.state(v) }))])), background: background(), askedBackground: prefs.setting('background') !== null, theme: theme(), version: app.getVersion(), saveDir: saveDir(), prefs: personal() })
+/** Các model đang không dùng được, để trang chat không cho chọn và nói rõ vì sao. */
+const down = (): Down => Object.fromEntries(AIS.flatMap(ai => { const keys = keysOf(ai); return MODELS[ai].flatMap(m => { const r = spares.down(ai, m.id, keys); return r ? [[m.id, r]] : [] }) }))
+const boot = () => ({ sample: ctx.sample, hasClaude: !!getKey('claude'), hasGemini: !!getKey('gemini'), hasChatgpt: !!getKey('chatgpt'), keys: Object.fromEntries(AIS.map(k => [k, keysOf(k).map(v => ({ tail: v.slice(-4), rest: spares.state(v) }))])), down: down(), background: background(), askedBackground: prefs.setting('background') !== null, theme: theme(), version: app.getVersion(), saveDir: saveDir(), prefs: personal() })
 /** Phần chạy nền nói cùng ngôn ngữ với giao diện. */
 const speak = () => { const l = personal().lang; if (l !== lang()) { setLang(l); trayMenu() } }
 const personal = (): Prefs => { try { return cleanPrefs(JSON.parse(prefs.setting('canhan') ?? '{}')) } catch { return cleanPrefs({}) } }
 /** AI đã chọn trong Cài đặt, kèm key và model của nó. Chưa có key của nó thì là null: app không tự gọi AI khác. */
 const chosen = (): { who: Ai; keys: string[]; model: string } | null => { const { ai: who, models } = personal(), keys = keysOf(who); return keys.length ? { who, keys, model: models[who] } : null }
-/** Cách hỏi AI đang dùng, key này hết lượt thì tự sang key dự phòng. job là việc đang nhờ, để lời báo lỗi nói đúng việc đó. */
-const asker = (job: string): Asker | null => { const c = chosen(); return c && spares.asker(c.who, c.model, c.keys, (key, wait) => c.who === 'gemini' ? askGemini(key, http, wait, job, c.model) : c.who === 'chatgpt' ? askChatgpt(key, http, wait, job, c.model) : askClaude(key, http, c.model)) }
+/** Cách hỏi AI đang dùng, key này hết lượt thì tự sang key dự phòng. job là việc đang nhờ, để lời báo lỗi nói đúng việc đó. signal: đứt thì ngắt luôn lệnh đang gọi. */
+const asker = (job: string, signal?: AbortSignal): Asker | null => {
+  const c = chosen(), web = !signal ? http : ((u: any, o: any) => http(u, { ...o, signal: o?.signal ? AbortSignal.any([o.signal, signal]) : signal })) as typeof fetch
+  return c && spares.asker(c.who, c.model, c.keys, (key, wait) => c.who === 'gemini' ? askGemini(key, web, wait, job, c.model) : c.who === 'chatgpt' ? askChatgpt(key, web, wait, job, c.model) : askClaude(key, web, c.model))
+}
+/** Tài liệu hướng dẫn đi kèm app, để trợ lý trả lời cách dùng. Chỉ đọc một lần. */
+let manual: Section[] | null = null
+const guide = (): Section[] => manual ??= (() => { try { return readGuide(GUIDES.map(f => readFileSync(join(__dirname, 'huong-dan', f), 'utf8'))) } catch (e) { console.error('huong-dan', (e as Error).message); return [] } })()
 /** Như trên, nhưng Claude thì đưa thẳng key, vì phần dịch và góp ý có cách riêng cho Claude. */
 const helper = (job: string): By => { const c = chosen(); if (!c) throw new AppError('key', tr`Chưa có key ${AI_NAME[personal().ai]}. Thêm key trong Cài đặt, hoặc chọn AI khác.`); const ask = asker(job)!; return c.who === 'claude' ? { key: c.keys[0]!, model: c.model, ask } : ask }
 const niche = (id: number): Niche => { const n = ctx.store.niche(id); if (!n) throw new AppError('notfound', tr('Ngách này đã bị xóa.')); return n }
@@ -266,7 +279,7 @@ function readBackup(file: string) {
 function restore() {
   const b = picked; if (!b) throw new AppError('input', tr('Chọn file sao lưu trước.'))
   try { writeSafe(undoFile, snapshot()) } catch { throw new AppError('other', tr('Chưa khôi phục: không lưu được bản dự phòng của dữ liệu hiện tại. Kiểm tra ổ đĩa còn chỗ.')) }
-  ctx.queue.stop()
+  ctx.queue.stop(); room.stopAll()
   withStores(get => { for (const sample of [false, true]) { const o = sample ? b.sample : b.real; if (o) { const s = get(sample, true)!; s.replaceOwn(o, Date.now()); s.setSetting('lastDaily', '') } } })
   prefs.replaceShared(b.shared); prefs.setSetting('chobao', '{}'); picked = null; applyTheme(); speak(); open()
   setTimeout(() => { win?.webContents.reload(); void refresh(ctx.store, ctx.yt, Date.now()).then(r => { goals(r.fired); win?.webContents.send('changed', null) }, () => {}); void runQueue() }, 100)
@@ -387,6 +400,20 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   chats: (video: string) => ctx.store.chats(videoId(video)),
   /** Hỏi AI một câu về kịch bản đã có trong máy. Trả lời xong thì lưu, kể cả khi người dùng đã đóng hộp. */
   askScript: (video: string, ask: string): Promise<Chat[]> => { const v = videoId(video), q = String(ask).trim().slice(0, 1000); return share(`hoi:${v}:${q}`, async () => { const store = ctx.store, say = await answerOf(asker('trả lời'), store.script(v)?.lines ?? [], store.chats(v), q, live(`hoi:${v}`)), l = [...store.chats(v), { ask: q, say }].slice(-30); if (store === ctx.store && store.script(v)) store.putChats(v, l); return l }) },
+  talks: () => prefs.talks().map(({ id, title, at }) => ({ id, title, at, busy: room.busy(id) })),
+  talk: (id: number) => prefs.talk(Number(id)),
+  /** Ghi câu hỏi vào cuộc trò chuyện, chưa hỏi AI. id null: cuộc mới. files: số của tệp đã có, hoặc tệp vừa thêm. edit: thay câu hỏi gần nhất. */
+  chatPut: (id: number | null, ask: string, files: unknown, edit: unknown) => room.put(id === null ? null : Number(id), String(ask), (Array.isArray(files) ? files : []).flatMap((f): Adding[] => typeof f === 'number' ? [f] : f?.bytes instanceof Uint8Array ? [{ name: basename(String(f.name)), bytes: f.bytes }] : []), edit === true),
+  /** Trả lời câu hỏi gần nhất, viết tới đâu báo tới đó. Rời trang vẫn làm tiếp và vẫn lưu. null: cuộc trò chuyện đã bị xóa. */
+  chatRun: (id: number) => { const { ai, models, me } = personal(), niches = ctx.store.niches(), ideas = ctx.store.ideas(); return room.run(Number(id), { by: signal => asker('trả lời', signal), ai, model: models[ai], me, guide: guide(), have: me.read ? mine(niches, ideas) : null, facts: factsOf({ version: app.getVersion(), model: modelOf(ai, models[ai]).name, youtube: !ctx.sample, niches: niches.length, ideas: ideas.length }) }, live(`chat:${id}`)) },
+  chatStop: (id: number) => room.stop(Number(id)),
+  chatHold: (id: number, files: unknown) => room.hold(Number(id), Array.isArray(files) ? files.map(Number) : []),
+  renameTalk: (id: number, title: string) => room.rename(Number(id), String(title)),
+  deleteTalk: (id: number) => undoable(room.drop(Number(id))),
+  /** Ảnh đã gửi trong cuộc trò chuyện, để hiện lại. Tệp khác thì null. */
+  talkFile: (id: number) => { const f = prefs.talkFile(Number(id)); return f?.kind === 'anh' ? `data:${f.mime};base64,${Buffer.from(f.data).toString('base64')}` : null },
+  /** Người dùng vừa nạp tiền hay sửa key thì cho mọi model thử lại, không bắt đợi hết giờ nghỉ. */
+  wake: () => { spares.wake(); return boot() },
   /** Ý tưởng mới lấy video này làm mẫu để học cách kể, sẵn sàng cho trang Viết kịch bản. */
   retell: (video: string, title: string) => { const v = videoId(video), x = newIdea({ title: String(title), refs: [v] }); saveDraft(x.id, [{ ask: { sample: v } }]); return x.id },
   deleteIdea: (id: number) => undoable(ctx.store.deleteIdea(id)),
@@ -630,7 +657,7 @@ else {
   app.on('window-all-closed', () => app.quit())
   void app.whenReady().then(() => {
     playerRules()
-    prefs = new Store(join(dataDir, 'prefs.db')); applyTheme(); speak(); nativeTheme.on('updated', () => win?.setTitleBarOverlay(overlay())); noteVersion(); open(); makeTray(); repairAutoStart(); createWindow(process.argv.includes('--hidden') && background())
+    prefs = new Store(join(dataDir, 'prefs.db')); room = new Room(prefs); applyTheme(); speak(); nativeTheme.on('updated', () => win?.setTitleBarOverlay(overlay())); noteVersion(); open(); makeTray(); repairAutoStart(); createWindow(process.argv.includes('--hidden') && background())
     setTimeout(runQueue, 15_000); setInterval(runQueue, 60_000)
     setTimeout(daily, 15_000); setInterval(daily, 30 * 60_000)
     setTimeout(deliver, 10_000); setInterval(deliver, 60_000)

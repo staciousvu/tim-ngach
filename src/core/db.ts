@@ -5,6 +5,8 @@ import { tr } from './lang.ts'
 import type { Own, Saved, Shared } from './backup.ts'
 import type { Imported, Source, Table } from './csv.ts'
 import { PRESETS } from './review.ts'
+import type { Talk } from './assistant.ts'
+import type { Att } from './attach.ts'
 import type { Chat, Point } from './digest.ts'
 import type { Script } from './script.ts'
 import type { Telling } from './telling.ts'
@@ -42,6 +44,8 @@ create table if not exists telling(video text primary key, json text not null);
 create table if not exists script_by(video text primary key, model text not null);
 create table if not exists points(video text primary key, json text not null);
 create table if not exists chats(video text primary key, json text not null);
+create table if not exists talk(id integer primary key autoincrement, json text not null);
+create table if not exists talk_file(id integer primary key autoincrement, talk integer not null, name text not null, kind text not null, mime text not null, data blob not null);
 create table if not exists seen(video text primary key, at integer not null);
 create table if not exists recent(key text primary key, json text not null, at integer not null);
 create table if not exists wiki(key text primary key, month text not null, json text not null);
@@ -220,13 +224,21 @@ export class Store {
   followedAt(channel: string): number { return (this.get('select at from follow where channel=?', channel)?.at as number) ?? 0 }
   unfollow(channel: string) { this.run('delete from follow where channel=?', channel); this.forget(channelScope(channel)) }
 
-  private rows<T extends { id: number }>(table: 'queue' | 'idea'): T[] { return this.all(`select id, json from ${table} order by id`).map(r => ({ ...JSON.parse(r.json), id: r.id }) as T) }
-  private write<T extends { id: number }>(table: 'queue' | 'idea', x: T) { const { id, ...rest } = x; this.run(`update ${table} set json=? where id=?`, JSON.stringify(rest), id) }
+  private rows<T extends { id: number }>(table: 'queue' | 'idea' | 'talk'): T[] { return this.all(`select id, json from ${table} order by id`).map(r => ({ ...JSON.parse(r.json), id: r.id }) as T) }
+  private write<T extends { id: number }>(table: 'queue' | 'idea' | 'talk', x: T) { const { id, ...rest } = x; this.run(`update ${table} set json=? where id=?`, JSON.stringify(rest), id) }
   queue(): QueueItem[] { return this.rows('queue') }
   addQueue(query: Query, at: number) { const x: Omit<QueueItem, 'id'> = { query, state: 'cho', note: '', count: null, at, doneAt: null }; this.run('insert into queue(json) values(?)', JSON.stringify(x)) }
   setQueue(id: number, p: Partial<QueueItem>) { const x = this.queue().find(i => i.id === id); if (x) this.write('queue', { ...x, ...p, id }) }
   deleteQueue(id: number) { this.run('delete from queue where id=?', id) }
 
+  // Các cuộc trò chuyện với AI, mới nhất đứng đầu. App để ở kho lựa chọn (prefs.db) chứ không theo kho YouTube, để hỏi cách lấy key rồi thêm key xong thì cuộc trò chuyện vẫn còn. Tệp đính kèm nằm ở bảng riêng để đọc danh sách không phải đọc cả tệp.
+  talks(): Talk[] { return this.rows<Talk>('talk').sort((a, b) => b.at - a.at) }
+  talk(id: number): Talk | null { const r = this.get('select json from talk where id=?', id); return r ? { ...JSON.parse(r.json), id } : null }
+  addTalk(title: string, at: number): Talk { const x = { title, at, list: [] }; return { id: Number(this.run('insert into talk(json) values(?)', JSON.stringify(x)).lastInsertRowid), ...x } }
+  saveTalk(x: Talk) { this.write('talk', x) }
+  deleteTalk(id: number): () => void { return this.erase([['talk', 'id=?', id], ['talk_file', 'talk=?', id]], () => { this.run('delete from talk where id=?', id); this.run('delete from talk_file where talk=?', id) }) }
+  addTalkFile(talk: number, name: string, kind: Att['kind'], mime: string, data: Uint8Array): Att { return { id: Number(this.run('insert into talk_file(talk,name,kind,mime,data) values(?,?,?,?,?)', talk, name, kind, mime, data).lastInsertRowid), name, kind, size: data.length } }
+  talkFile(id: number): { talk: number; name: string; kind: Att['kind']; mime: string; data: Uint8Array } | null { const r = this.get('select talk, name, kind, mime, data from talk_file where id=?', id); return r ? r as any : null }
   ideas(): Idea[] { return this.rows<Idea>('idea').sort((a, b) => b.updatedAt - a.updatedAt) }
   addIdea(x: Omit<Idea, 'id'>): Idea { return { ...x, id: Number(this.run('insert into idea(json) values(?)', JSON.stringify(x)).lastInsertRowid) } }
   saveIdea(x: Idea) { this.write('idea', x) }
@@ -299,6 +311,7 @@ export class Store {
   replaceShared(s: Shared) {
     this.whole(() => {
       this.run('delete from imported'); for (const f of s.files) this.run('insert into imported(name,source,at,json) values(?,?,?,?)', f.name, f.source, f.at, f.json)
+      if (s.talks) { this.run('delete from talk'); this.run('delete from talk_file'); for (const { id, ...t } of s.talks) this.run('insert or ignore into talk(id, json) values(?,?)', id, JSON.stringify(t)) }
       // Bản sao lưu cũ chưa có lựa chọn cá nhân (canhan) thì giữ lựa chọn đang dùng.
       for (const k of ['filters', 'danhcho', 'dich', 'theme']) this.run('delete from setting where k=?', k)
       for (const [k, v] of Object.entries(s.settings)) this.setSetting(k, v)

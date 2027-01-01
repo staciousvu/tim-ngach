@@ -1,9 +1,10 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ANY, countryName } from '../core/places.ts'
 import { modelOf } from '../core/models.ts'
-import { type Ai, AI_NAME, PAID, type Page, type Prefs, writer } from '../core/prefs.ts'
+import { type Ai, AI_NAME, PAGE_NAME, PAID, type Page, PART_NAME, type Prefs, type SettingsPart, writer } from '../core/prefs.ts'
 import type { Line } from '../core/script.ts'
 import type { ItemKind, Query, QueueStatus, Rest, Row, Unseen, Video } from '../core/types.ts'
+import type { Down } from '../core/choice.ts'
 import type { Moved, Resting } from '../core/spare.ts'
 import type { UpdateStatus } from '../core/update.ts'
 import { useModal } from './motion.ts'
@@ -12,7 +13,7 @@ import { dayText, dayTime, lang, locale, tr } from '../core/lang.ts'
 
 /** Một key AI đã lưu, theo thứ tự dùng. tail: bốn ký tự cuối để nhận ra key. rest: đang nghỉ vì sao, null là dùng được. */
 export interface KeyState { tail: string; rest: Resting | null }
-export interface Boot { sample: boolean; hasClaude: boolean; hasGemini: boolean; hasChatgpt: boolean; keys: Record<Ai, KeyState[]>; background: boolean; askedBackground: boolean; theme: string; version: string; saveDir: string | null; prefs: Prefs }
+export interface Boot { sample: boolean; hasClaude: boolean; hasGemini: boolean; hasChatgpt: boolean; keys: Record<Ai, KeyState[]>; down: Down; background: boolean; askedBackground: boolean; theme: string; version: string; saveDir: string | null; prefs: Prefs }
 declare global { interface Window { api: { call(name: string, ...a: unknown[]): Promise<any>; onChanged(f: (m: string | null) => void): void; onUpdate(f: (s: UpdateStatus) => void): void; onKey(f: (m: Moved | null) => void): void; onQueue(f: () => void): void; onScript(f: (video: string, lines: Line[]) => void): void; onAi(f: (id: string, part: any) => void): () => void; onLeavePlayer(f: () => void): void; onGo(f: (p: Page) => void): void } } }
 /** Câu báo lỗi nào là tại key hay model thì nhớ loại lỗi, để chỗ hiện câu đó kèm được nút đổi model (Swap.tsx). Các trang chỉ giữ câu chữ. */
 const troubles = new Map<string, Rest>()
@@ -27,17 +28,13 @@ export async function call<T = void>(name: string, ...a: unknown[]): Promise<T> 
 export async function callLive<T, P>(id: string, show: (part: P) => void, name: string, ...a: unknown[]): Promise<T> {
   const off = window.api.onAi((i, part) => { if (i === id) show(part) }); try { return await call<T>(name, ...a) } finally { off() }
 }
-export type { Page }
-export type SettingsPart = 'chung' | 'tim' | 'bao' | 'key' | 'dulieu' | 'chamdiem' | 'gioithieu'
+export type { Page, SettingsPart }
 export type KeyKind = 'youtube' | Ai
-/** Tên trong hai bảng này là tiếng Việt, chỗ hiện ra thì tra bằng tr. */
-export const NAV: { title: string; items: [Page, string][] }[] = [
-  { title: 'Khám phá', items: [['danhcho', 'Dành cho bạn'], ['tim', 'Tìm ngách'], ['hangcho', 'Danh sách chờ'], ['tukhoa', 'Từ khóa'], ['doben', 'Độ bền chủ đề'], ['nuoc', 'So nước'], ['kenh', 'Soi kênh'], ['theodoi', 'Kênh theo dõi'], ['kho', 'Tìm trong kho']] },
-  { title: 'Quản lý', items: [['luu', 'Ngách đã lưu'], ['ytuong', 'Ý tưởng video'], ['thuanh', 'Thử ảnh bìa']] },
-  { title: '', items: [['caidat', 'Cài đặt']] },
-]
+const group = (title: string, ...pages: Page[]) => ({ title, items: pages.map((p): [Page, string] => [p, PAGE_NAME[p]]) })
+/** Các trang trong menu. Nhóm không tên nằm ở đáy, cửa sổ nhỏ cũng luôn thấy. Tên là tiếng Việt, chỗ hiện ra thì tra bằng trs. */
+export const NAV = [group('Khám phá', 'danhcho', 'tim', 'hangcho', 'tukhoa', 'doben', 'nuoc', 'kenh', 'theodoi', 'kho'), group('Quản lý', 'luu', 'ytuong', 'thuanh'), group('', 'hoi', 'caidat')]
 /** Các nhóm trong Cài đặt. */
-export const PARTS: [SettingsPart, string, IconName][] = [['chung', 'Chung', 'caidat'], ['tim', 'Tìm kiếm', 'tim'], ['bao', 'Thông báo', 'bao'], ['key', 'API key', 'chiakhoa'], ['dulieu', 'Dữ liệu', 'save'], ['chamdiem', 'Chấm điểm tự động', 'khoa'], ['gioithieu', 'Giới thiệu', 'info']]
+export const PARTS = ([['chung', 'caidat'], ['veban', 'toi'], ['tim', 'tim'], ['bao', 'bao'], ['key', 'chiakhoa'], ['dulieu', 'save'], ['chamdiem', 'khoa'], ['gioithieu', 'info']] as const).map(([k, icon]): [SettingsPart, string, IconName] => [k, PART_NAME[k], icon])
 /** film: mở thẳng video. similar: thay cách mở Video tương tự. */
 export interface ViewOptions { film?: boolean; similar?(v: Video): void }
 export interface Item { kind: ItemKind; ref: string; title: string }
@@ -90,7 +87,7 @@ export function useAi() {
   return { who, name: who && AI_NAME[who], payee, fee: payee ? tr` ${payee} tính phí theo lượt dùng.` : '', want: b.prefs.ai, model: modelOf(b.prefs.ai, b.prefs.models[b.prefs.ai]) }
 }
 /** Biểu tượng có sẵn trong Windows (Segoe Fluent Icons; Windows 10 dùng Segoe MDL2 Assets). Tên trùng với trang là hình của trang đó trong menu, mỗi trang một hình riêng. */
-const ICONS = { dung: 0xe71a, doi: 0xe8ab, hoantac: 0xe7a7, mat: 0xe890, bao: 0xe91c, lichsu: 0xe81c, sua: 0xe70f, ngonngu: 0xe775, hieuung: 0xe945, ai: 0xe99a, chiakhoa: 0xe8d7, nguon: 0xe7e8, mau: 0xe790, nguoi: 0xe716, co: 0xe7c1, yen: 0xe708, gio: 0xe823, phim: 0xe714, khien: 0xea18, chianho: 0xf003, kichban: 0xe7f0, phantich: 0xe9d2, chep: 0xe8c8, dienthoai: 0xe8ea, phongto: 0xe8a3, thunho: 0xe71f, left: 0xe76b, capnhat: 0xe896, doben: 0xeafc, thuanh: 0xeb9f, folder: 0xe8b7, lich: 0xe787, hangcho: 0xf0e3, ytuong: 0xea80, dich: 0xe775, anh: 0xe8b9, pause: 0xe769, theodoi: 0xea8f, kho: 0xe7b8, binhluan: 0xe90a, check: 0xe73e, right: 0xe76c, danhcho: 0xe80f, back: 0xe72b, menu: 0xe700, tim: 0xe721, nuoc: 0xe774, kenh: 0xe779, luu: 0xe8f1, khoa: 0xe9d9, caidat: 0xe713, lock: 0xe72e, save: 0xe74e, add: 0xe710, del: 0xe74d, refresh: 0xe72c, out: 0xede1, pdf: 0xe8a5, play: 0xe768, filter: 0xe71c, clear: 0xe711, info: 0xe946, tukhoa: 0xe8ec, more: 0xe712, open: 0xe8a7, list: 0xe8fd, grid: 0xf0e2, up: 0xe70e, down: 0xe70d, import: 0xe8b5 }
+const ICONS = { hoi: 0xe8f2, toi: 0xe77b, ghim: 0xe723, gui: 0xe724, dung: 0xe71a, doi: 0xe8ab, hoantac: 0xe7a7, mat: 0xe890, bao: 0xe91c, lichsu: 0xe81c, sua: 0xe70f, ngonngu: 0xe775, hieuung: 0xe945, ai: 0xe99a, chiakhoa: 0xe8d7, nguon: 0xe7e8, mau: 0xe790, nguoi: 0xe716, co: 0xe7c1, yen: 0xe708, gio: 0xe823, phim: 0xe714, khien: 0xea18, chianho: 0xf003, kichban: 0xe7f0, phantich: 0xe9d2, chep: 0xe8c8, dienthoai: 0xe8ea, phongto: 0xe8a3, thunho: 0xe71f, left: 0xe76b, capnhat: 0xe896, doben: 0xeafc, thuanh: 0xeb9f, folder: 0xe8b7, lich: 0xe787, hangcho: 0xf0e3, ytuong: 0xea80, dich: 0xe775, anh: 0xe8b9, pause: 0xe769, theodoi: 0xea8f, kho: 0xe7b8, binhluan: 0xe90a, check: 0xe73e, right: 0xe76c, danhcho: 0xe80f, back: 0xe72b, menu: 0xe700, tim: 0xe721, nuoc: 0xe774, kenh: 0xe779, luu: 0xe8f1, khoa: 0xe9d9, caidat: 0xe713, lock: 0xe72e, save: 0xe74e, add: 0xe710, del: 0xe74d, refresh: 0xe72c, out: 0xede1, pdf: 0xe8a5, play: 0xe768, filter: 0xe71c, clear: 0xe711, info: 0xe946, tukhoa: 0xe8ec, more: 0xe712, open: 0xe8a7, list: 0xe8fd, grid: 0xf0e2, up: 0xe70e, down: 0xe70d, import: 0xe8b5 }
 export type IconName = keyof typeof ICONS
 export const Icon = ({ n }: { n: IconName }) => <span className="ic" aria-hidden="true">{String.fromCodePoint(ICONS[n])}</span>
 /** Ảnh cờ chỉ để nhìn cho nhanh, tên nước luôn đi kèm. */

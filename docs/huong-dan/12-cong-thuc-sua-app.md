@@ -57,6 +57,8 @@ Mỗi công thức liệt kê **mọi chỗ** phải sửa. Bỏ sót chỗ nào
 
 Ẩn trang khỏi menu, chọn làm trang mở đầu, tìm bằng Ctrl+K: tự có, vì hai chỗ đó đọc từ `NAV` và `PAGES`.
 
+Để trợ lý chat biết trang mới: thêm một dòng vào `ABOUT` trong `src/core/assistant.ts`, viết mục của trang vào [file 2](02-su-dung.md), và thêm từ khóa tiếng Anh vào `ALSO` trong `src/core/guide.ts`. Đổi tên một mục trong file 1, 2 hay 11 thì cũng sửa `ALSO`.
+
 ## Thêm một lựa chọn trong Cài đặt
 
 1. `src/core/prefs.ts`: thêm trường vào `Prefs`, giá trị vào `DEFAULTS`, và cách đọc an toàn vào `cleanPrefs`. Thiếu bước này thì lựa chọn bị bỏ mỗi lần đọc.
@@ -131,7 +133,7 @@ Rồi:
 3. `src/main/main.ts`: `chosen`, `asker`, `helper`, `setKey`, `boot`, và tên miền vào `LINKS`.
 4. `src/ui/lib.tsx`: `Boot`, `KeyKind`, `useAi`.
 5. `src/ui/Settings.tsx`: phần thêm key và cách lấy key.
-6. Mục **App gửi gì ra ngoài** trong Cài đặt.
+6. Mục **App gửi gì ra ngoài** trong Cài đặt. AI đó đọc được loại tệp nào: `takes` và hàm khuôn gửi trong `src/core/attach.ts`.
 7. Câu trả lời giả trong `tests/fakes.ts`, bài thử giống `openai.test.ts`.
 
 ## Thêm một việc dùng AI

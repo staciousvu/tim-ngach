@@ -69,6 +69,8 @@ node --test --test-name-pattern="danh sách chờ" "tests/*.test.ts"
 | `transcript.test.ts` | Dịch sang nhiều tiếng, tìm chữ, file chữ, file phụ đề, đếm chữ, ý chính, hỏi đáp, sao lưu các phần đó |
 | `openai.test.ts` | ChatGPT: lỗi, thử lại, tính tiền, không lộ key |
 | `models.test.ts` | Chọn model: mã lạ về mặc định, tính tiền, lời báo khi key không dùng được |
+| `assistant.test.ts` | Chat với AI: chọn mục hướng dẫn, phần được gửi, không lộ số YouTube, định dạng chữ, dừng, sửa, hỏi lại, sao lưu |
+| `attach.test.ts` | Loại tệp, cỡ tệp, khuôn gửi của từng AI, model nào khóa, đề xuất model nào |
 | `spark.test.ts`, `split.test.ts`, `pitch.test.ts` | Gợi ý chủ đề, chia nhỏ ngách, 10 video |
 | `hints.test.ts` | Gợi ý khi gõ: khớp chữ, thứ tự, giới hạn, gõ sai chính tả, Wikipedia hỏng thì im lặng |
 | `draft.test.ts`, `write.test.ts` | Bài đang viết, chỗ cần kiểm tra, lời dặn AI, dịch, phân tích cách kể |
@@ -108,6 +110,7 @@ Chỉ chạy một phần:
 | `--ket-qua` | Ô tìm thu gọn, bộ lọc và tên cột đứng yên, Đã lưu, Đã xem, Tìm gần đây, khung chờ | `e2e-ketqua.mjs` |
 | `--chon` | Chọn nhiều video, kênh; Hoàn tác khi bỏ mẫu, xóa ngách, xóa ý tưởng. Phần nào hỏng vẫn chạy tiếp phần sau rồi báo gộp | `e2e-chon.mjs` |
 | `--menu` | Menu trái ở ba cỡ cửa sổ, từ khóa đang lên hai cột, thẻ video cao bằng nhau, trang Soi kênh lúc chưa soi, Ctrl+K, Ctrl+F | `e2e-menu.mjs` |
+| `--chat` | Chat với AI: hỏi, dừng, sửa, hai cuộc cùng lúc, đổi model, đính kèm, hết lượt, đổi tên, xóa, Về bạn, cửa sổ nhỏ, nền tối. Phần nào hỏng vẫn chạy tiếp phần sau rồi báo gộp | `e2e-chat.mjs` |
 
 Thử đúng bản đã đóng gói thì thêm đường dẫn:
 
@@ -150,6 +153,8 @@ node tests/update.mjs
 | Gợi ý chủ đề | `--goi-y` |
 | 10 video, Viết kịch bản, chọn model | `--viet` |
 | Cài đặt, key, chọn AI | `--cai-dat` và `--key` |
+| Trang Chat với AI, chọn model, đính kèm | `--chat`, và `--cai-dat` nếu sửa Về bạn |
+| File 1, 2, 11 của tài liệu này | `npm test`, vì trợ lý chat đọc chúng |
 | Nơi lưu, tải ảnh, xuất file | `--tai-ve` |
 | Gợi ý khi gõ từ khóa | `--go-tu`, và `--ket-qua` vì chung trang |
 | Trang kết quả, Đã lưu, Đã xem | `--ket-qua` |

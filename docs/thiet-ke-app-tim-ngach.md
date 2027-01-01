@@ -475,3 +475,14 @@ Chủ app hay hết lượt key Gemini và muốn nhập thêm key để app t�
 - **Song song** đổi tên thành **Song ngữ** và luôn hiện ở hộp lớn. Chưa có bản dịch thì bản gốc vẫn đọc được, cột bên kia mời dịch.
 - Video đã có bản dịch thì mở bản đó, không tự dịch thêm khi người dùng đổi tiếng ở video khác.
 - Đổi kiểu xem thì vẫn đứng đúng câu đang đọc, không bị dòng tên cột che.
+
+## Bổ sung 1.33.0: Chat với AI
+
+- Chủ app muốn một chỗ nhắn tin như ChatGPT, Claude, Gemini: hỏi cách dùng app, hỏi về ngách của mình, hoặc hỏi chuyện bất kỳ. Nút ở đáy menu, ngay trên Cài đặt.
+- **Trợ lý đọc chính tài liệu này.** File 1, 2 và 11 được chép vào app lúc đóng gói, mỗi câu hỏi chỉ gửi vài mục hợp nhất. Sửa hướng dẫn là trợ lý biết theo, không có bản chép thứ hai để quên.
+- **Không đưa số YouTube cho AI** vẫn giữ. Trợ lý chỉ thấy chữ người dùng tự ghi: tên ngách, ghi chú, ý tưởng, bài viết. Hỏi tới view thì nó chỉ sang trang để tự xem.
+- **Về bạn** trong Cài đặt thay cho việc kể lại mỗi lần. Chỉ dùng cho trang chat để các tính năng khác không đổi kết quả ngoài ý muốn.
+- **Model chưa dùng được thì khóa** và ghi lý do, thay vì cho chọn rồi mới báo lỗi. Hai nút đề xuất đi hai hướng: model khác của cùng AI, và một AI khác, vì hết lượt ở một AI thì đổi model cùng AI có khi vẫn kẹt.
+- Ghi câu hỏi trước, gọi AI sau. Mất mạng hay đóng app giữa chừng thì câu hỏi vẫn còn, bấm **Hỏi lại** là xong.
+- Các dòng "đang làm gì" lấy từ việc có thật: mục hướng dẫn nào đã đọc, tệp nào, viết được mấy chữ.
+- Ảnh và tệp nằm trong máy, xóa cuộc trò chuyện là xóa theo, không vào bản sao lưu vì nặng.

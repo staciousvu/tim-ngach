@@ -2,6 +2,18 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.33.0
+- Trang Chat với AI, nút ngay trên Cài đặt: hỏi cách dùng app, nhờ góp ý ngách và bài đang viết, hoặc hỏi bất kỳ chuyện gì. Chữ hiện dần, kèm từng việc app đang làm và còn khoảng bao lâu.
+- Đính kèm ảnh, PDF, Word, Excel, PowerPoint và tệp chữ. Kéo thả hoặc dán vào cũng được.
+- Đổi AI và model ngay ở ô nhắn tin. Model chưa dùng được thì bị khóa, ghi rõ lý do và có nút đổi sang model khác.
+- Nhóm Về bạn trong Cài đặt: ghi một lần bạn là ai, làm kênh gì, muốn được trả lời thế nào.
+- Các cuộc trò chuyện được lưu trên máy, đổi tên, xóa và lấy lại được, có trong bản sao lưu.
+* New AI chat page, right above Settings: ask how to use the app, get feedback on your niches and the script you are writing, or ask anything at all. The answer appears as it is written, with each step the app is doing and about how long is left.
+* Attach pictures, PDF, Word, Excel, PowerPoint and text files. Drag and drop or paste works too.
+* Switch the AI and model right at the message box. A model you cannot use yet is locked, with the reason and a button to switch to another one.
+* New About you group in Settings: write once who you are, what your channel is about and how you want to be answered.
+* Conversations stay on this computer. You can rename, delete and restore them, and they are part of your backup.
+
 ## 1.32.0
 - Dịch kịch bản của video sang 20 tiếng, chọn ở ô Dịch sang trong hộp Kịch bản. Video tiếng gì cũng dịch được, kể cả khi cùng tiếng với app.
 - Xem song ngữ: bản gốc bên trái, bản dịch bên phải. Chưa có bản dịch thì cột bên phải có sẵn nút để dịch.

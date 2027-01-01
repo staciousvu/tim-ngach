@@ -1,4 +1,4 @@
-import { cleanPrefs, DEFAULTS, freshText, hasNews, isQuiet, monthsAgo, newsText, place } from '../src/core/prefs.ts'
+import { cleanPrefs, DEFAULTS, freshText, hasNews, isQuiet, monthsAgo, newsText, PAGES, place } from '../src/core/prefs.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
@@ -496,7 +496,7 @@ test('sao lưu rồi khôi phục: đủ nội dung, không có key hay số li�
   store.addKeyword('rome', 'US', 1); store.addKeyword('mọi nơi', '', 2); store.follow('UC' + 'a'.repeat(22), 1); store.follow('UC' + 'b'.repeat(22), 2); store.addQueue(q({ US: 'chờ' }), 1)
   const i = store.addIdea({ title: 'Ý', stage: 'dung', notes: 'dàn', niche: n.id, refs: ['v'], createdAt: 1, updatedAt: 2 }); prefs.setSetting('theme', 'dark'); prefs.setSetting('background', '1'); prefs.setSetting('filters', JSON.stringify([{ name: 'F', filter: { minViews: 9, channelDays: 30 } }])); prefs.addImport('f.csv', 'vidiq', { columns: ['k'], rows: [['x']], keyword: 0 }, 5)
   const raw = JSON.stringify(pack(store, null, prefs, '1.9.0', T0)); assert.ok(!/"views":100|T v|Kênh c|fetchedAt|background/.test(raw))
-  const b = unpack('\ufeff' + raw); assert.deepEqual(summary(b), { at: T0, niches: 1, keywords: 2, ideas: 1, follows: 2, scripts: 0, files: 1 }); assert.equal(b.sample, null)
+  const b = unpack('\ufeff' + raw); assert.deepEqual(summary(b), { at: T0, niches: 1, keywords: 2, ideas: 1, follows: 2, scripts: 0, talks: 0, files: 1 }); assert.equal(b.sample, null)
   const t = new Store(':memory:'), tp = new Store(':memory:'); t.createNiche('có sẵn', T0); t.addKeyword('cũ', 'US', 1); tp.setSetting('background', '0'); t.replaceOwn(b.real!, T0); tp.replaceShared(b.shared)
   assert.deepEqual(own(t), own(store)); assert.equal(t.niches().length, 1); assert.equal(t.items(n.id)[0]!.alerts[0]!.target, 500); assert.equal(t.ideas()[0]!.niche, n.id); assert.equal(t.ideas()[0]!.id, i.id); assert.deepEqual(t.follows(), store.follows()); assert.equal(t.queue()[0]!.state, 'cho')
   assert.equal(tp.setting('theme'), 'dark'); assert.equal(tp.setting('background'), '0'); assert.equal(tp.imports()[0]!.rows[0]![0], 'x'); assert.ok(tp.setting('filters')!.includes('channelDays'))
@@ -950,7 +950,7 @@ test('ô Đi nhanh: đủ mọi chữ, không cần dấu, tên bắt đầu b�
 })
 test('biểu tượng: mỗi mục trong menu một hình riêng, không trùng hình của số view hay độ dài', () => {
   const lib = readFileSync(new URL('../src/ui/lib.tsx', import.meta.url), 'utf8'), code = Object.fromEntries([.../const ICONS = \{([^}]*)\}/.exec(lib)![1]!.matchAll(/(\w+): (0x\w+)/g)].map(m => [m[1]!, m[2]!]))
-  const pages = [.../const NAV[^=]*= \[([\s\S]*?)\n\]/.exec(lib)![1]!.matchAll(/\['(\w+)', '/g)].map(m => m[1]!), used = [...pages, 'mat', 'gio', 'lich']; assert.ok(pages.length >= 12); assert.ok(!pages.includes('khoa'))
+  const pages: string[] = [...PAGES], used = [...pages, 'mat', 'gio', 'lich']; assert.ok(pages.length >= 12); assert.ok(!pages.includes('khoa'))
   for (const k of used) assert.ok(code[k], `thiếu hình ${k}`); assert.equal(new Set(used.map(k => code[k])).size, used.length, used.map(k => `${k} ${code[k]}`).join(', '))
 })
 /** Nút hành động nào cũng có biểu tượng đứng trước chữ. Link chữ, tên kênh, thẻ chọn và ô bật tắt thì không tính. */

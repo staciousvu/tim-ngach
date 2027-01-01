@@ -17,7 +17,7 @@ Thư mục `%APPDATA%\TimNgach` (thường là `C:\Users\<tên>\AppData\Roaming\
 |---|---|
 | `data.db` | Dữ liệu khi có key YouTube thật |
 | `mau.db` | Dữ liệu khi chạy bản mẫu. Không bao giờ trộn với `data.db` |
-| `prefs.db` | Phần dùng chung cho cả hai: lựa chọn cá nhân, bộ lọc đã lưu, file CSV đã nhập, số Wikipedia, kết quả AI đã nhớ |
+| `prefs.db` | Phần dùng chung cho cả hai: lựa chọn cá nhân, bộ lọc đã lưu, file CSV đã nhập, số Wikipedia, kết quả AI đã nhớ, các cuộc trò chuyện với AI |
 | `keys.json` | Bốn key chính: `youtube`, `gemini`, `chatgpt`, `claude`, và `duphong` chứa các key dự phòng của từng AI. Key chính nằm đúng chỗ cũ nên bản app trước 1.30 vẫn đọc được. Mã hóa bằng tài khoản Windows, chép sang máy khác không dùng được |
 | `truoc-khi-khoi-phuc.json` | Dữ liệu trước lần khôi phục gần nhất |
 | `*.db-wal`, `*.db-shm` | File phụ của SQLite. **Đừng xóa khi app đang mở** |
@@ -79,6 +79,8 @@ Cả ba file `.db` dùng chung một lược đồ (`SCHEMA` trong [`src/core/db
 | `imported` | id, name, source, at, json | File CSV đã nhập |
 | `wiki` | key, month, json | Bộ nhớ theo tháng. Khóa `bai:`, `tong:`, `tieng:` là Wikipedia; `chia:` là Chia nhỏ ngách; `goiy:` là Chưa biết làm gì; `muoi:` là 10 video để làm |
 | `setting` | k, v | Các lựa chọn, xem dưới |
+| `talk` | id, json | Cuộc trò chuyện với AI, kiểu `Talk` trong `assistant.ts`: tên, lúc hỏi gần nhất, các lượt hỏi đáp, `keep` là các tệp còn gửi kèm. Không tự xóa |
+| `talk_file` | id, talk, name, kind, mime, data | Ảnh và tệp đã đính kèm. Xóa cuộc trò chuyện thì xóa theo, hoàn tác thì lấy lại đủ. Không vào bản sao lưu vì nặng |
 
 Bảng `wiki` xóa hết dòng của tháng cũ mỗi khi ghi dòng của tháng mới. Vì vậy kết quả AI được nhớ tới hết tháng.
 
@@ -124,6 +126,7 @@ Kiểu `Prefs` trong [`src/core/prefs.ts`](../../src/core/prefs.ts). Đọc luô
 | `tone` | `ke` | Giọng kể chọn lần trước khi viết kịch bản |
 | `into` | rỗng | Tiếng chọn lần trước khi dịch kịch bản của video. Rỗng là theo ngôn ngữ của app |
 | `motion` | bật | Hiệu ứng chuyển động |
+| `me` | trống, độ dài Vừa, được đọc | Phần Về bạn: `name`, `about`, `how`, `size` (`ngan`, `vua`, `ky`), `read` là cho AI đọc ngách, ý tưởng, bài viết |
 
 ## Hạn 30 ngày
 
@@ -151,13 +154,14 @@ JSON, kiểu `Backup` trong [`src/core/backup.ts`](../../src/core/backup.ts):
   app: "timngach", format: 1, version: "1.26.0", at: <mili giây>,
   real:   { niches, items, alerts, keywords, follows, queue, ideas, scripts, tellings, points, chats } hoặc null,
   sample: { ...như trên } hoặc null,
-  shared: { settings: { filters, danhcho, dich, theme, canhan }, files: [CSV đã nhập] }
+  shared: { settings: { filters, danhcho, dich, theme, canhan }, files: [CSV đã nhập], talks: [cuộc trò chuyện] }
 }
 ```
 
 - `real` là phần của `data.db`, `sample` là phần của `mau.db`.
 - Đọc file thì đi qua `unpack`: bỏ phần sai, từ chối file lạ. `format` khác 1 thì báo cần cập nhật app.
 - Chỉ tăng `format` khi bản cũ đọc file mới sẽ **hiểu sai**. Thêm trường tùy chọn thì không tăng.
+- `talks` là trường tùy chọn. File không có trường này thì khôi phục không đụng tới các cuộc trò chuyện đang có.
 
 ## Mở dữ liệu ra xem
 

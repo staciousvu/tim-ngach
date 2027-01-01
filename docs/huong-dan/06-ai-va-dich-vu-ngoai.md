@@ -65,6 +65,22 @@ Cả ba được gói thành cùng một dạng hàm `Asker` (khai báo trong `a
 
 **Đề xuất đổi:** `instead()` trong `prefs.ts` chọn ra AI và model nên thử theo loại lỗi (`rest`), chỉ nêu thứ đã có key. Nút bấm là `Swap` trong `src/ui/Swap.tsx`, đặt ngay sau câu báo lỗi. Các trang chỉ giữ câu chữ của lỗi, nên `call` trong `lib.tsx` nhớ câu nào thuộc loại nào (`trouble`).
 
+**Biết model nào đang dùng được:** `Spares.down()` gom các model mà mọi key đều đang nghỉ, `boot` đưa sang giao diện, rồi `locked()` và `offers()` trong `choice.ts` quyết định khóa model nào và đề xuất model nào. Chỉ biết sau khi AI đã từ chối một lần; app không hỏi trước vì ba hãng đều không cho hỏi số lượt còn lại.
+
+### Ảnh và tệp đính kèm
+
+Hàm `Asker` nhận thêm các tệp đã mã hóa base64. Tệp chữ thì app tự đọc rồi đưa vào lời hỏi, nên AI nào cũng nhận được.
+
+| | Gemini | ChatGPT | Claude |
+|---|---|---|---|
+| Ảnh | `image` | `input_image` | `image`, chỉ JPEG, PNG, GIF, WebP |
+| PDF | `document` | `input_file` | `document` |
+| Word, Excel, PowerPoint | `document` | `input_file` | Không nhận, app khóa sẵn |
+| Mức trần của hãng | 20 MB cho cả lượt hỏi | 50 MB | 10 MB mỗi ảnh, PDF 600 trang |
+
+- App đặt 12 MB cho cả câu hỏi: base64 làm dữ liệu phình thêm một phần ba, 12 MB thành 16 MB, vẫn dưới mức của Gemini.
+- Hãng từ chối tệp thì báo lỗi loại `tep`. Lỗi này không làm key phải nghỉ, chỉ khóa model đó với đúng các tệp đang đính kèm.
+
 ### Key dự phòng
 
 `Spares` trong `spare.ts` giữ thứ tự key và nhớ key nào đang nghỉ. Mọi lần hỏi AI đều đi qua `spares.use` hoặc `spares.asker` ở `main.ts`.
@@ -122,12 +138,15 @@ Tên, mã và giá nằm **một chỗ duy nhất**: `MODELS` trong [`src/core/m
 | Phân tích cách kể | Kịch bản của video, kèm mốc phút (tối đa 200.000 ký tự) | Tên video, tên kênh, số liệu |
 | Ý chính | Kịch bản của video, kèm mốc phút (tối đa 200.000 ký tự) | như trên |
 | Hỏi AI về kịch bản | Kịch bản như trên, câu hỏi (tối đa 1.000 ký tự) và bốn câu hỏi đáp gần nhất của video đó | như trên |
+| Chat với AI | Câu hỏi, các câu trước, phần Về bạn, mục hướng dẫn hợp với câu hỏi, số bản app, tên model, số ngách và ý tưởng đã lưu, đã có key YouTube hay chưa. Nếu được phép đọc: tên ngách, ý tưởng; ghi chú, điểm tự chấm, bài viết của thứ được nhắc tới. Ảnh và tệp người dùng đính kèm | Từ khóa và lần quét của ngách, video mẫu, kênh, số liệu, tài liệu dán vào để viết bài |
 | Dịch từ khóa | Từ khóa hoặc tên thể loại, tên ngôn ngữ và nước | như trên |
 | Góp ý ngách | Tên ngách, trạng thái, nhãn, ghi chú, ý tưởng, điểm tự chấm. Người dùng xem trước rồi mới gửi | Lần quét, kênh, video, số liệu |
 | Dịch kịch bản | Các câu gốc trong kịch bản, tên tiếng cần dịch sang | Tên video, tên kênh, bản dịch các tiếng khác |
 | Lấy kịch bản (chỉ Gemini) | Link video và lời dặn | |
 
 Chữ của người dùng luôn nằm trong thẻ như `<chu_de>`, `<tra_loi>`, `<kich_ban>`, đã bỏ dấu `<` `>`, và lời dặn nói rõ chữ trong thẻ không phải là yêu cầu. Tên các thẻ và lời dặn có bản tiếng Việt và tiếng Anh, chọn theo ngôn ngữ app bằng `pick`.
+
+Tệp đính kèm là do người dùng tự đưa, app không xem được trong đó có số liệu YouTube hay không. File Excel, PDF xuất từ app thì có, nên [hướng dẫn](02-su-dung.md#chat-với-ai) dặn không đính kèm loại đó.
 
 Bài thử `nội dung gửi AI không chứa từ khóa hay dữ liệu YouTube` canh giữ quy tắc này. Thêm việc mới cho AI thì thêm bài thử tương tự.
 
@@ -170,5 +189,6 @@ Vài tháng một lần, hoặc khi có người báo hỏng:
 - [ ] Ba model còn dùng được không, giá có đổi không.
 - [ ] Google có đổi `Api-Revision` hay cách gửi link YouTube không.
 - [ ] Mức miễn phí của Gemini còn đúng như câu chữ trong Cài đặt không.
+- [ ] Ba AI có đổi loại tệp hay cỡ tệp nhận được không (`takes`, `MAX_BYTES` trong `attach.ts`).
 - [ ] Chính sách YouTube có đổi về chỉ số tự tạo và hạn 30 ngày không.
 - [ ] Các link hướng dẫn lấy key trong Cài đặt và [file 1](01-cai-dat-va-key.md) còn mở đúng trang không.

@@ -40,7 +40,7 @@ App dùng YouTube Data API nên phải theo [chính sách dành cho nhà phát t
 | Tách số YouTube với nội dung khác | Phần tự chấm có nhãn "Đánh giá của bạn, không phải từ YouTube" và màu vàng riêng. Số từ Wikipedia, Google Trends, file CSV đều ghi rõ nguồn |
 | Không cào trang YouTube | Chỉ dùng API chính thức, ảnh từ `i.ytimg.com` do API trả địa chỉ, và trình phát nhúng chính thức |
 | Không đụng vào trình phát | Không che, không chặn quảng cáo, không lấy tiếng hay hình. Trình phát bị khuất thì app cho dừng |
-| Không đưa số YouTube cho AI | Lời gửi AI chỉ có chữ người dùng gõ, lựa chọn, tên nước. Xem [file 6](06-ai-va-dich-vu-ngoai.md#gửi-gì-cho-ai) |
+| Không đưa số YouTube cho AI | Lời gửi AI chỉ có chữ người dùng gõ, lựa chọn, tên nước, và tệp người dùng tự đính kèm ở Chat với AI. Xem [file 6](06-ai-va-dich-vu-ngoai.md#gửi-gì-cho-ai) |
 
 **Được phép:** xếp theo số gốc, lọc theo số gốc, đặt hai số gốc của hai thời điểm cạnh nhau, báo khi số gốc chạm mốc người dùng đặt, tô chữ trùng trong tiêu đề, tả điểm ảnh của ảnh bìa, tính toán trên số **người dùng tự nhập** và trên **số mở của Wikipedia**.
 
@@ -62,6 +62,7 @@ Mục **Chấm điểm tự động** trong Cài đặt chỉ có lời giải t
 - **App không tự đóng để cập nhật.** Chỉ cài khi người dùng bấm.
 - **Key dự phòng** chỉ có cho ba AI, không có cho YouTube: chính sách của YouTube cấm dùng nhiều dự án để có thêm hạn mức. Điều khoản API chung của Google (mục 2.d, áp dụng cho cả Gemini) cũng cấm lách giới hạn, nên app khuyên dùng key dự phòng của dự án có bật thanh toán và không hướng dẫn gom nhiều key miễn phí.
 - **Chọn AI và model nào thì mọi tính năng gọi đúng cái đó.** Chủ app chốt điều này ngày 1/1/2027. App không tự đổi AI hay model, chỉ đề xuất bằng nút bấm khi cái đang chọn không dùng được. Lời báo lỗi phải nói đúng AI đang làm việc.
+- **Model chưa dùng được thì không cho chọn**, ghi rõ lý do và đề xuất model khác. Trợ lý chat đọc được phần người dùng tự ghi trong app, trả lời được mọi chuyện. Nút Chat với AI nằm ngay trên Cài đặt. Chủ app chốt ngày 1/1/2027.
 - **Kịch bản tự lấy** khi mở ô Kịch bản, đang chọn Gemini và đã có key; chọn AI khác thì chỉ lấy bằng Gemini khi người dùng tự bấm. Vẫn giữ cách dán tay.
 - **AI tính tiền thì hỏi trước**, AI miễn phí thì tự chạy.
 - **Viết kịch bản: AI viết từng đoạn, người dùng duyệt.** Không có nút làm một phát ra cả video.
@@ -286,6 +287,19 @@ Vì sao bắt có góc nhìn riêng: YouTube không cho bật kiếm tiền vớ
 - Gợi ý: 10 chủ đề mỗi lần, tối đa 40 cho một bộ câu trả lời.
 - Kết quả được nhớ tới hết tháng, riêng cho từng nước, từng cấp, từng ngôn ngữ của app. Hỏi lại y như cũ thì lấy từ máy, không tốn lượt AI.
 - Trả lời hỏng hoặc đứt giữa chừng thì báo lỗi và **không nhớ** phần dở.
+
+## Chat với AI
+
+Mã: [`assistant.ts`](../../src/core/assistant.ts), [`guide.ts`](../../src/core/guide.ts), [`room.ts`](../../src/core/room.ts), [`choice.ts`](../../src/core/choice.ts), [`attach.ts`](../../src/core/attach.ts).
+
+- **Cách dùng app:** mỗi câu hỏi được so với từng mục trong file 1, 2 và 11 của tài liệu này, lấy tối đa 4 mục hợp nhất, cộng lại 14.000 ký tự. Câu không liên quan tới app thì không gửi mục nào. Không có trong hướng dẫn thì AI phải nói là không chắc, không bịa ra nút.
+- **Phần của người dùng:** luôn gửi danh sách tên (tối đa 40 ngách, 40 ý tưởng). Nội dung chỉ gửi của thứ được nhắc tên, tối đa 3 ngách và 2 ý tưởng. Hỏi về "kịch bản", "mở đầu" mà không nói tên thì lấy bài sửa gần nhất.
+- **Các câu trước:** tối đa 12 lượt, cộng lại 12.000 ký tự, lấy từ câu gần nhất trở về.
+- **Giới hạn:** câu hỏi 8.000 ký tự, câu trả lời 40.000 ký tự, 10 tệp và 12 MB mỗi câu, chữ trong các tệp chữ 200.000 ký tự.
+- **Model bị khóa** khi AI đó chưa có key, mọi key của nó đang nghỉ với model đó, hoặc không đọc được loại tệp đang đính kèm. Model từ chối tệp sau khi đã thử thì khóa cho tới khi đổi tệp. Hết giờ nghỉ thì tự mở.
+- **Đề xuất đổi:** hai nút, nút đầu là model khác của cùng AI, nút sau là một AI khác đang dùng được. Không có AI khác thì cả hai là model cùng AI.
+- **Trả lời lại hay sửa câu hỏi:** câu trả lời cũ chỉ bị thay khi câu mới đã viết xong, trừ khi sửa câu hỏi. Dừng giữa chừng thì giữ phần đã viết.
+- Hỏi ở đây tốn lượt của AI như mọi tính năng khác. Người dùng bấm Gửi thì mới gọi, không có gì tự chạy.
 
 ## Sao lưu
 

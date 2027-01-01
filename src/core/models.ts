@@ -32,4 +32,6 @@ export const cleanModels = (x: any): Record<Ai, string> => ({ gemini: modelOf('g
 /** Số đô la cho một lần hỏi. */
 export const costOf = (m: Model, sent: number, back: number) => (sent * m.sent + back * m.back) / 1e6
 export const noModel = (m: Model) => new AppError('key', tr`Key này chưa dùng được ${m.name}. Chọn model khác trong Cài đặt.`, 'model')
+/** Model không đọc được tệp đính kèm. Lỗi nằm ở tệp, không phải ở key. */
+export const noFile = (m: Model) => new AppError('input', tr`${m.name} không đọc được tệp đính kèm. Bỏ tệp đó, hoặc đổi sang model khác.`, 'tep')
 export const needPay = (m: Model) => new AppError('quota', tr`${m.name} không có mức miễn phí. Bật thanh toán cho key trong Google AI Studio, hoặc chọn model khác trong Cài đặt.`, 'tien')

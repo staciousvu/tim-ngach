@@ -31,6 +31,8 @@
 - Bộ cài không có chữ ký số.
 - Giao diện chỉ có tiếng Việt và tiếng Anh. Kịch bản của video và bài bạn tự viết thì dịch được sang 20 tiếng của 30 nước trong app.
 - AI viết kịch bản không tra mạng, chỉ viết theo trí nhớ và tài liệu bạn dán vào. Vì vậy mới có phần Chỗ cần kiểm tra.
+- Trợ lý chat không tra mạng, không xem số liệu YouTube trong app và không tự bấm gì giúp bạn. Claude không đọc được Word, Excel, PowerPoint.
+- App chỉ biết một model hết lượt sau khi model đó từ chối một lần, vì các hãng không cho hỏi trước số lượt còn lại.
 - Cửa sổ hẹp tới mức bảng phải cuộn ngang thì tên cột không đứng yên khi cuộn dọc. Dạng lưới không bị.
 
 ## Điểm cần để mắt
@@ -105,3 +107,4 @@ Chưa cái nào được duyệt để dựng. Trước khi làm phải hỏi l�
 | 1.30.0 | Lấy kịch bản từ menu ba chấm, key dự phòng cho ba AI |
 | 1.31.0 | Hộp Kịch bản bốn thẻ (tìm chữ, song song, tải về, ý chính, hỏi AI, viết bài từ mẫu), hiện từng bước đang làm, gọi đúng AI và model đã chọn, nút nào cũng có biểu tượng |
 | 1.32.0 | Dịch kịch bản của video sang 20 tiếng, mỗi tiếng một bản riêng, xem song ngữ trong hộp Kịch bản |
+| 1.33.0 | Trang Chat với AI, nhóm Về bạn trong Cài đặt, đính kèm ảnh và tệp, khóa model chưa dùng được kèm lý do |

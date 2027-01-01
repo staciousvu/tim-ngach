@@ -6,6 +6,7 @@ Dành cho người dùng app. Tên nút viết đúng như trên màn hình ti�
 - [Quy trình gợi ý từ đầu tới cuối](#quy-trình-gợi-ý-từ-đầu-tới-cuối)
 - Khám phá: [Dành cho bạn](#dành-cho-bạn), [Tìm ngách](#tìm-ngách), [Danh sách chờ](#danh-sách-chờ), [Từ khóa](#từ-khóa), [Độ bền chủ đề](#độ-bền-chủ-đề), [So nước](#so-nước), [Soi kênh](#soi-kênh), [Kênh theo dõi](#kênh-theo-dõi), [Tìm trong kho](#tìm-trong-kho)
 - Quản lý: [Ngách đã lưu](#ngách-đã-lưu), [Ý tưởng video](#ý-tưởng-video), [Viết kịch bản](#viết-kịch-bản), [Thử ảnh bìa](#thử-ảnh-bìa)
+- Trợ lý: [Chat với AI](#chat-với-ai)
 - Hộp và khung dùng chung: [bảng kết quả](#bảng-kết-quả-và-bộ-lọc), [dấu ba chấm](#dấu-ba-chấm-cạnh-mỗi-video), [xem ảnh bìa và video](#xem-ảnh-bìa-và-video), [kịch bản](#kịch-bản), [Video tương tự](#video-tương-tự), [bình luận](#đọc-bình-luận), [Chia nhỏ ngách](#chia-nhỏ-ngách), [Chưa biết làm gì](#chưa-biết-làm-gì-và-ghép-ngách), [10 video để làm](#10-video-để-làm)
 - [Phím tắt](#phím-tắt)
 
@@ -13,7 +14,7 @@ Cài app, lấy key và trang Cài đặt nằm ở [file 1](01-cai-dat-va-key.m
 
 ## Làm quen với màn hình
 
-- **Menu trái** có hai nhóm: Khám phá (tìm) và Quản lý (cất giữ, làm tiếp), và **Cài đặt** luôn nằm ở đáy, cửa sổ nhỏ cũng thấy. Nút ở góc trên thu gọn menu còn biểu tượng; app nhớ lựa chọn này.
+- **Menu trái** có hai nhóm: Khám phá (tìm) và Quản lý (cất giữ, làm tiếp), còn **Chat với AI** và **Cài đặt** luôn nằm ở đáy, cửa sổ nhỏ cũng thấy. Nút ở góc trên thu gọn menu còn biểu tượng; app nhớ lựa chọn này.
 - **Ô Đi nhanh tới…** ở giữa thanh tiêu đề (hoặc phím Ctrl+K): xem [Đi nhanh](#đi-nhanh).
 - **Con số cạnh tên trang:** ở Danh sách chờ là số mục còn đợi; ở Kênh theo dõi và Ngách đã lưu là số video mới chưa xem.
 - **Dòng dưới cùng** nhắc trang đang mở dùng để làm gì.
@@ -309,6 +310,51 @@ Cho lúc đã có chủ đề mà chưa biết video đầu tiên nói về cái
 
 **Thêm video khác** xin thêm, tối đa 40 cho một chủ đề. Video đã có trong Ý tưởng thì ghi rõ và không chọn lại được. Kết quả được nhớ tới hết tháng.
 
+## Chat với AI
+
+Nút ở đáy menu trái, ngay trên Cài đặt. Nhắn tin với AI như ở ChatGPT, Claude hay Gemini: hỏi cách dùng app, nhờ góp ý ngách và bài bạn đang viết, hoặc hỏi bất kỳ chuyện gì. Cần ít nhất một key AI.
+
+**Hỏi và xem trả lời**
+
+- Gõ câu hỏi rồi bấm **Gửi** hoặc Enter. Shift + Enter để xuống dòng. Chưa biết hỏi gì thì bấm một câu có sẵn.
+- Trong lúc chờ, app ghi từng việc đang làm: đã đọc mục hướng dẫn nào, ngách nào, tệp nào, AI đã nhận câu hỏi chưa, viết được bao nhiêu chữ, còn khoảng bao lâu. Chữ hiện ra dần.
+- **Dừng** thì phần đã viết được giữ lại. Chuyển sang trang khác, AI vẫn trả lời tiếp và app báo khi xong. Hỏi hai cuộc cùng lúc được.
+- Dưới câu trả lời ghi model nào đã trả lời và đã đọc những gì. Có nút **Sao chép**, **Trả lời lại**, **Sửa câu hỏi**. Hai nút sau chỉ có ở câu gần nhất và thay câu trả lời cũ.
+- Câu trả lời nhắc tới trang nào của app thì có nút mở thẳng trang đó.
+
+**Đổi AI, đổi model**
+
+Bấm tên model ở ngay ô nhắn tin. Đổi ở đây thì cả app dùng model đó, giống như đổi trong Cài đặt.
+
+- Model chưa dùng được thì bị khóa, mờ đi, ghi rõ lý do: chưa có key, hết lượt hôm nay, hết tiền, không đọc được tệp đang đính kèm.
+- Model đang chọn bị khóa thì app hiện nút **Đổi sang …** với model dùng được. App không tự đổi.
+- Vừa nạp tiền hay vừa bật thanh toán thì bấm **Cho thử lại** trong danh sách để mở khóa.
+
+**Gửi ảnh và tệp**
+
+Bấm **Thêm tệp**, kéo thả vào trang, hoặc dán ảnh bằng Ctrl+V. Tối đa 10 tệp, cộng lại 12 MB cho một câu hỏi.
+
+| | Gemini | ChatGPT | Claude |
+|---|---|---|---|
+| Ảnh | Có | Có | Có |
+| PDF | Có | Có | Có |
+| Tệp chữ: txt, md, csv, srt, json… | Có | Có | Có |
+| Word, Excel, PowerPoint | Có | Có | Không |
+
+Tệp đã thêm được gửi kèm mọi câu hỏi sau đó của cuộc trò chuyện, cho tới khi bạn bấm dấu × để bỏ ra. Tệp nặng thì tốn lượt hoặc tốn tiền nhiều hơn, nên bỏ ra khi không cần nữa.
+
+Đừng đính kèm file Excel hay PDF xuất từ app: trong đó có số liệu YouTube, mà số liệu đó không được đưa cho AI.
+
+**AI biết gì về bạn**
+
+- Nút **Đọc ngách, ý tưởng** ở ô nhắn tin: đang bật thì AI biết tên các ngách, ý tưởng bạn đã lưu, và đọc ghi chú hoặc bài viết khi câu hỏi nhắc tới. Bấm để tắt.
+- AI không thấy view, sub, kênh hay video của YouTube trong app, nên không hỏi được kiểu "video nào nhiều view nhất". Câu đó thì xem thẳng ở trang Tìm ngách.
+- Tên bạn, kênh của bạn, cách bạn muốn được trả lời: ghi ở [Cài đặt, Về bạn](01-cai-dat-va-key.md#về-bạn).
+
+**Các cuộc trò chuyện** nằm ở cột bên trái, mới nhất đứng đầu. Dấu ba chấm để **Đổi tên** hoặc **Xóa**, xóa nhầm thì bấm **Hoàn tác**. Từ 9 cuộc trở lên có ô tìm. Cửa sổ nhỏ thì cột này thu vào nút **Các cuộc trò chuyện**.
+
+AI có thể trả lời sai. Chuyện tiền bạc, luật, chính sách YouTube thì kiểm tra lại ở nguồn gốc.
+
 ## Đi nhanh
 
 Bấm **Ctrl+K** ở bất kỳ trang nào, hoặc bấm ô **Đi nhanh tới…** trên thanh tiêu đề.
@@ -331,6 +377,9 @@ Bấm **Ctrl+K** ở bất kỳ trang nào, hoặc bấm ô **Đi nhanh tới…
 | Khung xem ảnh | + − | Phóng to, thu nhỏ |
 | Khung xem video | Phím cách | Phát, dừng |
 | Gợi ý khi gõ từ khóa | ↑ ↓ Enter Esc | Chọn dòng, điền vào ô, đóng danh sách |
+| Chat với AI | Enter | Gửi câu hỏi |
+| | Shift + Enter | Xuống dòng |
+| | Ctrl + V | Dán ảnh hoặc tệp vào câu hỏi |
 | Biểu đồ Wikipedia | ← → Home End | Xem từng tháng, về đầu, về cuối |
 | Mọi hộp | Esc | Đóng |
 | Danh sách trong menu ba chấm | ↑ ↓ | Chọn mục |

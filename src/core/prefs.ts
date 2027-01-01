@@ -5,8 +5,15 @@ import type { Duration, Order, Rest, Unseen } from './types.ts'
 import { type Lang, LANG_NAME, locale, tr } from './lang.ts'
 import { TONGUES } from './tongue.ts'
 
-export const PAGES = ['danhcho', 'tim', 'hangcho', 'tukhoa', 'doben', 'nuoc', 'kenh', 'theodoi', 'kho', 'luu', 'ytuong', 'thuanh', 'caidat'] as const
+export const PAGES = ['danhcho', 'tim', 'hangcho', 'tukhoa', 'doben', 'nuoc', 'kenh', 'theodoi', 'kho', 'luu', 'ytuong', 'thuanh', 'hoi', 'caidat'] as const
 export type Page = typeof PAGES[number]
+/** Tên trong hai bảng này là tiếng Việt, chỗ hiện ra thì tra bằng trs (trang) và tr (nhóm cài đặt). */
+export const PAGE_NAME: Record<Page, string> = { danhcho: 'Dành cho bạn', tim: 'Tìm ngách', hangcho: 'Danh sách chờ', tukhoa: 'Từ khóa', doben: 'Độ bền chủ đề', nuoc: 'So nước', kenh: 'Soi kênh', theodoi: 'Kênh theo dõi', kho: 'Tìm trong kho', luu: 'Ngách đã lưu', ytuong: 'Ý tưởng video', thuanh: 'Thử ảnh bìa', hoi: 'Chat với AI', caidat: 'Cài đặt' }
+export const PART_NAME = { chung: 'Chung', veban: 'Về bạn', tim: 'Tìm kiếm', bao: 'Thông báo', key: 'API key', dulieu: 'Dữ liệu', chamdiem: 'Chấm điểm tự động', gioithieu: 'Giới thiệu' }
+export type SettingsPart = keyof typeof PART_NAME
+/** Người dùng tự giới thiệu để trợ lý trả lời hợp ý. how: muốn được trả lời thế nào. size: độ dài câu trả lời. read: cho trợ lý đọc ngách, ý tưởng và bài đang viết. */
+export interface Me { name: string; about: string; how: string; size: 'ngan' | 'vua' | 'ky'; read: boolean }
+export const NOBODY: Me = { name: '', about: '', how: '', size: 'vua', read: true }
 export interface ScanOptions { countries: string[]; days: number; durations: Duration[]; order: Order }
 /** Thế nào là kênh mới, nhỏ, view cao. null là không đặt mốc đó. */
 export interface NewChannel { subs: number | null; views: number | null; months: number }
@@ -14,7 +21,7 @@ export interface NewChannel { subs: number | null; views: number | null; months:
 export interface Tell { goal: boolean; follow: boolean; niche: boolean; quiet: boolean; from: number; to: number }
 /** Lựa chọn cá nhân trong Cài đặt. */
 /** update: app tự kiểm tra và tải bản mới. script: kiểu xem kịch bản: đoạn văn, theo phút, hoặc bản gốc và bản dịch song song. motion: hiệu ứng chuyển động. lang: ngôn ngữ của app. tone: giọng kể chọn lần trước khi viết kịch bản. into: tiếng chọn lần trước khi dịch kịch bản của video, rỗng là theo ngôn ngữ của app. models: model đã chọn của từng AI. */
-export interface Prefs { lang: Lang; scan: ScanOptions; fresh: NewChannel; start: Page; hidden: Page[]; tell: Tell; update: boolean; script: 'doan' | 'phut' | 'song'; ai: Ai; models: Record<Ai, string>; motion: boolean; tone: Tone; into: string }
+export interface Prefs { lang: Lang; scan: ScanOptions; fresh: NewChannel; start: Page; hidden: Page[]; tell: Tell; update: boolean; script: 'doan' | 'phut' | 'song'; ai: Ai; models: Record<Ai, string>; motion: boolean; tone: Tone; into: string; me: Me }
 /** AI chọn được trong Cài đặt. Chọn cái nào thì mọi việc cần AI đều gọi đúng cái đó. Riêng link YouTube thì chỉ Gemini đọc được, xem linkModel. */
 export const AIS = ['gemini', 'chatgpt', 'claude'] as const
 export type Ai = typeof AIS[number]
@@ -32,11 +39,11 @@ export const MONTHS = [1, 3, 6, 12, 24, 36]
 export const DEFAULTS: Prefs = {
   lang: 'vi',
   scan: { countries: ['US'], days: 30, durations: ['medium', 'long'], order: 'viewCount' }, fresh: { subs: 10_000, views: 50_000, months: 12 },
-  start: 'danhcho', hidden: [], tell: { goal: true, follow: true, niche: true, quiet: false, from: 22, to: 7 }, update: true, script: 'doan', ai: 'gemini', models: DEFAULT_MODEL, motion: true, tone: 'ke', into: '',
+  start: 'danhcho', hidden: [], tell: { goal: true, follow: true, niche: true, quiet: false, from: 22, to: 7 }, update: true, script: 'doan', ai: 'gemini', models: DEFAULT_MODEL, motion: true, tone: 'ke', into: '', me: NOBODY,
 }
 /** Đọc lựa chọn đã lưu, chỗ nào thiếu hoặc sai thì dùng mặc định. */
 export function cleanPrefs(x: any): Prefs {
-  const d = DEFAULTS, one = <T,>(v: unknown, list: readonly T[], or: T): T => list.includes(v as T) ? v as T : or, yes = (v: unknown, or: boolean) => typeof v === 'boolean' ? v : or
+  const d = DEFAULTS, one = <T,>(v: unknown, list: readonly T[], or: T): T => list.includes(v as T) ? v as T : or, yes = (v: unknown, or: boolean) => typeof v === 'boolean' ? v : or, text = (v: unknown, max: number) => typeof v === 'string' ? v.slice(0, max) : ''
   const num = (v: unknown, or: number | null) => v === null ? null : typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(Math.round(v), 1e12) : or
   const some = <T,>(v: unknown, list: readonly T[], or: T[]): T[] => Array.isArray(v) ? list.filter(i => v.includes(i)) : or
   const start = one(x?.start, PAGES, d.start), durations = some(x?.scan?.durations, ['medium', 'long'] as Duration[], d.scan.durations), codes = COUNTRIES.map(c => c.code)
@@ -50,6 +57,7 @@ export function cleanPrefs(x: any): Prefs {
     start, hidden: some(x?.hidden, PAGES, []).filter(p => p !== start && p !== 'caidat'),
     tell: { goal: yes(x?.tell?.goal, d.tell.goal), follow: yes(x?.tell?.follow, d.tell.follow), niche: yes(x?.tell?.niche, d.tell.niche), quiet: yes(x?.tell?.quiet, d.tell.quiet), from, to: to === from ? (from + 1) % 24 : to },
     update: yes(x?.update, d.update), script: one(x?.script, ['doan', 'phut', 'song'] as const, d.script), ai: one(x?.ai, AIS, d.ai), models: cleanModels(x?.models), motion: yes(x?.motion, d.motion), tone: one(x?.tone, Object.keys(TONES) as Tone[], d.tone), into: one(x?.into, ['', ...TONGUES] as string[], d.into),
+    me: { name: text(x?.me?.name, 60), about: text(x?.me?.about, 2000), how: text(x?.me?.how, 1000), size: one(x?.me?.size, ['ngan', 'vua', 'ky'] as const, d.me.size), read: yes(x?.me?.read, d.me.read) },
   }
 }
 

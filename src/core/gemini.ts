@@ -1,7 +1,8 @@
 import type { Store } from './db.ts'
 import type { Asker } from './ai.ts'
 import type { Wait } from './spare.ts'
-import { DEFAULT_MODEL, type Model, modelOf, needPay, noModel } from './models.ts'
+import { forGemini } from './attach.ts'
+import { DEFAULT_MODEL, type Model, modelOf, needPay, noFile, noModel } from './models.ts'
 import { type Line, type Script, sentences, SKIPPED, weigh } from './script.ts'
 import { AppError, type Rest } from './types.ts'
 import { dayTime, tr } from './lang.ts'
@@ -32,7 +33,7 @@ function fault(status: number, code: string, message: string, whole = ''): Fault
   if (code === 'quota_exceeded' || (status === 429 || code === 'resource_exhausted') && /per.?day/i.test(whole)) return { ...stop('quota', tr`Key Gemini đã hết lượt của hôm nay. Google mở lại lúc ${dayTime(nextReset(Date.now()))}. Cần dùng ngay thì đổi model, hoặc thêm key dự phòng trong Cài đặt.`, 'ngay'), pay: true }
   if ([408, 429, 500, 503, 504].includes(status) || !status && /exhausted|rate_limit|unavailable|timeout|deadline|overloaded|internal/.test(code)) return { kind: 'busy', error: new AppError('slow', tr('Gemini đang bận. Đợi một lát rồi thử lại.'), status === 429 || /exhausted|rate_limit/.test(code) ? 'phut' : undefined), pay: /free.?tier/i.test(whole) }
   if (code === 'failed_precondition') return stop('other', message ? tr`Google chưa cho dùng Gemini với key này. Google báo: ${message}` : tr('Google chưa cho dùng Gemini với key này.'), 'sai')
-  if (status === 400) return { kind: 'shape', error: new AppError('other', message ? tr`Gemini không đọc được video này. Video riêng tư hoặc không công khai thì không lấy được. Google báo: ${message}` : tr('Gemini không đọc được video này. Video riêng tư hoặc không công khai thì không lấy được.')) }
+  if (status === 400 || status === 413) return { kind: 'shape', error: new AppError('other', message ? tr`Gemini không đọc được video này. Video riêng tư hoặc không công khai thì không lấy được. Google báo: ${message}` : tr('Gemini không đọc được video này. Video riêng tư hoặc không công khai thì không lấy được.')) }
   return stop('other', tr`Gemini trả về lỗi ${status || code}. Thử lại sau.`)
 }
 const lost = (late = false) => stop('network', late ? tr('Gemini trả lời quá lâu. Thử lại.') : tr('Mất kết nối tới Gemini. Kiểm tra mạng rồi thử lại.')), unread = () => stop('other', tr('Gemini trả lời không đọc được. Thử lại.'))
@@ -57,8 +58,8 @@ const words = (r: any): string => (r.steps ?? []).filter((s: any) => s?.type ===
 export async function checkGemini(key: string, http: typeof fetch): Promise<void> { try { await send(key, 'models?pageSize=1', null, http) } catch (e) { throw clean(e) } }
 const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
 /** Hỏi Gemini một câu chỉ có chữ, nhận về JSON theo khuôn, viết tới đâu báo tới đó qua show. job là tên việc đang nhờ, để lời báo lỗi nói đúng việc đó. */
-export const askGemini = (key: string, http: typeof fetch, wait: Wait = sleep, job = 'dịch', model?: string): Asker => async (system, prompt, schema, _spent, show) => {
-  const m = modelOf('gemini', model), body = { model: m.id, store: false, stream: true, system_instruction: system, generation_config: { thinking_level: 'low' }, input: [{ type: 'text', text: prompt }],
+export const askGemini = (key: string, http: typeof fetch, wait: Wait = sleep, job = 'dịch', model?: string): Asker => async (system, prompt, schema, _spent, show, files = []) => {
+  const m = modelOf('gemini', model), body = { model: m.id, store: false, stream: true, system_instruction: system, generation_config: { thinking_level: 'low' }, input: [...files.map(forGemini), { type: 'text', text: prompt }],
     response_format: { type: 'text', mime_type: 'application/json', schema: JSON.parse(JSON.stringify(schema, (k, v) => k === 'additionalProperties' ? undefined : v)) } }
   for (let tries = 0; ;) {
     try {
@@ -67,6 +68,7 @@ export const askGemini = (key: string, http: typeof fetch, wait: Wait = sleep, j
     } catch (e) {
       const f = e as Fault; if (f.none) throw noModel(m); if (f.pay && !m.free) throw needPay(m)
       if (f.kind === 'busy' && tries < WAITS.length) { await wait(WAITS[tries++]!, f.error); continue }
+      if (f.kind === 'shape' && files.length) throw noFile(m)
       throw f.kind === 'blocked' || f.kind === 'shape' ? new AppError('other', tr`Gemini không ${tr(job)} được phần này. Thử lại.`) : clean(e)
     }
   }

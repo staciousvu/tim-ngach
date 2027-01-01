@@ -12,7 +12,8 @@ export interface Moved { ai: Ai; from: number; to: number; why: Rest }
 /** why: lỗi khiến phải đợi. Còn key khác và lỗi là tại key này thì không đợi mà ném lại lỗi đó. */
 export type Wait = (ms: number, why?: unknown) => Promise<void>
 const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
-const blame = (e: unknown) => e instanceof AppError ? e.rest : undefined
+/** Lỗi tại key hay model thì mới đổi key. Lỗi tại tệp đính kèm thì key nào cũng vậy. */
+const blame = (e: unknown) => e instanceof AppError && e.rest !== 'tep' ? e.rest : undefined
 
 /** Dùng key đầu danh sách; key đó hết lượt, hết tiền hoặc bị từ chối thì sang key kế, có lượt lại thì quay về. Chỉ nhớ trong lúc app mở: mở lại app thì thử lại từ key đầu. */
 export class Spares {
@@ -23,6 +24,13 @@ export class Spares {
   private lay(key: string, model: string, why: Rest) { const now = this.clock(); this.beds.set(`${model} ${key}`, { why, model, until: why === 'ngay' ? nextReset(now) : now + (why === 'phut' ? MIN : why === 'tien' ? 60 * MIN : 10 * MIN) }) }
   /** Tình trạng của một key để hiện trong Cài đặt. null là đang dùng được. */
   state(key: string): Resting | null { return [...this.beds].filter(([k, r]) => k.endsWith(` ${key}`) && r.until > this.clock()).map(([, r]) => r).sort((a, b) => b.until - a.until)[0] ?? null }
+  /** Vì sao một model không dùng được lúc này: mọi key của AI đó đều đang nghỉ. null là còn key dùng được. Key bị từ chối thì hỏng với mọi model; hết tiền cũng vậy, trừ Gemini vì còn model miễn phí. */
+  down(ai: Ai, model: string, keys: string[]): Resting | null {
+    const now = this.clock(), beds = keys.map(key => [...this.beds].filter(([k, r]) => k.endsWith(` ${key}`) && r.until > now && (r.model === model || r.why === 'sai' || r.why === 'tien' && ai !== 'gemini')).map(([, r]) => r).sort((a, b) => b.until - a.until)[0])
+    return beds.length && beds.every(b => b) ? beds.sort((a, b) => a!.until - b!.until)[0]! : null
+  }
+  /** Quên hết các key đang nghỉ để thử lại ngay, khi người dùng vừa nạp tiền hoặc đổi cài đặt ở trang của AI. */
+  wake() { this.beds.clear(); this.changed(null) }
   forget(key: string) { for (const k of [...this.beds.keys()]) if (k.endsWith(` ${key}`)) this.beds.delete(k) }
   async use<T>(ai: Ai, model: string, keys: string[], job: (key: string, wait: Wait) => Promise<T>): Promise<T> {
     const awake = keys.filter(k => !this.bed(k, model)), line = awake.length ? awake : [...keys].sort((a, b) => this.bed(a, model)!.until - this.bed(b, model)!.until) // mọi key đều đang nghỉ thì vẫn thử, biết đâu bạn vừa nạp tiền

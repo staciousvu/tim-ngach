@@ -1,3 +1,4 @@
+import { cleanTalks, type Talk } from './assistant.ts'
 import { SOURCES } from './csv.ts'
 import type { Store } from './db.ts'
 import { packFilter, type StoredFilter } from './filters.ts'
@@ -16,7 +17,7 @@ import { tr } from './lang.ts'
 export interface Own { niches: Niche[]; items: [number, string, string][]; alerts: Omit<Alert, 'id'>[]; keywords: { text: string; country: string; at: number }[]; follows: string[]; queue: unknown[]; ideas: Idea[]; scripts?: Saved[]; tellings?: [video: string, Telling][]; points?: [video: string, Point[]][]; chats?: [video: string, Chat[]][] }
 /** Kịch bản của một video. */
 export interface Saved extends Script { video: string }
-export interface Shared { settings: Record<string, string>; files: { name: string; source: string; at: number; json: string }[] }
+export interface Shared { settings: Record<string, string>; files: { name: string; source: string; at: number; json: string }[]; talks?: Talk[] }
 /** real: phần làm với key thật. sample: phần làm trong bản mẫu. null: máy chưa có phần đó. */
 export interface Backup { app: 'timngach'; format: 1; version: string; at: number; real: Own | null; sample: Own | null; shared: Shared }
 /** Các lựa chọn được đem theo. Chạy nền và thư mục sao lưu là chuyện riêng của từng máy nên không đem theo. */
@@ -29,10 +30,10 @@ export const own = (s: Store): Own => ({
 export const empty = (o: Own | null) => !o || !(o.niches.length || o.keywords.length || o.follows.length || o.ideas.length || o.queue.length || o.scripts?.length)
 export function pack(real: Store | null, sample: Store | null, prefs: Store, version: string, at: number): Backup {
   const settings = Object.fromEntries(CARRY.flatMap(k => { const v = prefs.setting(k) ?? (k === 'canhan' ? '{}' : null); return v === null ? [] : [[k, v]] }))
-  return { app: 'timngach', format: 1, version, at, real: real && own(real), sample: sample && own(sample), shared: { settings, files: prefs.rawImports() } }
+  return { app: 'timngach', format: 1, version, at, real: real && own(real), sample: sample && own(sample), shared: { settings, files: prefs.rawImports(), talks: cleanTalks(prefs.talks()) } }
 }
 /** Chưa có gì của người dùng thì không tự sao lưu, để không đẩy mất các bản cũ còn dữ liệu. */
-export const worthSaving = (b: Backup) => !empty(b.real) || !empty(b.sample) || b.shared.files.length > 0 || !!b.shared.settings.filters
+export const worthSaving = (b: Backup) => !empty(b.real) || !empty(b.sample) || b.shared.files.length > 0 || !!b.shared.settings.filters || !!b.shared.talks?.length
 
 const bad = () => new AppError('input', tr('File này không phải bản sao lưu của Creator Manager, hoặc đã bị hỏng.'))
 const list = (v: unknown): any[] => Array.isArray(v) ? v : [], when = (v: unknown) => typeof v === 'number' && v > 0 ? v : 0
@@ -76,10 +77,10 @@ export function unpack(raw: string): Backup {
   if (b.format !== 1) throw new AppError('input', tr('Bản sao lưu này do phiên bản app mới hơn tạo ra. Cập nhật app rồi khôi phục lại.'))
   const files = list(b.shared?.files).filter(f => { try { const t = JSON.parse(f.json); return text(f.name) && Array.isArray(t.columns) && Array.isArray(t.rows) && [...t.rows, t.columns].every((r: unknown) => Array.isArray(r) && r.every(c => typeof c === 'string')) && (t.keyword === null || Number.isInteger(t.keyword)) } catch { return false } })
     .map(f => ({ name: text(f.name, 260), source: Object.hasOwn(SOURCES, f.source) ? f.source as string : 'khac', at: when(f.at), json: f.json as string }))
-  return { app: 'timngach', format: 1, version: text(b.version, 20), at: b.at, real: cleanOwn(b.real), sample: cleanOwn(b.sample), shared: { settings: cleanSettings(b.shared?.settings), files } }
+  return { app: 'timngach', format: 1, version: text(b.version, 20), at: b.at, real: cleanOwn(b.real), sample: cleanOwn(b.sample), shared: { settings: cleanSettings(b.shared?.settings), files, ...(Array.isArray(b.shared?.talks) && { talks: cleanTalks(b.shared.talks) }) } }
 }
-export interface Summary { at: number; niches: number; keywords: number; ideas: number; follows: number; scripts: number; files: number }
-export const summary = (b: Backup): Summary => { const n = (f: (o: Own) => number) => (b.real ? f(b.real) : 0) + (b.sample ? f(b.sample) : 0); return { at: b.at, niches: n(o => o.niches.length), keywords: n(o => o.keywords.length), ideas: n(o => o.ideas.length), follows: n(o => o.follows.length), scripts: n(o => o.scripts?.length ?? 0), files: b.shared.files.length } }
+export interface Summary { at: number; niches: number; keywords: number; ideas: number; follows: number; scripts: number; talks: number; files: number }
+export const summary = (b: Backup): Summary => { const n = (f: (o: Own) => number) => (b.real ? f(b.real) : 0) + (b.sample ? f(b.sample) : 0); return { at: b.at, niches: n(o => o.niches.length), keywords: n(o => o.keywords.length), ideas: n(o => o.ideas.length), follows: n(o => o.follows.length), scripts: n(o => o.scripts?.length ?? 0), talks: b.shared.talks?.length ?? 0, files: b.shared.files.length } }
 
 export const WEEK = 7 * 86_400_000, KEEP = 5
 export const fileName = (at: number) => `TimNgach-${localDate(at)}.json`

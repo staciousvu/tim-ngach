@@ -105,6 +105,20 @@ Bên trái là danh sách nhóm, bên phải là nội dung. Mọi lựa chọn 
 | Hiệu ứng chuyển động | Tắt thì mọi thứ hiện ra ngay. Khi Windows tắt hiệu ứng thì app cũng tắt theo |
 | Mục hiện trong menu | Bỏ chọn trang không dùng. Dữ liệu trang đó vẫn còn. Trang hiện ra đầu tiên và Cài đặt không ẩn được |
 
+### Về bạn
+
+Nói một lần cho AI biết bạn là ai, khỏi phải kể lại mỗi lần hỏi. Phần này chỉ dùng cho trang [Chat với AI](02-su-dung.md#chat-với-ai), được gửi kèm mỗi câu hỏi tới AI bạn đang chọn.
+
+| Mục | Ý nghĩa |
+|---|---|
+| AI gọi bạn là | Ví dụ: Minh, anh Minh. Để trống cũng được |
+| Về bạn và kênh của bạn | Bạn làm kênh gì, cho ai xem, đang ở bước nào |
+| Độ dài câu trả lời | Ngắn, Vừa hoặc Kỹ |
+| Dặn thêm | Cách xưng hô, giọng văn, điều nên tránh. Bấm **Câu dặn có sẵn** ở dưới ô để khỏi phải gõ |
+| Đọc ngách, ý tưởng và bài viết của tôi | Bật thì hỏi được kiểu "góp ý bài tôi đang viết". Chỉ gửi những gì bạn tự ghi, không gửi số liệu YouTube |
+
+Gõ xong là được lưu. **Xóa phần Về bạn** đưa mọi ô về trống. Không nên ghi mật khẩu, số thẻ hay giấy tờ vào đây.
+
 ### Tìm kiếm
 
 - **Mặc định khi quét:** nước, khoảng ngày, độ dài, cách ưu tiên mà Tìm ngách và Danh sách chờ mở ra sẵn. Ban đầu: Mỹ, 30 ngày, cả hai độ dài, Nhiều view.
@@ -157,11 +171,12 @@ Mọi thứ bạn làm ra chỉ nằm trên máy này. Hỏng ổ đĩa là mấ
 | Từ khóa đã lưu, ý tưởng, kênh theo dõi | Số liệu YouTube (app tự lấy lại) |
 | Kịch bản và bản dịch, bài bạn đang viết, phân tích cách kể | Vị trí cửa sổ, chế độ chạy nền, thư mục sao lưu, nơi lưu file tải về |
 | Danh sách chờ còn dở, bộ lọc đã lưu | Nhãn Mới của các video cũ |
-| Lựa chọn trong Cài đặt, bản dịch thể loại, file CSV đã nhập | Dấu Đã xem, danh sách Tìm gần đây |
+| Lựa chọn trong Cài đặt (gồm phần Về bạn), bản dịch thể loại, file CSV đã nhập | Dấu Đã xem, danh sách Tìm gần đây |
+| Các cuộc trò chuyện với AI | Ảnh và tệp đính kèm trong trò chuyện, chỉ còn tên |
 
-File không đặt mật khẩu: ai mở được thư mục thì đọc được ghi chú của bạn.
+File không đặt mật khẩu: ai mở được thư mục thì đọc được ghi chú và các cuộc trò chuyện của bạn.
 
-**Khôi phục:** bấm **Khôi phục từ file**, xem trong file có gì, rồi xác nhận. Nội dung trong file **thay toàn bộ** ngách, từ khóa, ý tưởng đang có, không gộp. Trước khi thay, app giữ lại một bản của dữ liệu hiện tại, nên có nút **Quay về trước lần khôi phục**.
+**Khôi phục:** bấm **Khôi phục từ file**, xem trong file có gì, rồi xác nhận. Nội dung trong file **thay toàn bộ** ngách, từ khóa, ý tưởng, cuộc trò chuyện đang có, không gộp. File lưu từ bản chưa có Chat với AI thì các cuộc trò chuyện đang có được giữ nguyên. Trước khi thay, app giữ lại một bản của dữ liệu hiện tại, nên có nút **Quay về trước lần khôi phục**.
 
 ## Cập nhật app
 

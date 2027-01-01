@@ -1,0 +1,67 @@
+import { fold } from './filters.ts'
+import { found } from './lang.ts'
+
+/** Các file trong docs/huong-dan đi kèm app để trợ lý tra cách dùng. Sửa hướng dẫn là trợ lý biết theo, không phải chép lại ở đâu khác. */
+export const GUIDES = ['01-cai-dat-va-key.md', '02-su-dung.md', '11-su-co.md']
+/** Một mục hướng dẫn. also: từ khóa tiếng Anh, vì tài liệu viết bằng tiếng Việt, và cách người mới hay hỏi về mục đó. */
+export interface Section { title: string; text: string; also: string }
+/** Mục viết cho người sửa mã, người dùng app không cần. */
+const CODE = /^(Khi sửa mã|Tìm nguyên nhân khi app báo)/
+const ALSO: [RegExp, string][] = [
+  [/^Cài app/, 'install setup download installer windows smartscreen'], [/^Lần mở đầu/, 'first start open beginner sample data'], [/^Lấy key YouTube$/, 'get youtube api key google cloud console'], [/Hạn mức của key/, 'youtube quota limit units'],
+  [/^Lấy key AI$/, 'get ai api key gemini chatgpt claude openai anthropic free price'], [/Thêm key dự phòng/, 'backup spare extra api key rotate limit ran out'], [/Chọn model/, 'choose change model ai price cheap best đổi model đổi ai'],
+  [/^Trang Cài đặt, từng nhóm$/, 'settings page options'], [/: Chung$/, 'general settings theme dark change language start page background menu animation nền tối nền sáng đổi ngôn ngữ tiếng anh'], [/: Về bạn$/, 'about you profile personal answer style tone name ai gọi tôi bằng gọi tôi là xưng hô cách trả lời'], [/: Tìm kiếm$/, 'search settings default countries small channel'], [/: Thông báo$/, 'notifications alerts quiet hours'], [/: API key$/, 'api key settings add delete'], [/: Dữ liệu$/, 'data settings download folder drive storage'], [/: Chấm điểm tự động$/, 'auto scoring locked score'], [/: Giới thiệu$/, 'about version privacy'],
+  [/^Sao lưu/, 'backup back up restore data another computer export import chuyển dữ liệu sang máy khác mất dữ liệu'], [/^Cập nhật app/, 'update new version upgrade'], [/^Về lại bản cũ/, 'old version downgrade uninstall move computer'],
+  [/^Làm quen/, 'interface overview menu screen tour'], [/^Quy trình/, 'workflow start beginner steps first what to do how to begin mới bắt đầu người mới bắt đầu từ đâu nên làm gì trước'], [/^Dành cho bạn/, 'for you trending feed videos home'], [/^Tìm ngách$/, 'find niche scan search keyword country results'], [/Gợi ý khi gõ/, 'keyword suggestions autocomplete typing'],
+  [/^Bảng kết quả/, 'results table filter sort export excel columns'], [/Chọn nhiều/, 'select multiple videos channels batch'], [/^Hoàn tác/, 'undo deleted mistake restore'], [/^Dấu ba chấm/, 'three dots menu actions video'], [/^Danh sách chờ/, 'queue waiting list batch scan'], [/^Từ khóa$/, 'keywords tags saved phrases import csv'],
+  [/^Độ bền/, 'topic durability evergreen wikipedia chart trend long term'], [/^So nước/, 'compare countries'], [/^Soi kênh/, 'inspect channel analyze competitor'], [/^Kênh theo dõi/, 'follow channels new videos tracking'], [/^Tìm trong kho/, 'search library stored local'], [/^Ngách đã lưu/, 'saved niches notes rating status score'],
+  [/^Ý tưởng video/, 'video ideas board stages'], [/^Viết kịch bản/, 'write script ai outline opening'], [/^Thử ảnh bìa/, 'test thumbnail preview title'], [/^Xem ảnh bìa/, 'view thumbnail play video download image'], [/^Kịch bản$/, 'transcript subtitles translate bilingual summary'], [/^Video tương tự/, 'similar related videos'], [/^Đọc bình luận/, 'comments read'],
+  [/^Chia nhỏ/, 'split niche smaller sub-niche long tail narrow down'], [/^Chưa biết/, 'no idea topic suggestions inspiration combine niches mix'], [/^10 video/, 'ten video ideas suggest titles'], [/^Đi nhanh/, 'quick jump ctrl k go to'], [/^Phím tắt/, 'keyboard shortcuts hotkeys'], [/^Chat với AI/, 'ai chat assistant ask question message attach file image conversation gửi ảnh gửi tệp gửi file đính kèm tệp cuộc trò chuyện nhắn tin trợ lý hỏi ai'],
+  [/^YouTube và quét/, 'youtube scan error problem not working quota'], [/^Dữ liệu và key/, 'data key problem lost missing error'], [/^Kịch bản và AI/, 'transcript ai error problem gemini chatgpt claude busy limit'], [/^Xem video và ảnh/, 'video thumbnail problem cannot play'], [/^Thông báo và chạy nền/, 'notification background problem startup tray'],
+]
+/** Chữ nút trong tài liệu đổi sang ngôn ngữ app đang dùng, để trợ lý nói đúng tên nút người dùng đang thấy. */
+const inApp = (s: string) => s.replace(/\*\*([^*\n]+)\*\*/g, (m, t: string) => { const x = found(t); return x ? `**${x}**` : m })
+/** Tách các file hướng dẫn thành từng mục, bỏ link và bỏ mục dành cho người sửa mã. */
+export function readGuide(docs: string[]): Section[] {
+  return docs.flatMap(doc => {
+    const out: Section[] = []; let top = '', code = false, at: { title: string; lines: string[] } | null = null
+    const end = () => { const text = at?.lines.join('\n').replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\n{3,}/g, '\n\n').trim(); if (at && text && !CODE.test(at.title)) { const t = at.title; out.push({ title: t, text, also: ALSO.find(([r]) => r.test(t))?.[1] ?? '' }) } at = null }
+    for (const l of doc.replace(/\r/g, '').split('\n')) {
+      if (l.trim().startsWith('```')) code = !code
+      const h = code ? null : /^(#{1,3}) +(.+)$/.exec(l); if (!h) { at?.lines.push(l); continue }
+      end(); if (h[1] === '##') top = h[2]!.trim(); if (h[1] !== '#') at = { title: h[1] === '###' ? `${top}: ${h[2]!.trim()}` : top, lines: [] }
+    }
+    end(); return out
+  })
+}
+
+const split = (s: string) => s.normalize('NFC').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean), pairs = (l: string[]) => l.slice(1).map((w, i) => `${l[i]} ${w}`)
+/** Chữ có mặt ở khắp nơi, không giúp đoán người dùng hỏi về mục nào. */
+const COMMON = new Set(split('là gì sao thế nào làm thì có không được cho của tôi bạn mình và hay hoặc với để ở trong ngoài này kia đó khi nếu một các những cái con từ tới ra vào lên xuống đi đến về như rồi chưa đã đang sẽ cần muốn phải nên giúp hỏi xem nói viết đâu ai mấy bao nhiêu nhé ạ ơi dùng app the a an is are do does did how what where when why who can could i my me you your it its to of in on for and or with from this that get into one ones use using please tell about ít nhiều hơn nhất rất cũng chỉ còn mà thấy'))
+const COMMON_BARE = new Set([...COMMON].map(fold))
+interface Index { title: Set<string>; body: Set<string> }
+const indexed = new WeakMap<Section[], { exact: Index[]; bare: Index[]; rare(w: string, bare: boolean): number }>()
+function indexOf(guide: Section[]) {
+  const had = indexed.get(guide); if (had) return had
+  const make = (f: (s: string) => string): Index[] => guide.map(g => { const t = split(f(g.title)), a = split(f(g.also)), b = split(f(g.text)); return { title: new Set([...t, ...pairs(t), ...a, ...pairs(a)]), body: new Set([...b, ...pairs(b)]) } }), exact = make(s => s), bare = make(fold)
+  const counts = [exact, bare].map(l => { const m = new Map<string, number>(); for (const x of l) for (const w of new Set([...x.title, ...x.body])) m.set(w, (m.get(w) ?? 0) + 1); return m })
+  const made = { exact, bare, rare: (w: string, b: boolean) => Math.log((guide.length + 1) / ((counts[+b]!.get(w) ?? 0) + 1)) }; indexed.set(guide, made); return made
+}
+/** Gõ có dấu thì so đúng dấu; cả câu không dấu thì so không dấu, như các ô tìm khác trong app. */
+function score(guide: Section[], ask: string): { g: Section; n: number }[] {
+  const words = split(ask), loose = fold(ask) === ask.normalize('NFC').toLowerCase(), { exact, bare, rare } = indexOf(guide), list = loose ? bare : exact, common = loose ? COMMON_BARE : COMMON
+  const one = [...new Set(words)].filter(w => !common.has(w)), two = [...new Set(pairs(words))].filter(p => !p.split(' ').every(w => common.has(w)))
+  // Chữ mà cả hướng dẫn không có là dấu hiệu câu hỏi nằm ngoài app. Cụm có chữ quá thường như "the model" thì không tính; không còn cụm nào thì xét từng chữ
+  const firm = two.filter(p => !p.split(' ').some(w => common.has(w))), look = firm.length ? firm : one, known = look.length ? look.filter(p => list.some(x => x.title.has(p) || x.body.has(p))).length / look.length : 1
+  return guide.map((g, i) => { const x = list[i]!; let n = one.length && one.every(w => x.title.has(w)) ? 4 : 0, hit = n > 0; for (const p of two) if (x.title.has(p)) { n += 3 + 2 * rare(p, loose); hit = true } else if (x.body.has(p)) n += rare(p, loose); for (const w of one) if (x.title.has(w)) { n += 1 + rare(w, loose); hit = true } else if (x.body.has(w)) n += rare(w, loose) / 4
+    return { g, n: n * (.35 + .65 * known) * (hit ? 1 : .5) } }).sort((a, b) => b.n - a.n)
+}
+/** Dưới mức này thì coi như câu hỏi không liên quan tới cách dùng app. */
+const ENOUGH = 4.2
+/** Các mục hướng dẫn hợp với câu hỏi, mục hợp nhất đứng đầu. past: các câu hỏi trước, chỉ dùng khi câu này quá ngắn để tự hiểu, kiểu "nói kỹ hơn đi". size: tổng số chữ cái tối đa. */
+export function choose(guide: Section[], ask: string, past: string[], size: number): Section[] {
+  let l = score(guide, ask); if ((l[0]?.n ?? 0) < ENOUGH && past.length && split(ask).length <= 8) l = score(guide, `${past.at(-1)} ${ask}`)
+  const top = l[0]?.n ?? 0, out: Section[] = []; if (top < ENOUGH) return out
+  for (const { g, n } of l) { if (n < Math.max(ENOUGH * .8, top * .45) || out.length >= 4) break; const room = size - out.reduce((a, x) => a + x.text.length, 0); if (room < 400) break; const text = inApp(g.text); out.push({ ...g, title: found(g.title) ?? g.title, text: text.length > room ? `${text.slice(0, room - 1)}…` : text }) }
+  return out
+}
