@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 
 export async function online({ app, p, shot }) {
-  const size = async (w, h) => { await app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0].setSize(w, h), [w, h]); await p.waitForTimeout(400) }, box = p.getByRole('dialog', { name: 'Tình trạng app' }), pill = p.locator('.live')
+  const size = async (w, h) => { await app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0].setSize(w, h), [w, h]); await p.waitForTimeout(400) }, box = p.getByRole('dialog', { name: 'Tình trạng app' }), pill = p.locator('.live:not(.clock)')
   // Không phần nào của hai thanh được đè lên nhau
   const clear = async w => { const l = await p.evaluate(() => [['.seek', '.live'], ['.status>span', '.rights'], ['.rights', '.status>button']].map(([a, b]) => document.querySelector(b).getBoundingClientRect().left - document.querySelector(a).getBoundingClientRect().right)); assert.ok(l.every(g => g >= 8), `khoảng hở ở ${w}: ${l}`); const r = await p.evaluate(() => { const b = document.querySelector('.live').getBoundingClientRect(), a = navigator.windowControlsOverlay?.getTitlebarAreaRect(); return [b.right, a?.width ? a.right : innerWidth] }); assert.ok(r[0] <= r[1], `nút Online nằm dưới nút của Windows ở ${w}: ${r}`) }
   for (const w of [1440, 1100, 900]) { await size(w, w === 900 ? 600 : 860); await clear(w); await shot(`o1-${w}`) }

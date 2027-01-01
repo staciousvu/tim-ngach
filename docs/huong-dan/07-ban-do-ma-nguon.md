@@ -83,6 +83,9 @@ E:\Tim-ngach
 | Gửi, mở ngách | `Gift.tsx`, `Saved.tsx` | `gift.ts` | tests/gift.test.ts |
 | Mèo hỗ trợ | `Cat.tsx`, `Helper.tsx` | `cat.ts`, `guide.ts` (`helpTitle`, `lookup`), `service.ts` (`lookup`), `update.ts` (`recent`) | tests/help.test.ts |
 | Nút Online, bảng tình trạng app, dòng bản quyền | `Online.tsx`, `index.tsx` | `health.ts` | tests/health.test.ts |
+| Đồng hồ, giờ thế giới | `Clock.tsx` | `zone.ts` | tests/vui.test.ts |
+| Nền động | `Scene.tsx` | `scene.ts` | tests/vui.test.ts |
+| Câu vui của mèo | `banter.ts`, `Helper.tsx` (`Mew`) | `banter.ts` | tests/vui.test.ts |
 | Cập nhật app | `Update.tsx` | `update.ts`, `main.ts` | cập nhật app |
 | Xuất Excel, PDF | | `export.ts`, `main.ts` | Excel, PDF |
 | Hai ngôn ngữ | `trx.ts` | `lang.ts`, `en.ts` | tests/lang.test.ts |
@@ -163,6 +166,9 @@ E:\Tim-ngach
 | `report.ts` | Nhớ lỗi gần đây, soạn bản báo lỗi, che thông tin riêng | `Faults`, `report`, `mask`, `issueUrl` |
 | `export.ts` | Excel và HTML để in PDF | `rowsToExcel`, `nichesToExcel`, `nicheToHtml` |
 | `health.ts` | Các dòng trong bảng Tình trạng app, dòng bản quyền | `signs`, `queueFacts`, `rights` |
+| `zone.ts` | Các múi giờ hay dùng, giờ ở một nơi, chênh bao nhiêu so với máy | `ZONES`, `clockAt`, `apart` |
+| `scene.ts` | Tên các cảnh nền, lịch đổi cảnh theo mùa, số hạt theo cỡ cửa sổ | `SCENES`, `sceneOf`, `amount` |
+| `banter.ts` | Bộ câu vui của mèo chia theo lúc, việc nào ứng với lời nào, chọn câu sao cho thưa và không lặp | `LINES`, `moodOf`, `timeMood`, `Banter` |
 | `update.ts` | Trạng thái cập nhật, đọc phần Có gì mới | `Updates`, `newer`, `changes`, `recent` |
 | `lang.ts` | Tra bản dịch, kiểu số và ngày | `tr`, `trs`, `fill`, `pick`, `locale` |
 | `en.ts` | Bảng dịch tiếng Anh, chia nhóm theo file | `EN` |
@@ -228,6 +234,9 @@ E:\Tim-ngach
 | `KeySteps.tsx`, `Privacy.tsx` | Cách lấy từng key; câu về điều khoản và danh sách app gửi gì ra ngoài. Dùng chung cho màn hình chào và Cài đặt |
 | `Report.tsx`, `Gift.tsx` | Hộp Báo lỗi; hộp gửi ngách; `useGift` mở ngách được gửi, dùng ở Ngách đã lưu và ở khung hỗ trợ |
 | `Online.tsx` | Nút Online trên thanh tiêu đề và bảng tình trạng app |
+| `Clock.tsx` | Đồng hồ trên thanh tiêu đề và bảng Giờ thế giới |
+| `Scene.tsx` | Vẽ nền động lên canvas (`Backdrop`), ô chọn cảnh có xem thử (`ScenePicker`) |
+| `banter.ts` | `useBanter`: nghe app vừa làm gì (`listen` trong `lib.tsx`), đếm giờ vắng mặt, nhờ mèo nói |
 | `Cat.tsx`, `Helper.tsx` | Con mèo biết cử động; khung hỗ trợ và các màn trong khung, câu mèo nói `Mew` (gọi bằng `app.mew`) |
 | `Menu.tsx`, `Row.tsx`, `Chart.tsx`, `Update.tsx` | Menu ba chấm, dòng cài đặt, biểu đồ, nút và hộp cập nhật |
 | `Fonts.tsx` | Hai dòng Phông chữ, Cỡ chữ trong Cài đặt và hộp tìm phông |

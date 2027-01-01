@@ -86,6 +86,7 @@ node --test --test-name-pattern="danh sách chờ" "tests/*.test.ts"
 | `gift.test.ts` | Gửi và mở ngách: có gì, không có gì trong file, file hỏng, hoàn tác, không lẫn với bản sao lưu |
 | `report.test.ts` | Đồng ý điều khoản, nhớ lỗi, che thông tin riêng, link GitHub không quá dài |
 | `help.test.ts` | Mèo hỗ trợ: trang nào ra bài hướng dẫn nào, tìm khi gõ dở, ba bản gần nhất, đọc link, mắt nhìn theo chuột |
+| `vui.test.ts` | Đồng hồ và giờ mùa hè, lịch đổi cảnh theo mùa, mức trần số hạt, mèo nói thưa và không lặp câu |
 | `fakes.ts` | Không phải bài thử: câu trả lời giả của ba AI |
 
 Đây là hàng rào chính. Luôn chạy **trọn bộ** trước khi lưu vào Git. GitHub cũng chạy lại trước khi đăng bản mới.
@@ -125,6 +126,7 @@ Chỉ chạy một phần:
 | `--do-ben` | Độ bền chủ đề với Wikipedia và AI giả: trang đầu, kết luận, sáu thẻ, đỉnh, nhờ AI, theo dõi, gắn ngách, xuất ảnh PDF Excel, cửa sổ nhỏ, nền tối | `e2e-do-ben.mjs` |
 | `--hang-cho` | Danh sách chờ với AI giả: gợi ý hiện dần, dịch, chia nhóm, mẫu quét, đổi thứ tự, tiến độ, xem nhanh, gộp, gỡ mục ra ít video, chọn nhiều, xuất Excel, cửa sổ nhỏ, nền tối, tiếng Anh. Phần nào hỏng vẫn chạy tiếp phần sau rồi báo gộp | `e2e-hang-cho.mjs` |
 | `--online` | Nút Online, bảng tình trạng, lúc mất mạng, dòng bản quyền ở ba cỡ cửa sổ | `e2e-online.mjs` |
+| `--vui` | Đồng hồ nhảy giây và đổi múi giờ, từng cảnh nền ở nền sáng và tối, mức tốn máy, mèo hỏi lúc vắng và chào lúc quay lại | `e2e-vui.mjs` |
 | `--menu` | Menu trái ở ba cỡ cửa sổ, từ khóa đang lên hai cột, thẻ video cao bằng nhau, trang Soi kênh lúc chưa soi, Ctrl+K, Ctrl+F | `e2e-menu.mjs` |
 | `--chat` | Chat với AI: tạo ảnh và sửa ảnh, hỏi, dừng, sửa, hai cuộc cùng lúc, đổi model, đính kèm, hết lượt, câu hỏi tiếp, trả lời bằng model khác, sửa câu cũ, gõ `/` và `@`, lưu vào app, ghim, tìm, đổi tên, xóa, nút Hỏi AI, Về bạn, cửa sổ nhỏ và lớn, nền tối. Phần nào hỏng vẫn chạy tiếp phần sau rồi báo gộp | `e2e-chat.mjs` |
 | `--chao` | Màn hình chào, key sai và đúng, đồng ý hay không đồng ý, người đang dùng app được hỏi lại, gửi và mở ngách, Báo lỗi. Tự đóng mở app vài lần. Phần nào hỏng vẫn chạy tiếp phần sau rồi báo gộp | `e2e-chao.mjs` |

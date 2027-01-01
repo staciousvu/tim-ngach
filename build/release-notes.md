@@ -2,6 +2,16 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.43.0
+- Đồng hồ trên thanh tiêu đề, chạy từng giây. Bấm vào để xem giờ nhiều nước cùng lúc và đổi múi giờ.
+- Nền động trong Cài đặt, Chung: tuyết rơi, Noel, mưa, Tết, hoa anh đào, lá thu, pháo hoa, đêm sao, đom đóm, bong bóng, hoặc để app tự đổi theo mùa.
+- Con mèo lâu lâu nói một câu vui theo việc bạn vừa làm, hỏi thăm khi bạn đi vắng và chào khi bạn quay lại.
+- Mèo đội mũ Noel, che dù khi mưa và cài hoa mai dịp Tết.
+* A clock in the title bar, ticking every second. Click it to see the time in many countries and change the time zone.
+* Live backgrounds in Settings, General: snowfall, Christmas, rain, Lunar New Year, cherry blossom, autumn leaves, fireworks, starry night, fireflies, bubbles, or let the app follow the seasons.
+* Now and then the cat says something playful about what you just did, asks after you when you are away and greets you when you return.
+* The cat wears a Christmas hat, holds an umbrella in the rain and a blossom for Lunar New Year.
+
 ## 1.42.0
 - Trang Danh sách chờ làm mới. Thêm từ khóa bằng cách gõ, dán từ Excel, mở file CSV, hoặc nói điều bạn muốn để AI viết từng từ kèm nghĩa.
 - Dịch từ khóa theo từng nước, chia nhóm bằng AI, lưu mẫu quét, hẹn giờ và quét lặp lại mỗi tuần.

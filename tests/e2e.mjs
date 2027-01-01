@@ -1,4 +1,4 @@
-// Chạy app thật bằng dữ liệu mẫu trong thư mục tạm. node tests/e2e.mjs [đường dẫn .exe] [--kich-ban, --giao-dien, --chia-nho, --goi-y, --do-ben, --hang-cho, --go-tu, --lay-kich-ban, --nghe, --key, --viet, --cai-dat, --hieu-ung, --ngon-ngu, --tai-ve, --meo, --ket-qua, --chon, --chat, --chao hoặc --menu: chỉ chạy phần đó] 
+// Chạy app thật bằng dữ liệu mẫu trong thư mục tạm. node tests/e2e.mjs [đường dẫn .exe] [--kich-ban, --giao-dien, --chia-nho, --goi-y, --do-ben, --hang-cho, --vui, --go-tu, --lay-kich-ban, --nghe, --key, --viet, --cai-dat, --hieu-ung, --ngon-ngu, --tai-ve, --meo, --ket-qua, --chon, --chat, --chao hoặc --menu: chỉ chạy phần đó] 
 import { _electron } from 'playwright-core'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -31,6 +31,7 @@ import { welcoming } from './e2e-chao.mjs'
 import { online } from './e2e-online.mjs'
 import { fakeWiki, lasting } from './e2e-do-ben.mjs'
 import { queueing } from './e2e-hang-cho.mjs'
+import { fun } from './e2e-vui.mjs'
 const only = process.argv.includes('--kich-ban'), look = process.argv.includes('--giao-dien'), split = process.argv.includes('--chia-nho'), exe = process.argv.slice(2).find(x => !x.startsWith('--')), out = process.env.SHOTS || join(tmpdir(), 'timngach-shots'); mkdirSync(out, { recursive: true })
 const data = mkdtempSync(join(tmpdir(), 'timngach-'))
 const start = () => _electron.launch({ colorScheme: null, ...(exe ? { executablePath: exe, args: [] } : { args: ['.'] }), env: { ...process.env, TIMNGACH_DATA: data } })
@@ -62,6 +63,7 @@ if (process.argv.includes('--viet')) { await writing({ app, p, shot, nav, out })
 if (process.argv.includes('--meo')) { p.setDefaultTimeout(8_000); await helping({ app, p, shot, nav, data, out }).catch(async e => { await cleanShortcuts(app, false); await app.close(); throw e }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần mèo hỗ trợ đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--online')) { p.setDefaultTimeout(8_000); await online({ app, p, shot }).catch(async e => { await p.screenshot({ path: join(out, 'loi.png') }); await app.close(); throw e }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần nút Online đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--do-ben')) { p.setDefaultTimeout(8_000); await lasting({ app, p, shot, nav, cfg, out }).catch(async e => { await p.screenshot({ path: join(out, 'loi.png') }); await app.close(); throw e }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần độ bền chủ đề đạt. Ảnh:', out); process.exit(0) }
+if (process.argv.includes('--vui')) { p.setDefaultTimeout(8_000); await fun({ app, p, shot, nav, cfg }).catch(async e => { await p.screenshot({ path: join(out, 'loi.png') }); await app.close(); throw e }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần đồng hồ, nền động và mèo nói vui đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--hang-cho')) { p.setDefaultTimeout(8_000); await queueing({ app, p, shot, nav, cfg, out }).catch(async e => { await p.screenshot({ path: join(out, 'loi.png') }); await app.close(); throw e }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần danh sách chờ đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--goi-y')) { await sparking({ app, p, shot, nav }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần gợi ý chủ đề đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--go-tu')) { await typing({ app, p, shot, nav }).catch(async e => { await p.screenshot({ path: join(out, 'loi.png') }); await app.close(); throw e }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần gợi ý khi gõ từ khóa đạt. Ảnh:', out); process.exit(0) }

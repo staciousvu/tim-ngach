@@ -6,12 +6,14 @@ import { type Ai, AI_NAME, AIS, DEFAULTS, freshText, HOURS, type Me, MONTHS, typ
 import { speakerName } from '../core/voice.ts'
 import { Options } from './Options.tsx'
 import { Version } from './Update.tsx'
-import { type Boot, call, date, dateTime, Dialog, fmt, Icon, type KeyKind, type KeyState, Link, NAV, Num, PARTS, type SettingsPart, useAi, useApp, weight } from './lib.tsx'
+import { type Boot, call, date, dateTime, Dialog, Flag, fmt, Icon, type KeyKind, type KeyState, Link, NAV, Num, PARTS, type SettingsPart, useAi, useApp, weight } from './lib.tsx'
 import { KeySteps } from './KeySteps.tsx'
 import { FontRows } from './Fonts.tsx'
 import { useSlide } from './motion.ts'
 import { Rules, Sent } from './Privacy.tsx'
 import { Row, Toggle } from './Row.tsx'
+import { LevelPick, ScenePicker } from './Scene.tsx'
+import { ZONES } from '../core/zone.ts'
 import { type Lang, LANG_NAME, lang, locale, tr, trs } from '../core/lang.ts'
 import { trx } from './trx.ts'
 
@@ -50,7 +52,15 @@ function General() {
       <FontRows font={p.font} size={p.fontSize} set={save} />
       <Toggle icon="hieuung" title={tr('Hiệu ứng chuyển động')} note={tr('Tắt thì mọi thứ hiện ra ngay. Khi Windows tắt hiệu ứng, app cũng tắt theo.')} on={p.motion} set={motion => save({ motion })} />
       <Toggle icon="cachdung" title={tr('Mèo hỗ trợ ở góc màn hình')} note={tr('Bấm vào mèo để xem hướng dẫn, dán link video, ghi nhanh ý tưởng hoặc báo lỗi.')} on={p.cat} set={cat => save({ cat })} />
-      <Row icon="list" title={tr('Mục hiện trong menu')} note={tr('Bỏ chọn những mục bạn không dùng, dữ liệu của mục đó vẫn còn. Trang hiện ra đầu tiên và Cài đặt luôn có trong menu.')} below={<div className="picker">{menu.map(([k, t]) => <Check key={k} on={!p.hidden.includes(k)} disabled={k === p.start} set={v => save({ hidden: v ? p.hidden.filter(x => x !== k) : [...p.hidden, k] })}><Icon n={k} />{trs(t)}</Check>)}</div>}><Reset show={p.hidden.length > 0} onClick={() => save({ hidden: [] })} /></Row></section></>
+      <Toggle icon="vui" title={tr('Mèo lâu lâu nói vui')} note={tr('Mèo nói một câu ngắn theo việc bạn vừa làm, và hỏi thăm khi bạn đi vắng. Cần bật mèo ở dòng trên.')} on={p.banter} set={banter => save({ banter })} />
+      <Row icon="list" title={tr('Mục hiện trong menu')} note={tr('Bỏ chọn những mục bạn không dùng, dữ liệu của mục đó vẫn còn. Trang hiện ra đầu tiên và Cài đặt luôn có trong menu.')} below={<div className="picker">{menu.map(([k, t]) => <Check key={k} on={!p.hidden.includes(k)} disabled={k === p.start} set={v => save({ hidden: v ? p.hidden.filter(x => x !== k) : [...p.hidden, k] })}><Icon n={k} />{trs(t)}</Check>)}</div>}><Reset show={p.hidden.length > 0} onClick={() => save({ hidden: [] })} /></Row></section>
+    <section><h3>{tr('Đồng hồ')}</h3>
+      <Toggle icon="gio" title={tr('Hiện đồng hồ trên thanh tiêu đề')} note={tr('Bấm vào đồng hồ để xem giờ nhiều nơi cùng lúc.')} on={p.clock.on} set={on => save({ clock: { ...p.clock, on } })} />
+      <Row icon="nuoc" title={tr('Múi giờ')} note={tr('Chọn nơi người xem của bạn sống để canh giờ đăng video.')}><select aria-label={tr('Múi giờ')} value={p.clock.zone} disabled={!p.clock.on} onChange={e => save({ clock: { ...p.clock, zone: e.target.value } })}><option value="">{tr('Giờ trên máy')}</option>{ZONES.map(z => <option key={z.id} value={z.id}>{z.c && <Flag c={z.c} />}{z.name === 'Hà Nội' ? tr('Hà Nội') : z.name}</option>)}</select></Row>
+      <Row icon="lich" title={tr('Kiểu giờ')}><select aria-label={tr('Kiểu giờ')} value={p.clock.h12 ? '12' : '24'} disabled={!p.clock.on} onChange={e => save({ clock: { ...p.clock, h12: e.target.value === '12' } })}><option value="24">{tr('24 giờ, ví dụ 21:30')}</option><option value="12">{tr('12 giờ, ví dụ 9:30 CH')}</option></select></Row></section>
+    <section><h3>{tr('Nền động')}</h3>
+      <Row icon="canh" title={tr('Cảnh nền')} note={p.motion ? tr('Đưa chuột vào từng ô để xem thử. Theo mùa thì app tự đổi cảnh trong năm.') : tr('Hiệu ứng chuyển động đang tắt nên nền động cũng nghỉ.')} below={<ScenePicker scene={p.scene} set={scene => save({ scene })} />} />
+      <Row icon="hieuung" title={tr('Dày hay thưa')} note={tr('Chọn Ít nếu bạn thấy rối mắt. Khi bạn sang app khác, nền động đứng lại cho máy nhẹ.')}><LevelPick scene={p.scene} set={scene => save({ scene })} /></Row></section></>
 }
 /** Ô chữ tự lưu: đợi người dùng ngừng gõ một chút rồi mới lưu, rời trang thì lưu luôn. */
 function useTyped(saved: string, save: (v: string) => void) {

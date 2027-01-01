@@ -618,3 +618,13 @@ Người dùng thấy trang Danh sách chờ quá sơ khai: một ô gõ và m�
 - Quét lặp lại tối đa 14 ngày một lần, vì mã video cũ chỉ được giữ 30 ngày nên lâu hơn thì không so ra video mới.
 - Con mèo chỉ nói khi có việc vừa xong. Mới mở app thì không kể chuyện cũ.
 - Phần gửi cho AI cùng loại với Tìm ngách và Chia nhỏ ngách (từ khóa, lời người dùng gõ), nên `TERMS` giữ nguyên 3. Câu trong phần riêng tư đã ghi thêm trang này.
+
+## Bổ sung 1.43.0: Đồng hồ, nền động, mèo nói vui
+
+Người dùng muốn phần trống trên thanh tiêu đề có đồng hồ đổi được múi giờ, app có nền động vui mắt bật tắt được, và con mèo lâu lâu nói câu gì đó dễ thương theo việc đang làm.
+
+- **Đồng hồ** nằm cạnh nút Online. Bảng giờ thế giới cho biết ngày hay đêm và chênh bao nhiêu, vì người dùng cần canh giờ đăng video cho người xem ở nước khác.
+- **Nền động tắt sẵn.** Ai thích thì bật, có ô xem thử từng cảnh. Cảnh nằm sau nội dung chứ không rơi đè lên chữ.
+- **Theo mùa** để app tự mới mỗi dịp mà không phải vào chỉnh.
+- **Mèo nói thưa:** hai câu cách nhau ít nhất 4 phút, hết bộ mới lặp, đang xem video hay mở hộp thoại thì im. Câu hỏi lúc vắng giữ trên màn hình tới khi người dùng quay lại, vì lúc đó mới có người đọc.
+- Câu của mèo viết sẵn trong app, không gọi AI nên không tốn lượt và không gửi gì ra ngoài.

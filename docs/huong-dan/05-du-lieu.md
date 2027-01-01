@@ -136,6 +136,9 @@ Kiểu `Prefs` trong [`src/core/prefs.ts`](../../src/core/prefs.ts). Đọc luô
 | `voice` | Gemini 3.8 Flash TTS, tự đổi nguồn, đọc theo video, tốc độ 1, mỗi nhân vật một giọng | Giọng đọc: `model` (nguồn dùng trước), `turn` (tự đổi nguồn khi hết lượt), `along` (đọc theo video đang chạy), `speed` (chỉ dùng khi video dừng), `many`, và `by` là giọng quen dùng của từng tiếng |
 | `motion` | bật | Hiệu ứng chuyển động |
 | `cat` | bật | Mèo hỗ trợ ở góc màn hình |
+| `banter` | bật | Mèo lâu lâu nói một câu vui |
+| `clock` | bật, giờ của máy, 24 giờ | Đồng hồ trên thanh tiêu đề: `on`, `zone` (rỗng là giờ của máy), `h12` |
+| `scene` | tắt, vừa | Nền động: `kind` là cảnh, `level` là dày hay thưa |
 | `font` | rỗng | Phông chữ của app. Rỗng là Segoe UI có sẵn trong Windows. Dấu nháy, ngoặc nhọn và chấm phẩy bị bỏ đi vì tên phông được ghép vào kiểu dáng |
 | `fontSize` | 14 | Cỡ chữ thường, 12 tới 18 |
 | `me` | trống, được đọc | Phần Về bạn: `name`, `about`, `how`, `read` là cho AI đọc ngách, ý tưởng, bài viết. Bản 1.33.0 tới 1.35.0 có thêm `size`, nay bỏ qua |
@@ -181,7 +184,7 @@ JSON, kiểu `Gift` trong [`src/core/gift.ts`](../../src/core/gift.ts). Tên fil
 
 ```
 {
-  app: "creator-manager-ngach", format: 1, version: "1.42.0", at: <mili giây>, by: <tên người gửi hoặc rỗng>,
+  app: "creator-manager-ngach", format: 1, version: "1.43.0", at: <mili giây>, by: <tên người gửi hoặc rỗng>,
   niche: { name, tags, query, notes, ideas, ratings, preset, weights },
   items: [["video", <mã>], ["channel", <mã>]],
   ideas: [{ title, notes, refs: [mã video] }]

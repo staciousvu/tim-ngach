@@ -128,6 +128,14 @@ Học cách xếp đặt quen thuộc của ChatGPT, Claude, Gemini nhưng dùng
 - Nhập sai key thì báo ngay dưới ô nhập, và không bảo người dùng mở Cài đặt, vì họ chưa vào được đó.
 - Cách lấy key và danh sách app gửi gì chỉ viết **một chỗ**, `KeySteps.tsx` và `Privacy.tsx`.
 
+## Đồng hồ và nền động
+
+- Số của đồng hồ dùng `tabular-nums` nên nhảy giây không làm chữ xê dịch. Cửa sổ hẹp dưới 1120px thì bỏ phần giây và thu ô tìm nhanh.
+- Nền động là một canvas `position:fixed; z-index:-1`, không nhận chuột. Khi có cảnh, `html` mang dấu `data-scene` và nền của `main` trong bớt; thẻ, bảng, ô nhập vẫn đặc để chữ dễ đọc.
+- Mỗi cảnh có hai bộ màu trong `INK`: nền sáng cần màu đậm hơn mới thấy. Vẽ khoảng 30 hình một giây, số hạt có mức trần 260, cửa sổ mất con trỏ hoặc bị ẩn thì dừng.
+- Thêm cảnh mới: thêm tên vào `SCENES`, mật độ vào `ROOM`, màu vào `INK`, cách vẽ vào `DRAW`, câu của mèo vào `LINES`, rồi bản tiếng Anh. Thiếu chỗ nào TypeScript báo chỗ đó.
+- Câu vui của mèo phải ngắn (tối đa 56 chữ cái), không nhắc số liệu, không khen chê kênh hay video cụ thể.
+
 ## Mèo hỗ trợ
 
 - Mèo ngồi sát trên dòng dưới cùng và **không được che nút nào khi trang đã cuộn hết**. `main` chừa chỗ ở đáy bằng biến `--end`: 32px, có mèo thì 80px. Thứ gì dính ở đáy trang (thanh chọn nhiều, nút đi tiếp của Viết kịch bản) phải tính theo `--end` và chừa bên phải cho mèo. Bài thử `--meo` cuộn hết từng trang để canh.

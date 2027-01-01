@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { lookup, readable, type Section, under } from '../core/guide.ts'
+import type { Live } from '../core/scene.ts'
 import type { Channel, Idea, Row } from '../core/types.ts'
 import type { Change } from '../core/update.ts'
 import { Cat } from './Cat.tsx'
@@ -21,14 +22,16 @@ const LINKED: IconName[] = ['kichban', 'anh', 'kenh', 'ytuong']
 const Line = ({ icon, text, note, tag, next, run }: { icon: IconName; text: string; note?: string; tag?: string; next?: boolean; run(): void }) =>
   <li><button type="button" onClick={run}><Icon n={icon} /><span><b>{text}</b>{note && <small>{note}</small>}</span>{tag && <em>{tag}</em>}{next && <Icon n="right" />}</button></li>
 
+/** stay: giữ câu đó tới khi có câu khác, dùng lúc người dùng đi vắng. */
+export interface News { m: string; n: number; stay?: boolean }
 /** Câu mèo nói khi app vừa làm xong một việc. Vài giây sau tự ẩn, bấm vào cũng ẩn. */
-function Mew({ news }: { news: { m: string; n: number } }) {
+function Mew({ news }: { news: News }) {
   const [state, setState] = useState<'' | 'out' | 'gone'>('')
-  useEffect(() => { const a = setTimeout(() => setState('out'), 6000), b = setTimeout(() => setState('gone'), moving() ? 6200 : 6000); return () => { clearTimeout(a); clearTimeout(b) } }, [])
+  useEffect(() => { if (news.stay) return; const a = setTimeout(() => setState('out'), 6000), b = setTimeout(() => setState('gone'), moving() ? 6200 : 6000); return () => { clearTimeout(a); clearTimeout(b) } }, [])
   return state === 'gone' ? null : <p className={`mew ${state}`} role="status" onClick={() => setState('gone')}>{news.m}</p>
 }
 /** Con mèo ở góc màn hình và khung hỗ trợ của nó. news: câu vừa muốn nói. topic: tên mục hướng dẫn của trang đang mở, name: tên trang đó. */
-export function Helper({ topic, name, news }: { topic: string; name: string; news: { m: string; n: number } | null }) {
+export function Helper({ topic, name, news, wear }: { topic: string; name: string; news: News | null; wear: Live | null }) {
   const [open, setOpen] = useState(false), [kept, setKept] = useState(false), box = useRef<HTMLDivElement>(null), cat = useRef<HTMLButtonElement>(null), sticky = useRef(false), turn = useRef(0), app = useApp()
   const gift = useGift(id => { app.reload(true); app.openNiche(id) })
   useEffect(() => { if (open || !kept) return; const t = setTimeout(() => setKept(false), moving() ? 160 : 0); return () => clearTimeout(t) }, [open, kept]) // giữ khung thêm một chút để nó kịp thu lại
@@ -36,7 +39,7 @@ export function Helper({ topic, name, news }: { topic: string; name: string; new
   useEffect(() => { if (!open) return; const out = (e: PointerEvent) => { if (!sticky.current && !box.current?.contains(e.target as Node)) setOpen(false) }; document.addEventListener('pointerdown', out, true); return () => document.removeEventListener('pointerdown', out, true) }, [open])
   const close = () => { setOpen(false); cat.current?.focus({ preventScroll: true }) }, leave = (f: () => void) => { close(); f() }
   return <><div className="pal" ref={box} data-open={open || undefined} onKeyDown={e => { if (e.key === 'Escape' && open) { e.stopPropagation(); close() } }}>
-    <button ref={cat} type="button" aria-label={tr('Cần giúp gì?')} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? 'aid' : undefined} onClick={() => { if (open) return close(); turn.current++; setOpen(true); setKept(true) }}><Cat open={open} /></button>
+    <button ref={cat} type="button" aria-label={tr('Cần giúp gì?')} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? 'aid' : undefined} onClick={() => { if (open) return close(); turn.current++; setOpen(true); setKept(true) }}><Cat open={open} wear={wear} /></button>
     <span className="hi" aria-hidden="true">{tr('Cần giúp gì?')}</span>{news && !open && <Mew key={news.n} news={news} />}
     {kept && <Panel key={turn.current} out={!open} topic={topic} name={name} leave={leave} close={close} receive={() => leave(gift.receive)} hold={on => { sticky.current = on }} />}</div>{gift.box}</>
 }

@@ -128,7 +128,12 @@ Bên trái là danh sách nhóm, bên phải là nội dung. Mọi lựa chọn 
 | Cỡ chữ | Từ 12 tới 18, ban đầu là 14. Nút và khoảng cách to nhỏ theo chữ. Chọn cỡ lớn khi cửa sổ đang nhỏ thì cửa sổ tự rộng ra. Đã đổi phông hay cỡ thì có nút **Về phông và cỡ chữ mặc định** |
 | Hiệu ứng chuyển động | Tắt thì mọi thứ hiện ra ngay. Khi Windows tắt hiệu ứng thì app cũng tắt theo |
 | Mèo hỗ trợ ở góc màn hình | Tắt thì mèo biến mất khỏi mọi trang. Xem [Mèo hỗ trợ](02-su-dung.md#mèo-hỗ-trợ) |
+| Mèo lâu lâu nói vui | Mèo nói một câu ngắn theo việc bạn vừa làm, hỏi thăm khi bạn đi vắng. Hai câu cách nhau ít nhất 4 phút |
 | Mục hiện trong menu | Bỏ chọn trang không dùng. Dữ liệu trang đó vẫn còn. Trang hiện ra đầu tiên và Cài đặt không ẩn được |
+| Hiện đồng hồ trên thanh tiêu đề | Tắt thì đồng hồ biến mất khỏi thanh trên cùng |
+| Múi giờ, Kiểu giờ | Giờ nơi nào hiện trên thanh tiêu đề, kiểu 24 giờ hay 12 giờ |
+| Cảnh nền | Nền động của cả app, ban đầu là Tắt. Đưa chuột vào từng ô để xem thử. Xem [Đồng hồ và nền động](02-su-dung.md#đồng-hồ-và-nền-động) |
+| Dày hay thưa | Nền động có nhiều hay ít hạt: Ít, Vừa, Nhiều |
 
 ### Về bạn
 

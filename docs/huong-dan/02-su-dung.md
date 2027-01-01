@@ -9,7 +9,7 @@ Dành cho người dùng app. Tên nút viết đúng như trên màn hình ti�
 - Trợ lý: [Chat với AI](#chat-với-ai), [Tạo ảnh bằng AI](#tạo-ảnh-bằng-ai)
 - Hộp và khung dùng chung: [bảng kết quả](#bảng-kết-quả-và-bộ-lọc), [dấu ba chấm](#dấu-ba-chấm-cạnh-mỗi-video), [xem ảnh bìa và video](#xem-ảnh-bìa-và-video), [kịch bản](#kịch-bản), [lồng tiếng](#lồng-tiếng-và-giọng-ai-đọc), [Video tương tự](#video-tương-tự), [bình luận](#đọc-bình-luận), [Chia nhỏ ngách](#chia-nhỏ-ngách), [Chưa biết làm gì](#chưa-biết-làm-gì-và-ghép-ngách), [10 video để làm](#10-video-để-làm)
 - Dùng cùng người khác: [Gửi ngách cho người khác](#gửi-ngách-cho-người-khác), [Báo lỗi hoặc góp ý](#báo-lỗi-hoặc-góp-ý)
-- Tìm nhanh và hỏi: [Mèo hỗ trợ](#mèo-hỗ-trợ), [Đi nhanh](#đi-nhanh), [Phím tắt](#phím-tắt)
+- Tìm nhanh và hỏi: [Mèo hỗ trợ](#mèo-hỗ-trợ), [Đồng hồ và nền động](#đồng-hồ-và-nền-động), [Đi nhanh](#đi-nhanh), [Phím tắt](#phím-tắt)
 
 Cài app, lấy key và trang Cài đặt nằm ở [file 1](01-cai-dat-va-key.md).
 
@@ -18,6 +18,7 @@ Cài app, lấy key và trang Cài đặt nằm ở [file 1](01-cai-dat-va-key.m
 - **Menu trái** có hai nhóm: Khám phá (tìm) và Quản lý (cất giữ, làm tiếp), còn **Chat với AI** và **Cài đặt** luôn nằm ở đáy, cửa sổ nhỏ cũng thấy. Nút ở góc trên thu gọn menu còn biểu tượng; app nhớ lựa chọn này.
 - **Ô Đi nhanh tới…** ở giữa thanh tiêu đề (hoặc phím Ctrl+K): xem [Đi nhanh](#đi-nhanh).
 - **Nút Online** ở bên phải thanh tiêu đề: chấm xanh lan tỏa là máy đang có mạng, chấm xám là mất mạng. Bấm vào để xem tình trạng app: mạng, key YouTube, AI đang dùng, danh sách chờ, phiên bản. Bấm một dòng để tới đúng chỗ xem hoặc sửa.
+- **Đồng hồ** cạnh nút Online chạy từng giây. Bấm vào để xem giờ nhiều nơi và đổi múi giờ, xem [Đồng hồ và nền động](#đồng-hồ-và-nền-động).
 - **Con số cạnh tên trang:** ở Danh sách chờ là số mục còn đợi; ở Kênh theo dõi và Ngách đã lưu là số video mới chưa xem.
 - **Dòng dưới cùng** nhắc trang đang mở dùng để làm gì, ở giữa là dòng bản quyền và số bản. Cuối dòng có nút [Báo lỗi](#báo-lỗi-hoặc-góp-ý), trang nào cũng có.
 - **Con mèo ở góc dưới bên phải:** bấm vào để xem hướng dẫn của trang đang mở và làm nhanh vài việc, xem [Mèo hỗ trợ](#mèo-hỗ-trợ). Ở trang Chat với AI, mèo ngồi trên ô nhắn tin.
@@ -546,6 +547,20 @@ Dòng cuối có **Phím tắt**, **Có gì mới** (ba bản gần nhất) và 
 - ↑ ↓ để đi giữa các dòng, Esc hoặc bấm ra ngoài để đóng. Đang đọc một bài thì bấm ra ngoài không đóng, bấm × hoặc Esc.
 - Ở Danh sách chờ, mèo nói ngắn gọn app vừa làm xong gì, vài giây thì tự ẩn. Bấm vào câu nói để ẩn ngay.
 - Mèo nhìn theo chuột khi chuột lại gần, để yên một lúc hoặc sang app khác thì mèo ngủ. Tắt **Hiệu ứng chuyển động** thì mèo ngồi yên; tắt **Mèo hỗ trợ ở góc màn hình** thì mèo biến mất. Cả hai ở Cài đặt, Chung.
+
+- Lâu lâu mèo nói một câu vui theo việc bạn vừa làm: quét xong, lưu ngách, thêm ý tưởng, tải file. Để app yên 5 phút thì mèo hỏi bạn đi đâu, quay lại thì mèo chào. Ngồi liền 50 phút thì mèo nhắc nghỉ mắt. Đang xem video hay đang mở hộp thoại thì mèo im. Tắt ở Cài đặt, Chung, **Mèo lâu lâu nói vui**.
+
+## Đồng hồ và nền động
+
+**Đồng hồ** nằm trên thanh tiêu đề, cạnh nút Online. Bấm vào để xem giờ ở 17 nơi cùng lúc: nơi đó đang ngày hay đêm, nhanh hay chậm bao nhiêu so với máy bạn, đã sang ngày mai hay còn hôm qua. Bấm một nơi thì thanh tiêu đề hiện giờ nơi đó kèm cờ nước. Giờ mùa hè tự tính. Cửa sổ nhỏ thì đồng hồ trên thanh chỉ hiện giờ và phút.
+
+**Nền động** bật ở Cài đặt, Chung, **Cảnh nền**:
+
+- Tuyết rơi, Noel (có dây đèn và xe tuần lộc bay qua), Mưa, Tết (hoa mai, hoa đào, bao lì xì), Hoa anh đào, Lá thu, Pháo hoa, Đêm sao, Đom đóm, Bong bóng.
+- **Theo mùa** thì app tự đổi cảnh trong năm: pháo hoa đêm giao thừa và Tết Dương lịch, hoa mai dịp Tết, mưa mùa hè, lá thu, Noel tháng 12.
+- Bật Noel thì mèo đội mũ, bật Mưa thì mèo che dù, bật Tết thì mèo cài hoa mai.
+- Cảnh nằm sau thẻ, bảng và ô nhập nên chữ vẫn dễ đọc. Thấy rối mắt thì chọn **Dày hay thưa** là Ít.
+- Sang app khác thì cảnh đứng lại cho máy nhẹ. Tắt **Hiệu ứng chuyển động** thì nền động cũng nghỉ.
 
 ## Đi nhanh
 

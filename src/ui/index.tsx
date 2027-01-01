@@ -15,13 +15,17 @@ import { type Showing, Viewer } from './Cover.tsx'
 import { Durable } from './Durable.tsx'
 import { Follow } from './Follow.tsx'
 import { ForYou } from './ForYou.tsx'
-import { Helper } from './Helper.tsx'
+import { Helper, type News } from './Helper.tsx'
 import { IdeaDialog, Ideas } from './Ideas.tsx'
 import { Jump, useKeyboard } from './Jump.tsx'
 import { Keywords } from './Keywords.tsx'
 import { type AppCtx, type Boot, call, Ctx, Dialog, fmt, Icon, type Item, type KeyKind, NAV, type Page, type SettingsPart, useApp } from './lib.tsx'
 import { moving, useMotion, useSlide } from './motion.ts'
 import { Online } from './Online.tsx'
+import { Backdrop, useScene } from './Scene.tsx'
+import { Clock } from './Clock.tsx'
+import { useBanter } from './banter.ts'
+import { type Live, SCENE } from '../core/scene.ts'
 import { ChannelPage, Compare } from './Other.tsx'
 import { pickedText } from './Pick.tsx'
 import { PitchDialog, type PitchReq } from './Pitch.tsx'
@@ -61,7 +65,10 @@ function App() {
   /** Trang Viết kịch bản đang mở, luôn nằm trên cùng. pitch: hộp gợi ý 10 video. */
   const [writing, setWriting] = useState<{ id: number; seq: number; from: Element | null } | null>(null), [pitch, setPitch] = useState<(PitchReq & { seq: number }) | null>(null)
   const [showing, setShowing] = useState<Showing | null>(null), [saving, setSaving] = useState<SaveReq | null>(null), [slim, setSlim] = useState(localStorage.slim === '1'), timer = useRef(0), seq = useRef(0), begun = useRef(false)
-  const was = useRef<QueueItem[] | null>(null), [news, setNews] = useState<{ m: string; n: number } | null>(null), mew = useCallback((m: string) => setNews({ m, n: ++seq.current }), [])
+  const was = useRef<QueueItem[] | null>(null), [news, setNews] = useState<News | null>(null), mew = useCallback((m: string) => setNews({ m, n: ++seq.current }), [])
+  const scene = useScene(boot?.prefs.scene ?? SCENE, boot?.prefs.motion ?? false), banter = useBanter(!!boot?.prefs.banter && boot.prefs.cat && boot.agreed && boot.askedBackground, boot?.prefs.me.name ?? '', (m, stay) => setNews(m === null ? null : { m, n: ++seq.current, stay })), seenScene = useRef<Live | null | undefined>(undefined)
+  useEffect(() => { if (!boot) return; const old = seenScene.current; seenScene.current = scene; if (scene && old !== undefined && old !== scene) banter(scene, true) }, [scene, !boot]) // vừa chọn cảnh mới thì mèo reo lên
+  useEffect(() => { if (!toast?.bad || toast.out) return; const t = setTimeout(() => banter('loi'), 1200); return () => clearTimeout(t) }, [toast?.n])
   const hush = useCallback(() => { clearTimeout(timer.current); if (!moving()) return setToast(null); setToast(t => t && { ...t, out: true }); timer.current = window.setTimeout(() => setToast(null), 180) }, [])
   const fade = useCallback((ms: number) => { clearTimeout(timer.current); timer.current = window.setTimeout(hush, ms) }, [])
   const say = useCallback((m: string, bad = false, back?: Back) => { setToast({ m, bad, n: ++seq.current, back }); fade(back ? 10_000 : bad ? 9000 : 4000) }, [])
@@ -105,7 +112,7 @@ function App() {
   const notes = <div className={`toast ${toast?.bad ? 'bad' : ''}`} role={toast?.bad ? 'alert' : 'status'}>{toast && <p key={toast.n} className={toast.out ? 'out' : undefined} onMouseEnter={() => { if (!toast.out) clearTimeout(timer.current) }} onMouseLeave={() => { if (!toast.out) fade(4000) }}><span>{toast.m}</span>{toast.bad && <Swap error={toast.m} again={name => say(tr`Đã đổi sang ${name}. Bấm lại việc vừa rồi.`)} />}{toast.bad && !fresh && toast.m === tr('Có lỗi trong app. Thử lại; nếu vẫn lỗi, mở lại app.') && <button className="undo" onClick={() => { hush(); setTelling(true) }}><Icon n="loi" />{tr('Báo lỗi')}</button>}{toast.back && <button className="undo" onClick={() => undo(toast.back!)}><Icon n="hoantac" />{tr('Hoàn tác')}</button>}<button aria-label={tr('Đóng thông báo')} onClick={hush}>×</button></p>}</div>
   if (fresh) return <Ctx.Provider value={ctx}><div className="titlebar"><span /></div><Welcome onDone={next => { setJump(false); next?.() }} />{notes}</Ctx.Provider>
   return <Ctx.Provider value={ctx}><div className="titlebar"><button aria-label={slim ? tr('Mở rộng menu') : tr('Thu gọn menu')} aria-expanded={!slim} onClick={() => { localStorage.slim = slim ? '0' : '1'; setSlim(!slim) }}><Icon n="menu" /></button><img src="icon.png" alt="" /><span>Creator Manager</span>
-      <button className="seek" onClick={() => setJump(true)}><Icon n="tim" /><span>{tr('Đi nhanh tới…')}</span><kbd>Ctrl+K</kbd></button><Online /></div>
+      <button className="seek" onClick={() => setJump(true)}><Icon n="tim" /><span>{tr('Đi nhanh tới…')}</span><kbd>Ctrl+K</kbd></button><div className="ends">{boot.prefs.clock.on && <Clock />}<Online /></div></div>{scene && <Backdrop kind={scene} level={boot.prefs.scene.level} />}
     <nav ref={menu} className={slim ? 'slim' : ''}><div className="pages">{NAV.filter(g => g.title).map(g => ({ ...g, items: g.items.filter(([p]) => p === page || !boot.prefs.hidden.includes(p)) })).filter(g => g.items.length).map(g => <Fragment key={g.title}><h2>{tr(g.title)}</h2><ul>{g.items.map(item)}</ul></Fragment>)}</div>
       <ul><UpdateButton slim={slim} />{NAV.filter(g => !g.title).flatMap(g => g.items).filter(([p]) => p === page || !boot.prefs.hidden.includes(p)).map(item)}</ul><p className="by" title="Created by vunb"><span className="t">Created by <b>vunb</b></span><Verified /></p></nav>
     <main inert={near.length > 0 || !!writing}>{boot.sample && <p className="sample"><Icon n="info" /><b>{tr('Dữ liệu mẫu.')}</b> {tr('Kênh, video và số liệu đều là giả.')} <button className="text" onClick={() => ctx.go('caidat', 'key', 'youtube')}>{tr('Thêm API key để quét thật')}</button></p>}
@@ -115,7 +122,7 @@ function App() {
     {near.map((n, i) => <main key={n.seq} inert={i < near.length - 1 || !!writing}><SimilarPage near={n} onBack={back} /></main>)}
     {writing && <main key={writing.seq}><WritePage id={writing.id} onBack={stop} /></main>}
     <footer className="status"><span>{writing ? tr('Bấm một bước bên trái để xem lại hoặc sửa.') : near.length ? tr('Bấm Quay lại để về đúng chỗ vừa xem.') : result && page === 'tim' ? tr`Đã quét ${result.data.rows.length.toLocaleString(locale())} video.` : tr(HINT[page])}</span><p className="rights"><span>Copyright</span> {rights(Date.now())}<Verified /><small>v{boot.version}</small></p><button onClick={() => setTelling(true)}><Icon n="loi" />{tr('Báo lỗi')}</button></footer>
-    {boot.prefs.cat && <Helper news={news} topic={writing ? 'Viết kịch bản' : near.length ? 'Video tương tự' : helpTitle(page, part)} name={over || pageText(page, page === 'caidat' ? part : undefined)} />}
+    {boot.prefs.cat && <Helper news={news} wear={scene} topic={writing ? 'Viết kịch bản' : near.length ? 'Video tương tự' : helpTitle(page, part)} name={over || pageText(page, page === 'caidat' ? part : undefined)} />}
     {telling && <ReportDialog page={over || trs(PAGE_NAME[page])} onClose={() => setTelling(false)} />}
     {jump && <Jump onClose={() => setJump(false)} />}
     {talk && <Comments video={talk} onClose={() => setTalk(null)} />}

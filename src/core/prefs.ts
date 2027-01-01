@@ -1,10 +1,12 @@
 import { type Tone, TONES } from './draft.ts'
 import { cleanModels, DEFAULT_MODEL, type Model, modelOf, MODELS } from './models.ts'
 import { COUNTRIES } from './places.ts'
+import { LEVELS, type Level, type Scene, SCENE, type SceneKind, SCENES } from './scene.ts'
 import type { Duration, Order, Rest, Unseen } from './types.ts'
 import { type Lang, LANG_NAME, locale, tr } from './lang.ts'
 import { TONGUES } from './tongue.ts'
 import { cleanReading, type Reading, READING } from './voice.ts'
+import { type Clock, CLOCK, ZONES } from './zone.ts'
 
 export const PAGES = ['danhcho', 'tim', 'hangcho', 'tukhoa', 'doben', 'nuoc', 'kenh', 'theodoi', 'kho', 'luu', 'ytuong', 'thuanh', 'hoi', 'caidat'] as const
 export type Page = typeof PAGES[number]
@@ -24,8 +26,8 @@ export interface NewChannel { subs: number | null; views: number | null; months:
 /** Báo của Windows. Trong giờ yên tĩnh thì giữ lại, hết giờ mới hiện. from, to là giờ trong ngày, có thể vắt qua nửa đêm. */
 export interface Tell { goal: boolean; follow: boolean; niche: boolean; topic: boolean; queue: boolean; quiet: boolean; from: number; to: number }
 /** Lựa chọn cá nhân trong Cài đặt. */
-/** update: app tự kiểm tra và tải bản mới. script: kiểu xem kịch bản: đoạn văn, theo phút, hoặc bản gốc và bản dịch song song. motion: hiệu ứng chuyển động. lang: ngôn ngữ của app. tone: giọng kể chọn lần trước khi viết kịch bản. into: tiếng chọn lần trước khi dịch kịch bản của video, rỗng là theo ngôn ngữ của app. models: model đã chọn của từng AI. cat: con mèo hỗ trợ ở góc màn hình. asks: câu dặn mẫu của trang Chat. voice: cách nghe bản dịch bằng giọng AI. */
-export interface Prefs { lang: Lang; scan: ScanOptions; fresh: NewChannel; start: Page; hidden: Page[]; tell: Tell; update: boolean; script: 'doan' | 'phut' | 'song'; ai: Ai; models: Record<Ai, string>; motion: boolean; cat: boolean; font: string; fontSize: number; tone: Tone; into: string; me: Me; asks: Saying[]; voice: Reading }
+/** update: app tự kiểm tra và tải bản mới. script: kiểu xem kịch bản: đoạn văn, theo phút, hoặc bản gốc và bản dịch song song. motion: hiệu ứng chuyển động. lang: ngôn ngữ của app. tone: giọng kể chọn lần trước khi viết kịch bản. into: tiếng chọn lần trước khi dịch kịch bản của video, rỗng là theo ngôn ngữ của app. models: model đã chọn của từng AI. cat: con mèo hỗ trợ ở góc màn hình. asks: câu dặn mẫu của trang Chat. voice: cách nghe bản dịch bằng giọng AI. clock: đồng hồ trên thanh tiêu đề. scene: nền động. banter: mèo lâu lâu nói một câu vui. */
+export interface Prefs { lang: Lang; scan: ScanOptions; fresh: NewChannel; start: Page; hidden: Page[]; tell: Tell; update: boolean; script: 'doan' | 'phut' | 'song'; ai: Ai; models: Record<Ai, string>; motion: boolean; cat: boolean; font: string; fontSize: number; tone: Tone; into: string; me: Me; asks: Saying[]; voice: Reading; clock: Clock; scene: Scene; banter: boolean }
 /** AI chọn được trong Cài đặt. Chọn cái nào thì mọi việc cần AI đều gọi đúng cái đó. Riêng link YouTube thì chỉ Gemini đọc được, xem linkModel. */
 export const AIS = ['gemini', 'chatgpt', 'claude'] as const
 export type Ai = typeof AIS[number]
@@ -46,7 +48,7 @@ export const MONTHS = [1, 3, 6, 12, 24, 36]
 export const DEFAULTS: Prefs = {
   lang: 'vi',
   scan: { countries: ['US'], days: 30, durations: ['medium', 'long'], order: 'viewCount' }, fresh: { subs: 10_000, views: 50_000, months: 12 },
-  start: 'danhcho', hidden: [], tell: { goal: true, follow: true, niche: true, topic: true, queue: true, quiet: false, from: 22, to: 7 }, update: true, script: 'doan', ai: 'gemini', models: DEFAULT_MODEL, motion: true, cat: true, font: '', fontSize: 14, tone: 'ke', into: '', me: NOBODY, asks: [], voice: READING,
+  start: 'danhcho', hidden: [], tell: { goal: true, follow: true, niche: true, topic: true, queue: true, quiet: false, from: 22, to: 7 }, update: true, script: 'doan', ai: 'gemini', models: DEFAULT_MODEL, motion: true, cat: true, font: '', fontSize: 14, tone: 'ke', into: '', me: NOBODY, asks: [], voice: READING, clock: CLOCK, scene: SCENE, banter: true,
 }
 /** Đọc lựa chọn đã lưu, chỗ nào thiếu hoặc sai thì dùng mặc định. */
 export function cleanPrefs(x: any): Prefs {
@@ -66,6 +68,7 @@ export function cleanPrefs(x: any): Prefs {
     update: yes(x?.update, d.update), script: one(x?.script, ['doan', 'phut', 'song'] as const, d.script), ai: one(x?.ai, AIS, d.ai), models: cleanModels(x?.models), motion: yes(x?.motion, d.motion), cat: yes(x?.cat, d.cat), font: text(x?.font, 100).replace(/["\\;{}\p{Cc}]/gu, '').trim(), fontSize: one(x?.fontSize, FONT_SIZES, d.fontSize), tone: one(x?.tone, Object.keys(TONES) as Tone[], d.tone), into: one(x?.into, ['', ...TONGUES] as string[], d.into),
     me: { name: text(x?.me?.name, 60), about: text(x?.me?.about, 2000), how: text(x?.me?.how, 1000), read: yes(x?.me?.read, d.me.read) },
     asks: (Array.isArray(x?.asks) ? x.asks : []).map((a: any): Saying => ({ name: text(a?.name, 60).trim(), text: text(a?.text, 4000).trim() })).filter((a: Saying) => a.name && a.text).slice(0, MAX_SAYINGS), voice: cleanReading(x?.voice),
+    clock: { on: yes(x?.clock?.on, d.clock.on), zone: one(x?.clock?.zone, ['', ...ZONES.map(z => z.id)], d.clock.zone), h12: yes(x?.clock?.h12, d.clock.h12) }, scene: { kind: one(x?.scene?.kind, Object.keys(SCENES) as SceneKind[], d.scene.kind), level: one(x?.scene?.level, Object.keys(LEVELS) as Level[], d.scene.level) }, banter: yes(x?.banter, d.banter),
   }
 }
 
