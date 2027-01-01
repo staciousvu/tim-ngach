@@ -32,9 +32,9 @@ const between = (v: number | null | undefined, lo?: number | null, hi?: number |
   if (v == null) return false
   return (lo == null || v >= lo) && (hi == null || v <= hi)
 }
-const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase()
+export const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase()
 
-const NO_SPACES = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u
+export const NO_SPACES = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u
 /** Mặc định: có đủ các chữ, không cần đúng thứ tự hay dấu. Đúng cụm từ: liền nhau, đúng dấu, không phân biệt hoa thường. */
 export function matcher(text: string | undefined, exact = false): (s: string) => boolean {
   const t = (text ?? '').normalize('NFC').replace(/\s+/g, ' ').trim()

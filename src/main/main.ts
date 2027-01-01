@@ -12,6 +12,7 @@ import { type ChannelRow, type Filter, openFilter, packFilter, type StoredFilter
 import { change, type Change, cleanDraft, type Draft, fresh, loses, nextId, stale } from '../core/draft.ts'
 import { cleanIdea, stamp } from '../core/ideas.ts'
 import { askGemini, checkGemini, pullNext } from '../core/gemini.ts'
+import { hintLang, type Known } from '../core/hints.ts'
 import { askChatgpt, checkChatgpt } from '../core/openai.ts'
 import { paced } from '../core/live.ts'
 import { type Ask, cleanAsk, type Spark, sparked, sparkId, sparkNext, type Way } from '../core/spark.ts'
@@ -31,7 +32,7 @@ import { ANY, COUNTRIES } from '../core/places.ts'
 import { type Ai, AIS, cleanPrefs, DAYS, hasNews, isQuiet, newsText, type Page, place, type Prefs, writer } from '../core/prefs.ts'
 import { fetchTrends, type Trend } from '../core/trends.ts'
 import { newer, type Source as Shelf, Updates } from '../core/update.ts'
-import { articleUrl, LANGS, lastMonth, type Month, read, type Topic, Wiki, yearly } from '../core/wiki.ts'
+import { articleUrl, LANGS, lastMonth, type Month, read, type Title, type Topic, Wiki, yearly } from '../core/wiki.ts'
 import { clean } from '../core/words.ts'
 import { YouTubeApi, type YouTube } from '../core/youtube.ts'
 import { lang, locale, setLang, tr } from '../core/lang.ts'
@@ -283,6 +284,7 @@ function cleanForYou(p: Partial<ForYouPrefs>): ForYouPrefs {
   const none = Array.isArray(p.topics) && !p.topics.length
   return { country: p.country === ANY || COUNTRIES.some(c => c.code === p.country) ? p.country! : 'US', days: p.days === 30 ? 30 : 7, topics: topics.length || none ? topics : [...DEFAULT_CATS] }
 }
+const titleCache = new Map<string, Title[]>()
 const trendCache = new Map<string, { at: number; list: Trend[] }>()
 async function trends(country: string, fresh = false): Promise<Trend[]> {
   if (!COUNTRIES.some(c => c.code === country)) throw new AppError('input', tr('Chọn một nước trong danh sách.'))
@@ -300,6 +302,14 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
     if (store === ctx.store) store.putRecent(cleanQuery(q), Date.now()); return r
   },
   recents: () => ctx.store.recents(),
+  /** Các cụm có sẵn trong máy để gợi ý khi gõ ở ô Từ khóa. */
+  known: (): Known => ({ recent: ctx.store.recents().flatMap(r => Object.values(r.query.terms)), saved: ctx.store.keywords().map(k => k.text), tags: ctx.service.tags() }),
+  titles: async (text: string, country: string) => {
+    const t = clean(String(text)).slice(0, 100), lang = hintLang(t, String(country)), key = `${lang}:${t.toLowerCase()}`, hit = titleCache.get(key); if (hit) return hit
+    const l = await wiki.titles(t, lang); if (!l) return []
+    if (titleCache.size >= 300) titleCache.delete(titleCache.keys().next().value!)
+    titleCache.set(key, l); return l
+  },
   dropRecent: (q: Query) => { ctx.store.dropRecent(cleanQuery(q)); return ctx.store.recents() },
   /** Dấu trên thẻ video: đã lưu ở ngách nào, đã mở xem chưa. */
   marks: () => ({ saved: ctx.store.saved(), seen: ctx.store.seen() }),

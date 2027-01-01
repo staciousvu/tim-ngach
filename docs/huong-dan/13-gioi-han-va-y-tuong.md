@@ -14,6 +14,7 @@
 | Không biết một từ được tìm bao nhiêu lần | YouTube không cho số này qua API. vidIQ và các bên tương tự tự gom hoặc tự ước tính |
 | Không có view mỗi ngày, điểm bùng nổ, khả năng bật kiếm tiền tự động | Chính sách API cấm tạo chỉ số mới. Chờ Google cho phép |
 | Không biết kênh đã bật kiếm tiền chưa, thu nhập bao nhiêu | YouTube không công bố |
+| Không lấy được gợi ý trong ô tìm của YouTube | API không có phần này. Ô tìm của họ dùng một địa chỉ riêng không công bố cho app ngoài. App gợi ý từ nguồn khác, xem [Gợi ý khi gõ](02-su-dung.md#gợi-ý-khi-gõ) |
 | Không lấy được danh sách video gợi ý của YouTube | API đã bỏ phần này. App tìm theo cụm chữ thay thế |
 | Không lấy thẳng được phụ đề của video người khác | API chỉ cho chủ kênh. App nhờ Gemini đọc |
 | Mỗi trang tìm tối đa 50 video, tổng thường ít hơn con số YouTube báo | Cách API hoạt động |
@@ -100,3 +101,4 @@ Chưa cái nào được duyệt để dựng. Trước khi làm phải hỏi l�
 | 1.26.0 | Đổi tên thành Creator Manager (trước là Tìm Ngách) |
 | 1.27.0 | Ô tìm thu gọn, bộ lọc và tên cột đứng yên, dấu Đã lưu và Đã xem, Tìm gần đây, khung chờ, chọn nhiều video, Hoàn tác, menu sắp lại, ô Đi nhanh và phím tắt, kênh vừa soi |
 | 1.28.0 | Gợi ý 10 video, Viết kịch bản, Phân tích cách kể, chọn model cho từng AI |
+| 1.29.0 | Gợi ý khi gõ ở ô Từ khóa |

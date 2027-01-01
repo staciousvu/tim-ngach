@@ -421,3 +421,13 @@ Các chỗ sửa cho hợp lý:
 - **Chọn model** theo yêu cầu của người dùng. Trước đây tên model nằm rải ở ba file và giá chép tay trong câu chữ; giờ gom về một danh sách. Lấy kịch bản từ link giữ nguyên Gemini Helium.
 - **Sửa chỗ cũ:** thẻ ý tưởng có nút cho việc nên làm tiếp, sáu mục tự chấm có nút dẫn tới nơi tìm câu trả lời, mục An toàn nhắc thêm hai kiểu nội dung không được kiếm tiền, kịch bản của video có Phân tích cách kể.
 - Bài thử: `node tests/e2e.mjs --viet`.
+
+## Bổ sung 1.29.0: gợi ý khi gõ từ khóa
+
+- Người dùng muốn ô Từ khóa gợi ý ngay khi gõ như YouTube. API của YouTube không có phần này. Địa chỉ mà ô tìm của YouTube dùng không được công bố cho app ngoài, nên giữ quyết định ở bản 1.20.0: không gọi vào đó.
+- Thay bằng bốn nguồn: đã tìm, đã lưu, thẻ của video trong kho, tên bài Wikipedia. Mỗi dòng ghi rõ nguồn.
+- Không nhờ AI gợi ý theo từng chữ gõ: chậm hơn tay gõ, tốn lượt, và nút Chia nhỏ ngay bên cạnh đã làm việc đó kỹ hơn.
+- **Chọn gợi ý thì chỉ điền, chưa quét.** Một lần quét tốn lượt tìm và còn phụ thuộc nước, khoảng ngày, nên người dùng bấm Enter thêm một lần. Dòng nhắc phím ở đáy danh sách nói rõ.
+- Cụm trong máy được đọc một lần khi con trỏ vào ô rồi lọc ngay trong cửa sổ, nên gõ tới đâu ra tới đó. Chỉ Wikipedia là phải chờ mạng.
+- Danh sách nằm đè lên nút Quét, giống YouTube. Bài chạy thử app tự đóng danh sách khi cần bấm thứ nằm bên dưới.
+- Bài thử: `node tests/e2e.mjs --go-tu`.

@@ -55,7 +55,7 @@ Trang chính. Có kết quả rồi thì ô tìm **thu lại còn một dòng** 
 
 Chọn cách bắt đầu ở ba thẻ đầu trang:
 
-- **Từ khóa:** gõ từ, bấm Quét. Cạnh ô có **Chia nhỏ** và **Chưa biết làm gì**.
+- **Từ khóa:** gõ từ, bấm Quét. Gõ từ hai chữ cái là [gợi ý](#gợi-ý-khi-gõ) hiện ra bên dưới. Cạnh ô có **Chia nhỏ** và **Chưa biết làm gì**.
 - **Link kênh:** dán link kênh hoặc link một video. App đọc thẻ và tiêu đề gần đây của kênh để bạn chọn làm từ khóa. Nhận: `youtube.com/@tenkenh`, link có `/channel/` hay `/user/`, link video, `youtu.be`. Không nhận link dạng `/c/` vì YouTube không cho tra.
 - **Thể loại:** chọn trong cây 304 thể loại, app điền từ khóa cho từng nước. Có thêm bảng video phổ biến của YouTube theo nước.
 
@@ -73,6 +73,18 @@ Các lựa chọn khi quét:
 - Mỗi lần quét, YouTube trả tối đa 50 video cho mỗi cặp nước và độ dài. Bấm **Lấy thêm video** ở cuối bảng để lấy trang tiếp theo; bộ lọc giữ nguyên.
 - Quét lại đúng như cũ trong 24 giờ thì app dùng kết quả đã lưu. Bấm **Lấy số mới** nếu cần số mới hơn.
 - Trong lúc quét, app ghi đang ở nước thứ mấy và hiện khung xám thay cho bảng. Quét hỏng thì ô tìm mở lại với từ vừa gõ, kết quả lần trước vẫn còn ở dưới.
+
+### Gợi ý khi gõ
+
+Danh sách hiện dưới ô Từ khóa, tối đa 10 dòng, mỗi dòng ghi rõ lấy từ đâu:
+
+- **Đã tìm:** các lần tìm gần đây. **Đã lưu:** từ khóa bạn cất ở trang Từ khóa.
+- **Thẻ video:** thẻ của các video app đã gặp trong 30 ngày qua. Quét càng nhiều thì phần này càng giàu, và đây là chỗ có nhiều cụm dài nhất.
+- **Wikipedia:** tên người, sự kiện, chủ đề có thật, kèm một câu giải thích. Gõ sai chính tả thì phần này đoán giúp tên đúng.
+
+Bấm chuột, hoặc dùng ↑ ↓ rồi Enter để chọn. Chọn xong app **chỉ điền chữ, chưa quét**, để bạn còn chọn nước và khoảng ngày; bấm Enter lần nữa là quét. Esc hoặc bấm ra ngoài thì danh sách đóng lại. Gõ không dấu vẫn ra từ có dấu.
+
+Danh sách này không phải gợi ý trong ô tìm của YouTube, vì YouTube không cho app ngoài lấy phần đó. Muốn có cụm dài người xem hay gõ thì bấm **Chia nhỏ**.
 
 **Tìm gần đây** nằm dưới ô tìm, giữ 8 lần tìm mới nhất. Bấm một lần là có lại từ khóa, nước, khoảng ngày và kết quả đã lưu, không tốn lượt YouTube nếu kết quả còn trong 30 ngày. Dấu × bỏ một lần tìm khỏi danh sách.
 
@@ -292,6 +304,7 @@ Bấm **Ctrl+K** ở bất kỳ trang nào, hoặc bấm ô **Đi nhanh tới…
 | | Esc | Đóng (đang gõ chữ thì chỉ rời ô chữ) |
 | Khung xem ảnh | + − | Phóng to, thu nhỏ |
 | Khung xem video | Phím cách | Phát, dừng |
+| Gợi ý khi gõ từ khóa | ↑ ↓ Enter Esc | Chọn dòng, điền vào ô, đóng danh sách |
 | Biểu đồ Wikipedia | ← → Home End | Xem từng tháng, về đầu, về cuối |
 | Mọi hộp | Esc | Đóng |
 | Danh sách trong menu ba chấm | ↑ ↓ | Chọn mục |

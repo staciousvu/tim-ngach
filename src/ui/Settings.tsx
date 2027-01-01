@@ -178,7 +178,7 @@ function About() {
       <h4>{tr('App gửi gì ra ngoài')}</h4><ul>
         <li>{tr('YouTube: từ khóa khi bạn quét, thể loại bạn chọn ở Dành cho bạn, các kênh bạn theo dõi. Danh sách chờ tự quét khi app đang mở. Bình luận chỉ được đọc khi bạn mở và không lưu lại.')}</li>
         <li>{tr('Trình phát YouTube: khi bạn xem video trong app, YouTube biết bạn xem video đó như khi xem trên web.')}</li>
-        <li>{tr('Google Trends: tên nước, để lấy từ khóa đang lên. Wikipedia: chủ đề bạn gõ ở Độ bền chủ đề.')}</li>
+        <li>{tr('Google Trends: tên nước, để lấy từ khóa đang lên. Wikipedia: chữ bạn gõ ở ô Từ khóa của Tìm ngách và ở Độ bền chủ đề.')}</li>
         <li>{tr('AI bạn chọn, nếu đã thêm key: từ khóa, câu trả lời của bạn trong hộp gợi ý, câu cần dịch, ghi chú bạn xin góp ý và những gì bạn nhập ở trang Viết kịch bản. Bấm Phân tích cách kể thì AI nhận kịch bản của video đó. Gemini nhận thêm link video để lấy kịch bản khi bạn mở ô Kịch bản.')}</li>
         <li>{tr('GitHub: app hỏi xem có bản mới không và tải về. Bạn tắt được ở trên.')}</li></ul>
       <p>{tr('Ảnh trong Thử ảnh bìa không rời khỏi máy.')}</p></div></section></>

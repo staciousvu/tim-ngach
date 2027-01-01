@@ -5,6 +5,7 @@ import type { Channel, Query, Recent, ScanResult, Step, Video } from '../core/ty
 import { CategoryPicker, catName } from './CategoryPicker.tsx'
 import { tell } from './More.tsx'
 import { Results } from './Results.tsx'
+import { HintInput } from './Hints.tsx'
 import { call, callLive, Country, dateTime, Flag, Icon, useAi, useApp, Nation } from './lib.tsx'
 import { Options, type ScanOptions } from './Options.tsx'
 import { AskFacts, Recents, wordsOf } from './Recent.tsx'
@@ -121,7 +122,7 @@ export function Search({ result, setResult, preset }: { result: { data: ScanResu
           <select aria-label={tr('Thể loại của bảng phổ biến')} value={cat} onChange={e => setCat(e.target.value)} onFocus={() => { if (!cats.length) void app.run(async () => setCats(await call('categories', region))) }}><option value="0">{tr('Mọi thể loại')}</option>{cats.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}</select>
           <button type="button" disabled={busy} onClick={popular}>{tr('Xem bảng')}</button></div>
       </div>}
-      <div className="term-row"><label className="term">{tr('Từ khóa')}<input ref={box} value={base} onChange={e => type(e.target.value)} placeholder={tr('Ví dụ: history documentary')} /></label>
+      <div className="term-row"><HintInput label={tr('Từ khóa')} value={base} onChange={type} country={countries[0] ?? ANY} box={box} placeholder={tr('Ví dụ: history documentary')} />
         <button type="button" title={tr('Chia từ này thành các ngách nhỏ và cụm từ chi tiết')} onClick={() => setSplitting({ text: base, country: countries[0] ?? ANY })}><Icon n="chianho" />{tr('Chia nhỏ')}</button>
         <button type="button" title={tr('Trả lời vài câu để được gợi ý chủ đề')} onClick={() => setSparking(true)}><Icon n="ytuong" />{tr('Chưa biết làm gì')}</button></div>
       <Options v={{ countries, days, durations, order }} set={setOpts} />

@@ -246,3 +246,7 @@ em[data-level],.pitches em{font-style:normal;padding:0 8px;border-radius:4px;bac
 @container (max-width:560px){.models .price{grid-column:2;text-align:left}}
 /* Thông báo không được che nút xanh ở đáy trang Viết kịch bản */
 :root:has(.write-go) .toast{bottom:104px}
+/* Gợi ý khi gõ từ khóa: nổi trên ô bên dưới, phần được thêm vào in đậm */
+.term{position:relative}.hints{position:absolute;inset:calc(100% + 4px) 0 auto;z-index:5;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:var(--raised);box-shadow:0 8px 20px #0000002e;animation:fade .12s}.hints ul{max-height:min(368px,calc(100vh - 296px));overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--field) transparent;padding:4px}.hints p{padding:8px 16px;border-top:1px solid var(--line);font-size:12px;line-height:16px;color:var(--soft)}
+.hints li{display:flex;align-items:center;gap:12px;min-height:36px;padding:4px 12px;border-radius:4px}.hints li[aria-selected=true]{background:var(--sel)}.hints .ic{flex:none;color:var(--soft)}.hints li>span:not(.ic){flex:none;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hints small{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-size:12px;color:var(--soft)}
+@media(forced-colors:active){.hints li[aria-selected=true]{outline:2px solid}}

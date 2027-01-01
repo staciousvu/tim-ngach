@@ -275,6 +275,7 @@ export class Service {
   /** Lấy lại số của các video mới đã rơi khỏi kết quả, để số đang hiện không cũ dần. */
   async renew(niches: Niche[]) { const now = this.clock(); await this.loadVideos([...new Set(niches.flatMap(n => this.store.spots(nicheScope(n.id), Math.min(this.store.cut(nicheScope(n.id)), now - 7 * DAY)).map(s => s.id)))], HOUR) }
   stock(): Row[] { this.store.purge(this.clock()); return this.store.stock(LONG) }
+  tags(): string[] { this.store.purge(this.clock()); return this.store.tags() }
   comments(video: string, cursor: string | null): Promise<CommentPage> { return this.yt.comments(video, cursor) }
 
   /** Video dài nhiều view mới đăng theo từng chủ đề, gộp lại, mỗi video một dòng. Không chọn chủ đề nào thì lấy chung mọi chủ đề. Làm mới thì chỉ lấy lại phần đã cũ hơn một giờ. */

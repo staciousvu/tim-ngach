@@ -110,6 +110,18 @@ Mã: [`src/core/service.ts`](../../src/core/service.ts).
 - **Kênh vừa soi** giữ 8 kênh gần nhất (`PEEKS`), chỉ nhớ mã kênh. Tên, ảnh, số đọc từ dữ liệu đang có trong máy, nên quá 30 ngày không gặp lại thì kênh tự biến khỏi danh sách. Mở trang này không gọi YouTube.
 - Cả bốn chỉ nằm trên máy, không gửi đi đâu, không dùng để chấm điểm hay đổi thứ tự xếp.
 
+### Gợi ý khi gõ từ khóa
+
+Mã: [`hints.ts`](../../src/core/hints.ts).
+
+- Tối đa 10 dòng: 7 dòng đầu từ trong máy (3 đã tìm, 3 đã lưu, còn lại là thẻ video), phần còn lại từ Wikipedia. Wikipedia trả lời sau nên luôn nối vào cuối, để dòng đang chọn không nhảy.
+- **Chỉ xếp theo chữ:** cụm bắt đầu đúng như đang gõ đứng trước, rồi tới cụm ngắn. Không xếp theo view hay số lần gặp, vì như vậy là tạo chỉ số mới từ số liệu YouTube.
+- Mỗi chữ đang gõ phải mở đầu một chữ trong cụm: gõ `cat` không ra `education`. Tiếng Nhật, Trung, Thái không có khoảng trắng nên tìm ở giữa cụm cũng được.
+- Thẻ dài hơn 60 ký tự thì bỏ. Tên bài Wikipedia bỏ phần trong ngoặc.
+- Không có dòng nào khớp thì hiện 3 tên gần giống nhất Wikipedia đoán, dùng khi gõ sai chính tả.
+- Hỏi Wikipedia theo tiếng của nước đầu tiên đang chọn; gõ tiếng Việt thì luôn hỏi bản tiếng Việt; chưa chọn nước thì hỏi bản tiếng Anh.
+- Mất mạng hoặc Wikipedia chặn thì chỉ mất phần đó, không báo lỗi.
+
 ### Chọn nhiều mục và Hoàn tác
 
 - Việc hàng loạt **chỉ đụng tới mục đang khớp bộ lọc**. Mục đã đánh dấu mà bị lọc ẩn thì chờ, thanh nút ghi số còn ẩn. Không bao giờ làm lặng lẽ trên thứ không có trong danh sách.

@@ -4,6 +4,8 @@ import { lang as mine, locale, tr } from './lang.ts'
 
 /** Lượt đọc bài Wikipedia: số mở của Wikimedia nên app được phép tính toán. Không trộn với số của YouTube. */
 export interface Topic { lang: string; title: string; about: string }
+/** Tên một bài, dùng để gợi ý khi gõ. was: tên khác của bài, khi chữ đang gõ khớp với tên đó. */
+export interface Title { title: string; about: string; was?: string }
 /** Một tháng: 'YYYY-MM' và số lượt người đọc. */
 export type Month = [string, number]
 
@@ -53,6 +55,17 @@ export class Wiki {
     const r = await this.query(lang, { generator: 'search', gsrsearch: q, gsrlimit: '8', prop: 'description|pageprops', ppprop: 'disambiguation' })
     return ((r?.query?.pages ?? []) as any[]).filter(p => p.pageprops?.disambiguation === undefined).sort((a, b) => a.index - b.index).slice(0, 6)
       .map(p => ({ lang, title: String(p.title), about: String(p.description ?? '') }))
+  }
+  private hush = 0
+  /** Tên các bài bắt đầu bằng chữ đang gõ. Gõ tới đâu hỏi tới đó nên không xếp hàng, không đợi. null là hỏng hoặc đang bị chặn: thiếu gợi ý thì vẫn gõ được nên không báo lỗi. */
+  async titles(text: string, lang: string, now = Date.now()): Promise<Title[] | null> {
+    const q = text.replace(/\s+/g, ' ').trim().slice(0, 100); if (!q || !LANGS.includes(lang) || now < this.hush) return null
+    try {
+      const res = await this.http(`https://${lang}.wikipedia.org/w/rest.php/v1/search/title?${new URLSearchParams({ q, limit: '8' })}`, { headers: { 'User-Agent': AGENT, 'Api-User-Agent': AGENT }, signal: AbortSignal.timeout(5_000) })
+      if (res.status === 429) { const s = Number(res.headers.get('retry-after')); this.hush = now + (Number.isFinite(s) && s > 0 ? s : 60) * 1000 }
+      if (!res.ok) return null
+      return ((await res.json() as any)?.pages as any[]).map(p => ({ title: String(p.title), about: String(p.description ?? ''), ...(p.matched_title && { was: String(p.matched_title) }) }))
+    } catch { return null }
   }
   /** Bài cùng chủ đề ở các ngôn ngữ app hỗ trợ, gồm cả bài gốc. */
   async others(t: Topic): Promise<Topic[]> {

@@ -34,6 +34,7 @@ E:\Tim-ngach
 |---|---|---|---|
 | Quét, lấy thêm | `Search.tsx`, `Results.tsx`, `More.tsx`, `Options.tsx` | `service.ts`, `youtube.ts` | lấy thêm, bộ nhớ |
 | Bộ lọc, xếp, theo kênh | `Results.tsx`, `Channels.tsx` | `filters.ts` | bộ lọc, gom kênh |
+| Gợi ý khi gõ từ khóa | `Hints.tsx`, `Search.tsx` | `hints.ts`, `wiki.ts` (`titles`), `db.ts` (`tags`) | tests/hints.test.ts |
 | Tìm gần đây | `Recent.tsx`, `Search.tsx` | `db.ts` (`putRecent`) | tìm gần đây |
 | Dấu Đã lưu, Đã xem | `Marks.tsx`, `index.tsx` (`see`, `web`) | `db.ts` (`saved`, `seen`, `see`) | đã lưu, đã xem |
 | Chọn nhiều video, kênh | `Pick.tsx`, `Results.tsx`, `Channels.tsx`, `index.tsx` (`SaveDialog`) | `filters.ts` (`span`), `db.ts` (`addItems`) | chọn cả dãy, lưu nhiều mục |
@@ -92,7 +93,8 @@ E:\Tim-ngach
 | `categories.ts` | 304 thể loại, 17 nhóm, từ khóa theo ngôn ngữ | `TREE`, `CATS`, `catTerm`, `findCats`, `OLD` (tên cũ) |
 | `places.ts` | 30 nước và mã `ANY` | `COUNTRIES`, `countryName` |
 | `trends.ts` | Đọc RSS của Google Trends | `fetchTrends`, `parseTrends` |
-| `wiki.ts` | Lượt đọc Wikipedia và nhận xét | `Wiki`, `read`, `yearly` |
+| `wiki.ts` | Lượt đọc Wikipedia và nhận xét, tên bài để gợi ý | `Wiki`, `read`, `yearly` |
+| `hints.ts` | Gợi ý khi gõ từ khóa: gom cụm, khớp chữ, xếp thứ tự | `pool`, `hints`, `hintLang`, `lead` |
 | `csv.ts` | Đọc file CSV đủ kiểu | `decode`, `parseCsv`, `guessSource` |
 | `review.ts` | Sáu mục tự chấm, trọng số, thu nhập thử | `CHECKLIST`, `PRESETS`, `ownScore`, `ownIncome` |
 | `ideas.ts` | Bốn bước của ý tưởng, ngày đăng | `STAGES`, `cleanIdea`, `stamp` |
@@ -156,6 +158,7 @@ E:\Tim-ngach
 |---|---|
 | `ForYou.tsx`, `Search.tsx`, `Queue.tsx`, `Keywords.tsx`, `Durable.tsx`, `Follow.tsx`, `Stock.tsx`, `Saved.tsx`, `Ideas.tsx`, `ThumbTest.tsx`, `Settings.tsx` | Mỗi file một trang |
 | `Other.tsx` | Hai trang nhỏ: So nước, Soi kênh |
+| `Hints.tsx` | Ô gõ có danh sách gợi ý `HintInput` |
 | `Jump.tsx` | Hộp Đi nhanh `Jump` và phím tắt chung của app `useKeyboard` |
 | `Results.tsx`, `Channels.tsx`, `Titles.tsx` | Bảng kết quả dùng ở nhiều trang; menu ba chấm nằm ở `rowActions` |
 | `Hold.tsx`, `Marks.tsx`, `Waiting.tsx`, `Recent.tsx` | Thanh lọc và khung bảng đứng yên khi cuộn, nút Đã lưu và nhãn Đã xem, khung chờ, Tìm gần đây |

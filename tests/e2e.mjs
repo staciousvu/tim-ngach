@@ -1,4 +1,4 @@
-// Chạy app thật bằng dữ liệu mẫu trong thư mục tạm. node tests/e2e.mjs [đường dẫn .exe] [--kich-ban, --giao-dien, --chia-nho, --goi-y, --viet, --cai-dat, --hieu-ung, --ngon-ngu, --tai-ve, --ket-qua, --chon hoặc --menu: chỉ chạy phần đó] 
+// Chạy app thật bằng dữ liệu mẫu trong thư mục tạm. node tests/e2e.mjs [đường dẫn .exe] [--kich-ban, --giao-dien, --chia-nho, --goi-y, --go-tu, --viet, --cai-dat, --hieu-ung, --ngon-ngu, --tai-ve, --ket-qua, --chon hoặc --menu: chỉ chạy phần đó] 
 import { _electron } from 'playwright-core'
 import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -19,11 +19,15 @@ import { saving } from './e2e-taive.mjs'
 import { results } from './e2e-ketqua.mjs'
 import { picking } from './e2e-chon.mjs'
 import { around } from './e2e-menu.mjs'
+import { typing } from './e2e-go-tu.mjs'
 const only = process.argv.includes('--kich-ban'), look = process.argv.includes('--giao-dien'), split = process.argv.includes('--chia-nho'), exe = process.argv.slice(2).find(x => !x.startsWith('--')), out = process.env.SHOTS || join(tmpdir(), 'timngach-shots'); mkdirSync(out, { recursive: true })
 const data = mkdtempSync(join(tmpdir(), 'timngach-'))
 const start = () => _electron.launch({ colorScheme: null, ...(exe ? { executablePath: exe, args: [] } : { args: ['.'] }), env: { ...process.env, TIMNGACH_DATA: data } })
 let app = await start(), p = await app.firstWindow(); const errs = []
-const watch = () => { p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text())) }
+const watch = () => { p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()))
+  // Bảng gợi ý khi gõ nằm đè lên nút Quét: bài thử nào cần bấm nút bên dưới thì tự đóng bảng trước. Không hỏi Wikipedia thật.
+  void p.addLocatorHandler(p.locator('.hints'), () => p.keyboard.press('Escape'))
+  void app.evaluate(({ net }) => { const real = net.fetch; net.fetch = async (u, o) => String(u).includes('/v1/search/title') ? new Response('{"pages":[]}') : real(u, o) }) }
 watch(); await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1320, 880))
 // Mỗi lần chụp ảnh đều kiểm tra menu trái và vùng nội dung không bị tràn ngang
 const shot = async n => { assert.deepEqual(await p.evaluate(() => ['nav', 'main:not([inert])', ...[...document.querySelectorAll('nav button')].map((_, i) => i)].filter(k => { const e = typeof k === 'number' ? document.querySelectorAll('nav button')[k] : document.querySelector(k); return e.scrollWidth > e.clientWidth })), [], 'tràn ngang ở ' + n); return p.screenshot({ path: join(out, n + '.png') }) }
@@ -34,6 +38,7 @@ const cfg = async t => { await nav('Cài đặt'); await p.getByRole('group', { 
 if (look) { await controls({ app, p, shot, nav }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần giao diện đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--viet')) { await writing({ app, p, shot, nav, out }).catch(async e => { await p.screenshot({ path: join(out, 'loi.png') }); await app.close(); throw e }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần 10 video và viết kịch bản đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--goi-y')) { await sparking({ app, p, shot, nav }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần gợi ý chủ đề đạt. Ảnh:', out); process.exit(0) }
+if (process.argv.includes('--go-tu')) { await typing({ app, p, shot, nav }).catch(async e => { await p.screenshot({ path: join(out, 'loi.png') }); await app.close(); throw e }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần gợi ý khi gõ từ khóa đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--hieu-ung')) { await motion({ app, p, shot, nav, cfg }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần hiệu ứng đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--ngon-ngu')) { p.setDefaultTimeout(15_000); await speaking({ app, p, data, shot, nav, out }).catch(async e => { await p.screenshot({ path: join(out, 'loi.png') }); await app.close(); throw e }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần ngôn ngữ đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--cai-dat')) { await setting({ app, p, data, shot, nav, cfg }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần cài đặt đạt. Ảnh:', out); process.exit(0) }
@@ -69,18 +74,18 @@ await p.getByLabel('Tìm thể loại').fill('tai chinh ca nhan'); await p.locat
 await app.evaluate(() => { globalThis.trendsOff = true }); await p.getByRole('combobox', { name: 'Nước' }).first().selectOption('JP'); await p.getByText('Không kết nối được tới Google Trends').waitFor(); await part('Video đang nhiều view').locator('.cards li').nth(7).waitFor(); assert.ok((await part('Video đang nhiều view').innerText()).includes('Nhật Bản')); await shot('36-loi-mot-phan')
 // Không chọn nước, không chọn thể loại; mở lại app vẫn nhớ
 await app.evaluate(() => { globalThis.trendsOff = false }); await p.getByRole('button', { name: 'Làm mới' }).click(); const where = p.getByRole('combobox', { name: 'Nước' }).first(); await where.selectOption('ALL'); await p.getByText('Chọn một nước để xem từ khóa').waitFor(); await part('Video đang nhiều view').locator('.cards li').nth(7).waitFor(); assert.equal(await part('Video đang nhiều view').getByText('Nhật Bản').count(), 0); await shot('36-moi-nuoc')
-await p.reload(); await part('Video đang nhiều view').locator('.cards li').nth(7).waitFor(); assert.match(await topics.innerText(), /Chưa chọn/); assert.equal(await where.inputValue(), 'ALL'); await where.selectOption('JP'); await part('Từ khóa đang lên').getByText('từ thử 9').waitFor(); await part('Từ khóa đang lên').getByRole('button', { name: 'Tìm' }).first().click(); await p.getByRole('button', { name: 'Bỏ Nhật Bản' }).waitFor(); assert.equal(await p.getByRole('textbox', { name: 'Từ khóa', exact: true }).inputValue(), 'từ thử 9')
+await p.reload(); await part('Video đang nhiều view').locator('.cards li').nth(7).waitFor(); assert.match(await topics.innerText(), /Chưa chọn/); assert.equal(await where.inputValue(), 'ALL'); await where.selectOption('JP'); await part('Từ khóa đang lên').getByText('từ thử 9').waitFor(); await part('Từ khóa đang lên').getByRole('button', { name: 'Tìm' }).first().click(); await p.getByRole('button', { name: 'Bỏ Nhật Bản' }).waitFor(); assert.equal(await p.getByRole('combobox', { name: 'Từ khóa', exact: true }).inputValue(), 'từ thử 9')
 await p.getByRole('button', { name: 'Thêm nước' }).click(); await p.getByRole('checkbox', { name: 'Mỹ' }).check(); await p.getByRole('checkbox', { name: 'Nhật Bản' }).uncheck(); await p.getByRole('button', { name: 'Xong' }).click()
 // Chọn thể loại ở Tìm ngách: điền từ khóa theo nước, gõ tay thì bỏ thể loại
 const from = p.getByRole('group', { name: 'Bắt đầu từ' }); await from.getByRole('button', { name: 'Thể loại' }).click(); await p.getByRole('button', { name: 'Chọn thể loại' }).click(); await cat('Nhóm lớn', /^Trò chơi/).click(); await cat('Trò chơi', /^Cờ, bài/).click(); await cat('Cờ, bài và nhập vai', /Chess/).click(); await p.locator('dialog').first().waitFor({ state: 'detached' })
-assert.equal(await p.getByRole('textbox', { name: 'Từ khóa', exact: true }).inputValue(), 'chess'); await p.getByText('Trò chơi › Cờ, bài và nhập vai').waitFor(); await shot('40-tim-ngach-the-loai'); await from.getByRole('button', { name: 'Từ khóa' }).click()
-await p.getByRole('textbox', { name: 'Từ khóa', exact: true }).fill('history documentary')
+assert.equal(await p.getByRole('combobox', { name: 'Từ khóa', exact: true }).inputValue(), 'chess'); await p.getByText('Trò chơi › Cờ, bài và nhập vai').waitFor(); await shot('40-tim-ngach-the-loai'); await from.getByRole('button', { name: 'Từ khóa' }).click()
+await p.getByRole('combobox', { name: 'Từ khóa', exact: true }).fill('history documentary')
 await p.getByRole('button', { name: 'Thêm nước' }).click(); await p.getByRole('checkbox', { name: 'Nhật Bản' }).check(); await p.getByRole('checkbox', { name: 'Việt Nam' }).check(); await p.getByRole('button', { name: 'Xong' }).click()
 await p.getByRole('button', { name: 'Quét', exact: true }).click()
 await p.getByText('Hiện 84 trong 84 video').waitFor(); await shot('1-tim'); await p.getByRole('button', { name: 'Thu gọn menu' }).click(); await shot('11-thu-gon'); await p.getByRole('button', { name: 'Mở rộng menu' }).click()
 await p.getByLabel('Sub đến').fill('10000'); assert.ok(!(await p.locator('tbody:visible').innerText()).includes('Ẩn\t')); await shot('2-loc')
 await p.getByRole('button', { name: 'Bỏ lọc' }).click()
-const term = p.getByRole('textbox', { name: 'Từ khóa', exact: true }), folded = w => p.locator('.asked:visible', { hasText: w }).waitFor()
+const term = p.getByRole('combobox', { name: 'Từ khóa', exact: true }), folded = w => p.locator('.asked:visible', { hasText: w }).waitFor()
 /** Có kết quả thì ô tìm thu gọn, bấm Sửa để mở lại. */
 const form = async () => { const b = p.getByRole('button', { name: 'Sửa', exact: true }); if (await b.count()) await b.click() }
 const has = async (l, v) => { for (let i = 0; i < 30 && await l.inputValue() !== v; i++) await p.waitForTimeout(100); assert.equal(await l.inputValue(), v) }

@@ -2,6 +2,14 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.29.0
+- Ô Từ khóa ở Tìm ngách gợi ý ngay khi bạn gõ: từ đã tìm, từ đã lưu, thẻ của các video app đã gặp và tên trên Wikipedia. Mỗi dòng ghi rõ lấy từ đâu.
+- Gõ sai chính tả vẫn đoán được tên đúng, gõ không dấu vẫn ra từ có dấu.
+- Chọn gợi ý bằng chuột hoặc mũi tên. App chỉ điền chữ để bạn chọn thêm nước và khoảng ngày, bấm Enter lần nữa là quét.
+* The Keyword box in Find niches now suggests as you type: words you searched or saved, tags from videos the app has seen, and names from Wikipedia. Each line says where it comes from.
+* Misspelled names are still matched to the right one, and you can type without accents.
+* Pick a suggestion with the mouse or the arrow keys. The app only fills it in, so you can still choose countries and dates. Press Enter again to scan.
+
 ## 1.28.0
 - Gợi ý 10 video: gõ một chủ đề, app đưa ra 10 video cụ thể kèm góc kể và độ khó, dễ làm đứng trước. Có ở Ý tưởng video, Ngách đã lưu và Chưa biết làm gì.
 - Viết kịch bản: chọn góc nhìn, mở đầu, dàn ý, rồi AI viết từng đoạn để bạn sửa. Xong thì dịch sang tiếng khác bằng một nút.

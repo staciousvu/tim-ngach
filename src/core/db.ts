@@ -252,6 +252,9 @@ export class Store {
       .map(video => { const countries = (where.get(video.id) ?? []).filter(c => c !== ANY); return { country: countries[0] ?? '', countries, video, channel: channels.get(video.channelId) ?? null } })
   }
 
+  /** Thẻ của mọi video còn trong máy, mỗi thẻ một lần, video lấy gần nhất đứng trước. */
+  tags(): string[] { return [...new Set(this.all("select value from video, json_each(video.json, '$.tags') order by video.at desc").map(r => String(r.value)))] }
+
   imports(): Imported[] { return this.all('select * from imported order by id desc').map(r => ({ ...JSON.parse(r.json), id: r.id, name: r.name, source: r.source, at: r.at }) as Imported) }
   addImport(name: string, source: Source, t: Table, at: number): number { return Number(this.run('insert into imported(name,source,at,json) values(?,?,?,?)', name, source, at, JSON.stringify(t)).lastInsertRowid) }
   setImportSource(id: number, source: Source) { this.run('update imported set source=? where id=?', source, id) }

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 
 export async function results({ app, p, shot, nav }) {
-  const main = p.locator('main:not([inert])'), btn = n => main.getByRole('button', { name: n, exact: true }), word = main.getByRole('textbox', { name: 'Từ khóa', exact: true }), asked = main.locator('.asked'), rows = main.locator('tbody:visible tr'), box = p.getByRole('dialog')
+  const main = p.locator('main:not([inert])'), btn = n => main.getByRole('button', { name: n, exact: true }), word = main.getByRole('combobox', { name: 'Từ khóa', exact: true }), asked = main.locator('.asked'), rows = main.locator('tbody:visible tr'), box = p.getByRole('dialog')
   const size = (w, h) => app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0].setSize(w, h), [w, h]), roll = y => main.evaluate((e, y) => e.scrollTo(0, y), y), snap = async n => { await p.waitForTimeout(600); await shot(n) }, here = () => p.evaluate(() => document.activeElement?.textContent || document.activeElement?.value)
   // Link không mở trình duyệt thật. Làm chậm việc quét để thấy khung chờ; bad: lần quét này hỏng
   await app.evaluate(({ shell, ipcMain }) => { globalThis.links = []; shell.openExternal = async u => { globalThis.links.push(u) }; const m = ipcMain._invokeHandlers, real = m.get('api'); globalThis.slow = 0; globalThis.asks = []

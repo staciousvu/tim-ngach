@@ -25,7 +25,7 @@ Tên model, giá và giới hạn ghi ở đây là của **tháng 12/2026**. C�
 | Gemini | `generativelanguage.googleapis.com/v1beta` | Khi có key | `gemini.ts` |
 | OpenAI | `api.openai.com/v1` | Khi có key | `openai.ts` |
 | Anthropic | `api.anthropic.com` | Khi có key | `ai.ts` |
-| Wikipedia | `<ngôn ngữ>.wikipedia.org`, `wikimedia.org/api/rest_v1` | Độ bền chủ đề | `wiki.ts` |
+| Wikipedia | `<ngôn ngữ>.wikipedia.org`, `wikimedia.org/api/rest_v1` | Độ bền chủ đề, gợi ý khi gõ từ khóa | `wiki.ts` |
 | GitHub | `github.com/staciousvu/tim-ngach/releases` | Kiểm tra bản mới | `main.ts`, `update.ts` |
 
 Mọi lệnh hỏi số liệu dùng mạng của Chromium (`net.fetch`) nên theo proxy của Windows, không gửi cookie, luôn gửi `Accept-Language: en-US` để dữ liệu trả về không đổi theo ngôn ngữ của app.
@@ -133,6 +133,7 @@ Giới hạn của Google với key miễn phí: tối đa 8 giờ video YouTube
 
 - **Google Trends:** đọc nguồn RSS công khai theo nước, nhớ 1 giờ trong bộ nhớ. Không có API chính thức, nên đây là nơi dễ hỏng nhất nếu Google đổi trang.
 - **Wikipedia:** gọi lần lượt từng lệnh. Bị báo quá nhanh thì đợi đúng số giây họ yêu cầu, tối đa 90 giây, thử lại 2 lần. Gửi tên app chung chung trong `User-Agent`, không có email. Số được nhớ tới hết tháng.
+- **Wikipedia, gợi ý khi gõ:** dùng lệnh `rest.php/v1/search/title`, là lệnh Wikipedia làm ra cho ô tìm gợi ý. Ngừng gõ 0,18 giây mới hỏi, gửi chữ đang gõ và không gửi gì khác. Phần này không xếp hàng chung với Độ bền chủ đề; bị báo quá nhanh thì thôi hỏi cho tới hết số giây họ yêu cầu.
 - **GitHub:** electron-updater đọc `latest.yml` ở trang phát hành mới nhất, tải file cài, đối chiếu mã SHA-512 rồi mới cho cài.
 
 ## Lịch kiểm tra lại

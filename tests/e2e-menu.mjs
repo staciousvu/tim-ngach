@@ -11,7 +11,7 @@ export async function around({ app, p, shot, nav, cfg, out }) {
 
   /** Mỗi phần chạy riêng: phần này hỏng thì vẫn chạy phần sau, để một lượt chạy thấy hết chỗ hỏng. */
   const bad = [], step = async (n, f) => { try { await f() } catch (e) { bad.push(`${n}: ${e.message.split('\n').slice(0, 6).join(' | ')} ${/e2e-menu\.mjs:\d+:\d+/.exec(e.stack)?.[0] ?? ''}`); await p.screenshot({ path: join(out, `loi-${bad.length}.png`) }); for (let i = 0; i < 2; i++) await key('Escape'); await p.waitForTimeout(300) } }
-  const scan = async () => { await nav('Tìm ngách'); await main.getByRole('textbox', { name: 'Từ khóa', exact: true }).fill('history documentary'); await btn('Quét').click(); await main.getByText(/Hiện \d+ trong \d+ video/).locator('visible=true').first().waitFor() }
+  const scan = async () => { await nav('Tìm ngách'); await main.getByRole('combobox', { name: 'Từ khóa', exact: true }).fill('history documentary'); await btn('Quét').click(); await main.getByText(/Hiện \d+ trong \d+ video/).locator('visible=true').first().waitFor() }
   await size(1440, 900)
 
   await step('menu', async () => {
@@ -29,7 +29,7 @@ export async function around({ app, p, shot, nav, cfg, out }) {
     await nav('Dành cho bạn'); await btn('Làm mới').click(); const hot = part('Từ khóa đang lên'), li = hot.locator('.hot>li'); await hot.getByText('từ thử 5').waitFor(); await part('Video đang nhiều view').locator('.cards li').nth(7).waitFor()
     const at = await rects(li); assert.equal(at.length, 6); assert.equal(new Set(at.map(r => r.x)).size, 2, 'hai cột'); assert.equal(new Set(at.map(r => r.h)).size, 1); await snap('n5-hai-cot')
     await size(900, 600); { const l = await rects(li); assert.equal(l.length, 6); assert.equal(new Set(l.map(r => r.x)).size, 2, 'cửa sổ nhỏ vẫn hai cột'); assert.equal(new Set(l.map(r => r.h)).size, 1) } await snap('n6-hai-cot-nho'); await size(1440, 900); await tone('dark'); await snap('n7-hai-cot-toi'); await tone('light')
-    await li.first().getByRole('button', { name: 'Tìm', exact: true }).click(); assert.equal(await main.getByRole('textbox', { name: 'Từ khóa', exact: true }).inputValue(), 'từ thử 9')
+    await li.first().getByRole('button', { name: 'Tìm', exact: true }).click(); assert.equal(await main.getByRole('combobox', { name: 'Từ khóa', exact: true }).inputValue(), 'từ thử 9')
   })
 
   await step('thẻ video cao bằng nhau', async () => {
@@ -57,7 +57,7 @@ export async function around({ app, p, shot, nav, cfg, out }) {
     await type('so nuoc'); assert.match(await hits.first().innerText(), /So nước/); await key('Enter'); await jump.waitFor({ state: 'detached' }); assert.equal(await title(), 'So nước')
     await key('Control+k'); await type('du lieu'); await key('Enter'); await p.waitForTimeout(300); assert.equal(await main.locator('h2.part').innerText(), 'Dữ liệu')
     await key('Control+k'); await type('ngach'); await key('ArrowDown'); assert.equal(await jump.locator('[aria-selected=true]').getAttribute('id'), 'jump-1'); await key('ArrowUp'); await key('ArrowUp'); assert.match(await jump.locator('[aria-selected=true]').innerText(), /vào ô tìm/); await tone('dark'); await snap('n13-di-nhanh-toi'); await tone('light')
-    await type('lâu đài cổ'); await key('Enter'); await p.waitForTimeout(300); assert.equal(await main.getByRole('textbox', { name: 'Từ khóa', exact: true }).inputValue(), 'lâu đài cổ')
+    await type('lâu đài cổ'); await key('Enter'); await p.waitForTimeout(300); assert.equal(await main.getByRole('combobox', { name: 'Từ khóa', exact: true }).inputValue(), 'lâu đài cổ')
     // Ngách, ý tưởng và kênh của mình
     await scan(); const row = main.locator('tbody:visible tr, .cards:visible>li').first(); await row.getByRole('button', { name: /^Lưu/ }).first().click(); await box.getByLabel('Tên ngách mới').fill('Đế chế La Mã'); await box.getByRole('button', { name: 'Lưu', exact: true }).click(); await box.waitFor({ state: 'detached' })
     await nav('Ý tưởng video'); await main.getByRole('textbox').first().fill('Vì sao cầu La Mã đứng vững'); await key('Enter'); await main.getByText('Vì sao cầu La Mã đứng vững').first().waitFor(); await key('Escape'); await p.waitForTimeout(400)

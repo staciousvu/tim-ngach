@@ -15,7 +15,7 @@ const FINANCE = [
 ].map(([name, who, l]) => ({ name, who, phrases: l.map(([text, vi]) => ({ text, vi })) }))
 
 export async function splitting({ app, p, shot, nav }) {
-  const main = p.locator('main:not([inert])'), word = main.getByRole('textbox', { name: 'Từ khóa', exact: true }), open = main.getByRole('button', { name: 'Chia nhỏ', exact: true }), box = p.getByRole('dialog', { name: 'Chia nhỏ ngách' })
+  const main = p.locator('main:not([inert])'), word = main.getByRole('combobox', { name: 'Từ khóa', exact: true }), open = main.getByRole('button', { name: 'Chia nhỏ', exact: true }), box = p.getByRole('dialog', { name: 'Chia nhỏ ngách' })
   const list = box.getByRole('group', { name: 'Ngách nhỏ' }), items = list.locator('.cat'), phrases = box.locator('.phrase'), trail = box.getByRole('navigation', { name: 'Cấp đang mở' }), asked = () => app.evaluate(() => globalThis.chia), mode = m => app.evaluate((_e, m) => { globalThis.chiaMode = m }, m)
   const size = async (w, h) => { await app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0].setSize(w, h), [w, h]); await p.waitForTimeout(350) }
   // Hộp nằm gọn trong cửa sổ, không tràn ngang, hàng nút dưới cùng luôn thấy
