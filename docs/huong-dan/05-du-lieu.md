@@ -129,7 +129,9 @@ Kiểu `Prefs` trong [`src/core/prefs.ts`](../../src/core/prefs.ts). Đọc luô
 | `into` | rỗng | Tiếng chọn lần trước khi dịch kịch bản của video. Rỗng là theo ngôn ngữ của app |
 | `motion` | bật | Hiệu ứng chuyển động |
 | `cat` | bật | Mèo hỗ trợ ở góc màn hình |
-| `me` | trống, độ dài Vừa, được đọc | Phần Về bạn: `name`, `about`, `how`, `size` (`ngan`, `vua`, `ky`), `read` là cho AI đọc ngách, ý tưởng, bài viết |
+| `font` | rỗng | Phông chữ của app. Rỗng là Segoe UI có sẵn trong Windows. Dấu nháy, ngoặc nhọn và chấm phẩy bị bỏ đi vì tên phông được ghép vào kiểu dáng |
+| `fontSize` | 14 | Cỡ chữ thường, 12 tới 18 |
+| `me` | trống, được đọc | Phần Về bạn: `name`, `about`, `how`, `read` là cho AI đọc ngách, ý tưởng, bài viết. Bản 1.33.0 tới 1.35.0 có thêm `size`, nay bỏ qua |
 
 ## Hạn 30 ngày
 
@@ -172,7 +174,7 @@ JSON, kiểu `Gift` trong [`src/core/gift.ts`](../../src/core/gift.ts). Tên fil
 
 ```
 {
-  app: "creator-manager-ngach", format: 1, version: "1.35.0", at: <mili giây>, by: <tên người gửi hoặc rỗng>,
+  app: "creator-manager-ngach", format: 1, version: "1.36.0", at: <mili giây>, by: <tên người gửi hoặc rỗng>,
   niche: { name, tags, query, notes, ideas, ratings, preset, weights },
   items: [["video", <mã>], ["channel", <mã>]],
   ideas: [{ title, notes, refs: [mã video] }]

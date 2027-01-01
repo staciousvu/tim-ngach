@@ -519,3 +519,22 @@ Chủ app hay hết lượt key Gemini và muốn nhập thêm key để app t�
 - **`@` mạnh hơn nút con mắt.** Người dùng đã gọi đích danh một mục thì mục đó được đọc, kể cả khi tắt quyền đọc chung. Các mục khác vẫn không gửi.
 - **Lưu vào app luôn qua một hộp xem lại**, không lưu thẳng: AI có thể viết dài hoặc sai, người dùng sửa tên, bỏ bớt ý trước khi lưu.
 - **Nút Hỏi AI ở các trang chỉ viết sẵn câu hỏi**, giống con mèo hỗ trợ, vì mỗi lần gửi tốn một lượt.
+
+## Bổ sung 1.36.0: sửa lệch giao diện, chat trả lời mọi chủ đề, phông và cỡ chữ
+
+Người dùng gửi ảnh: hai nút dưới hàng ô lọc ở Tìm ngách bị kéo lên đè vào ô nhập. Nguyên nhân là lớp `tools` tôi đặt cho hàng nút của trang Chat với AI ở 1.35.0 trùng tên với hàng nút lọc đã có từ trước.
+
+- Đổi tên lớp của trang Chat, thêm bài kiểm tra báo đỏ khi một tên lớp mới trùng với file khác, thêm biến `SO_VOI` để so từng màn hình với kiểu dáng của bản cũ.
+- Cửa sổ nhỏ: bốn nút của một ngách nằm cùng một dòng; ở Viết kịch bản, nút Hỏi AI đứng cùng dòng với số phút.
+
+Người dùng muốn nhắn mọi chủ đề, không giới hạn ở app, và bỏ lựa chọn trả lời ngắn hay dài.
+
+- Lời dặn gửi AI viết lại: trước hết là trợ lý đa năng, quy tắc về app chỉ dùng khi câu hỏi nói về app hoặc làm kênh.
+- Câu hỏi ngoài chuyện làm kênh thì không gửi danh sách ngách, ý tưởng. Dùng danh sách từ để nhận ra, không tốn thêm lượt AI. Nhận sót thì người dùng gõ `@`, và AI được dặn mời họ làm vậy.
+- Bỏ mục Độ dài câu trả lời trong Cài đặt. AI tự chọn, người dùng muốn khác thì ghi trong câu hỏi.
+
+Người dùng muốn đổi được phông và cỡ chữ của app, có mức mặc định.
+
+- Cỡ chữ: phóng cả cửa sổ chứ không đổi từng số px. Đổi riêng chữ thì nút, ô nhập và hàng bảng bị chật ở khoảng hai trăm chỗ đang tính theo px.
+- Phông: chỉ đưa ra phông có trong máy và đủ dấu tiếng Việt, vì phông thiếu dấu làm một chữ trộn hai kiểu. Ô chọn có sẵn mười phông quen dùng, phần còn lại nằm trong hộp tìm.
+- Mặc định giữ nguyên như cũ: Segoe UI, cỡ 14.

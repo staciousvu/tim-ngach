@@ -6,6 +6,7 @@ import { Options } from './Options.tsx'
 import { Version } from './Update.tsx'
 import { type Boot, call, date, dateTime, Dialog, fmt, Icon, type KeyKind, type KeyState, Link, NAV, Num, PARTS, type SettingsPart, useAi, useApp } from './lib.tsx'
 import { KeySteps } from './KeySteps.tsx'
+import { FontRows } from './Fonts.tsx'
 import { useSlide } from './motion.ts'
 import { Rules, Sent } from './Privacy.tsx'
 import { Row, Toggle } from './Row.tsx'
@@ -44,6 +45,7 @@ function General() {
     <section><h3>{tr('Giao diện')}</h3>
       <Row icon="mau" title={tr('Màu nền')} note={tr('Theo Windows thì app đổi sáng tối cùng với máy.')}><select aria-label={tr('Màu nền')} value={b.theme} onChange={e => void app.run(async () => app.setBoot(await call('setTheme', e.target.value)))}>{THEMES.map(([k, t]) => <option key={k} value={k}>{tr(t)}</option>)}</select></Row>
       <Row icon="ngonngu" title={tr('Ngôn ngữ (Language)')} note={tr('Cả app đổi ngay. Riêng ô chọn ngày đổi theo ở lần mở app sau.')}><select aria-label={tr('Ngôn ngữ (Language)')} value={p.lang} onChange={e => save({ lang: e.target.value as Lang })}>{Object.entries(LANG_NAME).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></Row>
+      <FontRows font={p.font} size={p.fontSize} set={save} />
       <Toggle icon="hieuung" title={tr('Hiệu ứng chuyển động')} note={tr('Tắt thì mọi thứ hiện ra ngay. Khi Windows tắt hiệu ứng, app cũng tắt theo.')} on={p.motion} set={motion => save({ motion })} />
       <Toggle icon="cachdung" title={tr('Mèo hỗ trợ ở góc màn hình')} note={tr('Bấm vào mèo để xem hướng dẫn, dán link video, ghi nhanh ý tưởng hoặc báo lỗi.')} on={p.cat} set={cat => save({ cat })} />
       <Row icon="list" title={tr('Mục hiện trong menu')} note={tr('Bỏ chọn những mục bạn không dùng, dữ liệu của mục đó vẫn còn. Trang hiện ra đầu tiên và Cài đặt luôn có trong menu.')} below={<div className="picker">{menu.map(([k, t]) => <Check key={k} on={!p.hidden.includes(k)} disabled={k === p.start} set={v => save({ hidden: v ? p.hidden.filter(x => x !== k) : [...p.hidden, k] })}><Icon n={k} />{trs(t)}</Check>)}</div>}><Reset show={p.hidden.length > 0} onClick={() => save({ hidden: [] })} /></Row></section></>
@@ -55,7 +57,7 @@ function useTyped(saved: string, save: (v: string) => void) {
   useEffect(() => { if (left.current === null) setV(saved) }, [saved]); useEffect(() => flush, [])
   return { value: v, onChange: (e: { target: { value: string } }) => { setV(e.target.value); left.current = e.target.value; clearTimeout(timer.current); timer.current = window.setTimeout(flush, 400) }, onBlur: flush }
 }
-const SIZES = [['ngan', 'Ngắn gọn'], ['vua', 'Vừa phải'], ['ky', 'Kỹ, có ví dụ']] as const, WAYS = ['Nói dễ hiểu, tránh từ chuyên môn.', 'Chỉ từng bước một.', 'Luôn có ví dụ cụ thể.', 'Góp ý thẳng, không khen xã giao.']
+const WAYS = ['Nói dễ hiểu, tránh từ chuyên môn.', 'Chỉ từng bước một.', 'Luôn có ví dụ cụ thể.', 'Góp ý thẳng, không khen xã giao.']
 /** Người dùng tự giới thiệu, để trang Chat với AI trả lời hợp ý. */
 function Self() {
   const app = useApp(), { p, save } = usePrefs(), me = useRef(p.me); me.current = p.me
@@ -65,8 +67,7 @@ function Self() {
       <Row icon="toi" title={tr('AI gọi bạn là')} note={tr('Ví dụ: Minh, anh Minh, chị Lan. Để trống cũng được.')}><input className="short" aria-label={tr('AI gọi bạn là')} maxLength={60} {...name} /></Row>
       <Row icon="sua" title={tr('Về bạn và kênh của bạn')} note={tr('Bạn làm kênh gì, cho ai xem, đang ở bước nào. AI dựa vào đây để không phải hỏi lại.')} below={<textarea rows={4} aria-label={tr('Về bạn và kênh của bạn')} maxLength={2000} placeholder={tr('Ví dụ: Tôi mới làm YouTube, kênh kể chuyện lịch sử không lộ mặt, video khoảng 10 phút, người xem ở Mỹ.')} {...about} />} /></section>
     <section><h3>{tr('Cách AI trả lời bạn')}</h3>
-      <Row icon="list" title={tr('Độ dài câu trả lời')}><select aria-label={tr('Độ dài câu trả lời')} value={p.me.size} onChange={e => set({ size: e.target.value as Me['size'] })}>{SIZES.map(([k, t]) => <option key={k} value={k}>{tr(t)}</option>)}</select></Row>
-      <Row icon="binhluan" title={tr('Dặn thêm')} note={tr('Cách xưng hô, giọng văn, điều nên tránh.')} below={<div className="told"><textarea rows={3} aria-label={tr('Dặn thêm')} maxLength={1000} placeholder={tr('Ví dụ: Xưng em, gọi tôi là anh. Đi thẳng vào việc.')} {...how} />
+      <Row icon="binhluan" title={tr('Dặn thêm')} note={tr('Cách xưng hô, giọng văn, điều nên tránh. Dài hay ngắn thì AI tự chọn, bạn muốn khác thì ghi ở đây hoặc ngay trong câu hỏi.')} below={<div className="told"><textarea rows={3} aria-label={tr('Dặn thêm')} maxLength={1000} placeholder={tr('Ví dụ: Xưng em, gọi tôi là anh. Đi thẳng vào việc.')} {...how} />
         <div className="chips" role="group" aria-label={tr('Câu dặn có sẵn')}>{WAYS.map(w => tr(w)).filter(w => !how.value.includes(w)).map(w => <button key={w} onClick={() => { how.onChange({ target: { value: `${how.value.trim()} ${w}`.trim().slice(0, 1000) } }); how.onBlur() }}><Icon n="add" />{w}</button>)}</div></div>} /></section>
     <section><h3>{tr('AI được đọc gì')}</h3>
       <Toggle icon="mat" title={tr('Đọc ngách, ý tưởng và bài viết của tôi')} note={tr('Để bạn hỏi được kiểu "góp ý bài tôi đang viết". Tắt đi thì AI chỉ đọc mục bạn nhắc bằng @. Chỉ gửi những gì bạn tự ghi trong app, không gửi view, sub, kênh hay video của YouTube.')} on={p.me.read} set={read => set({ read })} />

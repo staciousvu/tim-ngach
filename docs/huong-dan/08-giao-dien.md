@@ -39,6 +39,12 @@ Màu là biến CSS trong hai khối `:root`: khối đầu cho nền sáng, kh�
 
 Không viết mã màu thẳng trong phần khác của file. Thêm màu thì thêm vào cả hai khối.
 
+**Phông chữ** người dùng chọn nằm ở biến `--font`, `index.tsx` đặt trên thẻ `html`; để mặc định thì không có biến này và chữ là Segoe UI Variable. Viết `font:` cho chữ của app thì luôn bắt đầu bằng `var(--font,"Segoe UI Variable Text")`, có bài thử canh. Phông biểu tượng và phông mã nguồn không đổi theo.
+
+**Cỡ chữ** không đổi số px trong `style.css`. App phóng cả cửa sổ theo tỉ lệ `cỡ chọn / 14` (`fitText` trong `main.ts`), nên nút, khoảng cách và thanh tiêu đề đi theo, bố cục giữ nguyên. Mức cửa sổ nhỏ nhất cũng nhân theo, vì vậy trang luôn còn ít nhất 900 × 600 để bày, trừ khi màn hình nhỏ hơn.
+
+Danh sách phông ở `Fonts.tsx` đọc bằng `queryLocalFonts`, rồi đo bề rộng bảy chữ có dấu chồng để bỏ phông thiếu dấu tiếng Việt. Máy có gần nghìn phông thì mất khoảng bảy giây, nên chỉ đọc khi bấm **Phông khác**, hiện dần kết quả và nhớ tới khi đóng app.
+
 ## Những con số bị bài thử canh
 
 `tests/core.test.ts` đọc thẳng `style.css` và báo lỗi khi:
@@ -67,6 +73,7 @@ Bài chạy app thật còn báo lỗi khi menu hay trang nào **tràn ngang**.
 - Dòng trong Cài đặt dùng `Row` và `Toggle` trong `Row.tsx`.
 - Menu ba chấm dùng `Menu`, truyền danh sách `{icon, text, run}`. Thêm `icon` thì thành nút có hình và chữ, như **Tải về** ở hộp Kịch bản.
 - **Không đặt tên lớp `slim`** cho phần tử nào ngoài menu trái: `#root:has(.slim)` sẽ thu menu lại. Có bài thử canh giữ.
+- **Mỗi trang một tên lớp riêng.** `style.css` dùng chung cho cả app, nên đặt trùng tên là sửa trang này làm lệch trang kia. Bản 1.35.0 từng bị: lớp `tools` của trang Chat với AI kéo lệch hàng nút lọc ở Tìm ngách. Bài thử "tên lớp mới không trùng" báo đỏ khi một tên có ở hai file. Nếu cố ý dùng chung thì xem lại mọi chỗ đang dùng rồi thêm tên vào `SHARED` trong `tests/core.test.ts`.
 
 ## Khung chờ, dấu trên thẻ, phần đứng yên
 
@@ -92,6 +99,7 @@ Học cách xếp đặt quen thuộc của ChatGPT, Claude, Gemini nhưng dùng
 - Nút phụ dưới câu trả lời và trong ô nhắn tin là `Tool`: chỉ có hình, bắt buộc có `title` và `aria-label`. Dấu ba chấm ở cột trái chỉ hiện khi rê chuột hoặc khi đi bằng phím Tab.
 - Đoạn mã dùng chữ đều nét và ba màu `--inkkey`, `--inktext`, `--inknum`. Đoạn chữ để chép thì giữ chữ thường, vì người dùng hay chép tiêu đề, mô tả chứ không chỉ chép mã.
 - Danh sách `/` và `@` mở phía trên ô nhắn tin, chừa bên phải cho con mèo. Con trỏ vẫn ở ô gõ, dòng đang chọn báo bằng `aria-activedescendant`.
+- Màn hình lúc chưa hỏi gì có ba câu gợi ý theo thứ người dùng đang có trong app và ba câu chuyện đời thường (`ANY` trong `Talk.tsx`), để thấy là hỏi gì cũng được.
 - Bấm câu gợi ý thì gửi ngay nhưng giữ nguyên chữ đang soạn dở.
 - Chỉ tự cuộn theo chữ khi người dùng đang ở cuối; đã cuộn lên thì để yên và hiện nút xuống cuối.
 - Lời báo ở góc phải được đẩy lên trên ô nhắn tin khi đang ở trang này, để không che nút Gửi.

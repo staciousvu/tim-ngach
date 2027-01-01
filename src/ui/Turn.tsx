@@ -37,6 +37,6 @@ export function Exchange({ c, run, lost, lit, pick, children }: { c: Turn; run?:
   const reads = readText(c.read ?? []), n = versions(c).length, at = c.spot ?? 0
   return <article className="turn" data-lost={lost || undefined} data-lit={lit || undefined}><Asked c={c} />
     {run ? <><Teller by={run.model} />{run.text && <Say text={run.text} live={!run.more} />}<Steps run={run} /></>
-      : c.say && <><Teller by={c.by} ms={c.ms}>{n > 1 && <span className="flip"><Tool icon="left" name={tr('Bản trả lời trước')} off={at === 0} run={() => pick(at - 1)} /><span aria-live="polite">{tr`Bản ${at + 1} trong ${n}`}</span><Tool icon="right" name={tr('Bản trả lời sau')} off={at === n - 1} run={() => pick(at + 1)} /></span>}</Teller>
+      : c.say && <><Teller by={c.by} ms={c.ms}>{n > 1 && <span className="vers"><Tool icon="left" name={tr('Bản trả lời trước')} off={at === 0} run={() => pick(at - 1)} /><span aria-live="polite">{tr`Bản ${at + 1} trong ${n}`}</span><Tool icon="right" name={tr('Bản trả lời sau')} off={at === n - 1} run={() => pick(at + 1)} /></span>}</Teller>
         <Say text={c.say} />{c.cut && <p className="muted">{tr('Bạn đã dừng câu này giữa chừng.')}</p>}{reads.length > 0 && <p className="muted basis">{tr`Đã đọc ${reads.join('; ')}.`}</p>}</>}{children}</article>
 }

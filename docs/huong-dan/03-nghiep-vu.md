@@ -303,7 +303,9 @@ Vì sao bắt có góc nhìn riêng: YouTube không cho bật kiếm tiền vớ
 Mã: [`assistant.ts`](../../src/core/assistant.ts), [`typing.ts`](../../src/core/typing.ts), [`pieces.ts`](../../src/core/pieces.ts), [`guide.ts`](../../src/core/guide.ts), [`room.ts`](../../src/core/room.ts), [`choice.ts`](../../src/core/choice.ts), [`attach.ts`](../../src/core/attach.ts).
 
 - **Cách dùng app:** mỗi câu hỏi được so với từng mục trong file 1, 2 và 11 của tài liệu này, lấy tối đa 4 mục hợp nhất, cộng lại 14.000 ký tự. Câu không liên quan tới app thì không gửi mục nào. Không có trong hướng dẫn thì AI phải nói là không chắc, không bịa ra nút.
-- **Phần của người dùng:** luôn gửi danh sách tên (tối đa 40 ngách, 40 ý tưởng). Nội dung chỉ gửi của thứ được nhắc tên, tối đa 3 ngách và 2 ý tưởng. Hỏi về "kịch bản", "mở đầu" mà không nói tên thì lấy bài sửa gần nhất.
+- **Chủ đề nào cũng trả lời:** lời dặn gửi AI (`SYSTEM` trong `assistant.ts`) mở đầu là trợ lý đa năng, không được từ chối hay lái về app khi câu hỏi nằm ngoài app. Các quy tắc về app và việc làm kênh nằm ở cuối, ghi rõ chỉ dùng khi câu hỏi chạm tới.
+- **Độ dài câu trả lời** do AI tự chọn. App không dặn ngắn hay dài, chỉ bảo AI làm theo nếu người dùng dặn.
+- **Phần của người dùng:** chỉ gửi danh sách tên (tối đa 40 ngách, 40 ý tưởng) khi câu hỏi chạm tới việc làm kênh: có các từ trong `MAKING`, có tên một mục đã lưu, có `@`, hoặc là câu ngắn nối tiếp một câu như vậy. Câu khác thì không gửi gì của người dùng ngoài phần Về bạn. Nội dung chỉ gửi của thứ được nhắc tên, tối đa 3 ngách và 2 ý tưởng. Hỏi về "kịch bản", "mở đầu" mà không nói tên thì lấy bài sửa gần nhất.
 - **Nhắc bằng `@`:** mục được nhắc luôn được đọc, tối đa 5 ngách và 4 ý tưởng cho một câu hỏi, tính cả thứ app tự nhận ra từ tên. Tắt quyền đọc thì chỉ gửi đúng các mục được nhắc, không gửi danh sách tên. Xóa chữ `@Tên` khỏi câu thì thôi không gửi.
 - **Các câu trước:** tối đa 12 lượt, cộng lại 12.000 ký tự, lấy từ câu gần nhất trở về.
 - **Giới hạn:** câu hỏi 8.000 ký tự, câu trả lời 40.000 ký tự, 10 tệp và 12 MB mỗi câu, chữ trong các tệp chữ 200.000 ký tự.

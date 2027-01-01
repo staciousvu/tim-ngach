@@ -1,5 +1,6 @@
 // Chạy app thật bằng dữ liệu mẫu trong thư mục tạm. node tests/e2e.mjs [đường dẫn .exe] [--kich-ban, --giao-dien, --chia-nho, --goi-y, --go-tu, --lay-kich-ban, --key, --viet, --cai-dat, --hieu-ung, --ngon-ngu, --tai-ve, --meo, --ket-qua, --chon, --chat, --chao hoặc --menu: chỉ chạy phần đó] 
 import { _electron } from 'playwright-core'
+import { execFileSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -35,8 +36,18 @@ const watch = () => { p.on('pageerror', e => errs.push(e.message)); p.on('consol
   void p.addLocatorHandler(p.locator('.hints'), () => p.keyboard.press('Escape'))
   void app.evaluate(({ net }) => { const real = net.fetch; net.fetch = async (u, o) => String(u).includes('/v1/search/title') ? new Response('{"pages":[]}') : real(u, o) }) }
 watch(); await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1320, 880))
+// SO_VOI=v1.34.0: mỗi lần chụp ảnh thì vẽ lại đúng màn hình đó bằng style.css của bản ấy, phần tử nào lệch chỗ, lệch cỡ hay khác màu thì ghi ra. Để biết sửa trang này có làm lệch trang kia không. Bỏ qua trang Chat với AI.
+let seen = 0; const before = process.env.SO_VOI && execFileSync('git', ['show', `${process.env.SO_VOI}:src/ui/style.css`]).toString(), moved = new Map()
+const against = async n => { if (!before || await p.locator('main:not([inert]) .room:visible').count()) return
+  const l = await p.evaluate(css => {
+    const calm = new CSSStyleSheet(), past = new CSSStyleSheet(), own = [...document.styleSheets], was = document.adoptedStyleSheets; calm.replaceSync('*,:before,:after{animation:none!important;transition:none!important}'); past.replaceSync(css)
+    const all = [...document.querySelectorAll('nav *, main:not([inert]) *, dialog[open] *, .toast *')].filter(e => e.checkVisibility()), read = () => all.map(e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return [r.x, r.y, r.width, r.height].map(Math.round).join(' ') + ` ${c.color} ${c.backgroundColor} ${c.borderColor} ${c.fontSize} ${c.fontWeight} ${c.opacity}` })
+    document.adoptedStyleSheets = [calm]; const now = read(); own.forEach(s => { s.disabled = true }); document.adoptedStyleSheets = [calm, past]; const old = read(); own.forEach(s => { s.disabled = false }); document.adoptedStyleSheets = was
+    return all.flatMap((e, i) => now[i] === old[i] ? [] : [`${e.tagName.toLowerCase()}.${e.getAttribute('class') ?? ''} "${e.textContent.trim().slice(0, 30)}": ${old[i]} -> ${now[i]}`])
+  }, before); seen++; if (l.length) moved.set(n, l) }
+process.on('exit', () => { if (before) console.log(moved.size ? [...moved].map(([n, l]) => `LỆCH ${n}: ${l.length} phần tử\n  ${l.slice(0, 6).join('\n  ')}`).join('\n') : `Không màn hình nào lệch so với ${process.env.SO_VOI}`, `(đã so ${seen} màn hình)`) })
 // Mỗi lần chụp ảnh đều kiểm tra menu trái và vùng nội dung không bị tràn ngang
-const shot = async n => { assert.deepEqual(await p.evaluate(() => ['nav', 'main:not([inert])', ...[...document.querySelectorAll('nav button')].map((_, i) => i)].filter(k => { const e = typeof k === 'number' ? document.querySelectorAll('nav button')[k] : document.querySelector(k); return e.scrollWidth > e.clientWidth })), [], 'tràn ngang ở ' + n); return p.screenshot({ path: join(out, n + '.png') }) }
+const shot = async n => { assert.deepEqual(await p.evaluate(() => ['nav', 'main:not([inert])', ...[...document.querySelectorAll('nav button')].map((_, i) => i)].filter(k => { const e = typeof k === 'number' ? document.querySelectorAll('nav button')[k] : document.querySelector(k); return e.scrollWidth > e.clientWidth })), [], 'tràn ngang ở ' + n); const big = await app.evaluate(async ({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0].webContents; return w.getZoomFactor() === 1 ? '' : (await w.capturePage()).toPNG().toString('base64') }), s = big ? Buffer.from(big, 'base64') : await p.screenshot({ path: join(out, n + '.png') }); if (big) writeFileSync(join(out, n + '.png'), s); /* app đang phóng chữ thì playwright chụp thiếu mép phải, phải chụp bằng chính cửa sổ */ await against(n); return s }
 await app.evaluate(({ app }) => { app.setLoginItemSettings = () => { globalThis.touched = true } }) // mục khởi động cùng Windows là của app thật
 if (process.argv.includes('--chao')) { p.setDefaultTimeout(8_000); await welcoming({ app, p, start, data, out, errs }); assert.deepEqual(errs, []); console.log('Phần màn hình chào, báo lỗi và gửi ngách đạt. Ảnh:', out); process.exit(0) }
 await enter(p); assert.equal(await app.evaluate(() => globalThis.touched ?? false), false, 'chạy thử không được đổi mục khởi động cùng Windows')

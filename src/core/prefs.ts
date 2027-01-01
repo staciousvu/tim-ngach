@@ -11,12 +11,12 @@ export type Page = typeof PAGES[number]
 export const PAGE_NAME: Record<Page, string> = { danhcho: 'Dành cho bạn', tim: 'Tìm ngách', hangcho: 'Danh sách chờ', tukhoa: 'Từ khóa', doben: 'Độ bền chủ đề', nuoc: 'So nước', kenh: 'Soi kênh', theodoi: 'Kênh theo dõi', kho: 'Tìm trong kho', luu: 'Ngách đã lưu', ytuong: 'Ý tưởng video', thuanh: 'Thử ảnh bìa', hoi: 'Chat với AI', caidat: 'Cài đặt' }
 export const PART_NAME = { chung: 'Chung', veban: 'Về bạn', tim: 'Tìm kiếm', bao: 'Thông báo', key: 'API key', dulieu: 'Dữ liệu', chamdiem: 'Chấm điểm tự động', gioithieu: 'Giới thiệu' }
 export type SettingsPart = keyof typeof PART_NAME
-/** Người dùng tự giới thiệu để trợ lý trả lời hợp ý. how: muốn được trả lời thế nào. size: độ dài câu trả lời. read: cho trợ lý đọc ngách, ý tưởng và bài đang viết. */
-export interface Me { name: string; about: string; how: string; size: 'ngan' | 'vua' | 'ky'; read: boolean }
+/** Người dùng tự giới thiệu để trợ lý trả lời hợp ý. how: muốn được trả lời thế nào. Dài hay ngắn thì AI tự chọn, hoặc theo lời dặn trong câu hỏi. read: cho trợ lý đọc ngách, ý tưởng và bài đang viết. */
+export interface Me { name: string; about: string; how: string; read: boolean }
 /** Câu dặn người dùng hay dùng ở trang Chat, gõ / để chọn. */
 export interface Saying { name: string; text: string }
 export const MAX_SAYINGS = 50
-export const NOBODY: Me = { name: '', about: '', how: '', size: 'vua', read: true }
+export const NOBODY: Me = { name: '', about: '', how: '', read: true }
 export interface ScanOptions { countries: string[]; days: number; durations: Duration[]; order: Order }
 /** Thế nào là kênh mới, nhỏ, view cao. null là không đặt mốc đó. */
 export interface NewChannel { subs: number | null; views: number | null; months: number }
@@ -24,7 +24,7 @@ export interface NewChannel { subs: number | null; views: number | null; months:
 export interface Tell { goal: boolean; follow: boolean; niche: boolean; quiet: boolean; from: number; to: number }
 /** Lựa chọn cá nhân trong Cài đặt. */
 /** update: app tự kiểm tra và tải bản mới. script: kiểu xem kịch bản: đoạn văn, theo phút, hoặc bản gốc và bản dịch song song. motion: hiệu ứng chuyển động. lang: ngôn ngữ của app. tone: giọng kể chọn lần trước khi viết kịch bản. into: tiếng chọn lần trước khi dịch kịch bản của video, rỗng là theo ngôn ngữ của app. models: model đã chọn của từng AI. cat: con mèo hỗ trợ ở góc màn hình. asks: câu dặn mẫu của trang Chat. */
-export interface Prefs { lang: Lang; scan: ScanOptions; fresh: NewChannel; start: Page; hidden: Page[]; tell: Tell; update: boolean; script: 'doan' | 'phut' | 'song'; ai: Ai; models: Record<Ai, string>; motion: boolean; cat: boolean; tone: Tone; into: string; me: Me; asks: Saying[] }
+export interface Prefs { lang: Lang; scan: ScanOptions; fresh: NewChannel; start: Page; hidden: Page[]; tell: Tell; update: boolean; script: 'doan' | 'phut' | 'song'; ai: Ai; models: Record<Ai, string>; motion: boolean; cat: boolean; font: string; fontSize: number; tone: Tone; into: string; me: Me; asks: Saying[] }
 /** AI chọn được trong Cài đặt. Chọn cái nào thì mọi việc cần AI đều gọi đúng cái đó. Riêng link YouTube thì chỉ Gemini đọc được, xem linkModel. */
 export const AIS = ['gemini', 'chatgpt', 'claude'] as const
 export type Ai = typeof AIS[number]
@@ -42,7 +42,7 @@ export const MONTHS = [1, 3, 6, 12, 24, 36]
 export const DEFAULTS: Prefs = {
   lang: 'vi',
   scan: { countries: ['US'], days: 30, durations: ['medium', 'long'], order: 'viewCount' }, fresh: { subs: 10_000, views: 50_000, months: 12 },
-  start: 'danhcho', hidden: [], tell: { goal: true, follow: true, niche: true, quiet: false, from: 22, to: 7 }, update: true, script: 'doan', ai: 'gemini', models: DEFAULT_MODEL, motion: true, cat: true, tone: 'ke', into: '', me: NOBODY, asks: [],
+  start: 'danhcho', hidden: [], tell: { goal: true, follow: true, niche: true, quiet: false, from: 22, to: 7 }, update: true, script: 'doan', ai: 'gemini', models: DEFAULT_MODEL, motion: true, cat: true, font: '', fontSize: 14, tone: 'ke', into: '', me: NOBODY, asks: [],
 }
 /** Đọc lựa chọn đã lưu, chỗ nào thiếu hoặc sai thì dùng mặc định. */
 export function cleanPrefs(x: any): Prefs {
@@ -59,8 +59,8 @@ export function cleanPrefs(x: any): Prefs {
     // Trang mở đầu và Cài đặt luôn có trong menu, để không bao giờ mất đường quay lại.
     start, hidden: some(x?.hidden, PAGES, []).filter(p => p !== start && p !== 'caidat'),
     tell: { goal: yes(x?.tell?.goal, d.tell.goal), follow: yes(x?.tell?.follow, d.tell.follow), niche: yes(x?.tell?.niche, d.tell.niche), quiet: yes(x?.tell?.quiet, d.tell.quiet), from, to: to === from ? (from + 1) % 24 : to },
-    update: yes(x?.update, d.update), script: one(x?.script, ['doan', 'phut', 'song'] as const, d.script), ai: one(x?.ai, AIS, d.ai), models: cleanModels(x?.models), motion: yes(x?.motion, d.motion), cat: yes(x?.cat, d.cat), tone: one(x?.tone, Object.keys(TONES) as Tone[], d.tone), into: one(x?.into, ['', ...TONGUES] as string[], d.into),
-    me: { name: text(x?.me?.name, 60), about: text(x?.me?.about, 2000), how: text(x?.me?.how, 1000), size: one(x?.me?.size, ['ngan', 'vua', 'ky'] as const, d.me.size), read: yes(x?.me?.read, d.me.read) },
+    update: yes(x?.update, d.update), script: one(x?.script, ['doan', 'phut', 'song'] as const, d.script), ai: one(x?.ai, AIS, d.ai), models: cleanModels(x?.models), motion: yes(x?.motion, d.motion), cat: yes(x?.cat, d.cat), font: text(x?.font, 100).replace(/["\\;{}\p{Cc}]/gu, '').trim(), fontSize: one(x?.fontSize, FONT_SIZES, d.fontSize), tone: one(x?.tone, Object.keys(TONES) as Tone[], d.tone), into: one(x?.into, ['', ...TONGUES] as string[], d.into),
+    me: { name: text(x?.me?.name, 60), about: text(x?.me?.about, 2000), how: text(x?.me?.how, 1000), read: yes(x?.me?.read, d.me.read) },
     asks: (Array.isArray(x?.asks) ? x.asks : []).map((a: any): Saying => ({ name: text(a?.name, 60).trim(), text: text(a?.text, 4000).trim() })).filter((a: Saying) => a.name && a.text).slice(0, MAX_SAYINGS),
   }
 }
@@ -86,6 +86,11 @@ export function newsText(u: Unseen, t: Pick<Tell, 'follow' | 'niche'> = { follow
 export const hasNews = (old: Unseen, now: Unseen, t: Tell) => (t.follow && now.follow > old.follow) || (t.niche && total(now) > total(old))
 
 export interface Box { x: number; y: number; width: number; height: number }
+/** Cỡ chữ tính theo px của chữ thường. 14 là mặc định; cỡ khác thì phóng cả cửa sổ theo cùng tỉ lệ, để nút và khoảng cách vừa với chữ. */
+export const FONT_SIZES: number[] = [12, 13, 14, 15, 16, 17, 18]
+export const zoomOf = (size: number) => size / 14
+/** Cửa sổ nhỏ nhất. Bố cục được thử ở 900 × 600 với chữ 14, chữ lớn hơn thì cần rộng hơn bấy nhiêu, miễn là còn vừa màn hình. */
+export const least = (size: number, area: { width: number; height: number }) => { const z = Math.max(1, zoomOf(size)); return { width: Math.max(900, Math.min(Math.round(900 * z), area.width)), height: Math.max(600, Math.min(Math.round(600 * z), area.height)) } }
 /** Chỗ đặt cửa sổ lần trước. Màn hình cũ không còn thì chỉ giữ kích thước, để cửa sổ không nằm ngoài tầm nhìn. */
 export function place(b: Partial<Box> | null, areas: Box[]): Partial<Box> & { width: number; height: number } {
   const ok = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v), size = (a: Box, w: number, h: number) => ({ width: Math.max(900, Math.min(Math.round(w), a.width)), height: Math.max(600, Math.min(Math.round(h), a.height)) })

@@ -177,7 +177,7 @@ Thứ tự trong `main.ts`:
 4. Đặt luật cho trình phát YouTube, mở `prefs.db`, áp màu nền và ngôn ngữ, ghi nhận bản mới, `open()`, tạo biểu tượng khay, sửa mục khởi động cùng Windows nếu bị mất, tạo cửa sổ.
 5. Có tham số `--hidden` (khởi động cùng Windows) thì cửa sổ được tạo nhưng không hiện. Chưa đồng ý điều khoản thì vẫn hiện, để hỏi.
 
-Cửa sổ nhỏ nhất 900 × 600, ban đầu 1320 × 860, nhớ chỗ và cỡ lần trước. Màn hình cũ đã tháo thì quay về màn hình chính.
+Cửa sổ nhỏ nhất 900 × 600, ban đầu 1320 × 860, nhớ chỗ và cỡ lần trước. Màn hình cũ đã tháo thì quay về màn hình chính. Cỡ chữ lớn hơn 14 thì mức nhỏ nhất rộng ra theo cùng tỉ lệ (`least` trong `prefs.ts`), miễn là còn vừa màn hình.
 
 ## Việc chạy nền
 
@@ -221,3 +221,4 @@ Cửa sổ nhỏ nhất 900 × 600, ban đầu 1320 × 860, nhớ chỗ và cỡ
 | `TIMNGACH_DATA` | Đổi thư mục dữ liệu. Có biến này thì app coi là bản chạy thử: không đụng mục khởi động của Windows, không tự cập nhật, ảnh bìa lưu vào thư mục dữ liệu |
 | `TIMNGACH_UPDATE` | Cho bản chạy thử được cập nhật. Chỉ `tests/update.mjs` dùng |
 | `SHOTS` | Thư mục lưu ảnh chụp của bài chạy thử |
+| `SO_VOI` | Tên một bản cũ, ví dụ `v1.34.0`. Bài chạy thử vẽ lại từng màn hình bằng `style.css` của bản đó rồi ghi ra chỗ bị lệch |

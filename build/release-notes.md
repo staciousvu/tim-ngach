@@ -2,6 +2,16 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.36.0
+- Sửa các nút ở Tìm ngách bị đè lên hàng ô lọc, và vài nút bị rớt dòng khi cửa sổ nhỏ.
+- Chat với AI trả lời mọi chủ đề, không chỉ chuyện làm kênh. Câu hỏi ngoài chuyện làm kênh thì app không gửi kèm danh sách ngách và ý tưởng của bạn.
+- Bỏ mục chọn độ dài câu trả lời. AI tự chọn dài ngắn, bạn muốn khác thì ghi trong câu hỏi.
+- Đổi được phông chữ và cỡ chữ của cả app trong Cài đặt, Chung. Mặc định giữ như cũ, có nút đưa về mặc định.
+* Fixed buttons in Find niches that overlapped the filter row, and a few buttons that dropped to a new line in small windows.
+* AI chat now answers any subject, not only running a channel. For questions outside channel work, the app does not send your list of niches and ideas.
+* The answer length option is gone. The AI picks the length, and you can ask for shorter or longer in your question.
+* Change the font and text size of the whole app in Settings, General. The defaults stay the same, with a button to go back to them.
+
 ## 1.35.0
 - Trang Chat với AI gọn và dễ đọc hơn: đầu câu trả lời ghi model và số giây, đoạn mã có màu và nút Sao chép trên đầu, nút phụ chỉ còn hình, cột bên trái thu gọn được.
 - Dưới câu trả lời có ba câu hỏi tiếp, bấm là hỏi luôn, không tốn thêm lượt AI. Trả lời lại bằng model khác chỉ cho câu đó và giữ các bản để so. Sửa được câu hỏi cũ bất kỳ.

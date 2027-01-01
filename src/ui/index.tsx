@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import './style.css'
@@ -83,6 +83,7 @@ function App() {
   useKeyboard(setJump, () => say(tr('Trang này không có ô lọc. Bấm Ctrl+K để đi tới trang khác.')))
   const undo = (b: Back) => { hush(); void run(async () => { await call('undo', b.id); await b.after?.(); reload(true); say(b.done) }) }
   const menu = useRef<HTMLElement>(null); useMotion(boot?.prefs.motion ?? true); useSlide(menu, '[aria-current]', boot && page + boot.prefs.lang); useEffect(() => { if (boot) document.documentElement.lang = boot.prefs.lang }, [boot?.prefs.lang])
+  const font = boot?.prefs.font; useLayoutEffect(() => { const { style } = document.documentElement; if (font) style.setProperty('--font', `"${font}"`); else style.removeProperty('--font') }, [font])
   if (!boot) return null
   setLang(boot.prefs.lang) // trước khi vẽ bất cứ chữ nào, và mỗi lần đổi trong Cài đặt
   const fresh = !boot.agreed || !boot.askedBackground // chưa qua màn hình chào

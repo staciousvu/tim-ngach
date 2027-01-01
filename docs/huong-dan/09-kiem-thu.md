@@ -126,6 +126,7 @@ node tests/e2e.mjs release/win-unpacked/TimNgach.exe --cai-dat
 
 - Ảnh chụp nằm ở `%TEMP%\timngach-shots`, hoặc thư mục trong biến `SHOTS`. **Nên mở ra xem**: bài thử không biết thế nào là xấu.
 - Mỗi lần chụp, bài thử báo lỗi nếu menu hay trang bị tràn ngang. Có lỗi nào trong console của cửa sổ thì cả bài hỏng.
+- Sửa `style.css` thì chạy thêm với biến `SO_VOI`, ví dụ `$env:SO_VOI = 'v1.34.0'`. Mỗi lần chụp, bài thử so từng phần tử với kiểu dáng của bản ấy, cuối bài ghi ra màn hình nào lệch. Chỗ cố ý sửa cũng bị ghi ra, nên đọc rồi tự xét. Trang Chat với AI không được so.
 - Bài thử tìm nút theo **chữ hiện trên màn hình**, nên đổi chữ của nút thì phải sửa bài thử.
 - Sau một lần quét, ô tìm ở Tìm ngách đang thu gọn. Bước nào cần gõ từ khóa hay chọn nước thì bấm **Sửa** trước (hàm `form` trong `e2e.mjs`).
 - Mọi bài khác đi qua màn hình chào bằng `enter` trong `e2e-vao.mjs`. Đổi chữ của nút ở màn hình chào thì sửa ở đó và ở `e2e-chao.mjs`.

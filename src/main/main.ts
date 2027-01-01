@@ -38,7 +38,7 @@ import { refsOf } from '../core/typing.ts'
 import { AppError, type ForYouPrefs, type Idea, type ItemKind, type Metric, type Niche, type Query, type Row } from '../core/types.ts'
 import { category, categoryId, catTerm, DEFAULT_CATS, isGap, langOf, type Translated } from '../core/categories.ts'
 import { ANY, COUNTRIES } from '../core/places.ts'
-import { type Ai, AI_NAME, AIS, cleanPrefs, DAYS, hasNews, isQuiet, linkModel, newsText, type Page, place, type Prefs } from '../core/prefs.ts'
+import { type Ai, AI_NAME, AIS, cleanPrefs, DAYS, hasNews, isQuiet, least, linkModel, newsText, type Page, place, type Prefs, zoomOf } from '../core/prefs.ts'
 import { fetchTrends, type Trend } from '../core/trends.ts'
 import { Faults, report, type Scene } from '../core/report.ts'
 import { agreed, TERMS } from '../core/terms.ts'
@@ -134,7 +134,14 @@ const repairAutoStart = () => { if (installed && background() && !app.getLoginIt
 const theme = () => prefs.setting('theme') ?? 'auto'
 const applyTheme = () => { nativeTheme.themeSource = theme() === 'auto' ? 'system' : theme() as 'light' | 'dark' }
 // Nút thu nhỏ, phóng to, đóng là nút thật của Windows, chỉ đổi màu theo nền.
-const overlay = () => ({ color: '#00000000', symbolColor: nativeTheme.shouldUseDarkColors ? '#f5f5f5' : '#1b1b1b', height: 39 })
+const overlay = () => ({ color: '#00000000', symbolColor: nativeTheme.shouldUseDarkColors ? '#f5f5f5' : '#1b1b1b', height: Math.round(39 * zoomOf(personal().fontSize)) })
+/** Áp cỡ chữ: phóng cả trang, kéo theo ba nút của Windows trên thanh tiêu đề và cỡ cửa sổ nhỏ nhất. Cửa sổ đang nhỏ hơn mức đó thì nới ra, vẫn nằm trong màn hình. */
+function fitText() {
+  if (!win || win.isDestroyed()) return
+  const { fontSize } = personal(), at = win.getBounds(), area = screen.getDisplayMatching(at).workArea, m = least(fontSize, area), width = Math.max(at.width, m.width), height = Math.max(at.height, m.height)
+  win.webContents.setZoomFactor(zoomOf(fontSize)); win.setTitleBarOverlay(overlay()); win.setMinimumSize(m.width, m.height)
+  if (!win.isMaximized() && !win.isFullScreen() && (width > at.width || height > at.height)) win.setBounds({ width, height, x: Math.max(area.x, Math.min(at.x, area.x + area.width - width)), y: Math.max(area.y, Math.min(at.y, area.y + area.height - height)) })
+}
 /** Các model đang không dùng được, để trang chat không cho chọn và nói rõ vì sao. */
 const down = (): Down => Object.fromEntries(AIS.flatMap(ai => { const keys = keysOf(ai); return MODELS[ai].flatMap(m => { const r = spares.down(ai, m.id, keys); return r ? [[m.id, r]] : [] }) }))
 const boot = () => ({ sample: ctx.sample, hasClaude: !!getKey('claude'), hasGemini: !!getKey('gemini'), hasChatgpt: !!getKey('chatgpt'), keys: Object.fromEntries(AIS.map(k => [k, keysOf(k).map(v => ({ tail: v.slice(-4), rest: spares.state(v) }))])), down: down(), agreed: consent(), background: background(), askedBackground: prefs.setting('background') !== null, theme: theme(), version: app.getVersion(), saveDir: saveDir(), prefs: personal() })
@@ -621,7 +628,7 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
     makeTray(); return boot()
   },
   setTheme: (t: string) => { if (['auto', 'light', 'dark'].includes(t)) { prefs.setSetting('theme', t); applyTheme() } return boot() },
-  setPrefs: async (p: Partial<Prefs>) => { const was = lang(); prefs.setSetting('canhan', JSON.stringify(cleanPrefs({ ...personal(), ...p }))); speak(); deliver(); if (ctx.sample && was !== lang()) await ctx.service.relabel(); return boot() },
+  setPrefs: async (p: Partial<Prefs>) => { const was = lang(), size = personal().fontSize; prefs.setSetting('canhan', JSON.stringify(cleanPrefs({ ...personal(), ...p }))); speak(); deliver(); if (size !== personal().fontSize) fitText(); if (ctx.sample && was !== lang()) await ctx.service.relabel(); return boot() },
   update: () => { const said = risen; risen = null; return { status: updates.status, said } },
   updateCheck: () => { void updates.check() },
   updateInstall: () => updates.install(),
@@ -689,8 +696,8 @@ function createWindow(hidden = false) {
   const last = (() => { try { return JSON.parse(prefs.setting('cuaso') ?? 'null') } catch { return null } })(), main = screen.getPrimaryDisplay()
   wide = last?.max === true
   win = new BrowserWindow({ ...place(last, [main, ...screen.getAllDisplays().filter(d => d.id !== main.id)].map(d => d.workArea)), minWidth: 900, minHeight: 600, show: false, backgroundColor: nativeTheme.shouldUseDarkColors ? '#1c2227' : '#eaf2f8', titleBarStyle: 'hidden', titleBarOverlay: overlay(), title: 'Creator Manager', icon: join(__dirname, 'icon.png'), autoHideMenuBar: true,
-    webPreferences: { preload: join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false } })
-  win.setMenu(null)
+    webPreferences: { preload: join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, zoomFactor: zoomOf(personal().fontSize) } })
+  win.setMenu(null); win.webContents.on('did-finish-load', fitText)
   if (!hidden) win.once('ready-to-show', show)
   for (const e of ['resize', 'move', 'maximize', 'unmaximize'] as const) win.on(e as 'resize', () => { clearTimeout(moving); moving = setTimeout(keepPlace, 400) })
   const web = win.webContents

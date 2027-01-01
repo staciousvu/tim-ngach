@@ -67,7 +67,7 @@ Chưa cái nào được duyệt để dựng. Trước khi làm phải hỏi l�
 - **Người xem đang hỏi gì:** gom câu hỏi trong bình luận của nhiều video. Cần xét lại luật YouTube trước.
 - **Báo khi kênh theo dõi đổi tiêu đề hay ảnh bìa.**
 - **Danh sách kiểm tra trước khi đăng.**
-- **Trọng số tự chấm mặc định**, **màu nhấn**, **cỡ chữ** trong Cài đặt.
+- **Trọng số tự chấm mặc định**, **màu nhấn** trong Cài đặt.
 
 ## Đã làm rồi bỏ
 
@@ -114,3 +114,4 @@ Chưa cái nào được duyệt để dựng. Trước khi làm phải hỏi l�
 | 1.33.0 | Trang Chat với AI, nhóm Về bạn trong Cài đặt, đính kèm ảnh và tệp, khóa model chưa dùng được kèm lý do |
 | 1.34.0 | Mèo hỗ trợ ở góc màn hình, màn hình chào và đồng ý điều khoản, gửi ngách cho người khác bằng file, nút Báo lỗi |
 | 1.35.0 | Trang Chat với AI lần hai: câu hỏi tiếp, trả lời bằng model khác, sửa câu cũ, ghim và tìm, gõ `@` và `/`, lưu câu trả lời vào app, nút Hỏi AI ở ba trang |
+| 1.36.0 | Sửa lệch nút ở Tìm ngách, chat trả lời mọi chủ đề, AI tự chọn độ dài, đổi phông chữ và cỡ chữ |

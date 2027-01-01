@@ -316,12 +316,13 @@ Cho lúc đã có chủ đề mà chưa biết video đầu tiên nói về cái
 
 ## Chat với AI
 
-Nút ở đáy menu trái, ngay trên Cài đặt. Nhắn tin với AI như ở ChatGPT, Claude hay Gemini: hỏi cách dùng app, nhờ góp ý ngách và bài bạn đang viết, hoặc hỏi bất kỳ chuyện gì. Cần ít nhất một key AI.
+Nút ở đáy menu trái, ngay trên Cài đặt. Nhắn tin với AI như ở ChatGPT, Claude hay Gemini, **hỏi chủ đề nào cũng được**: học hành, công việc, nấu ăn, sức khỏe, viết lách, dịch, lập trình. Hỏi cách dùng app, nhờ góp ý ngách và bài bạn đang viết cũng ở đây. Cần ít nhất một key AI.
 
 **Hỏi và xem trả lời**
 
 - Gõ câu hỏi rồi bấm **Gửi** hoặc Enter. Shift + Enter để xuống dòng. Chưa biết hỏi gì thì bấm một câu có sẵn.
 - Trong lúc chờ, app ghi từng việc đang làm: đã đọc mục hướng dẫn nào, ngách nào, tệp nào, AI đã nhận câu hỏi chưa, viết được bao nhiêu chữ, còn khoảng bao lâu. Chữ hiện ra dần.
+- Câu trả lời dài hay ngắn do AI tự chọn theo câu hỏi. Muốn khác thì nói ngay trong câu, ví dụ "trả lời trong 2 câu" hoặc "giải thích thật kỹ".
 - **Dừng** thì phần đã viết được giữ lại. Chuyển sang trang khác, AI vẫn trả lời tiếp và app báo khi xong. Hỏi hai cuộc cùng lúc được.
 - Đầu câu trả lời ghi model nào đã trả lời và mất bao nhiêu giây. Cuối câu ghi app đã đọc những gì để trả lời.
 - **Ba câu hỏi tiếp** hiện dưới câu trả lời mới nhất, bấm là hỏi luôn. AI nghĩ ba câu này trong cùng một lượt với câu trả lời, không tốn thêm lượt.
@@ -368,7 +369,7 @@ Tệp đã thêm được gửi kèm mọi câu hỏi sau đó của cuộc trò
 
 **AI biết gì về bạn**
 
-- Hình con mắt ở ô nhắn tin: màu xanh là đang bật, AI biết tên các ngách, ý tưởng bạn đã lưu, và đọc ghi chú hoặc bài viết khi câu hỏi nhắc tới. Bấm để tắt, khi đó AI chỉ đọc mục bạn nhắc bằng `@`.
+- Hình con mắt ở ô nhắn tin: màu xanh là đang bật. Câu hỏi nói tới việc làm kênh thì AI biết tên các ngách, ý tưởng bạn đã lưu, và đọc ghi chú hoặc bài viết được nhắc tới. Câu hỏi chuyện khác thì app không gửi những thứ đó. AI chưa nhận ra bạn đang nói về ngách nào thì gõ `@` để chỉ đúng mục. Bấm để tắt, khi đó AI chỉ đọc mục bạn nhắc bằng `@`.
 - AI không thấy view, sub, kênh hay video của YouTube trong app, nên không hỏi được kiểu "video nào nhiều view nhất". Câu đó thì xem thẳng ở trang Tìm ngách.
 - Tên bạn, kênh của bạn, cách bạn muốn được trả lời: ghi ở [Cài đặt, Về bạn](01-cai-dat-va-key.md#về-bạn).
 

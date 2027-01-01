@@ -71,6 +71,7 @@ E:\Tim-ngach
 | Đính kèm tệp, khóa model chưa dùng được | `Papers.tsx`, `Brain.tsx`, `Swap.tsx` | `attach.ts`, `choice.ts`, `spare.ts` (`down`) | tests/attach.test.ts |
 | Về bạn | `Settings.tsx` (`Self`) | `prefs.ts` (`Me`), `assistant.ts` | tests/assistant.test.ts |
 | Cài đặt, key | `Settings.tsx`, `Row.tsx` | `prefs.ts`, `main.ts` | cá nhân hóa |
+| Phông chữ, cỡ chữ | `Fonts.tsx`, `index.tsx` | `prefs.ts` (`FONT_SIZES`, `least`), `main.ts` (`fitText`) | phông và cỡ chữ |
 | Key và key dự phòng | `Settings.tsx` (`KeyCard`, `Ring`) | `spare.ts` | tests/spare.test.ts |
 | Chọn model | `Settings.tsx` (`Models`) | `models.ts` | tests/models.test.ts |
 | Nơi lưu file tải về | `Settings.tsx` (`Downloads`), `Cover.tsx` | `cover.ts` (`saveFolder`), `main.ts` (`saveDir`, `pickSaveDir`, `save`, `saveCover`) | nơi lưu file tải về |
@@ -206,6 +207,7 @@ E:\Tim-ngach
 | `Report.tsx`, `Gift.tsx` | Hộp Báo lỗi; hộp gửi ngách; `useGift` mở ngách được gửi, dùng ở Ngách đã lưu và ở khung hỗ trợ |
 | `Cat.tsx`, `Helper.tsx` | Con mèo biết cử động; khung hỗ trợ và các màn trong khung |
 | `Menu.tsx`, `Row.tsx`, `Chart.tsx`, `Update.tsx` | Menu ba chấm, dòng cài đặt, biểu đồ, nút và hộp cập nhật |
+| `Fonts.tsx` | Hai dòng Phông chữ, Cỡ chữ trong Cài đặt và hộp tìm phông |
 
 Các trang Dành cho bạn, Tìm ngách, Soi kênh, Kênh theo dõi, Tìm trong kho, Độ bền chủ đề, Thử ảnh bìa được giữ nguyên khi chuyển trang (chỉ ẩn đi). Các trang khác dựng lại mỗi lần mở.
 

@@ -33,7 +33,7 @@ function ages(l: Head[]): [string, Head[]][] {
 }
 
 /** question: câu hỏi điền sẵn khi mở từ con mèo hỗ trợ hay từ nút Hỏi AI ở trang khác.
- * Chat với AI: hỏi cách dùng app, hỏi về ngách và ý tưởng của mình, hoặc hỏi bất kỳ điều gì. Trang luôn còn đó khi chuyển sang trang khác, nên câu đang trả lời vẫn chạy tiếp. */
+ * Chat với AI: hỏi bất kỳ điều gì, trong đó có cách dùng app, ngách và ý tưởng của mình. Trang luôn còn đó khi chuyển sang trang khác, nên câu đang trả lời vẫn chạy tiếp. */
 export function TalkPage({ on, question }: { on: boolean; question: { text: string; ref?: Ref; seq: number } | null }) {
   const app = useApp(), b = app.boot, { ai, models, me } = b.prefs, model = modelOf(ai, models[ai]), { fee } = useAi(), copy = useCopy()
   const [heads, setHeads] = useState<Head[]>([]), [id, setId] = useState<number | null>(null), [talks, setTalks] = useState<Record<number, Talk>>({}), [runs, setRuns] = useState<Record<number, Run>>({}), [errors, setErrors] = useState<Record<number, string>>({})
@@ -58,7 +58,7 @@ export function TalkPage({ on, question }: { on: boolean; question: { text: stri
   useLayoutEffect(() => {
     const e = says.current, to = goal.current; if (!e) return
     if (to && to.id === id && talk) { goal.current = null; const t = e.querySelectorAll('.turn')[to.at]; if (t) { tail.current = false; e.scrollTop += t.getBoundingClientRect().top - e.getBoundingClientRect().top - 12; setLit(to.at); return } }
-    if (tail.current) e.scrollTop = e.scrollHeight
+    if (tail.current) e.scrollTop = e.querySelector('.greet') ? 0 : e.scrollHeight // chưa có câu nào thì đang hiện lời chào, phải thấy từ đầu
   }, [id, talk, run, error, why, on, mark])
 
   const unedit = () => { if (edit) setNote(edit.draft); setEdit(null) }
@@ -67,7 +67,7 @@ export function TalkPage({ on, question }: { on: boolean; question: { text: stri
   const show = (to: number | null, at: number | null = null) => { setSide(false); unedit(); goal.current = to !== null && at !== null ? { id: to, at } : null; setId(to); if (to !== null && (!talks[to] || at !== null)) void open(to) }
   /** as: model người dùng chọn cho riêng lần này. Không có thì dùng model trong Cài đặt. */
   async function answer(t: Talk, as?: { ai: Ai; model: string }) {
-    const at = t.id, used = as ? modelOf(as.ai, as.model) : model; tail.current = true; setErrors(e => ({ ...e, [at]: '' })); setRuns(r => ({ ...r, [at]: { since: Date.now(), model: used.name, size: lengthGuess(t.list, me.size), read: null, text: '', more: false } }))
+    const at = t.id, used = as ? modelOf(as.ai, as.model) : model; tail.current = true; setErrors(e => ({ ...e, [at]: '' })); setRuns(r => ({ ...r, [at]: { since: Date.now(), model: used.name, size: lengthGuess(t.list), read: null, text: '', more: false } }))
     try { const r = await callLive<Talk | null, Part>(`chat:${at}`, part => setRuns(l => l[at] ? { ...l, [at]: { ...l[at], ...part } } : l), 'chatRun', at, as); if (r) setTalk(r); if (r?.list.at(-1)?.say && !shown.current) app.toast(tr('AI đã trả lời xong ở trang Chat với AI.')) }
     catch (e) { const m = (e as Error).message; setErrors(l => ({ ...l, [at]: m })); if (trouble(m) === 'tep') setRefused(r => { const files = (t.keep ?? []).map(f => f.id).join(); return { files, models: [...(r.files === files ? r.models : []), used.id] } }) }
     setRuns(({ [at]: _, ...l }) => l); void load()
@@ -113,7 +113,7 @@ export function TalkPage({ on, question }: { on: boolean; question: { text: stri
           {c === last && !run && (error ? <div className="warn flat" role="alert"><p>{error}</p><div className="swap"><button type="button" onClick={() => again()}><Icon n="refresh" />{tr('Hỏi lại')}</button>{why && <Trade list={list} again={() => again()} />}</div></div>
             : !c.say ? <div className="note"><p>{tr('Câu này chưa được trả lời.')}</p><button type="button" onClick={() => again()}><Icon n="refresh" />{tr('Hỏi lại')}</button></div> : null)}
           {c !== last && !c.say && <p className="muted">{tr('Câu này chưa được trả lời.')}</p>}
-          {!(run && c === last) && <div className="tools" role="group" aria-label={tr('Thao tác với câu này')}>{c.say && <Tool icon="chep" name={tr('Sao chép')} run={() => copy(plainOf(c.say))} />}{c.say && c === last && <Brain now={now} again={again} />}<Tool icon="sua" name={tr('Sửa câu hỏi')} off={!!run} run={() => change(i)} />{c.say && <Keep c={c} />}</div>}
+          {!(run && c === last) && <div className="deeds" role="group" aria-label={tr('Thao tác với câu này')}>{c.say && <Tool icon="chep" name={tr('Sao chép')} run={() => copy(plainOf(c.say))} />}{c.say && c === last && <Brain now={now} again={again} />}<Tool icon="sua" name={tr('Sửa câu hỏi')} off={!!run} run={() => change(i)} />{c.say && <Keep c={c} />}</div>}
           {c === last && !run && !error && !edit && !!c.next?.length && <ul className="ahead" aria-label={tr('Hỏi tiếp')}>{c.next.map(t => <li key={t}><button type="button" disabled={why === 'key' || putting} onClick={() => void send(t, true)}><Icon n="binhluan" />{t}</button></li>)}</ul>}</Exchange>)}</div>
       {up && <div className="lower"><button type="button" aria-label={tr('Xuống cuối cuộc trò chuyện')} title={tr('Xuống cuối cuộc trò chuyện')} onClick={() => { const e = says.current!; tail.current = true; e.scrollTo({ top: e.scrollHeight, behavior: moving() ? 'smooth' : 'auto' }) }}><Icon n="down" /></button></div>}
       {!(error && trouble(error)) && ring(why)}
@@ -132,12 +132,14 @@ export function TalkPage({ on, question }: { on: boolean; question: { text: stri
     {sayings && <Sayings start={note.text} onClose={() => setSayings(false)} />}
     {naming && <Rename h={naming} onClose={() => setNaming(null)} onDone={t => { setTalks(l => l[t.id] ? { ...l, [t.id]: { ...l[t.id]!, title: t.title } } : l); void load() }} />}</div>
 }
-/** Chưa hỏi gì: vài câu bấm là hỏi được ngay, lấy theo những gì người dùng đang có trong app. */
+/** Câu gợi ý ngoài chuyện làm kênh, để người dùng thấy hỏi gì cũng được. */
+const ANY = ['Lên thực đơn 3 ngày, mỗi bữa nấu dưới 30 phút', 'Giải thích lạm phát cho người mới', 'Viết giúp tôi email xin nghỉ phép một ngày']
+/** Chưa hỏi gì: vài câu bấm là hỏi được ngay. Ba câu đầu theo những gì người dùng đang có trong app, ba câu sau là chuyện bất kỳ. */
 function Greet({ on, send, off }: { on: boolean; send(t: string): void; off: boolean }) {
   const app = useApp(), { me } = app.boot.prefs, [mine, setMine] = useState<{ niche?: string; idea?: string; draft?: string }>({}), blank = !me.name.trim() && !me.about.trim() && !me.how.trim()
   useEffect(() => { if (on) void app.run(async () => { const [n, i] = await Promise.all([call<Niche[]>('niches'), call<Idea[]>('ideas')]), draft = i.find(x => x.draft?.opening.text.trim() || x.draft?.parts.length); setMine({ niche: n[0]?.name, draft: draft?.title, idea: i.find(x => x !== draft)?.title }) }) }, [on, app.changed])
-  const asks = [app.boot.sample && tr('Làm sao lấy key YouTube miễn phí?'), !mine.niche && tr('Tôi mới bắt đầu, nên làm gì trước trong app?'), me.read && mine.draft && tr`Góp ý phần mở đầu của bài "${mine.draft}"`, me.read && mine.niche && tr`Nghĩ 5 ý tưởng video dài cho ngách "${mine.niche}"`, me.read && mine.idea && tr`Ý tưởng "${mine.idea}" nên kể theo góc nào?`, tr('Làm sao biết một ngách có đáng làm không?'), tr('App này làm được những gì?')].filter(x => typeof x === 'string').slice(0, 5)
-  return <div className="greet"><Icon n="hoi" /><h2>{me.name.trim() ? tr`Chào ${me.name.trim()}, bạn muốn hỏi gì?` : tr('Bạn muốn hỏi gì?')}</h2><p className="muted">{tr('Hỏi cách dùng app, nhờ góp ý ngách và bài viết của bạn, hoặc hỏi bất kỳ điều gì. Bạn đính kèm được ảnh và tệp. App không gửi view, sub, kênh hay video của YouTube cho AI.')}</p>
+  const asks = [app.boot.sample && tr('Làm sao lấy key YouTube miễn phí?'), !mine.niche && tr('Tôi mới bắt đầu, nên làm gì trước trong app?'), me.read && mine.draft && tr`Góp ý phần mở đầu của bài "${mine.draft}"`, me.read && mine.niche && tr`Nghĩ 5 ý tưởng video dài cho ngách "${mine.niche}"`, me.read && mine.idea && tr`Ý tưởng "${mine.idea}" nên kể theo góc nào?`, tr('Làm sao biết một ngách có đáng làm không?'), tr('App này làm được những gì?')].filter(x => typeof x === 'string').slice(0, 3).concat(ANY.map(t => tr(t)))
+  return <div className="greet"><Icon n="hoi" /><h2>{me.name.trim() ? tr`Chào ${me.name.trim()}, bạn muốn hỏi gì?` : tr('Bạn muốn hỏi gì?')}</h2><p className="muted">{tr('Chủ đề nào cũng được: học hành, công việc, đời sống, viết lách, lập trình, hay chuyện làm kênh và cách dùng app. Bạn đính kèm được ảnh và tệp. App không gửi view, sub, kênh hay video của YouTube cho AI.')}</p>
     <ul>{asks.map(t => <li key={t}><button type="button" disabled={off} onClick={() => send(t)}><Icon n="binhluan" />{t}</button></li>)}</ul>
     {blank && <p className="muted"><button type="button" className="ghost" onClick={() => app.go('caidat', 'veban')}><Icon n="toi" />{tr('Cho AI biết về bạn để câu trả lời hợp hơn')}</button></p>}</div>
 }

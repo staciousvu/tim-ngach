@@ -1,4 +1,4 @@
-import { cleanPrefs, DEFAULTS, freshText, hasNews, isQuiet, monthsAgo, newsText, PAGES, place } from '../src/core/prefs.ts'
+import { cleanPrefs, DEFAULTS, FONT_SIZES, freshText, hasNews, isQuiet, least, monthsAgo, newsText, PAGES, place } from '../src/core/prefs.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
@@ -967,4 +967,20 @@ test('thử key YouTube lúc nhập: key sai thì chỉ cách sửa ngay tại �
   const api = (reason: string) => new YouTubeApi('x', (async () => new Response(JSON.stringify({ error: { message: 'x', details: [{ reason }] } }), { status: 400 })) as unknown as typeof fetch)
   await assert.rejects(api('API_KEY_INVALID').check(), (e: any) => e.code === 'key' && /YouTube không nhận API key này/.test(e.message) && !/Cài đặt/.test(e.message)); await assert.rejects(api('SERVICE_DISABLED').check(), /chưa bật "YouTube Data API v3"/); await assert.rejects(api('API_KEY_INVALID').categories('US'), /trong Cài đặt/)
   await new YouTubeApi('x', (async () => new Response('{"items":[]}')) as unknown as typeof fetch).check()
+})
+/** Tên lớp cố ý dùng chung ở nhiều file giao diện. Thêm tên vào đây tức là đã xem kiểu dáng của nó ở mọi nơi đang dùng. */
+const SHARED = '? acts alone asbtn ask ava back bad bar blank block cards cat chan chcards check chips chosen danger done dots empty filters flat found gap ghost go grow head hit hot inline join jumpto keys lines menu models more muted name noimg note num on opt-body opt-text outside over own part part-head parts phrase pic pick picked picker primary prose quiet r rowacts scan scroll seekin side slips soft sort source-note spin split split-head sr steps strong swap t tabs text title tool typing vid warn where why wide wrong'.split(' ')
+test('phông và cỡ chữ: có mặc định, giá trị lạ thì về mặc định, tên phông không chèn được gì vào kiểu dáng', () => {
+  const d = cleanPrefs({}); assert.deepEqual([d.font, d.fontSize], ['', 14]); assert.ok(FONT_SIZES.includes(14)); assert.ok(FONT_SIZES.every((n, i) => !i || n > FONT_SIZES[i - 1]!))
+  for (const bad of [99, '16', null, 14.5]) assert.equal(cleanPrefs({ fontSize: bad }).fontSize, 14); for (const n of FONT_SIZES) assert.equal(cleanPrefs({ fontSize: n }).fontSize, n)
+  assert.equal(cleanPrefs({ font: '  Be Vietnam Pro ' }).font, 'Be Vietnam Pro'); assert.equal(cleanPrefs({ font: 5 }).font, ''); assert.doesNotMatch(cleanPrefs({ font: 'a"; } body { x\\y\n' }).font, /["\\;{}\n]/); assert.ok(cleanPrefs({ font: 'x'.repeat(500) }).font.length <= 100)
+})
+test('cỡ chữ lớn thì cửa sổ nhỏ nhất rộng ra theo, nhưng không quá màn hình', () => {
+  const big = { x: 0, y: 0, width: 1920, height: 1040 }, lap = { x: 0, y: 0, width: 1366, height: 728 }
+  assert.deepEqual(least(14, big), { width: 900, height: 600 }); assert.deepEqual(least(12, big), { width: 900, height: 600 }, 'chữ nhỏ không thu cửa sổ nhỏ hơn mức cũ'); assert.deepEqual(least(18, big), { width: 1157, height: 771 }); assert.deepEqual(least(18, lap), { width: 1157, height: 728 })
+  const all = css.replace(/\/\*[^]*?\*\//g, '').match(/font:[^;}]*"Segoe UI[^;}]*/g)!; assert.ok(all.length >= 4); for (const f of all) assert.match(f, /var\(--font,/, 'chữ của app phải theo phông người dùng chọn: ' + f)
+})
+test('kiểu dáng: tên lớp mới không trùng với tên trang khác đang dùng, để sửa trang này không làm lệch trang kia', () => {
+  const where = new Map<string, Set<string>>(); for (const f of readdirSync('src/ui').filter(f => f.endsWith('.tsx'))) for (const m of readFileSync(`src/ui/${f}`, 'utf8').matchAll(/className=(?:"([^"]*)"|\{([^{}]*)\})/g)) for (const w of (m[1] ?? [...m[2]!.matchAll(/(?<![=!]= )'([^']*)'/g)].map(x => x[1]).join(' ')).split(/\s+/).filter(Boolean)) where.set(w, (where.get(w) ?? new Set()).add(f))
+  assert.deepEqual([...where].filter(([w, s]) => s.size > 1 && !SHARED.includes(w)).map(([w, s]) => `.${w} ở ${[...s].join(', ')}`), [], 'đổi tên lớp, hoặc thêm vào SHARED nếu cố ý dùng chung')
 })
