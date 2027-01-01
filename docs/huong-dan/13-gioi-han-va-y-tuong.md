@@ -129,3 +129,4 @@ Chưa cái nào được duyệt để dựng. Trước khi làm phải hỏi l�
 | 1.41.0 | Độ bền chủ đề lần hai: kết luận và điểm, mùa, nhánh nhỏ, so sánh, ngôn ngữ, chủ đề đang lên, theo dõi, nhờ AI, xuất báo cáo |
 | 1.42.0 | Danh sách chờ lần hai: nhờ AI viết, dịch và chia nhóm từ khóa, mẫu quét, hẹn giờ, tiến độ, xem nhanh, gộp kết quả, chọn nhiều, xuất Excel, câu con mèo nói |
 | 1.43.0 | Đồng hồ và giờ thế giới trên thanh tiêu đề, nền động 10 cảnh và theo mùa, mèo lâu lâu nói vui theo việc đang làm |
+| 1.44.0 | Trang Dành cho bạn làm lại: bảng tin hôm nay, hàng video kéo ngang, bốn việc nhờ AI, việc hôm nay, mục tiêu tuần, chuỗi ngày, góc theo kiểu kênh; thanh lọc gọn một hàng |

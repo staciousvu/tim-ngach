@@ -2,6 +2,20 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.44.0
+- Trang Dành cho bạn làm lại: lời chào, chủ đề hôm nay, việc hôm nay và tuần này nằm ngay đầu trang. Nước, ngày và thể loại gom vào một nút.
+- Hàng video kéo ngang với ảnh lớn. Rê chuột là thấy thêm số và các nút Lưu, kịch bản, tìm tương tự.
+- Nhờ AI ngay tại trang, chữ hiện ra trực tiếp: chủ đề mỗi ngày, ô hỏi, điểm tin xu hướng, giải nghĩa từ khóa.
+- Làm tiếp việc đang dở, video mới ở ngách của bạn, 12 góc theo kiểu kênh, chủ đề đang được đọc nhiều trên Wikipedia.
+- Ba việc nhỏ mỗi ngày, mục tiêu tuần và chuỗi ngày làm kênh. Tắt được nếu không thích.
+- Xem tất cả gọn hơn: bộ lọc còn một hàng, ảnh trong bảng to hơn, nền động không còn bị mảng sáng cắt ngang.
+* The For you page is rebuilt: a greeting, the topic of the day, today’s tasks and this week sit at the top. Country, dates and categories are in one button.
+* Video rows scroll sideways with large thumbnails. Hover to see more numbers and the Save, script and find similar buttons.
+* Ask AI right on the page, with the answer appearing live: a topic every day, a question box, a trend briefing, keyword explanations.
+* Pick up where you left off, new videos in your niches, 12 types of channel to browse, topics people are reading about on Wikipedia.
+* Three small tasks a day, a weekly goal and a working-day streak. Turn them off if you prefer.
+* See all is tidier: filters in one row, larger thumbnails in the table, and live backgrounds no longer cut by a bright band.
+
 ## 1.43.0
 - Đồng hồ trên thanh tiêu đề, chạy từng giây. Bấm vào để xem giờ nhiều nước cùng lúc và đổi múi giờ.
 - Nền động trong Cài đặt, Chung: tuyết rơi, Noel, mưa, Tết, hoa anh đào, lá thu, pháo hoa, đêm sao, đom đóm, bong bóng, hoặc để app tự đổi theo mùa.

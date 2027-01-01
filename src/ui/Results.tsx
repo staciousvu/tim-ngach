@@ -37,14 +37,14 @@ function Title({ text, near }: { text: string; near?: string[] }) {
   let at = 0; return <>{hits(text, near).map(([a, b]) => { const before = text.slice(at, a); at = b; return <Fragment key={a}>{before}<b className="hit">{text.slice(a, b)}</b></Fragment> })}{text.slice(at)}</>
 }
 /** tick: ô chọn, ở danh sách cho chọn nhiều video. on: đang được chọn. */
-export function VideoCard({ r, rows, hideCountry, spotted, near, buttons, tick, on }: { r: Row; rows?: Row[]; hideCountry?: boolean; spotted?: boolean; near?: string[]; buttons: ReactNode; tick?: ReactNode; on?: boolean }) {
+export function VideoCard({ r, rows, hideCountry, noCountry, spotted, near, buttons, tick, on }: { r: Row; rows?: Row[]; hideCountry?: boolean; /** Cả danh sách cùng một nước thì thẻ không nhắc lại. */ noCountry?: boolean; spotted?: boolean; near?: string[]; buttons: ReactNode; tick?: ReactNode; on?: boolean }) {
   const app = useApp()
   return <li className={look(app, r, on)}>
         <Shot r={r} rows={rows} />{tick}
         <Link href={watch(r.video.id)} className="title">{r.fresh && <New />}<Title text={r.video.title} near={near} /></Link>
         {!hideCountry && <div className="who">{r.channel?.thumb ? <img src={r.channel.thumb} alt="" loading="lazy" /> : <span className="noimg" />}<div><button className="chan" onClick={() => app.openChannel(r.video.channelId)} title={tr`Soi kênh ${r.video.channelTitle}`}>{r.video.channelTitle}</button>{r.channel && <p>{r.channel.subs == null ? tr('Ẩn số sub') : tr`${fmt(r.channel.subs)} sub`}</p>}</div></div>}
         <div className="facts"><span className="strong"><Icon n="mat" />{tr`${fmt(r.video.views)} view`}</span><span title={tr('Độ dài')}><Icon n="gio" /><span className="sr">{tr('Độ dài')} </span>{dur(r.video.durationSec)}</span><span title={tr('Ngày đăng')}><Icon n="lich" /><span className="sr">{tr('Đăng ngày')} </span>{date(r.video.publishedAt)}</span>{r.from && <span title={tr('Từ khóa')}><Icon n="tukhoa" /><span className="sr">{tr('Từ khóa')} </span>{r.from.join(', ')}</span>}{spotted && r.spottedAt && <span>{tr`Thấy ngày ${date(r.spottedAt)}`}</span>}</div>
-        <footer>{!hideCountry && <Country list={places(r).filter(Boolean)} max={1} />}{buttons}</footer></li>
+        <footer>{!hideCountry && !noCountry && <Country list={places(r).filter(Boolean)} max={1} />}{buttons}</footer></li>
 }
 /** hideCountry: danh sách của một kênh. noCountry: nhiều kênh nhưng không gắn với nước nào. near: các cụm chữ đang tìm, rows xếp sẵn theo thứ tự sát chủ đề. */
 export function Results({ rows, query, hideCountry, noCountry = hideCountry || rows.every(r => !places(r).some(Boolean)), videoOnly = hideCountry, gridFirst, sortBy = 'views', small, near, fetch }: { /** Lọc sẵn kênh mới, nhỏ, view cao. */ small?: boolean; rows: Row[]; query?: Query | null; hideCountry?: boolean; noCountry?: boolean; videoOnly?: boolean; gridFirst?: boolean; sortBy?: SortKey; near?: string[]; fetch?: Fetch }) {
@@ -53,7 +53,7 @@ export function Results({ rows, query, hideCountry, noCountry = hideCountry || r
   const cols = hideCountry ? COLS.filter(([k]) => !['subs', 'videoCount', 'created'].includes(k)) : COLS
   const mark = app.boot.prefs.fresh, young = () => ({ maxSubs: mark.subs, minViews: mark.views, channelAfter: monthsAgo(mark.months) }), [f, setF] = useState<Filter>(small ? young : {}), [sort, setSort] = useState<[SortKey | 'gan', boolean]>([near ? 'gan' : sortBy, true]), [max, setMax] = useState(100)
   const [tab, setTab] = useState<'video' | 'kenh'>('video'), [cv, setCv] = useState<ChannelView>({ f: {}, sort: ['subs', true] })
-  const [grid, setGrid] = useState(localStorage.grid ? localStorage.grid === '1' : !!gridFirst), [wide, setWide] = useState(false), [side, setSide] = useState(false)
+  const [grid, setGrid] = useState(localStorage.grid ? localStorage.grid === '1' : !!gridFirst), [wide, setWide] = useState(localStorage.loc === '1'), [side, setSide] = useState(false)
   const [saved, setSaved] = useState<Saved[]>([]), [picked, setPicked] = useState(''), [naming, setNaming] = useState(false), had = useRef(rows.length)
   const shown = useMemo(() => { const l = applyFilter(rows, f, hideCountry); return sort[0] === 'gan' ? l : sortRows(l, sort[0], sort[1]) }, [rows, f, sort]), channels = useMemo(() => channelsOf(rows), [rows])
   const ticks: Ticked = useState<ReadonlySet<string>>(new Set()), channelTicks: Ticked = useState<ReadonlySet<string>>(new Set()), idsOf = (l: Row[]) => l.map(r => r.video.id)
@@ -68,7 +68,8 @@ export function Results({ rows, query, hideCountry, noCountry = hideCountry || r
   const put = (n: Filter, name = '') => { setF(n); setPicked(name); setMax(100) }
   const set = (p: Filter) => put({ ...f, ...p })
   const active = Object.entries(f).some(([k, v]) => k !== 'exact' && v != null && v !== '')
-  const extra = [f.maxViews, f.minMinutes, f.maxMinutes, hideCountry ? null : f.minSubs, hideCountry ? null : f.maxVideos].filter(v => v != null).length
+  /** Số điều kiện đang bật, không tính ô chữ và nước vì hai ô đó luôn hiện. */
+  const extra = Object.entries(f).filter(([k, v]) => !['exact', 'text', 'country'].includes(k) && v != null && v !== '').length, fold = () => { localStorage.loc = wide ? '0' : '1'; setWide(!wide) }
   const newbie = () => set(young())
   const show = (g: boolean) => { localStorage.grid = g ? '1' : '0'; setGrid(g); setSide(false) }
   const excel = (l: Row[]) => app.run(async () => { const p = await call<string | null>('exportRows', l); if (p) app.toast(tr('Đã lưu file Excel.')) })
@@ -76,30 +77,28 @@ export function Results({ rows, query, hideCountry, noCountry = hideCountry || r
   return <section className="results">
     {!videoOnly && <div className="tabs" role="group" aria-label={tr('Loại kết quả')}><button aria-pressed={tab === 'video'} onClick={() => setTab('video')}>{trs('Video')}</button><button aria-pressed={tab === 'kenh'} onClick={() => setTab('kenh')}>{trs('Kênh')}</button></div>}
     {tab === 'kenh' ? <Channels list={channels} view={cv} setView={setCv} fetch={fetch} ticks={channelTicks} /> : <>
-    <Hold><div className="filters" role="group" aria-label={tr('Bộ lọc')}>
-      <label>{tr('View từ')}<Num value={f.minViews ?? null} onChange={v => set({ minViews: v })} placeholder="0" /></label>
-      {!hideCountry && <><label>{tr('Sub đến')}<Num value={f.maxSubs ?? null} onChange={v => set({ maxSubs: v })} placeholder={tr('Không giới hạn')} /></label>
-      <label>{tr('Kênh tạo từ')}<input type="date" value={f.channelAfter ?? ''} onChange={e => set({ channelAfter: e.target.value })} /></label></>}
-      <label>{tr('Đăng từ')}<input type="date" value={f.publishedAfter ?? ''} onChange={e => set({ publishedAfter: e.target.value })} /></label>
-      {countries.length > 1 && <label>{tr('Nước')}<select value={f.country ?? ''} onChange={e => set({ country: e.target.value })}><option value="">{tr('Tất cả')}</option>{countries.map(c => <Nation key={c} c={c} />)}</select></label>}
-      <label className="grow">{hideCountry ? tr('Chữ trong tiêu đề') : tr('Chữ trong tiêu đề hoặc tên kênh')}<input data-find placeholder="Ctrl+F" value={f.text ?? ''} onChange={e => set({ text: e.target.value })} /></label>
-      <label className="check" title={tr('Các chữ phải liền nhau, đúng thứ tự và đúng dấu')}><input type="checkbox" checked={!!f.exact} onChange={e => set({ exact: e.target.checked })} />{tr('Đúng cụm từ')}</label>
-    </div>
-    {wide && <div className="filters second" role="group" aria-label={tr('Bộ lọc thêm')}>
-      <label>{tr('View đến')}<Num value={f.maxViews ?? null} onChange={v => set({ maxViews: v })} placeholder={tr('Không giới hạn')} /></label>
-      {!hideCountry && <><label>{tr('Sub từ')}<Num value={f.minSubs ?? null} onChange={v => set({ minSubs: v })} placeholder="0" /></label>
-      <label>{tr('Số video đến')}<Num value={f.maxVideos ?? null} onChange={v => set({ maxVideos: v })} placeholder={tr('Không giới hạn')} /></label></>}
-      <label>{tr('Dài từ (phút)')}<Num value={f.minMinutes ?? null} onChange={v => set({ minMinutes: v })} placeholder="0" /></label>
-      <label>{tr('Dài đến (phút)')}<Num value={f.maxMinutes ?? null} onChange={v => set({ maxMinutes: v })} placeholder={tr('Không giới hạn')} /></label>
-    </div>}
-    <div className="bar tools">
-      <button aria-expanded={wide} onClick={() => setWide(!wide)}><Icon n={wide ? 'up' : 'down'} />{wide ? tr('Ẩn bớt bộ lọc') : extra ? tr`Thêm bộ lọc (${extra} đang bật)` : tr('Thêm bộ lọc')}</button>
-      {!hideCountry && <button onClick={newbie} title={tr`${freshText(mark, true)}. Đổi các mốc này trong Cài đặt, mục Tìm kiếm.`}><Icon n="filter" />{tr('Kênh mới, nhỏ, view cao')}</button>}
+    <Hold><div className="bar sift" role="group" aria-label={tr('Bộ lọc')}>
+      <label className="seekin"><Icon n="tim" /><input data-find aria-label={hideCountry ? tr('Chữ trong tiêu đề') : tr('Chữ trong tiêu đề hoặc tên kênh')} placeholder={`${hideCountry ? tr('Chữ trong tiêu đề') : tr('Chữ trong tiêu đề hoặc tên kênh')} (Ctrl+F)`} value={f.text ?? ''} onChange={e => set({ text: e.target.value })} /></label>
+      {countries.length > 1 && <label className="inline">{tr('Nước')}<select value={f.country ?? ''} onChange={e => set({ country: e.target.value })}><option value="">{tr('Tất cả')}</option>{countries.map(c => <Nation key={c} c={c} />)}</select></label>}
+      <button aria-expanded={wide} onClick={fold}><Icon n="filter" />{extra ? tr`Bộ lọc (${extra} đang bật)` : tr('Bộ lọc')}<Icon n={wide ? 'up' : 'down'} /></button>
+      {!hideCountry && <button onClick={newbie} title={tr`${freshText(mark, true)}. Đổi các mốc này trong Cài đặt, mục Tìm kiếm.`}><Icon n="kenh" />{tr('Kênh mới, nhỏ, view cao')}</button>}
       {!hideCountry && saved.length > 0 && <select aria-label={tr('Bộ lọc đã lưu')} value={picked} onChange={e => { const s = saved.find(x => x.name === e.target.value); if (s) put(s.filter, s.name) }}><option value="" disabled>{tr('Bộ lọc đã lưu')}</option>{saved.map(s => <option key={s.name}>{s.name}</option>)}</select>}
       {picked && <button onClick={() => app.run(async () => { setSaved(await call('deleteFilter', picked)); setPicked(''); told() })}><Icon n="del" />{tr('Xóa bộ lọc này')}</button>}
       {!hideCountry && active && !picked && <button onClick={() => setNaming(true)}><Icon n="save" />{tr('Lưu bộ lọc')}</button>}
       {active && <button className="ghost" onClick={() => put({})}><Icon n="clear" />{tr('Bỏ lọc')}</button>}
     </div>
+    {wide && <div className="filters sifted" role="group" aria-label={tr('Bộ lọc theo số liệu')}>
+      <label>{tr('View từ')}<Num value={f.minViews ?? null} onChange={v => set({ minViews: v })} placeholder="0" /></label>
+      <label>{tr('View đến')}<Num value={f.maxViews ?? null} onChange={v => set({ maxViews: v })} placeholder={tr('Không giới hạn')} /></label>
+      {!hideCountry && <><label>{tr('Sub từ')}<Num value={f.minSubs ?? null} onChange={v => set({ minSubs: v })} placeholder="0" /></label>
+      <label>{tr('Sub đến')}<Num value={f.maxSubs ?? null} onChange={v => set({ maxSubs: v })} placeholder={tr('Không giới hạn')} /></label>
+      <label>{tr('Số video đến')}<Num value={f.maxVideos ?? null} onChange={v => set({ maxVideos: v })} placeholder={tr('Không giới hạn')} /></label>
+      <label>{tr('Kênh tạo từ')}<input type="date" value={f.channelAfter ?? ''} onChange={e => set({ channelAfter: e.target.value })} /></label></>}
+      <label>{tr('Đăng từ')}<input type="date" value={f.publishedAfter ?? ''} onChange={e => set({ publishedAfter: e.target.value })} /></label>
+      <label>{tr('Dài từ (phút)')}<Num value={f.minMinutes ?? null} onChange={v => set({ minMinutes: v })} placeholder="0" /></label>
+      <label>{tr('Dài đến (phút)')}<Num value={f.maxMinutes ?? null} onChange={v => set({ maxMinutes: v })} placeholder={tr('Không giới hạn')} /></label>
+      <label className="check" title={tr('Các chữ phải liền nhau, đúng thứ tự và đúng dấu')}><input type="checkbox" checked={!!f.exact} onChange={e => set({ exact: e.target.checked })} />{tr('Đúng cụm từ')}</label>
+    </div>}
     <div className="bar">
       <p aria-live="polite">{tr`Hiện ${fmt(shown.length)} trong ${fmt(rows.length)} video`}</p>{fetch && <FetchButton f={fetch} />}<span className="grow" />
       {(grid || side || near) && <><label className="inline">{tr('Xếp theo')}<select value={sort[0]} onChange={e => setSort([e.target.value as SortKey | 'gan', true])}>{near && <option value="gan">{tr('Sát chủ đề nhất')}</option>}{cols.map(([k, t]) => <option key={k} value={k}>{tr(t)}</option>)}</select></label>
@@ -110,7 +109,7 @@ export function Results({ rows, query, hideCountry, noCountry = hideCountry || r
     </div></Hold>
     {!shown.length ? <p className="empty">{rows.length ? tr('Không có video nào khớp bộ lọc. Nới bớt điều kiện hoặc bấm Bỏ lọc.') : tr('YouTube không trả về video nào. Thử từ khóa rộng hơn hoặc khoảng ngày dài hơn.')}</p>
       : side ? <Titles rows={shown} buttons={r => <Menu label={tr`Thao tác khác với ${r.video.title}`} items={rowActions(app, r, hideCountry, shown)} />} />
-      : grid ? <ul className="cards">{shown.slice(0, max).map(r => <VideoCard key={r.country + r.video.id} r={r} rows={shown} hideCountry={hideCountry} near={near} buttons={buttons(r)} tick={tick(r)} on={picks.has(r.video.id)} />)}</ul>
+      : grid ? <ul className="cards">{shown.slice(0, max).map(r => <VideoCard key={r.country + r.video.id} r={r} rows={shown} hideCountry={hideCountry} noCountry={noCountry} near={near} buttons={buttons(r)} tick={tick(r)} on={picks.has(r.video.id)} />)}</ul>
       : <Sheet><table><thead><tr><th><div className="vid"><TickAll p={picks} />Video</div></th>{!noCountry && <th>{tr('Nước')}</th>}{mixed && <th>{tr('Từ khóa')}</th>}
       {cols.map(([k, t]) => <th key={k} className="r" aria-sort={sort[0] === k ? (sort[1] ? 'descending' : 'ascending') : 'none'}><button className="sort" onClick={() => setSort([k, sort[0] === k ? !sort[1] : true])}>{tr(t)}<i>{sort[0] === k ? (sort[1] ? '▼' : '▲') : ''}</i></button></th>)}
       <th><span className="sr">{tr('Thao tác')}</span></th></tr></thead>

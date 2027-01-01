@@ -72,7 +72,7 @@ export async function around({ app, p, shot, nav, cfg, out }) {
     await nav('Tìm ngách'); if (!await main.locator('.results:visible').count()) await scan(); await key('Control+f'); assert.equal(await focus(), 0); await p.keyboard.type('the'); await main.evaluate(e => e.focus?.()); await key('Tab'); await key('Control+f'); assert.equal(await focus(), 3, 'bấm lại thì bôi đen chữ cũ để gõ đè'); await p.keyboard.type('a'); await snap('n17-ctrl-f'); await key('Control+f'); await key('Backspace')
     await nav('Từ khóa'); await key('Control+f'); assert.equal(await focus(), 0); await nav('Thử ảnh bìa'); await key('Control+f'); assert.equal(await focus(), 0)
     await nav('Ý tưởng video'); await key('Control+f'); await toast.getByText('Trang này không có ô lọc').waitFor()
-    await nav('Dành cho bạn'); await main.getByRole('button', { name: /^Thể loại/ }).click(); await box.waitFor(); await key('Control+f'); assert.equal(await focus(), 0, 'trong hộp chọn thể loại'); await key('Escape')
+    await nav('Dành cho bạn'); await p.locator('.locate:visible').click(); await p.locator('#chon-xem button').click(); await box.waitFor(); await key('Control+f'); assert.equal(await focus(), 0, 'trong hộp chọn thể loại'); await key('Escape')
   })
   assert.deepEqual(bad, [])
 }

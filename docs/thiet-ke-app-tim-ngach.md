@@ -628,3 +628,16 @@ Người dùng muốn phần trống trên thanh tiêu đề có đồng hồ đ
 - **Theo mùa** để app tự mới mỗi dịp mà không phải vào chỉnh.
 - **Mèo nói thưa:** hai câu cách nhau ít nhất 4 phút, hết bộ mới lặp, đang xem video hay mở hộp thoại thì im. Câu hỏi lúc vắng giữ trên màn hình tới khi người dùng quay lại, vì lúc đó mới có người đọc.
 - Câu của mèo viết sẵn trong app, không gọi AI nên không tốn lượt và không gửi gì ra ngoài.
+
+## Bổ sung 1.44.0: Dành cho bạn làm lại thành bảng tin hôm nay
+
+Trang Dành cho bạn là thứ người dùng thấy đầu tiên, nên phải có ngay việc để làm và lý do để mai mở lại.
+
+- **Đầu trang là chuyện của người dùng,** không phải bộ lọc: lời chào, ô hỏi AI, chủ đề hôm nay, việc hôm nay, tuần này. Nước, khoảng ngày và thể loại gom vào một nút.
+- **Hàng video kéo ngang** để một màn thấy được nhiều phần. Rê chuột thì thẻ hiện thêm số và nút, không đổi cỡ nên hàng không nhảy.
+- **AI tự chọn chủ đề một lần mỗi ngày,** chỉ với AI miễn phí. AI tính tiền thì đợi người dùng bấm. Hỏng thì không tự thử lại.
+- **Không gửi số liệu YouTube cho AI.** Đầu vào là Google Trends, Wikipedia và phần Về bạn, vì đây là dữ liệu mở hoặc của chính người dùng.
+- **Chuỗi ngày cho nghỉ hai ngày** và tắt được, để nó nhắc nhẹ chứ không gây áp lực.
+- **Việc hôm nay tự đánh dấu** theo việc thật sự làm trong app, người dùng không phải bấm tay.
+- **Nhãn Mới** so với lần xem trước. So theo ngày đăng thì video nhiều view nào cũng thành mới.
+- **Thanh lọc ở Xem tất cả** gọn còn một hàng để thấy video ngay. Phần lọc theo số liệu mở ra khi cần.

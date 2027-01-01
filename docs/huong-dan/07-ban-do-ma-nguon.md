@@ -44,7 +44,7 @@ E:\Tim-ngach
 | So ảnh, tiêu đề | `Titles.tsx` | `words.ts` | cụm chữ lặp lại |
 | Cây thể loại | `CategoryPicker.tsx` | `categories.ts` | cây thể loại |
 | Dịch từ khóa | `Translate.tsx` | `ai.ts` (`translate`) | dịch từ khóa |
-| Dành cho bạn | `ForYou.tsx` | `service.ts`, `trends.ts` | Dành cho bạn |
+| Dành cho bạn | `ForYou.tsx` (trang), `Today.tsx` (ba thẻ hôm nay, làm tiếp), `TodayAi.tsx` (các hộp nhờ AI), `Reel.tsx` (hàng kéo ngang) | `service.ts`, `trends.ts`, `today.ts`, `todayai.ts` | Dành cho bạn |
 | Danh sách chờ | `Queue.tsx` (trang, tiến độ, nhóm), `QueueAdd.tsx` (thêm từ khóa), `QueueRow.tsx` (một mục), `QueueEdit.tsx`, `QueueMerged.tsx`, `QueueAi.tsx` | `queue.ts`, `lineup.ts`, `queueai.ts`, `export.ts`, `service.ts` (`merge`) | tests/queue.test.ts |
 | Từ khóa, file CSV | `Keywords.tsx` | `words.ts`, `csv.ts` | gợi ý từ khóa, CSV |
 | Độ bền chủ đề | `Durable.tsx` (trang đầu), `Topic.tsx` (một chủ đề), `TopicTabs.tsx` (sáu thẻ), `Advice.tsx` (nhờ AI), `Chart.tsx` | `wiki.ts`, `lasting.ts`, `rising.ts`, `topics.ts`, `advice.ts`, `topicsheet.ts` | tests/lasting.test.ts, tests/topics.test.ts |
@@ -103,6 +103,8 @@ E:\Tim-ngach
 | `service.ts` | Nghiệp vụ quét, bộ nhớ 24 giờ, Dành cho bạn, soi kênh, kênh theo dõi, video mới | `Service`, `Gate`, `parseChannelLink`, `LONG` |
 | `queue.ts` | Danh sách chờ: chạy, lưu, hoàn tác | `Queue`, `nextReset`, `cleanQuery` |
 | `lineup.ts` | Phần tính của Danh sách chờ: lọc, xếp, nhóm, hẹn giờ, ước tính, đọc chữ dán vào, mẫu quét, câu con mèo nói | `arrange`, `blocks`, `left`, `turns`, `wider`, `readWords`, `cleanKits`, `catLine` |
+| `today.ts` | Nhật ký, ba việc hôm nay, mục tiêu tuần, chuỗi ngày, nhãn Mới, 12 kiểu kênh | `note`, `plan`, `doneJob`, `chain`, `weekOf`, `visit`, `KINDS` |
+| `todayai.ts` | Bốn việc nhờ AI ở Dành cho bạn | `askToday`, `todayKey` |
 | `queueai.ts` | Năm việc nhờ AI ở Danh sách chờ | `askQueue`, `queueKey` |
 | `monitor.ts` | Việc hằng ngày, mốc báo | `runDaily`, `refresh`, `worthKeeping` |
 | `filters.ts` | Lọc và xếp video, kênh. Chạy trong cửa sổ | `applyFilter`, `sortRows`, `channelsOf`, `matcher`, `span` |
@@ -213,6 +215,9 @@ E:\Tim-ngach
 | File | Việc |
 |---|---|
 | `ForYou.tsx`, `Search.tsx`, `Queue.tsx`, `Keywords.tsx`, `Durable.tsx`, `Follow.tsx`, `Stock.tsx`, `Saved.tsx`, `Ideas.tsx`, `ThumbTest.tsx`, `Settings.tsx` | Mỗi file một trang |
+| `Today.tsx`, `TodayAi.tsx` | Các phần của trang Dành cho bạn: ô hỏi, chủ đề hôm nay, việc hôm nay, tuần này, làm tiếp, và ba hộp nhờ AI |
+| `Reel.tsx` | Hàng thẻ kéo ngang (`Reel`) và thẻ xem nhanh khi rê chuột (`QuickCard`) |
+| `Asking.tsx` | Một câu hỏi AI chữ về dần, dùng chung cho Danh sách chờ và Dành cho bạn (`useAsking`, `AskState`, `AskButton`) |
 | `QueueAdd.tsx`, `QueueRow.tsx`, `QueueEdit.tsx`, `QueueMerged.tsx`, `QueueAi.tsx` | Các phần của trang Danh sách chờ: khung thêm từ khóa, một mục, hộp sửa, bảng gộp, phần nhờ AI dùng chung |
 | `Other.tsx` | Hai trang nhỏ: So nước, Soi kênh |
 | `Talk.tsx`, `Turn.tsx`, `AskBox.tsx` | Trang Chat với AI, một lượt hỏi đáp `Exchange` và nút chỉ có hình `Tool`, ô nhắn tin có `/` và `@` cùng hộp Câu dặn mẫu |

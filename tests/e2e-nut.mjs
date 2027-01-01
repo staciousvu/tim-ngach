@@ -11,7 +11,7 @@ export async function controls({ app, p, shot, nav }) {
   assert.match(await p.evaluate(() => navigator.language), /^vi/, 'ô ngày phải hiện ngày/tháng/năm')
 
   // Ô chọn nước: bấm mở, có cờ, chọn bằng chuột, Esc chỉ đóng danh sách, phím mũi tên chạy được
-  await nav('Dành cho bạn'); const land = main.getByRole('combobox', { name: 'Nước' }).first(), item = n => land.locator('option', { hasText: n }); await main.locator('.cards li').nth(7).waitFor(); const was = await land.inputValue()
+  await nav('Dành cho bạn'); await p.locator('.locate:visible').click(); const land = p.locator('#chon-xem select').first(), item = n => land.locator('option', { hasText: n }); await main.locator('.cards li').nth(7).waitFor(); const was = await land.inputValue()
   await land.click(); assert.ok(await isOpen(land)); assert.equal(await item('Nhật Bản').locator('img.flag').count(), 1); await p.waitForTimeout(250); await shot('n1-mo-o-chon'); await item('Nhật Bản').click(); assert.equal(await land.inputValue(), 'JP'); assert.equal(await isOpen(land), false)
   await land.click(); await p.keyboard.press('Escape'); assert.equal(await isOpen(land), false); assert.equal(await land.inputValue(), 'JP'); await land.focus(); await p.keyboard.press('ArrowDown'); assert.ok(await isOpen(land)); await p.keyboard.press('Home'); await p.keyboard.press('Enter'); assert.equal(await land.inputValue(), 'ALL'); await land.selectOption(was)
 

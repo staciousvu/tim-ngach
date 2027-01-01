@@ -55,7 +55,7 @@ export async function speaking({ app, p, data, shot, nav, out }) {
     return real(u, o) } }, feed)
 
   // Dành cho bạn
-  await go('For you'); await main.getByRole('combobox', { name: 'Country' }).first().selectOption('US'); await btn('Refresh').click(); await main.getByText('topic 9').first().waitFor(); await cards.nth(7).waitFor(); await scan('01-for-you')
+  await go('For you'); await p.locator('.locate:visible').click(); await p.locator('#chon-xem select').first().selectOption('US'); await p.keyboard.press('Escape'); await btn('Refresh').click(); await main.getByText('topic 9').first().waitFor(); await cards.nth(7).waitFor(); await scan('01-for-you')
   for (const [i, n] of ['Rising keywords', 'Videos with many views', 'New channels with many views'].entries()) { await btn(`See all: ${n}`).click(); await btn('Back').waitFor(); if (i === 2) await btn('Clear filters').click(); await scan(`02-see-all-${i}`); await btn('Back').click() }
   await main.getByRole('button', { name: /^Categories/ }).click(); const groups = box.locator('.cols > *').first().getByRole('button'); for (let i = 0; i < await groups.count(); i++) { await groups.nth(i).click(); await scan('03-categories', i === 0) } await box.getByLabel('Find a category').fill('history'); await scan('04-find-category'); assert.ok(await box.locator('.found button').count() > 0); await shut()
   await btn('Need an idea?').click(); await box.getByText('Suggestions need an AI key.').waitFor(); await scan('05-idea-no-key'); await box.getByRole('button', { name: 'Add a Gemini key' }).click()

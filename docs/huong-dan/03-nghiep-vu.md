@@ -210,6 +210,14 @@ Thứ tự: xóa dữ liệu quá hạn, cập nhật mẫu, ghi "hôm nay đã 
 - Google Trends chỉ có số theo từng nước, nên không chọn nước thì phần từ khóa trống. Số nhớ 1 giờ trong bộ nhớ.
 - "Kênh mới" là kênh trong các video vừa lấy, tạo trong số tháng ở Cài đặt. App không tìm kênh riêng.
 
+Phần của riêng người dùng: mã ở [`src/core/today.ts`](../../src/core/today.ts), việc nhờ AI ở [`src/core/todayai.ts`](../../src/core/todayai.ts).
+
+- **Nhật ký** ghi mỗi ngày đã làm việc gì, kèm mã: `xem`, `quet`, `ytuong`, `viet`, `bai`, `luu`, `theo`, `dang`. Main ghi sau khi lệnh chạy xong (bảng `DEED_OF` trong `main.ts`), nên làm ở trang nào cũng tính. Viết xong một bài và đăng một video chỉ tính một lần.
+- **Việc hôm nay** chọn một lần rồi giữ tới hết ngày. Thứ tự: xem video mới, viết tiếp, bắt đầu từ ý tưởng, rồi tới các việc cho người mới.
+- **Chuỗi ngày** cho nghỉ `REST` = 2 ngày liền. Hôm nay chưa làm gì thì chuỗi chưa đứt.
+- **Nhãn Mới** so với danh sách của lần xem trước, không so với ngày đăng. Trong vòng một giờ vẫn tính là cùng một lần xem. Trang kết quả lấy thêm không bị coi là mới. Mã video cũ hơn 30 ngày thì xóa, như mọi dữ liệu YouTube khác.
+- **Không tính điểm từ số liệu YouTube.** Chủ đề hôm nay dựa trên Google Trends, Wikipedia và phần Về bạn. Số liệu YouTube không đi vào câu hỏi gửi AI.
+
 ## Video tương tự
 
 Mã: [`src/core/similar.ts`](../../src/core/similar.ts). API không còn cho xem video liên quan, nên app tìm theo chữ:

@@ -131,6 +131,7 @@ Bên trái là danh sách nhóm, bên phải là nội dung. Mọi lựa chọn 
 | Mèo lâu lâu nói vui | Mèo nói một câu ngắn theo việc bạn vừa làm, hỏi thăm khi bạn đi vắng. Hai câu cách nhau ít nhất 4 phút |
 | Mục hiện trong menu | Bỏ chọn trang không dùng. Dữ liệu trang đó vẫn còn. Trang hiện ra đầu tiên và Cài đặt không ẩn được |
 | Hiện đồng hồ trên thanh tiêu đề | Tắt thì đồng hồ biến mất khỏi thanh trên cùng |
+| Hiện chuỗi ngày làm kênh | Chuỗi ngày và các chấm trong tuần ở thẻ Tuần này của trang Dành cho bạn. Xem [Ba việc mỗi ngày, mục tiêu tuần và chuỗi ngày](02-su-dung.md#ba-việc-mỗi-ngày-mục-tiêu-tuần-và-chuỗi-ngày) |
 | Múi giờ, Kiểu giờ | Giờ nơi nào hiện trên thanh tiêu đề, kiểu 24 giờ hay 12 giờ |
 | Cảnh nền | Nền động của cả app, ban đầu là Tắt. Đưa chuột vào từng ô để xem thử. Xem [Đồng hồ và nền động](02-su-dung.md#đồng-hồ-và-nền-động) |
 | Dày hay thưa | Nền động có nhiều hay ít hạt: Ít, Vừa, Nhiều |

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 
 export async function motion({ app, p, shot, nav, cfg }) {
-  const main = p.locator('main:not([inert])'), dialog = p.locator('dialog'), region = n => p.getByRole('region', { name: n }), cards = region('Video đang nhiều view').locator('.cards > li'), topics = p.getByRole('button', { name: /^Thể loại/ })
+  const main = p.locator('main:not([inert])'), dialog = p.locator('dialog'), region = n => p.getByRole('region', { name: n }), cards = region('Video đang nhiều view').locator('.cards > li'), topics = p.locator('#chon-xem button')
   /** Ghi lại mọi chuyển động chạy trong lúc làm f. Bỏ con trỏ nhấp nháy và khung chờ vì chúng lặp mãi. */
   const during = async (f, wait = 450) => {
     await p.evaluate(() => { const seen = window.seen = new Map(), tall = new Map(), look = () => { if (window.seen !== seen) return
@@ -38,11 +38,11 @@ export async function motion({ app, p, shot, nav, cfg }) {
   // Hộp: mở có nền tối dần, đóng nhanh hơn mở; đang đóng thì phía sau đã bấm được, và con trỏ về nút vừa bấm
   l = await during(() => topics.click()); quick(l); has(l, /^dialog\S* pop$/, 'hộp'); has(l, /^dialog\S*::backdrop fade$/, 'nền tối'); const open = Math.max(...l.filter(([k]) => /pop$/.test(k)).map(([, ms]) => ms))
   await shot('u1-hop'); l = await during(() => p.keyboard.press('Escape')); has(l, /^leaving dialog\S* js$/, 'đóng hộp'); assert.ok(Math.max(...l.filter(([k]) => /^leaving/.test(k)).map(([, ms]) => ms)) < open); assert.equal(await dialog.count(), 0); assert.equal(await p.locator('.leaving').count(), 0); assert.ok(await topics.evaluate(e => e === document.activeElement))
-  await topics.click(); await still(); const size = await dialog.evaluate(e => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round) })
+  await p.locator('.locate:visible').click(); await topics.click(); await still(); const size = await dialog.evaluate(e => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round) })
   const gone = await p.evaluate(async () => { const d = document.querySelector('dialog'), b = d.getBoundingClientRect(), mid = [b.x + b.width / 2, b.y + b.height / 2]; d.dispatchEvent(new Event('cancel', { cancelable: true })); await new Promise(r => setTimeout(r, 0)); const g = document.querySelector('.leaving dialog'), hit = document.elementFromPoint(...mid); for (const a of g.getAnimations()) a.currentTime = 0; const r = g.getBoundingClientRect(); return { size: [r.x, r.y, r.width, r.height].map(Math.round), behind: !hit.closest('.leaving'), silent: !!g.closest('[inert][aria-hidden=true]') } })
   assert.deepEqual(gone, { size, behind: true, silent: true }); await p.waitForTimeout(300); assert.equal(await dialog.count(), 0)
   // Mở lại ngay khi hộp cũ còn đang mờ đi
-  await topics.click(); await p.evaluate(() => { document.querySelector('dialog').dispatchEvent(new Event('cancel', { cancelable: true })); setTimeout(() => [...document.querySelectorAll('main button')].find(b => b.textContent.includes('Thể loại')).click(), 20) }); await p.waitForTimeout(500); assert.equal(await dialog.count(), 1); assert.ok(await dialog.evaluate(e => e.matches(':modal'))); await p.getByLabel('Tìm thể loại').fill('nhạc'); await p.keyboard.press('Escape'); await dialog.waitFor({ state: 'detached' })
+  await p.locator('.locate:visible').click(); await topics.click(); await p.evaluate(() => { document.querySelector('dialog').dispatchEvent(new Event('cancel', { cancelable: true })); setTimeout(() => [...document.querySelectorAll('main button')].find(b => b.textContent.includes('Thể loại')).click(), 20) }); await p.waitForTimeout(500); assert.equal(await dialog.count(), 1); assert.ok(await dialog.evaluate(e => e.matches(':modal'))); await p.getByLabel('Tìm thể loại').fill('nhạc'); await p.keyboard.press('Escape'); await dialog.waitFor({ state: 'detached' })
 
   // Khung xem ảnh và video: hiện dần, đóng thì trình phát dừng ngay chứ không chạy tiếp lúc mờ đi
   const view = p.locator('dialog.viewer'); await cards.first().locator('.shot').hover(); l = await during(() => cards.first().getByRole('button', { name: /^Xem ảnh bìa/ }).click()); quick(l); has(l, /^dialog\.viewer fade$/, 'khung xem'); await view.getByRole('button', { name: 'Đóng', exact: true }).waitFor(); await shot('u2-khung-xem'); l = await during(() => p.keyboard.press('Escape')); has(l, /^leaving dialog\.viewer js$/, 'đóng khung xem'); assert.equal(await dialog.count(), 0)
@@ -68,7 +68,7 @@ export async function motion({ app, p, shot, nav, cfg }) {
 
   // Tắt công tắc: mọi thứ hiện ra ngay, không còn chuyển động nào
   await cfg('Chung'); const sw = main.getByRole('switch', { name: 'Hiệu ứng chuyển động' }); assert.ok(await sw.isChecked()); await sw.scrollIntoViewIfNeeded(); await shot('u5-cong-tac'); await sw.click(); assert.equal(await sw.isChecked(), false); await p.waitForTimeout(300)
-  const tour = async () => { await nav('Dành cho bạn'); await cards.nth(7).waitFor(); await cards.first().hover(); await topics.click(); await dialog.waitFor(); await p.keyboard.press('Escape'); await dots.click(); await menu.waitFor(); await p.keyboard.press('Escape'); await cards.first().locator('.shot').hover(); await cards.first().getByRole('button', { name: /^Xem ảnh bìa/ }).click(); await view.waitFor(); await p.keyboard.press('Escape')
+  const tour = async () => { await nav('Dành cho bạn'); await cards.nth(7).waitFor(); await cards.first().hover(); await p.locator('.locate:visible').click(); await topics.click(); await dialog.waitFor(); await p.keyboard.press('Escape'); await dots.click(); await menu.waitFor(); await p.keyboard.press('Escape'); await cards.first().locator('.shot').hover(); await cards.first().getByRole('button', { name: /^Xem ảnh bìa/ }).click(); await view.waitFor(); await p.keyboard.press('Escape')
     await cfg('API key'); await card.locator('summary').click(); await card.locator('summary').click(); await cfg('Thông báo'); await main.getByRole('button', { name: 'Gửi thử một thông báo' }).click(); await p.locator('.toast').getByRole('button', { name: 'Đóng thông báo' }).click(); await cfg('Chung'); await start.click(); await p.keyboard.press('Escape') }
   assert.deepEqual(await during(tour), [], 'đã tắt thì không được còn chuyển động')
   // Tải lại trang vẫn nhớ; bật lại thì chạy ngay

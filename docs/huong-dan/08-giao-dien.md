@@ -92,6 +92,14 @@ Bài chạy app thật còn báo lỗi khi menu hay trang nào **tràn ngang**.
 - **Danh sách trong thẻ hẹp** (`.hot`, `.chcards`): cửa sổ dưới 1040px thì nút chỉ còn hình, chữ vẫn có cho trình đọc màn hình, nên nút phải có `title`.
 - Vùng nội dung có lề trên 16px mà `position:sticky` tính cả lề đó, nên các số `-16px`, `-17px` trong `style.css` là cố ý.
 
+## Hàng kéo ngang và bảng tin
+
+- `Reel` là hàng thẻ kéo ngang. Nút mũi tên chỉ hiện khi còn thẻ ở phía đó, mỗi lần bấm đi gần hết một màn.
+- `QuickCard` có hai lớp nằm chồng ở phần dưới thẻ: tên kênh và view, rồi số liệu kèm nút khi rê chuột hay chuyển phím tới. Hai lớp cùng một ô lưới nên thẻ không đổi cỡ. Màn hình cảm ứng thì hiện cả hai.
+- Ba thẻ hôm nay dùng lớp `tile`. Nội dung cao hơn thì thẻ tự cao thêm, ba thẻ luôn bằng nhau.
+- Có nền động thì thanh lọc chỉ có nền khi đã dính lên trên (`@container scroll-state(stuck:top)`), để không thành mảng sáng cắt ngang cảnh.
+- Bảng kết quả đổi cỡ ảnh theo bề rộng của chính nó (`@container`), không theo bề rộng cửa sổ.
+
 ## Nút Online và dòng bản quyền
 
 - Nút Online nằm sát ba nút của Windows, tính theo `titlebar-area-*`, nên không bị che khi đổi cỡ chữ.

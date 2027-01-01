@@ -112,6 +112,10 @@ Bảng `wiki` xóa hết dòng của tháng cũ mỗi khi ghi dòng của tháng
 | `vuasoi` | data, mau | Mã của các kênh vừa soi, mới nhất đứng trước. Không có trong file sao lưu |
 | `mauquet` | prefs | Các mẫu quét đã lưu, kiểu `Kit` trong `lineup.ts`. Có trong bản sao lưu |
 | `hangcho.lau` | data, mau | Một mục thường quét mấy giây, để ước tính còn bao lâu |
+| `nhatky` | data, mau | Nhật ký ngày nào làm việc gì, giữ 400 ngày. Có trong sao lưu |
+| `viechomnay` | data, mau | Ba việc đã chọn cho hôm nay: `{day, jobs}` |
+| `homnay` | data, mau | Câu trả lời của AI ở Dành cho bạn trong ngày, sang ngày mới thì bỏ |
+| `thay` | data, mau | Mã đã hiện ở lần xem trước của từng danh sách, để gắn nhãn Mới. Giữ 30 ngày |
 | `hangcho.dung` | data, mau | `1` là đang tạm dừng danh sách chờ |
 | `hangcho.doi` | data, mau | `{until, message}`: đang đợi tới lúc nào và vì sao |
 
@@ -137,6 +141,7 @@ Kiểu `Prefs` trong [`src/core/prefs.ts`](../../src/core/prefs.ts). Đọc luô
 | `motion` | bật | Hiệu ứng chuyển động |
 | `cat` | bật | Mèo hỗ trợ ở góc màn hình |
 | `banter` | bật | Mèo lâu lâu nói một câu vui |
+| `aim` | chưa đặt, hiện chuỗi | Mục tiêu tuần: `what` là đếm gì (`bai`, `ytuong`, `dang`), `n` là mấy cái (0 là chưa đặt), `chain` là hiện chuỗi ngày |
 | `clock` | bật, giờ của máy, 24 giờ | Đồng hồ trên thanh tiêu đề: `on`, `zone` (rỗng là giờ của máy), `h12` |
 | `scene` | tắt, vừa | Nền động: `kind` là cảnh, `level` là dày hay thưa |
 | `font` | rỗng | Phông chữ của app. Rỗng là Segoe UI có sẵn trong Windows. Dấu nháy, ngoặc nhọn và chấm phẩy bị bỏ đi vì tên phông được ghép vào kiểu dáng |
@@ -184,7 +189,7 @@ JSON, kiểu `Gift` trong [`src/core/gift.ts`](../../src/core/gift.ts). Tên fil
 
 ```
 {
-  app: "creator-manager-ngach", format: 1, version: "1.43.0", at: <mili giây>, by: <tên người gửi hoặc rỗng>,
+  app: "creator-manager-ngach", format: 1, version: "1.44.0", at: <mili giây>, by: <tên người gửi hoặc rỗng>,
   niche: { name, tags, query, notes, ideas, ratings, preset, weights },
   items: [["video", <mã>], ["channel", <mã>]],
   ideas: [{ title, notes, refs: [mã video] }]

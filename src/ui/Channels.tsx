@@ -3,7 +3,7 @@ import { applyChannelFilter, sortChannels, type ChannelFilter, type ChannelRow, 
 import { countryName } from '../core/places.ts'
 import { freshText, monthsAgo } from '../core/prefs.ts'
 import type { Channel } from '../core/types.ts'
-import { call, Country, date, fmt, Icon, Num, useApp, Nation } from './lib.tsx'
+import { call, Country, date, fmt, Icon, Num, useApp, Nation, New } from './lib.tsx'
 import { Hold, Sheet } from './Hold.tsx'
 import { SaveButton } from './Marks.tsx'
 import { Menu } from './Menu.tsx'
@@ -51,9 +51,9 @@ export function Channels({ list, view, setView, fetch, ticks }: { list: ChannelR
       : <p className="empty">{list.length ? tr('Không có kênh nào khớp bộ lọc. Nới bớt điều kiện hoặc bấm Bỏ lọc.') : tr('Chưa có kênh nào trong kết quả này.')}</p>}</>
 }
 /** Thẻ một kênh, bấm vào tên để soi. onDrop: nút bỏ kênh khỏi danh sách đang xem. */
-export function ChannelCard({ c, onDrop }: { c: Channel; onDrop?(): void }) {
+export function ChannelCard({ c, onDrop, isNew }: { c: Channel; onDrop?(): void; /** Chưa có ở lần xem trước. */ isNew?: boolean }) {
   const app = useApp()
-  return <li>{c.thumb ? <img className="ava" src={c.thumb} alt="" loading="lazy" /> : <span className="noimg ava" />}<div><button className="title asbtn" onClick={() => app.openChannel(c.id)} title={tr('Soi kênh này')}>{c.title}</button>
+  return <li>{c.thumb ? <img className="ava" src={c.thumb} alt="" loading="lazy" /> : <span className="noimg ava" />}<div><button className="title asbtn" onClick={() => app.openChannel(c.id)} title={tr('Soi kênh này')}>{isNew && <New />}{c.title}</button>
     <p>{tr`${c.subs == null ? tr('Ẩn số sub') : tr`${fmt(c.subs)} sub`}, ${fmt(c.totalViews)} view`}</p><p>{tr`Tạo ngày ${date(c.createdAt)}`}</p></div><SaveButton kind="channel" id={c.id} title={c.title} label={tr`Lưu kênh ${c.title}`} className="soft" />
     {onDrop && <button className="quiet" aria-label={tr`Bỏ khỏi danh sách: ${c.title}`} title={tr('Bỏ khỏi danh sách')} onClick={onDrop}><Icon n="clear" /></button>}</li>
 }

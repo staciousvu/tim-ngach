@@ -10,8 +10,10 @@ import { type Cover, fetchCover, safeName, saveFolder } from '../core/cover.ts'
 import { decode, guessSource, parseCsv, SOURCES, type Source } from '../core/csv.ts'
 import { channelsToExcel, nichesToExcel, nicheToHtml, queueToExcel, rowsToExcel } from '../core/export.ts'
 import { type ChannelRow, type Filter, openFilter, packFilter, sortRows, type StoredFilter } from '../core/filters.ts'
-import { change, type Change, cleanDraft, type Draft, fresh, loses, nextId, stale } from '../core/draft.ts'
+import { change, type Change, cleanDraft, type Draft, fresh, loses, nextId, progress, resume, stale } from '../core/draft.ts'
 import { cleanIdea, stamp } from '../core/ideas.ts'
+import { chain, cleanJournal, dayOf, type Deed, doneJob, type Job as Todo, type Known as Before, note, plan, reached, visit, weekOf, widen } from '../core/today.ts'
+import { askToday, type DayAnswer, type DayAsk, type DayJob, todayKey, type Subject } from '../core/todayai.ts'
 import { BRUSH, type Painter, SHAPES } from '../core/draw.ts'
 import { askGemini, checkGemini, drawGemini, pullNext } from '../core/gemini.ts'
 import { type Gift, inside, open as openGift, type Parts, put, wrap } from '../core/gift.ts'
@@ -50,7 +52,7 @@ import { fetchTrends, type Trend } from '../core/trends.ts'
 import { Faults, report, type Scene } from '../core/report.ts'
 import { agreed, TERMS } from '../core/terms.ts'
 import { newer, recent, type Source as Shelf, Updates } from '../core/update.ts'
-import { articleUrl, LANGS, lastMonth, type Month, monthSpan, type Title, type Topic, Wiki } from '../core/wiki.ts'
+import { articleUrl, LANGS, lastMonth, type Month, monthSpan, type Title, type Topic, Wiki, wikiLang } from '../core/wiki.ts'
 import { adviceKey, type Answer, ask, asked, type Job, type Reads, type Which } from '../core/advice.ts'
 import { noteOf, topicToExcel, topicToHtml } from '../core/topicsheet.ts'
 import { cleanWatched, look, MAX_WATCHED, sameTopic, turned, watch, type Watched } from '../core/topics.ts'
@@ -137,10 +139,23 @@ let last: { id: number; back(): void } | null = null, undos = 0
 const undoable = (back: () => void): number => { last = { id: ++undos, back }; return undos }
 /** Kịch bản đang viết của một ý tưởng, chưa có thì là bản trống. */
 const draftOf = (x: Idea): Draft => x.draft ?? fresh(lang(), personal().tone)
+/** Nhật ký việc đã làm cho kênh, để tính việc hôm nay, mục tiêu tuần và chuỗi ngày. Dữ liệu mẫu ghi riêng. */
+const diary = () => ctx.sample ? 'nhatkymau' : 'nhatky', parsed = <T,>(raw: string | null, or: T): T => { try { return JSON.parse(raw ?? 'null') ?? or } catch { return or } }
+const journal = () => cleanJournal(parsed(prefs.setting(diary()), {}))
+function log(deed: Deed, ref: string | number) { const j = journal(), n = note(j, deed, String(ref).slice(0, 200), Date.now()); if (n !== j) prefs.setSetting(diary(), JSON.stringify(n)) }
+/** Lệnh nào chạy xong thì tính là đã làm một việc. */
+const DEED_OF: Record<string, (args: any[], out: any) => [Deed, string | number][]> = {
+  scan: ([q, how]) => how === 'cu' ? [] : [['quet', Object.values(q?.terms ?? {}).join(', ') || 'moi']], addIdea: (_, x) => [['ytuong', x.id]], addIdeas: (_, r) => (r?.ids ?? []).map((i: number) => ['ytuong', i]), follow: ([id, on]) => on ? [['theo', id]] : [],
+  createNiche: (_, n) => [['luu', n.id]], addItems: ([id]) => [['luu', id]], feed: ([, look]) => look === true ? [['xem', 'theodoi']] : [], niche: ([id, look]) => look === true ? [['xem', id]] : [], patchIdea: ([id], x) => x.stage === 'dang' ? [['dang', id]] : [],
+}
+/** Câu trả lời của AI ở trang Dành cho bạn, nhớ trong ngày để mở lại không hỏi lần nữa. had: các chủ đề đã gợi ý những ngày qua. */
+interface Dayful { day: string; got: Record<string, DayAnswer>; had: string[] }
+const dayful = (): Dayful => { const d = parsed<Dayful>(prefs.setting('homnay'), { day: '', got: {}, had: [] }), day = dayOf(Date.now()); return { day, got: d.day === day ? d.got ?? {} : {}, had: Array.isArray(d.had) ? d.had : [] } }
 /** Áp các thay đổi lên bản mới nhất rồi lưu. Có chữ trong bài thì ý tưởng sang bước Kịch bản. undo: mã để lấy lại đoạn đã viết vừa bị bỏ, 0 là không mất gì. */
 function saveDraft(id: number, list: Change[]): { undo: number } {
   const x = idea(id), old = draftOf(x), draft = cleanDraft(list.reduce(change, old))!, begun = !!draft.opening.text.trim() || draft.parts.length > 0
   ctx.store.saveIdea({ ...x, draft, stage: begun && x.stage === 'ytuong' ? 'kichban' : x.stage, updatedAt: Date.now() })
+  if (begun) { log('viet', id); if (resume(draft) === 'doc') log('bai', id) }
   return { undo: loses(old, draft) ? undoable(() => { const y = idea(id); ctx.store.saveIdea({ ...y, draft: { ...draftOf(y), parts: old.parts } }) }) : 0 }
 }
 /** Nhờ AI làm một việc cho kịch bản, xong thì lưu luôn dù người dùng đã rời trang. Trả về thay đổi để giao diện áp theo. */
@@ -427,6 +442,28 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   marks: () => ({ saved: ctx.store.saved(), seen: ctx.store.seen() }),
   see: (id: string, on: boolean) => ctx.store.see(videoId(id), on !== false, Date.now()),
   more: (q: Query) => ctx.service.more(q),
+  /** Mọi thứ của riêng người dùng ở trang Dành cho bạn: video mới, việc dở, việc hôm nay, mục tiêu tuần, chuỗi ngày. */
+  today: (country: string) => {
+    const now = Date.now(), day = dayOf(now), j = journal(), ideas = ctx.store.ideas(), news = ctx.service.waiting(), half = ideas.find(i => i.draft && i.stage !== 'dang' && !['goc', 'doc'].includes(String(resume(i.draft)))), idle = ideas.find(i => i.stage === 'ytuong' && !i.draft?.parts.length)
+    const old = parsed<{ day: string; jobs: Todo[] } | null>(ctx.store.setting('viechomnay'), null), real = (t: Todo) => !('id' in t) || ideas.some(i => i.id === t.id), few = (i?: Idea) => i ? { id: i.id, title: i.title } : null
+    const jobs = old?.day === day && old.jobs.every(real) ? old.jobs : plan({ fresh: news.reduce((n, f) => n + f.count, 0), where: news[0]?.niche ?? 0, draft: few(half), idea: few(idle), follows: ctx.store.follows().length, niches: ctx.store.niches().length })
+    if (jobs !== old?.jobs) ctx.store.setSetting('viechomnay', JSON.stringify({ day, jobs }))
+    const topic = dayful().got[todayKey('chude', { country: String(country) })] as Subject | undefined
+    return { news, draft: half ? { ...few(half)!, ...progress(half.draft) } : null, idea: few(idle), recent: ctx.store.recents()[0] ?? null, jobs: jobs.map(t => ({ ...t, done: doneJob(t, j, now) })), got: reached(j, personal().aim.what, now), week: weekOf(j, now), chain: chain(j, now), topic: topic ?? null, kept: !!topic && ideas.some(i => i.title.toLowerCase() === topic.title.toLowerCase()) }
+  },
+  /** Những mã chưa có ở lần xem trước của một danh sách, và lần xem trước là lúc nào. */
+  newHere: (what: string, ids: string[], more: boolean) => {
+    const all = parsed<Record<string, Before>>(ctx.store.setting('thay'), {}), now = Date.now(), k = String(what).slice(0, 300), list = (Array.isArray(ids) ? ids : []).map(String).slice(0, 1000), r = more === true ? { known: widen(all[k], list, now), fresh: [], since: 0 } : visit(all[k], list, now)
+    ctx.store.setSetting('thay', JSON.stringify(Object.fromEntries(Object.entries({ ...all, [k]: r.known }).filter(([, v]) => now - v.at < KEEP_DAYS * DAY).sort((a, b) => b[1].at - a[1].at).slice(0, 40)))); return { fresh: r.fresh, since: r.since }
+  },
+  todayAsk: (job: DayJob, x: DayAsk, again: boolean) => {
+    const country = COUNTRIES.some(c => c.code === x.country) ? x.country : ANY, ask: DayAsk = { ...x, country }, id = todayKey(job, ask), was = dayful(); if (!again && was.got[id]) return was.got[id]
+    return share(id, async () => {
+      const me = personal().me, deep = job === 'chude' || job === 'hoi', none = () => []; const [list, up] = await Promise.all([country === ANY ? [] : trends(country).catch(none), deep ? risingOf(wikiLang(country)).then(r => r.list.map(t => t.title), none) : []])
+      const got = await askToday(asker('gợi ý'), job, ask, { me, niches: ctx.store.niches().map(n => n.name), ideas: ctx.store.ideas().map(i => i.title), trends: list, rising: up, had: was.had }, live(id)), d = dayful()
+      prefs.setSetting('homnay', JSON.stringify({ day: d.day, got: Object.fromEntries(Object.entries({ ...d.got, [id]: got }).slice(-30)), had: 'angle' in got ? [got.title, ...d.had].slice(0, 30) : d.had })); return got
+    })
+  },
   forYouPrefs,
   setForYouPrefs: (p: ForYouPrefs) => prefs.setSetting('danhcho', JSON.stringify(cleanForYou(p))),
   trends,
@@ -765,7 +802,7 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
 }
 ipcMain.handle('api', async (e, name: string, args: unknown[]) => {
   if (e.sender !== win?.webContents || !Object.hasOwn(handlers, name)) return { ok: false, code: 'other', message: tr('Lệnh không hợp lệ.') }
-  try { return { ok: true, data: await handlers[name]!(...args) } }
+  try { const data = await handlers[name]!(...args); for (const [deed, ref] of DEED_OF[name]?.(args, data) ?? []) log(deed, ref); return { ok: true, data } }
   catch (err) {
     if (!(err instanceof AppError) || err.code !== 'input') faults.note(name, err instanceof AppError ? err.message : `${(err as Error)?.name}: ${(err as Error)?.message}`, Date.now()) // nhập sai thì app đã chỉ cách sửa, không phải lỗi
     if (err instanceof AppError) return { ok: false, code: err.code, message: err.message, rest: err.rest }

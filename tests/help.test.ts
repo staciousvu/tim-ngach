@@ -21,6 +21,7 @@ test('mèo hỗ trợ: trang nào, nhóm cài đặt nào cũng có mục hướ
 })
 test('mèo hỗ trợ: gõ dở, gõ không dấu hay gõ tiếng Anh đều ra mục hướng dẫn', () => {
   assert.equal(first('sao lưu'), 'Sao lưu và khôi phục'); assert.equal(first('sao lu'), 'Sao lưu và khôi phục', 'chữ cuối mới gõ một nửa'); assert.equal(first('chia nho'), 'Chia nhỏ ngách'); assert.match(first('backup'), /^Sao lưu|dự phòng/); assert.equal(first('gửi ngách'), 'Gửi ngách cho người khác')
+  assert.match(first('mục tiêu tuần'), /: Ba việc mỗi ngày/); assert.match(first('streak'), /: Ba việc mỗi ngày/); assert.match(first('điểm tin'), /: Nhờ AI ở trang đầu/)
   assert.match(first('làm sao lấy key youtube'), /^Lấy key YouTube/); assert.ok(lookup(guide, 'key').length > 1 && lookup(guide, 'key').length <= 7); assert.equal(new Set(lookup(guide, 'key')).size, lookup(guide, 'key').length, 'không lặp mục')
   for (const q of ['', '   ', '?!', 'thời tiết hôm nay thế nào', 'cách nấu phở bò']) assert.deepEqual(lookup(guide, q), [], q)
 })

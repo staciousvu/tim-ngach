@@ -41,18 +41,42 @@ Cài app, lấy key và trang Cài đặt nằm ở [file 1](01-cai-dat-va-key.m
 
 ## Dành cho bạn
 
-Mở app là có, không cần gõ gì. Ba phần:
+Trang mở ra đầu tiên, không cần gõ gì cũng có nội dung. Từ trên xuống: lời chào kèm số video mới, ô **Hỏi AI**, ba thẻ hôm nay, rồi các hàng video, từ khóa, chủ đề và kênh.
 
-| Phần | Lấy từ đâu |
+Nút ở góc trên bên phải ghi sẵn bạn đang xem gì, ví dụ "Mỹ, 7 ngày, Lịch sử". Bấm vào để đổi **Nước**, **Đăng trong** và **Thể loại** (tối đa 4). Cả ba để trống cũng được: trống nước là lấy từ mọi nơi, trống thể loại là lấy mọi chủ đề. **Làm mới** bỏ hết thể loại đang chọn rồi lấy số mới. Phần nào vừa lấy trong vòng một giờ thì không gọi lại YouTube.
+
+| Hàng | Lấy từ đâu |
 |---|---|
-| Từ khóa đang lên | Google Trends của nước đang chọn, theo tin tức trong ngày. Không chọn nước thì phần này trống |
+| Làm tiếp | Kịch bản đang viết dở, lần quét gần nhất, ý tưởng chưa viết. Bấm là mở đúng chỗ đó |
+| Mới ở ngách của bạn | Video bạn chưa xem ở Kênh theo dõi và ở ngách đã lưu có bật tự quét. Không có gì mới thì hàng này không hiện |
+| Góc theo kiểu kênh | 12 bộ làm sẵn: Lịch sử, Bí ẩn, Vụ án, Vũ trụ, Tiền bạc... Bấm một kiểu thì hàng video và kênh đổi theo, kèm từ khóa để tìm và nút **Chia nhỏ**. Bấm lần nữa để bỏ |
 | Video đang nhiều view | YouTube, video trên 4 phút đăng trong 7 hoặc 30 ngày qua |
-| Kênh mới nhiều view | Kênh có trong các video ở phần trên, tạo trong số tháng bạn đặt ở Cài đặt |
+| Từ khóa đang lên | Google Trends của nước đang chọn, theo tin tức trong ngày. Không chọn nước thì phần này trống |
+| Chủ đề đang được đọc nhiều | Wikipedia theo tiếng của nước đang chọn: chủ đề được đọc tăng mạnh so với tháng trước. Bấm tên để xem ở [Độ bền chủ đề](#độ-bền-chủ-đề) |
+| Kênh mới nhiều view | Kênh có trong các video ở trên, tạo trong số tháng bạn đặt ở Cài đặt |
 
-- **Nước** và **Thể loại** (tối đa 4) để trống cũng được: trống nước là lấy từ mọi nơi, trống thể loại là lấy mọi chủ đề.
+- Hàng video kéo ngang được: bấm mũi tên ở hai đầu, hoặc lăn chuột kèm phím Shift.
+- Rê chuột vào một video thì phần dưới thẻ đổi thành sub, ngày đăng và các nút **Lưu**, lấy kịch bản, tìm video tương tự, dấu ba chấm.
+- Nhãn **Mới** là video, kênh hay từ khóa chưa có ở lần bạn xem trước.
 - **Xem tất cả** mở danh sách đầy đủ, có bộ lọc và nút **Lấy thêm video** hoặc **Lấy thêm kênh**.
-- **Làm mới** bỏ hết thể loại đang chọn rồi lấy số mới. Phần nào vừa lấy trong vòng một giờ thì không gọi lại YouTube.
-- Từ khóa đang lên hiện 6 từ đầu, xếp hai cột. **Tìm** đưa từ đó vào ô tìm của Tìm ngách, **Lưu** cất vào trang Từ khóa. **Xem tất cả** có thêm tin tức đi kèm từng từ. Cửa sổ hẹp thì hai nút này chỉ còn hình.
+- Từ khóa đang lên hiện 6 từ đầu. **Tìm** đưa từ đó vào ô tìm của Tìm ngách, **Lưu** cất vào trang Từ khóa. **Xem tất cả** có thêm tin tức đi kèm từng từ. Cửa sổ hẹp thì các nút này chỉ còn hình.
+
+### Nhờ AI ở trang đầu
+
+Cần một key AI. Chữ hiện ra dần, có dòng cho biết AI đang làm gì và còn bao lâu. Hỏi rồi thì trong ngày đó mở lại vẫn còn.
+
+- **Chủ đề hôm nay:** mỗi ngày AI chọn một chủ đề hợp kênh bạn, kèm lý do và góc kể. **Viết kịch bản** lưu thành ý tưởng rồi mở trang viết, **Ý khác** để AI chọn lại. Với Gemini, app tự chọn khi bạn mở trang. Với ChatGPT và Claude thì đợi bạn bấm **Chọn chủ đề**, vì hai AI này tính tiền.
+- **Hỏi AI:** gõ một câu ở đầu trang, câu trả lời mở trong hộp riêng kèm vài ý video. Mỗi ý có nút lưu, viết kịch bản và tìm video. Muốn nói chuyện dài hơn thì bấm **Hỏi tiếp trong Chat với AI**.
+- **Điểm tin:** tóm tắt các từ khóa đang lên, dịch nghĩa từng từ và chỉ ra từ nào hợp kênh bạn.
+- **Giải nghĩa:** một từ khóa hay một chủ đề nghĩa là gì, vì sao đang được quan tâm, và ba góc làm video.
+
+AI đọc phần Về bạn, từ khóa đang lên, tên chủ đề trên Wikipedia, tên ngách và tên ý tưởng của bạn. App không gửi số liệu YouTube. Điền phần [Về bạn](01-cai-dat-va-key.md#về-bạn) càng rõ thì AI chọn càng sát.
+
+### Ba việc mỗi ngày, mục tiêu tuần và chuỗi ngày
+
+- **Việc hôm nay** có ba việc nhỏ, chọn theo chỗ bạn đang làm dở. Làm xong ở trang nào thì việc đó cũng tự được đánh dấu. Sáng mai có ba việc mới.
+- **Tuần này:** bấm **Đặt mục tiêu** để chọn đếm kịch bản viết xong, ý tưởng mới hay video đã đăng, và mấy cái mỗi tuần. Tuần tính từ thứ Hai.
+- **Chuỗi ngày làm kênh** đếm số ngày bạn có làm gì đó cho kênh: quét, lưu, viết, theo dõi. Nghỉ tối đa hai ngày liền thì chuỗi vẫn còn. Không thích thì tắt trong hộp mục tiêu, hoặc ở Cài đặt, Chung.
 
 ## Tìm ngách
 
@@ -96,7 +120,7 @@ Danh sách này không phải gợi ý trong ô tìm của YouTube, vì YouTube 
 ## Bảng kết quả và bộ lọc
 
 - Thẻ **Video** và **Kênh**: cùng một lần quét, xem theo video hoặc gom theo kênh.
-- Bộ lọc luôn hiện: View từ, Sub đến, Kênh tạo từ, Đăng từ, Nước, Chữ trong tiêu đề hoặc tên kênh. **Thêm bộ lọc**: View đến, Sub từ, Số video đến, Dài từ, Dài đến (phút).
+- Thanh lọc gọn trong một hàng: ô tìm chữ trong tiêu đề hoặc tên kênh, ô Nước khi kết quả có nhiều nước. Bấm **Bộ lọc** để mở phần lọc theo số liệu: view, sub, số video, ngày tạo kênh, ngày đăng, độ dài. App nhớ bạn để mở hay đóng. Khi đóng, nút cho biết có mấy điều kiện đang bật.
 - Tìm chữ không cần dấu, không cần đúng thứ tự. Bật **Đúng cụm từ** thì chữ phải liền nhau và đúng dấu.
 - **Kênh mới, nhỏ, view cao** đặt sẵn ba mốc theo Cài đặt.
 - **Lưu bộ lọc** giữ lại các điều kiện (trừ nước). Ngày được nhớ theo khoảng cách tới hôm nay, nên "12 tháng qua" luôn đúng.

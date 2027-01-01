@@ -3,7 +3,7 @@ import { category, catTerm } from './categories.ts'
 import { ANY, COUNTRIES } from './places.ts'
 import { clean } from './words.ts'
 import { MAX_WORDS } from './similar.ts'
-import { AppError, type Channel, type CommentPage, type Duration, type ErrorCode, type Feed, type ForYouPrefs, type News, type Niche, type Query, type Row, type ScanResult, type Step, type Video } from './types.ts'
+import { AppError, type Channel, type CommentPage, type Duration, type ErrorCode, type Feed, type ForYouPrefs, type Fresh, type News, type Niche, type Query, type Row, type ScanResult, type Step, type Video } from './types.ts'
 import type { YouTube } from './youtube.ts'
 import { tr } from './lang.ts'
 
@@ -302,6 +302,12 @@ export class Service {
       return video ? [{ country: countries[0] ?? '', countries, video, channel: this.store.channel(video.channelId), fresh: s.first > cut, spottedAt: s.first }] : []
     })
     return { rows, fetchedAt: rows.length ? Math.min(...rows.map(r => r.video.fetchedAt)) : null }
+  }
+  /** Video mới chưa xem ở từng ngách và ở kênh theo dõi, mới thấy đứng trước. niche bằng 0 là kênh theo dõi. Chỉ đọc trong máy, không tính là đã xem. */
+  waiting(most = 12): Fresh[] {
+    const read = (niche: number, name: string, list: { id: string; first: number }[]): Fresh[] => { const rows = list.flatMap((s): Row[] => { const video = this.store.video(s.id); return video ? [{ country: '', video, channel: this.store.channel(video.channelId), fresh: true, spottedAt: s.first }] : [] }); return rows.length ? [{ niche, name, count: rows.length, rows: rows.slice(0, most) }] : [] }
+    const mark = this.store.lookedAt(FOLLOWS), follows = this.store.follows().flatMap(c => this.store.spots(channelScope(c), mark)).sort((a, b) => b.first - a.first)
+    return [...read(0, '', follows), ...this.store.niches().flatMap(n => read(n.id, n.name, this.store.spots(nicheScope(n.id), this.store.lookedAt(nicheScope(n.id)))))]
   }
   /** Lấy lại số của các video mới đã rơi khỏi kết quả, để số đang hiện không cũ dần. */
   async renew(niches: Niche[]) { const now = this.clock(); await this.loadVideos([...new Set(niches.flatMap(n => this.store.spots(nicheScope(n.id), Math.min(this.store.cut(nicheScope(n.id)), now - 7 * DAY)).map(s => s.id)))], HOUR) }

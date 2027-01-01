@@ -95,6 +95,9 @@ Tất cả nằm trong đối tượng `handlers` ở [`src/main/main.ts`](../..
 | | `categories`, `popular` | Bảng video phổ biến của YouTube |
 | | `terms`, `gaps`, `translate` | Từ khóa của thể loại theo nước, nước nào thiếu bản dịch, nhờ AI dịch |
 | Dành cho bạn | `forYouPrefs`, `setForYouPrefs`, `trends`, `trending`, `trendingMore` | |
+| | `today` | Phần của riêng người dùng: video mới, việc dở, ba việc hôm nay, mục tiêu, tuần, chuỗi ngày, chủ đề hôm nay |
+| | `newHere` | Gửi danh sách mã đang hiện, nhận về mã nào chưa có ở lần xem trước |
+| | `todayAsk` | Nhờ AI một việc: `chude`, `hoi`, `diemtin`, `nghia`. Chữ về dần, nhớ tới hết ngày |
 | Danh sách chờ | `queue`, `queueAdd`, `queueFill` | Trạng thái; thêm một loạt giống nhau; thêm nhiều loạt khác nhóm, khác lịch và trả về mã hoàn tác |
 | | `queuePause`, `queueFirst`, `queueMove` | Tạm dừng hoặc chạy tiếp, quét ngay một mục, đổi thứ tự |
 | | `queueAgain`, `queueEdit`, `queueRemove`, `queueClear` | Quét lại, sửa, xóa, dọn mục đã xong. Đều trả về mã hoàn tác |

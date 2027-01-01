@@ -20,6 +20,8 @@ export interface Row { country: string; video: Video; channel: Channel | null
   from?: string[] }
 /** Video mới xuất hiện ở lần quét tự động của một ngách. fetchedAt: giờ của số cũ nhất. */
 export interface News { rows: Row[]; fetchedAt: number | null }
+/** Video mới chưa xem ở một ngách, hoặc ở kênh theo dõi khi niche bằng 0. */
+export interface Fresh { niche: number; name: string; count: number; rows: Row[] }
 /** Số video mới chưa xem: ở Kênh theo dõi và ở từng ngách. */
 export interface Unseen { follow: number; niches: Record<number, number> }
 export interface Comment { id: string; author: string; text: string; likes: number; replies: number; at: string }
