@@ -30,12 +30,12 @@ export const speakerName = (id: string) => VOICE_MODELS.find(m => m.id === id)?.
 /** Model này không đọc được tiếng này. Các tiếng còn lại của app thì cả hai model đều đọc được. */
 export const hoarse = (m: Model, to: string) => m.id === 'gemini-3.8-flash-lite-tts' && ['th', 'sv'].includes(to)
 
-/** Cách nghe đã chọn. many: mỗi nhân vật một giọng. by: giọng quen dùng của từng tiếng. */
-export interface Reading { model: string; speed: number; many: boolean; by: Partial<Record<Tongue, string>> }
+/** Cách nghe đã chọn. along: đọc theo video đang chạy, tắt đi thì video dừng trong lúc đọc. speed: chỉ dùng khi video dừng. many: mỗi nhân vật một giọng. by: giọng quen dùng của từng tiếng. */
+export interface Reading { model: string; speed: number; many: boolean; along: boolean; by: Partial<Record<Tongue, string>> }
 export const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2]
-export const READING: Reading = { model: VOICE_MODELS[0]!.id, speed: 1, many: true, by: {} }
+export const READING: Reading = { model: VOICE_MODELS[0]!.id, speed: 1, many: true, along: true, by: {} }
 const known = (v: unknown): v is string => VOICES.some(x => x.id === v)
-export const cleanReading = (x: any): Reading => ({ model: voiceModel(x?.model).id, speed: SPEEDS.includes(x?.speed) ? x.speed : READING.speed, many: typeof x?.many === 'boolean' ? x.many : READING.many, by: Object.fromEntries(TONGUES.flatMap(t => known(x?.by?.[t]) ? [[t, x.by[t]]] : [])) })
+export const cleanReading = (x: any): Reading => ({ model: voiceModel(x?.model).id, speed: SPEEDS.includes(x?.speed) ? x.speed : READING.speed, many: typeof x?.many === 'boolean' ? x.many : READING.many, along: typeof x?.along === 'boolean' ? x.along : READING.along, by: Object.fromEntries(TONGUES.flatMap(t => known(x?.by?.[t]) ? [[t, x.by[t]]] : [])) })
 
 /** Một người nói trong video. voice: giọng bạn tự chọn cho người này, không có thì app gán. */
 export interface Person { name: string; kind: Kind; voice?: string }
@@ -65,14 +65,16 @@ export interface Stretch { from: number; len: number; text: string; who: number 
 const FULL = 280
 /** Lời để đọc lên: bỏ ghi chú như [Âm nhạc], và dấu < > vì Gemini coi đó là lệnh. Không còn chữ nào thì là rỗng. */
 const aloud = (s: string) => { const t = s.replace(/\[[^\]]*\]/g, ' ').replace(/[<>♪♫*_#]/g, '').replace(/\s+/g, ' ').trim(); return /[\p{L}\p{N}]/u.test(t) ? t : '' }
-/** Chia bản dịch thành từng đoạn để đọc. Mỗi đoạn là một lần tạo tiếng, nên app luôn biết chắc đang đọc đoạn nào. */
-export function stretches(lines: Line[], to: string, cast: Cast | null): Stretch[] {
+/** Người nói nghỉ lâu hơn chừng này giây thì không đọc liền qua chỗ đó khi đang chạy theo video. 0.07 là số giây để nói một chữ cái. */
+const PAUSE = 4, lull = (a: Line, b: Line) => b.at - a.at - weigh(a.text) * 0.07 > PAUSE
+/** Chia bản dịch thành từng đoạn để đọc. Mỗi đoạn là một lần tạo tiếng, nên app luôn biết chắc đang đọc đoạn nào. along: đọc theo video đang chạy. */
+export function stretches(lines: Line[], to: string, cast: Cast | null, along = false): Stretch[] {
   const out: Stretch[] = []
   for (const p of paragraphs(lines)) {
     let now: Stretch | undefined; if (p.head) continue
     p.lines.forEach((l, i) => {
       const from = p.from + i, text = l.text === SKIPPED ? '' : aloud(meant(l, to) ?? ''), who = cast?.who[from] ?? 0; if (!text) { now = undefined; return }
-      if (now && now.who === who && weigh(now.text) + weigh(text) < FULL) { now.text += gap(now.text, text) + text; now.len++ } else out.push(now = { from, len: 1, text, who })
+      if (now && now.who === who && !(along && lull(lines[from - 1]!, l)) && weigh(now.text) + weigh(text) < FULL) { now.text += gap(now.text, text) + text; now.len++ } else out.push(now = { from, len: 1, text, who })
     })
   }
   return out

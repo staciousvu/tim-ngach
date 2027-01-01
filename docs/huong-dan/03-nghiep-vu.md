@@ -74,7 +74,7 @@ Mục **Chấm điểm tự động** trong Cài đặt chỉ có lời giải t
 - **Model chưa dùng được thì không cho chọn**, ghi rõ lý do và đề xuất model khác. Trợ lý chat đọc được phần người dùng tự ghi trong app, trả lời được mọi chuyện. Nút Chat với AI nằm ngay trên Cài đặt. Chủ app chốt ngày 1/1/2027.
 - **Kịch bản tự lấy** khi mở ô Kịch bản, đang chọn Gemini và đã có key; chọn AI khác thì chỉ lấy bằng Gemini khi người dùng tự bấm. Vẫn giữ cách dán tay.
 - **Chia sẻ app cho bạn bè** thì cần màn hình chào, đồng ý điều khoản, nút báo lỗi và gửi ngách bằng file. Chủ app duyệt bốn mục này ngày 1/1/2027. App không tự gửi gì, người dùng là người gửi.
-- **Nghe video bằng tiếng mình:** chỉ chỗ chọn tiếng lồng có sẵn của YouTube, và giọng AI đọc bản dịch khi video dừng. Chủ app chốt hai cách này ngày 1/1/2027, không làm tiện ích Chrome riêng, không lồng tiếng đè lên video đang chạy.
+- **Nghe video bằng tiếng mình:** chỉ chỗ chọn tiếng lồng có sẵn của YouTube, và giọng AI đọc bản dịch theo video đang chạy. Chủ app chốt ngày 1/1/2027, cho riêng mình dùng. Không làm tiện ích Chrome riêng.
 - **AI tính tiền thì hỏi trước**, AI miễn phí thì tự chạy.
 - **Viết kịch bản: AI viết từng đoạn, người dùng duyệt.** Không có nút làm một phát ra cả video.
 - **Viết tiếng Việt trước, rồi dịch** sang tiếng khác bằng một nút.
@@ -274,9 +274,11 @@ Mã: [`src/core/wiki.ts`](../../src/core/wiki.ts). Lượt đọc Wikipedia là 
 - Ý chính, Cách kể, Hỏi AI: miễn phí thì mở thẻ là làm, tính tiền thì đợi bấm. Kết quả lưu theo video, xóa kịch bản thì xóa theo.
 - AI chỉ trả lời dựa trên kịch bản; kịch bản không nói tới thì phải nói là không có. Mốc phút quá độ dài video thì không thành nút bấm.
 - Ước tính thời gian đọc thành tiếng chỉ dành cho lời kể, không phải độ dài video.
-- **Giọng AI và video không bao giờ cùng kêu.** Chính sách của YouTube (mục III.I.7) cấm app thay, tách hay thêm tiếng cho video. Vì vậy bắt đầu đọc thì video dừng, video chạy thì giọng đọc tắt, app không chỉnh âm lượng của trình phát và không đặt hộp nào đè lên trình phát.
+- **Giọng AI và tiếng gốc không bao giờ cùng kêu.** Đọc theo video thì app tắt tiếng trình phát, xong thì bật lại. Người xem đã tự tắt tiếng từ trước thì để nguyên. Tắt mục **Đọc theo video đang chạy** thì bắt đầu đọc là video dừng, video chạy là giọng tắt.
+- **Video là nhịp chính, giọng theo sau.** Mỗi đoạn đọc nhanh hay chậm (0,9x tới 1,6x) để vừa hết lúc video sang câu sau. Giọng lố quá 2 giây, hoặc chưa tạo xong tiếng, thì video mới chờ.
+- **Trước khi chia sẻ app cho người khác phải xem lại mục này.** Đối chiếu với chính sách của YouTube về tiếng của video (mục III.I.7).
 - App không tự chọn được tiếng lồng có sẵn: trình phát nhúng không có lệnh nào cho việc đó, nên chỉ hướng dẫn người dùng bấm.
-- Mỗi đoạn đọc là một tệp tiếng riêng (khoảng 20 giây, không trộn hai người nói), nên chữ đang sáng luôn đúng với lời đang nghe.
+- Mỗi đoạn đọc là một tệp tiếng riêng (khoảng 20 giây, không trộn hai người nói, không đọc liền qua chỗ người nói nghỉ trên 4 giây khi đọc theo video), nên chữ đang sáng luôn đúng với lời đang nghe.
 - Người nói nhiều nhất dùng giọng quen của tiếng đó nếu hợp nam nữ; những người còn lại được gán giọng khác nhau. Không chia được nhân vật thì vẫn đọc bằng một giọng và nói rõ vì sao.
 - Giọng đọc luôn dùng key Gemini vì hai AI kia không có giọng đọc dùng được. Chia nhân vật thì do AI người dùng chọn.
 - **Viết bài từ mẫu này** chỉ chép cách kể sang bài mới, không chép lời. Người dùng phải tự đặt tên video.

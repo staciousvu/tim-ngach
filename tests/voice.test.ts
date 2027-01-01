@@ -29,7 +29,7 @@ test('danh sách giọng: đủ 30 giọng, không trùng, có cả nam lẫn n�
 
 test('lựa chọn giọng đọc: giữ cái hợp lệ, cái sai về mặc định', () => {
   const d = DEFAULTS.voice; assert.deepEqual(cleanReading(undefined), d); assert.deepEqual(cleanPrefs({}).voice, d); assert.deepEqual([d.speed, d.many, d.by], [1, true, {}])
-  const mine = { model: VOICE_MODELS[1]!.id, speed: 1.25, many: false, by: { vi: 'Puck', ja: 'Kore' } }; assert.ok(SPEEDS.includes(1.25)); assert.deepEqual(cleanPrefs(JSON.parse(JSON.stringify({ voice: mine }))).voice, mine)
+  const mine = { model: VOICE_MODELS[1]!.id, speed: 1.25, many: false, along: false, by: { vi: 'Puck', ja: 'Kore' } }; assert.ok(SPEEDS.includes(1.25)); assert.deepEqual(cleanPrefs(JSON.parse(JSON.stringify({ voice: mine }))).voice, mine)
   assert.deepEqual(cleanReading({ model: 'x', speed: 9, many: 'có', by: { vi: 'Ai đó', xx: 'Kore', en: 'Kore' } }), { ...d, by: { en: 'Kore' } })
 })
 

@@ -36,7 +36,7 @@ async function extras({ app, p, box, page, btn, tidy, shot, size }) {
 export async function fetching({ app, p, data, shot, nav }) {
   const main = p.locator('main:not([inert])'), box = p.getByRole('dialog', { name: 'Kịch bản', exact: true }), page = box.locator('.lines'), btn = n => box.getByRole('button', { name: n, exact: true }), gone = () => box.waitFor({ state: 'detached' })
   const size = (w, h) => app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0].setSize(w, h), [w, h]), sent = () => app.evaluate(() => globalThis.gem), films = async () => (await sent()).filter(b => b.includes('"type":"video"')), mode = m => app.evaluate((_e, m) => { globalThis.gemMode = m }, m)
-  const db = new DatabaseSync(join(data, 'mau.db')), one = db.prepare('select json from video limit 1').get()
+  const db = new DatabaseSync(join(data, 'mau.db')); let one; for (let i = 0; i < 50 && !(one = db.prepare('select json from video limit 1').get()); i++) await p.waitForTimeout(100) // app vừa mở có thể chưa nạp xong video mẫu
   for (const [i, id] of ['phimthu0001', 'phimthu0002', 'phimthu0003', 'phimthu0004'].entries()) db.prepare('insert or replace into video values(?,?,?)').run(id, JSON.stringify({ ...JSON.parse(one.json), id, title: `Phim thử ${i + 1}`, views: 9e6 - i, durationSec: 1200 }), Date.now())
   db.close(); await talk(app)
   await app.evaluate(({ net }) => { const real = net.fetch; globalThis.gem = []; globalThis.gemMode = 'ok'; globalThis.gpt = 0; net.fetch = async (u, o) => { const url = String(u?.url ?? u)

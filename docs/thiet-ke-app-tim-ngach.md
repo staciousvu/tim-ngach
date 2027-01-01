@@ -549,3 +549,14 @@ Người dùng muốn nghe video nước ngoài bằng tiếng mẹ đẻ, chọ
 - Chia nhân vật bằng chữ chứ không bằng tiếng: dùng lại kịch bản đã có, không phải cho AI nghe lại video.
 - Dùng Gemini vì đó là nơi duy nhất có giọng đọc hay, có mức miễn phí và dùng chung key người dùng đã có.
 - Không làm: lồng tiếng cho file video trong máy, tiện ích Chrome riêng.
+
+## Bổ sung 1.38.0: giọng AI đọc theo video đang chạy
+
+Bản 1.37.0 bắt video dừng trong lúc đọc. Người dùng muốn video vẫn chạy, tiếng gốc tắt, giọng tự nhanh chậm theo nhịp gốc. Phần này làm cho riêng người dùng; trước khi chia sẻ app thì đọc lại mục III.I.7 của chính sách YouTube.
+
+- Video là nhịp chính, giọng chạy theo. Làm ngược lại thì video phải dừng liên tục, đúng thứ người dùng phàn nàn.
+- Chỉnh tốc độ cho cả đoạn, trong khoảng 0,9x tới 1,6x. Nhanh hơn nữa thì khó nghe, nên phần còn lại để video chờ.
+- Giọng được lố sang câu sau tối đa 2 giây trước khi video phải chờ. Lố ngắn thì đoạn sau tự đuổi kịp.
+- Người xem bấm phát lúc video đang chờ thì cho chạy luôn, có tiếng thì giọng vào đúng chỗ.
+- Giữ cách cũ thành một lựa chọn, vì vẫn cần khi mở rộng kịch bản hoặc nghe trong hộp không có video.
+- Bộ giữ nhịp tách riêng khỏi giao diện để thử được mọi tình huống (quảng cáo, mạng nghẽn, tua, xem nhanh) bằng đồng hồ giả.

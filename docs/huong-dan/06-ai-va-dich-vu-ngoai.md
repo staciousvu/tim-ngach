@@ -173,7 +173,7 @@ Mã: `speakGemini` trong [`src/core/gemini.ts`](../../src/core/gemini.ts), danh 
 - Hai model: `gemini-3.8-flash-tts` (chọn sẵn, giá 1 và 18 USD mỗi triệu token) và `gemini-3.8-flash-lite-tts` (1 và 12 USD). Cả hai có mức miễn phí; Google không ghi rõ mỗi ngày được bao nhiêu lượt. Flash-Lite không đọc được tiếng Thái và Thụy Điển.
 - Chữ gửi đi được đọc nguyên văn. Dấu `<` `>` bị bỏ vì Gemini coi đó là lệnh diễn tả, ghi chú như [Âm nhạc] cũng bỏ.
 - Trang giọng đọc của Gemini không ghi giọng nào nam hay nữ. Phần đó lấy từ bảng giọng Chirp 3 HD của Google Cloud, cùng tên.
-- App tạo sẵn một hoặc hai đoạn kế tiếp để nghe liền mạch. Dừng giữa chừng thì tốn dư nhiều nhất hai đoạn.
+- Đọc theo video thì app tạo sẵn khoảng 45 giây phía trước, mỗi lúc xin tối đa hai tệp. Đọc lúc video dừng thì tạo sẵn một hoặc hai đoạn. Dừng giữa chừng thì tốn dư phần đã tạo sẵn.
 - Vì sao không dùng nơi khác (xem ngày 1/1/2027): các model giọng đọc của OpenAI ngừng ngày 6/1/2027, Claude không có giọng đọc, ElevenLabs cần thêm một key riêng và mức miễn phí chỉ 10.000 ký tự mỗi tháng, Google Cloud đòi bật thanh toán.
 - Tài liệu: [giọng đọc của Gemini](https://ai.google.dev/gemini-api/docs/speech-generation).
 
@@ -186,9 +186,11 @@ Mã: `speakGemini` trong [`src/core/gemini.ts`](../../src/core/gemini.ts), danh 
 ## Trình phát YouTube
 
 - Dùng khung nhúng chính thức. App gửi `Referer: https://vn.timngach.app/` theo dạng YouTube yêu cầu với app máy tính; thiếu nó thì trình phát báo lỗi 153.
-- App chỉ nghe giờ và trạng thái, gửi lệnh phát, dừng, tua bằng `postMessage`.
+- App nghe giờ, trạng thái, tốc độ xem và việc tắt tiếng; gửi lệnh phát, dừng, tua, tắt và bật tiếng bằng `postMessage`.
+- `Pacer` trong [`src/core/sync.ts`](../../src/core/sync.ts) giữ giọng AI đi cùng video. Nó chỉ nhận giờ và gọi lệnh qua `Band`, không đụng màn hình hay âm thanh, nên `tests/sync.test.ts` chạy thử được bằng đồng hồ giả.
+- YouTube nhớ việc tắt tiếng cho video mở sau, nên khung bị gỡ lúc đang tắt tiếng thì khung sau bật lại (`muffled` trong `Player.tsx`).
 - Không đặt gì đè lên trình phát. Hộp chọn giọng mở ra thì trình phát được giấu đi cho tới khi đóng hộp (`veil` trong `Cover.tsx`).
-- App bảo dừng mà trình phát còn báo đang chạy thì `hushedUntil` trong `player.ts` phân biệt: video tự chạy thì bảo dừng lần nữa, người xem bấm phát thì tắt giọng AI.
+- App bảo dừng mà trình phát còn báo đang chạy thì `hushedUntil` trong `player.ts` phân biệt: video tự chạy thì bảo dừng lần nữa, người xem bấm phát thì cho chạy; giọng AI đọc tiếp nếu đang đọc theo video, còn không thì tắt.
 - 15 giây chưa tải được thì báo lỗi. Cửa sổ bị ẩn hoặc khung kịch bản mở rộng che mất trình phát thì app cho dừng.
 - Lỗi 101 và 150: chủ kênh không cho phát ngoài YouTube. Không có cách vượt qua, chỉ mở ở trình duyệt.
 

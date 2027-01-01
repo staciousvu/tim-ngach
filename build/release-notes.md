@@ -2,6 +2,14 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.38.0
+- Nghe bản dịch trong lúc video vẫn chạy: tiếng gốc tắt, giọng AI tự đọc nhanh hay chậm cho khớp với video.
+- Dừng, phát hay tua ở đâu thì giọng cũng đi theo. Bấm vào một câu thì video và giọng cùng nhảy tới câu đó.
+- Muốn video dừng trong lúc đọc như trước thì bấm Chọn giọng, tắt Đọc theo video đang chạy.
+* Listen to the translation while the video keeps playing: the original sound is off and the AI voice speeds up or slows down to match.
+* Pause, play or seek anywhere and the voice follows. Click a sentence and both the video and the voice jump to it.
+* To have the video pause while the voice reads, as before, open Choose voices and turn off Read along with the video.
+
 ## 1.37.0
 - Nghe bản dịch: video dừng lại, giọng AI đọc bản dịch thành tiếng, câu đang đọc sáng lên. Cần key Gemini.
 - Nhiều nhân vật thì nhiều giọng, hợp nam nữ. Có 30 giọng để chọn, nghe thử được, đổi được tốc độ.

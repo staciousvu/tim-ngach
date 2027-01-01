@@ -17,7 +17,8 @@
 | Không lấy được gợi ý trong ô tìm của YouTube | API không có phần này. Ô tìm của họ dùng một địa chỉ riêng không công bố cho app ngoài. App gợi ý từ nguồn khác, xem [Gợi ý khi gõ](02-su-dung.md#gợi-ý-khi-gõ) |
 | Không lấy được danh sách video gợi ý của YouTube | API đã bỏ phần này. App tìm theo cụm chữ thay thế |
 | Không lấy thẳng được phụ đề của video người khác | API chỉ cho chủ kênh. App nhờ Gemini đọc |
-| Không lồng tiếng đè lên video YouTube đang chạy, không tự chọn giúp tiếng lồng có sẵn | Chính sách YouTube cấm app thay hay thêm tiếng cho video; trình phát nhúng không có lệnh chọn tiếng |
+| Không tự chọn giúp tiếng lồng có sẵn | Trình phát nhúng không có lệnh chọn tiếng |
+| Giọng AI có thể lệch hình vài giây | Kịch bản do Gemini lấy chỉ có giây thật ở đầu mỗi đoạn, giây của từng câu là ước tính |
 | Mỗi trang tìm tối đa 50 video, tổng thường ít hơn con số YouTube báo | Cách API hoạt động |
 | Số sub là số làm tròn, có kênh ẩn | YouTube làm tròn và cho ẩn |
 | Google Trends chỉ có từ đang lên trong ngày theo nước | Nguồn RSS công khai chỉ có vậy |
@@ -119,3 +120,4 @@ Chưa cái nào được duyệt để dựng. Trước khi làm phải hỏi l�
 | 1.35.0 | Trang Chat với AI lần hai: câu hỏi tiếp, trả lời bằng model khác, sửa câu cũ, ghim và tìm, gõ `@` và `/`, lưu câu trả lời vào app, nút Hỏi AI ở ba trang |
 | 1.36.0 | Sửa lệch nút ở Tìm ngách, chat trả lời mọi chủ đề, AI tự chọn độ dài, đổi phông chữ và cỡ chữ |
 | 1.37.0 | Nghe bản dịch bằng giọng AI khi video dừng, mỗi nhân vật một giọng, nút Lồng tiếng chỉ chỗ bật tiếng có sẵn của YouTube |
+| 1.38.0 | Giọng AI đọc theo video đang chạy, tắt tiếng gốc, tự nhanh chậm cho khớp |

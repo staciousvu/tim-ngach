@@ -101,7 +101,7 @@ Chỉ chạy một phần:
 | (không thêm) | Cả app, tiếng Việt | `e2e.mjs` |
 | `--kich-ban` | Xem video, kịch bản, dịch | `e2e-video.mjs` |
 | `--lay-kich-ban` | Hộp Lấy kịch bản ở menu ba chấm: chữ hiện dần, cuộn theo, đóng giữa chừng, hết lượt, tìm chữ, song ngữ, dịch sang tiếng khác, tải về, ý chính, hỏi AI, viết bài từ mẫu, tiếng Anh | `e2e-lay-kich-ban.mjs` |
-| `--nghe` | Lồng tiếng và giọng AI đọc: video dừng khi đọc, chữ sáng đúng đoạn đang phát, mỗi người một giọng, chọn giọng, hết lượt, tiếng Anh. Tiếng giả là tiếng im lặng | `e2e-nghe.mjs` |
+| `--nghe` | Lồng tiếng và giọng AI đọc: video chạy cùng giọng và tắt tiếng gốc, chữ sáng đúng câu, tua và dừng từ app hay từ trình phát, video chờ khi chưa có giọng, cách đọc lúc video dừng, chọn giọng, hết lượt, tiếng Anh. Tiếng giả là tiếng im lặng | `e2e-nghe.mjs` |
 | `--key` | Key dự phòng: thêm, trùng, tự chuyển khi hết lượt, xóa | `e2e-key.mjs` |
 | `--giao-dien` | Ô chọn, ô đánh dấu, công tắc | `e2e-nut.mjs` |
 | `--chia-nho` | Chia nhỏ ngách, chữ hiện dần | `e2e-chia.mjs`, `e2e-ai.mjs` |
