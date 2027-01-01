@@ -2,6 +2,14 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.40.1
+- Nút Online trên thanh tiêu đề, chấm xanh lan tỏa khi có mạng. Mất mạng thì app báo ngay.
+- Bấm vào nút Online để xem tình trạng app: mạng, key YouTube, AI đang dùng, danh sách chờ, phiên bản. Bấm một dòng để tới đúng chỗ sửa.
+- Dòng bản quyền và số bản ở dưới cùng.
+* An Online button in the title bar, with a green dot that pulses while you are connected. The app tells you right away if the connection drops.
+* Press Online to see the app status: network, YouTube key, AI in use, queue and version. Click a line to go straight to it.
+* A copyright line with the version number at the bottom.
+
 ## 1.40.0
 - Tạo ảnh ngay trong trang Chat với AI: bấm Tạo ảnh, tả bằng lời rồi gửi. Nhắn tiếp để sửa tấm vừa vẽ.
 - Giá một ảnh hiện trước khi gửi. Vẽ xong có nút Tải ảnh, Sao chép ảnh, Sửa ảnh này, bấm vào ảnh để xem lớn.

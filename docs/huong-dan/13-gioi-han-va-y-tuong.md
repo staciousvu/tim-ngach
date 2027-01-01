@@ -125,3 +125,4 @@ Chưa cái nào được duyệt để dựng. Trước khi làm phải hỏi l�
 | 1.38.0 | Giọng AI đọc theo video đang chạy, tắt tiếng gốc, tự nhanh chậm cho khớp |
 | 1.39.0 | Giọng đọc gộp nhiều đoạn một lượt, tự đổi nguồn khi hết lượt, giữ tiếng trên máy, thêm giọng Google Cloud |
 | 1.40.0 | Tạo và sửa ảnh trong trang Chat bằng ChatGPT hoặc Gemini, báo giá trước, menu dấu cộng ở ô nhắn tin |
+| 1.40.1 | Nút Online với bảng tình trạng app, báo khi mất mạng, dòng bản quyền |

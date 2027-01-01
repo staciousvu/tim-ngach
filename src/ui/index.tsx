@@ -1,9 +1,10 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import './style.css'
 import type { Niche, Query, QueueStatus, ScanResult, Unseen, Video } from '../core/types.ts'
 import { helpTitle } from '../core/guide.ts'
+import { rights } from '../core/health.ts'
 import { GIVER_NAME, PAGE_NAME } from '../core/prefs.ts'
 import { pageText } from '../core/rich.ts'
 import type { Ref } from '../core/typing.ts'
@@ -19,6 +20,7 @@ import { Jump, useKeyboard } from './Jump.tsx'
 import { Keywords } from './Keywords.tsx'
 import { type AppCtx, type Boot, call, Ctx, Dialog, fmt, Icon, type Item, type KeyKind, NAV, type Page, type SettingsPart, useApp } from './lib.tsx'
 import { moving, useMotion, useSlide } from './motion.ts'
+import { Online } from './Online.tsx'
 import { ChannelPage, Compare } from './Other.tsx'
 import { pickedText } from './Pick.tsx'
 import { PitchDialog, type PitchReq } from './Pitch.tsx'
@@ -40,7 +42,7 @@ import { locale, setLang, tr, trs } from '../core/lang.ts'
 
 const HINT: Record<Page, string> = { danhcho: 'Bấm vào tên kênh để soi kênh, bấm Tìm để quét một từ khóa.', tim: 'Nhập từ khóa để bắt đầu. Không chọn nước thì tìm ở mọi nước.', tukhoa: 'Bấm Tìm để đưa từ khóa vào ô tìm.', nuoc: 'So kết quả của lần quét gần nhất.', kenh: 'Dán link kênh để xem các video dài gần nhất.', theodoi: 'Nhãn Mới là video app thấy sau lần xem trước của bạn.', kho: 'Bấm Kênh để lọc theo sub và ngày tạo kênh.', hangcho: 'App phải đang mở hoặc chạy nền thì mới quét.', luu: 'Thay đổi được lưu tự động.', ytuong: 'Bấm Viết kịch bản ở một thẻ để AI viết cùng bạn.', hoi: 'Enter để gửi, Shift+Enter để xuống dòng.', caidat: 'Thay đổi được lưu tự động.', doben: 'Rê chuột trên biểu đồ để xem số từng tháng.', thuanh: 'Ảnh bạn chọn không được gửi đi đâu.' }
 /** Tích xanh cạnh tên người làm app. */
-const Verified = () => <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="tich" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#4cb8ff" /><stop offset="1" stopColor="#0067c0" /></linearGradient></defs><path fill="url(#tich)" d="M9.03 2.87A3.4 3.4 0 0 1 14.97 2.87A3.4 3.4 0 0 1 19.77 6.36A3.4 3.4 0 0 1 21.60 12.00A3.4 3.4 0 0 1 19.77 17.64A3.4 3.4 0 0 1 14.97 21.13A3.4 3.4 0 0 1 9.03 21.13A3.4 3.4 0 0 1 4.23 17.64A3.4 3.4 0 0 1 2.40 12.00A3.4 3.4 0 0 1 4.23 6.36A3.4 3.4 0 0 1 9.03 2.87Z" /><path fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" d="M7.8 12.4l2.9 2.9 5.6-6.1" /></svg>
+const Verified = () => { const id = useId(); return <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#4cb8ff" /><stop offset="1" stopColor="#0067c0" /></linearGradient></defs><path fill={`url(#${id})`} d="M9.03 2.87A3.4 3.4 0 0 1 14.97 2.87A3.4 3.4 0 0 1 19.77 6.36A3.4 3.4 0 0 1 21.60 12.00A3.4 3.4 0 0 1 19.77 17.64A3.4 3.4 0 0 1 14.97 21.13A3.4 3.4 0 0 1 9.03 21.13A3.4 3.4 0 0 1 4.23 17.64A3.4 3.4 0 0 1 2.40 12.00A3.4 3.4 0 0 1 4.23 6.36A3.4 3.4 0 0 1 9.03 2.87Z" /><path fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" d="M7.8 12.4l2.9 2.9 5.6-6.1" /></svg> }
 type SaveReq = { items: Item[]; q: Query | null; saved?(): void }
 type IdeaReq = { videos: Pick<Video, 'id' | 'title'>[]; saved?(): void }
 /** Phần sau của một lời báo có nút Hoàn tác. */
@@ -101,7 +103,7 @@ function App() {
   const notes = <div className={`toast ${toast?.bad ? 'bad' : ''}`} role={toast?.bad ? 'alert' : 'status'}>{toast && <p key={toast.n} className={toast.out ? 'out' : undefined} onMouseEnter={() => { if (!toast.out) clearTimeout(timer.current) }} onMouseLeave={() => { if (!toast.out) fade(4000) }}><span>{toast.m}</span>{toast.bad && <Swap error={toast.m} again={name => say(tr`Đã đổi sang ${name}. Bấm lại việc vừa rồi.`)} />}{toast.bad && !fresh && toast.m === tr('Có lỗi trong app. Thử lại; nếu vẫn lỗi, mở lại app.') && <button className="undo" onClick={() => { hush(); setTelling(true) }}><Icon n="loi" />{tr('Báo lỗi')}</button>}{toast.back && <button className="undo" onClick={() => undo(toast.back!)}><Icon n="hoantac" />{tr('Hoàn tác')}</button>}<button aria-label={tr('Đóng thông báo')} onClick={hush}>×</button></p>}</div>
   if (fresh) return <Ctx.Provider value={ctx}><div className="titlebar"><span /></div><Welcome onDone={next => { setJump(false); next?.() }} />{notes}</Ctx.Provider>
   return <Ctx.Provider value={ctx}><div className="titlebar"><button aria-label={slim ? tr('Mở rộng menu') : tr('Thu gọn menu')} aria-expanded={!slim} onClick={() => { localStorage.slim = slim ? '0' : '1'; setSlim(!slim) }}><Icon n="menu" /></button><img src="icon.png" alt="" /><span>Creator Manager</span>
-      <button className="seek" onClick={() => setJump(true)}><Icon n="tim" /><span>{tr('Đi nhanh tới…')}</span><kbd>Ctrl+K</kbd></button></div>
+      <button className="seek" onClick={() => setJump(true)}><Icon n="tim" /><span>{tr('Đi nhanh tới…')}</span><kbd>Ctrl+K</kbd></button><Online /></div>
     <nav ref={menu} className={slim ? 'slim' : ''}><div className="pages">{NAV.filter(g => g.title).map(g => ({ ...g, items: g.items.filter(([p]) => p === page || !boot.prefs.hidden.includes(p)) })).filter(g => g.items.length).map(g => <Fragment key={g.title}><h2>{tr(g.title)}</h2><ul>{g.items.map(item)}</ul></Fragment>)}</div>
       <ul><UpdateButton slim={slim} />{NAV.filter(g => !g.title).flatMap(g => g.items).filter(([p]) => p === page || !boot.prefs.hidden.includes(p)).map(item)}</ul><p className="by" title="Created by vunb"><span className="t">Created by <b>vunb</b></span><Verified /></p></nav>
     <main inert={near.length > 0 || !!writing}>{boot.sample && <p className="sample"><Icon n="info" /><b>{tr('Dữ liệu mẫu.')}</b> {tr('Kênh, video và số liệu đều là giả.')} <button className="text" onClick={() => ctx.go('caidat', 'key', 'youtube')}>{tr('Thêm API key để quét thật')}</button></p>}
@@ -110,7 +112,7 @@ function App() {
       {page === 'tukhoa' && <Keywords result={result} />}{page === 'nuoc' && <Compare result={result} />}<div hidden={page !== 'kenh'} key={boot.sample ? 'ks' : 'kr'}><ChannelPage target={target} on={page === 'kenh'} /></div><div hidden={page !== 'theodoi'} key={boot.sample ? 'ts' : 'tr'}><Follow on={page === 'theodoi'} /></div><div hidden={page !== 'kho'} key={boot.sample ? 'os' : 'or'}><Stock on={page === 'kho'} /></div>{page === 'hangcho' && <QueuePage key={boot.sample ? 'qs' : 'qr'} />}{page === 'luu' && <Saved first={nicheId} onOpened={() => setNicheId(null)} />}{page === 'ytuong' && <Ideas first={ideaId} onOpened={() => setIdeaId(null)} />}<div hidden={page !== 'doben'}><Durable target={topic} /></div><div hidden={page !== 'thuanh'} key={boot.sample ? 'as' : 'ar'}><ThumbTest on={page === 'thuanh'} result={result} target={thumb} /></div><div hidden={page !== 'hoi'}><TalkPage on={page === 'hoi'} question={question} /></div>{page === 'caidat' && <Settings part={part} setPart={p => { setPart(p); setNeed(null) }} need={need} />}</main>
     {near.map((n, i) => <main key={n.seq} inert={i < near.length - 1 || !!writing}><SimilarPage near={n} onBack={back} /></main>)}
     {writing && <main key={writing.seq}><WritePage id={writing.id} onBack={stop} /></main>}
-    <footer className="status"><span>{writing ? tr('Bấm một bước bên trái để xem lại hoặc sửa.') : near.length ? tr('Bấm Quay lại để về đúng chỗ vừa xem.') : result && page === 'tim' ? tr`Đã quét ${result.data.rows.length.toLocaleString(locale())} video.` : tr(HINT[page])}</span><button onClick={() => setTelling(true)}><Icon n="loi" />{tr('Báo lỗi')}</button></footer>
+    <footer className="status"><span>{writing ? tr('Bấm một bước bên trái để xem lại hoặc sửa.') : near.length ? tr('Bấm Quay lại để về đúng chỗ vừa xem.') : result && page === 'tim' ? tr`Đã quét ${result.data.rows.length.toLocaleString(locale())} video.` : tr(HINT[page])}</span><p className="rights"><span>Copyright</span> {rights(Date.now())}<Verified /><small>v{boot.version}</small></p><button onClick={() => setTelling(true)}><Icon n="loi" />{tr('Báo lỗi')}</button></footer>
     {boot.prefs.cat && <Helper topic={writing ? 'Viết kịch bản' : near.length ? 'Video tương tự' : helpTitle(page, part)} name={over || pageText(page, page === 'caidat' ? part : undefined)} />}
     {telling && <ReportDialog page={over || trs(PAGE_NAME[page])} onClose={() => setTelling(false)} />}
     {jump && <Jump onClose={() => setJump(false)} />}

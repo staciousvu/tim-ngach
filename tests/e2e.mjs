@@ -28,6 +28,7 @@ import { chatting } from './e2e-chat.mjs'
 import { enter } from './e2e-vao.mjs'
 import { helping } from './e2e-meo.mjs'
 import { welcoming } from './e2e-chao.mjs'
+import { online } from './e2e-online.mjs'
 const only = process.argv.includes('--kich-ban'), look = process.argv.includes('--giao-dien'), split = process.argv.includes('--chia-nho'), exe = process.argv.slice(2).find(x => !x.startsWith('--')), out = process.env.SHOTS || join(tmpdir(), 'timngach-shots'); mkdirSync(out, { recursive: true })
 const data = mkdtempSync(join(tmpdir(), 'timngach-'))
 const start = () => _electron.launch({ colorScheme: null, ...(exe ? { executablePath: exe, args: [] } : { args: ['.'] }), env: { ...process.env, TIMNGACH_DATA: data } })
@@ -57,6 +58,7 @@ const cfg = async t => { await nav('Cài đặt'); await p.getByRole('group', { 
 if (look) { await controls({ app, p, shot, nav }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần giao diện đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--viet')) { await writing({ app, p, shot, nav, out }).catch(async e => { await p.screenshot({ path: join(out, 'loi.png') }); await app.close(); throw e }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần 10 video và viết kịch bản đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--meo')) { p.setDefaultTimeout(8_000); await helping({ app, p, shot, nav, data, out }).catch(async e => { await cleanShortcuts(app, false); await app.close(); throw e }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần mèo hỗ trợ đạt. Ảnh:', out); process.exit(0) }
+if (process.argv.includes('--online')) { p.setDefaultTimeout(8_000); await online({ app, p, shot }).catch(async e => { await p.screenshot({ path: join(out, 'loi.png') }); await app.close(); throw e }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần nút Online đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--goi-y')) { await sparking({ app, p, shot, nav }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần gợi ý chủ đề đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--go-tu')) { await typing({ app, p, shot, nav }).catch(async e => { await p.screenshot({ path: join(out, 'loi.png') }); await app.close(); throw e }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần gợi ý khi gõ từ khóa đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--lay-kich-ban')) { await fetching({ app, p, data, shot, nav }).catch(async e => { await p.screenshot({ path: join(out, 'loi.png') }); await app.close(); throw e }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần lấy kịch bản đạt. Ảnh:', out); process.exit(0) }

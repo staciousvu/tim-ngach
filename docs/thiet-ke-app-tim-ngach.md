@@ -584,3 +584,11 @@ Người dùng nhắn nhờ vẽ mà AI chỉ trả lời bằng chữ. Người
 - Ảnh vừa vẽ tự thành ảnh gốc của câu sau, vì phần lớn lần nhắn tiếp là để sửa.
 - Chưa thử với key thật. Dạng lỗi của hai hãng lấy từ tài liệu, có chỗ tài liệu không ghi rõ.
 - Không làm: gửi thẳng ảnh sang Thử ảnh bìa, lời tả sẵn cho Google Flow.
+
+## Bổ sung 1.40.1: nút Online và dòng bản quyền
+
+Người dùng muốn có nút Online với chấm xanh lan tỏa ở thanh tiêu đề và một dòng bản quyền ở dưới cùng cho app trông chuyên nghiệp.
+
+- Nút báo đúng tình trạng thật: mất mạng thì chấm xám và có lời báo, không để chấm xanh chỉ để trang trí.
+- Bấm vào thì có ích: năm dòng tình trạng, mỗi dòng dẫn tới chỗ sửa.
+- Vòng lan tắt cùng công tắc hiệu ứng trong Cài đặt.

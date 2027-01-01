@@ -17,8 +17,9 @@ Cài app, lấy key và trang Cài đặt nằm ở [file 1](01-cai-dat-va-key.m
 
 - **Menu trái** có hai nhóm: Khám phá (tìm) và Quản lý (cất giữ, làm tiếp), còn **Chat với AI** và **Cài đặt** luôn nằm ở đáy, cửa sổ nhỏ cũng thấy. Nút ở góc trên thu gọn menu còn biểu tượng; app nhớ lựa chọn này.
 - **Ô Đi nhanh tới…** ở giữa thanh tiêu đề (hoặc phím Ctrl+K): xem [Đi nhanh](#đi-nhanh).
+- **Nút Online** ở bên phải thanh tiêu đề: chấm xanh lan tỏa là máy đang có mạng, chấm xám là mất mạng. Bấm vào để xem tình trạng app: mạng, key YouTube, AI đang dùng, danh sách chờ, phiên bản. Bấm một dòng để tới đúng chỗ xem hoặc sửa.
 - **Con số cạnh tên trang:** ở Danh sách chờ là số mục còn đợi; ở Kênh theo dõi và Ngách đã lưu là số video mới chưa xem.
-- **Dòng dưới cùng** nhắc trang đang mở dùng để làm gì. Cuối dòng có nút [Báo lỗi](#báo-lỗi-hoặc-góp-ý), trang nào cũng có.
+- **Dòng dưới cùng** nhắc trang đang mở dùng để làm gì, ở giữa là dòng bản quyền và số bản. Cuối dòng có nút [Báo lỗi](#báo-lỗi-hoặc-góp-ý), trang nào cũng có.
 - **Con mèo ở góc dưới bên phải:** bấm vào để xem hướng dẫn của trang đang mở và làm nhanh vài việc, xem [Mèo hỗ trợ](#mèo-hỗ-trợ). Ở trang Chat với AI, mèo ngồi trên ô nhắn tin.
 - **Cạnh con mèo** hiện lời báo ngắn: lời thường tự tắt sau khoảng 4 giây, lời báo lỗi khoảng 9 giây.
 - **Màu vàng** chỉ dùng cho điểm và đánh giá do **bạn** nhập, để không lẫn với số của YouTube.

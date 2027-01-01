@@ -35,6 +35,7 @@ Màu là biến CSS trong hai khối `:root`: khối đầu cho nền sáng, kh�
 | `--sel`, `--hover` | Đang chọn, đang rê chuột |
 | `--mark`, `--markink` | Vàng, **chỉ** cho điểm và đánh giá của người dùng |
 | `--bad`, `--badbg` | Lỗi, việc xóa |
+| `--live`, `--care` | Chấm tình trạng: đang tốt, cần để ý. Chỉ tô chấm, không tô chữ |
 | `--tip`, `--tipink` | Lời báo ở góc dưới |
 
 Không viết mã màu thẳng trong phần khác của file. Thêm màu thì thêm vào cả hai khối.
@@ -90,6 +91,14 @@ Bài chạy app thật còn báo lỗi khi menu hay trang nào **tràn ngang**.
 - **Thẻ video** có số dòng cố định để các thẻ cùng hàng cao bằng nhau: tiêu đề hai dòng, tên kênh một dòng (dài thì cắt, rê chuột thấy đủ), số view một dòng riêng, độ dài và ngày đăng chung một dòng. Thêm thông tin vào thẻ thì giữ quy tắc này.
 - **Danh sách trong thẻ hẹp** (`.hot`, `.chcards`): cửa sổ dưới 1040px thì nút chỉ còn hình, chữ vẫn có cho trình đọc màn hình, nên nút phải có `title`.
 - Vùng nội dung có lề trên 16px mà `position:sticky` tính cả lề đó, nên các số `-16px`, `-17px` trong `style.css` là cố ý.
+
+## Nút Online và dòng bản quyền
+
+- Nút Online nằm sát ba nút của Windows, tính theo `titlebar-area-*`, nên không bị che khi đổi cỡ chữ.
+- Chấm chỉ xanh và chỉ lan khi Windows báo có mạng (`navigator.onLine`). Máy nối Wi-Fi mà Wi-Fi không ra được Internet thì Windows vẫn báo có.
+- Bảng tình trạng chỉ nói điều app đã biết, không gọi thử ra ngoài, nên mở bao nhiêu lần cũng không tốn lượt. Ghi "mới nhất" chỉ khi vừa hỏi được GitHub.
+- Dòng nào cũng có chữ đi kèm chấm màu, không chỉ dựa vào màu.
+- Dòng dưới cùng chia ba phần: lời nhắc, bản quyền, Báo lỗi. Cửa sổ hẹp thì bỏ bớt chữ Copyright và số bản để nhường chỗ cho lời nhắc.
 
 ## Trang Chat với AI
 

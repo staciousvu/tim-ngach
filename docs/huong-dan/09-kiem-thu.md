@@ -77,6 +77,7 @@ node --test --test-name-pattern="danh sách chờ" "tests/*.test.ts"
 | `draw.test.ts` | Tạo ảnh: nhận ra câu nhờ vẽ, cách gọi và lỗi của hai hãng, model nào khóa, sửa tiếp ảnh, dừng, sao lưu, nút trong ô nhắn tin không gửi nhầm |
 | `attach.test.ts` | Loại tệp, cỡ tệp, khuôn gửi của từng AI, model nào khóa, đề xuất model nào |
 | `spark.test.ts`, `split.test.ts`, `pitch.test.ts` | Gợi ý chủ đề, chia nhỏ ngách, 10 video |
+| `health.test.ts` | Tình trạng app: mạng, key, key đang nghỉ, danh sách chờ, bản mới; dòng bản quyền |
 | `hints.test.ts` | Gợi ý khi gõ: khớp chữ, thứ tự, giới hạn, gõ sai chính tả, Wikipedia hỏng thì im lặng |
 | `draft.test.ts`, `write.test.ts` | Bài đang viết, chỗ cần kiểm tra, lời dặn AI, dịch, phân tích cách kể |
 | `gift.test.ts` | Gửi và mở ngách: có gì, không có gì trong file, file hỏng, hoàn tác, không lẫn với bản sao lưu |
@@ -118,6 +119,7 @@ Chỉ chạy một phần:
 | `--go-tu` | Gợi ý khi gõ ở ô Từ khóa: chuột, bàn phím, gõ sai, mất mạng, cửa sổ nhỏ, nền tối | `e2e-go-tu.mjs` |
 | `--ket-qua` | Ô tìm thu gọn, bộ lọc và tên cột đứng yên, Đã lưu, Đã xem, Tìm gần đây, khung chờ | `e2e-ketqua.mjs` |
 | `--chon` | Chọn nhiều video, kênh; Hoàn tác khi bỏ mẫu, xóa ngách, xóa ý tưởng. Phần nào hỏng vẫn chạy tiếp phần sau rồi báo gộp | `e2e-chon.mjs` |
+| `--online` | Nút Online, bảng tình trạng, lúc mất mạng, dòng bản quyền ở ba cỡ cửa sổ | `e2e-online.mjs` |
 | `--menu` | Menu trái ở ba cỡ cửa sổ, từ khóa đang lên hai cột, thẻ video cao bằng nhau, trang Soi kênh lúc chưa soi, Ctrl+K, Ctrl+F | `e2e-menu.mjs` |
 | `--chat` | Chat với AI: tạo ảnh và sửa ảnh, hỏi, dừng, sửa, hai cuộc cùng lúc, đổi model, đính kèm, hết lượt, câu hỏi tiếp, trả lời bằng model khác, sửa câu cũ, gõ `/` và `@`, lưu vào app, ghim, tìm, đổi tên, xóa, nút Hỏi AI, Về bạn, cửa sổ nhỏ và lớn, nền tối. Phần nào hỏng vẫn chạy tiếp phần sau rồi báo gộp | `e2e-chat.mjs` |
 | `--chao` | Màn hình chào, key sai và đúng, đồng ý hay không đồng ý, người đang dùng app được hỏi lại, gửi và mở ngách, Báo lỗi. Tự đóng mở app vài lần. Phần nào hỏng vẫn chạy tiếp phần sau rồi báo gộp | `e2e-chao.mjs` |
