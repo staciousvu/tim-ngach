@@ -1,65 +1,76 @@
 import { useEffect, useRef, useState } from 'react'
-import { ANY, COUNTRIES } from '../core/places.ts'
-import { langIn, LANGS, langName, monthText, type Month, type Reading, type Topic, wikiLang } from '../core/wiki.ts'
-import { Reads } from './Chart.tsx'
-import { call, fmt, Icon, Link, useApp } from './lib.tsx'
+import type { Reads } from '../core/advice.ts'
+import { kindName } from '../core/lasting.ts'
+import type { Rise } from '../core/rising.ts'
+import { sameTopic, type Watched } from '../core/topics.ts'
+import { langIn, LANGS, langName, lastMonth, monthText, step, type Topic } from '../core/wiki.ts'
+import { Tips } from './Advice.tsx'
+import { Spark } from './Chart.tsx'
+import { Blank } from './Split.tsx'
+import { readTopic, times, topicId, TopicView, Trend } from './Topic.tsx'
+import { call, fmt, Icon, useApp } from './lib.tsx'
 import { tr } from '../core/lang.ts'
 
-interface Data { topic: Topic; url: string; months: Month[]; old: string[]; years: { year: string; avg: number; months: number }[]; reading: Reading }
-const same = (a: Topic, b: Topic) => a.lang === b.lang && a.title === b.title
-const home = (lang: string) => COUNTRIES.find(c => wikiLang(c.code) === lang)?.code ?? ANY
-/** Tên bài dạng "Mercury (planet)" thành từ khóa "Mercury planet". */
-const term = (title: string) => title.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim()
-const recent = (): Topic[] => { try { return JSON.parse(localStorage.chude ?? '[]') } catch { return [] } }
-
-export function Durable({ target }: { target: { text: string; seq: number } | null }) {
+const saved = (k: 'chude' | 'sosanh'): Topic[] => { try { const l = JSON.parse(localStorage[k] ?? '[]'); return Array.isArray(l) ? l : [] } catch { return [] } }
+/** Trang Độ bền chủ đề. Chưa chọn gì thì hiện chủ đề đang theo dõi và chủ đề đang lên; chọn rồi thì hiện mọi thứ về chủ đề đó. */
+export function Durable({ target, on }: { target: { text: string; seq: number } | null; on: boolean }) {
   const app = useApp(), [text, setText] = useState(''), [lang, setLang] = useState<string>(LANGS.includes(localStorage.wiki) ? localStorage.wiki : 'en')
-  const [found, setFound] = useState<Topic[] | null>(null), [main, setMain] = useState<Data | null>(null), [others, setOthers] = useState<Topic[]>([]), [more, setMore] = useState<Data[]>([])
-  const [busy, setBusy] = useState(''), [slow, setSlow] = useState(false), [error, setError] = useState(''), [seen, setSeen] = useState(recent), turn = useRef(0)
+  const [found, setFound] = useState<Topic[] | null>(null), [main, setMain] = useState<Reads | null>(null), [trail, setTrail] = useState<Reads[]>([]), [watched, setWatched] = useState<Watched[]>([]), [picked, setPicked] = useState(() => saved('sosanh'))
+  const [busy, setBusy] = useState(''), [slow, setSlow] = useState(false), [error, setError] = useState(''), [seen, setSeen] = useState(() => saved('chude')), turn = useRef(0), box = useRef<HTMLDivElement>(null)
   useEffect(() => { setSlow(false); if (!busy) return; const t = setTimeout(() => setSlow(true), 6000); return () => clearTimeout(t) }, [busy])
   useEffect(() => { if (target) { setText(target.text); void search(target.text, lang) } }, [target])
+  useEffect(() => { if (on) void call<Watched[]>('topics').then(setWatched, () => {}) }, [on, app.changed])
   async function work(what: string, f: (mine: () => boolean) => Promise<void>) {
     const t = ++turn.current, mine = () => t === turn.current; setBusy(what); setError('')
     try { await f(mine) } catch (e) { if (mine()) setError((e as Error).message) }
     if (mine()) setBusy('')
   }
-  const show = async (t: Topic, mine: () => boolean) => {
-    setMain(null); setOthers([]); setMore([])
-    const d = await call<Data>('wikiTopic', t); if (!mine()) return
-    setMain(d); setBusy(tr('Đang tìm bài ở các ngôn ngữ khác…'))
-    const l = [t, ...recent().filter(x => !same(x, t))].slice(0, 8); localStorage.chude = JSON.stringify(l); setSeen(l)
-    const o = await call<Topic[]>('wikiOthers', t); if (mine()) setOthers(o.filter(x => x.lang !== t.lang))
+  const top = () => box.current?.closest('main')?.scrollTo({ top: 0 })
+  const show = async (t: Topic, mine: () => boolean, from: Reads[]) => {
+    const d = await readTopic(t); if (!mine()) return
+    setMain({ ...d, topic: { ...d.topic, about: d.topic.about || t.about } }); setTrail(from); top()
+    const l = [d.topic, ...saved('chude').filter(x => !sameTopic(x, t))].slice(0, 8); localStorage.chude = JSON.stringify(l); setSeen(l)
   }
   const search = (q: string, l: string) => work(tr('Đang tìm chủ đề…'), async mine => {
-    setFound(null); setMain(null); setOthers([]); setMore([])
+    setFound(null); setMain(null); setTrail([])
     const r = await call<Topic[]>('wikiSearch', q, l); if (!mine()) return
-    setFound(r); if (r[0]) { setBusy(tr('Đang lấy lượt đọc…')); await show(r[0], mine) }
+    setFound(r); if (r[0]) { setBusy(tr('Đang lấy lượt đọc…')); await show(r[0], mine, []) }
   })
-  const pick = (t: Topic) => work(tr('Đang lấy lượt đọc…'), mine => show(t, mine))
-  const toggle = (t: Topic) => more.some(m => m.topic.lang === t.lang) ? setMore(more.filter(m => m.topic.lang !== t.lang)) : work(tr`Đang lấy lượt đọc ${langIn(t.lang)}…`, async mine => { const d = await call<Data>('wikiTopic', t); if (mine()) setMore(m => [...m, d]) })
-  // Lời nhận xét viết sẵn theo ngôn ngữ của app, nên đổi ngôn ngữ thì đọc lại. Số đã nằm trong máy, không phải hỏi Wikipedia.
-  const tongue = app.boot.prefs.lang, was = useRef(tongue)
-  useEffect(() => { if (was.current === tongue) return; was.current = tongue; if (main) void work('', async mine => { const l = await Promise.all([main, ...more].map(d => call<Data>('wikiTopic', d.topic))); if (mine()) { setMain(l[0]!); setMore(l.slice(1)) } }) }, [tongue])
-  const go = (t: Topic) => app.fillSearch(term(t.title), home(t.lang))
-  return <><header className="head"><h1>{tr('Độ bền chủ đề')}</h1><p>{tr('Xem một chủ đề được đọc trên Wikipedia nhiều hay ít, từ năm 2015 tới nay.')}</p></header>
+  /** Mở một chủ đề từ danh sách ngoài trang. */
+  const pick = (t: Topic) => { setError(''); return work(tr`Đang lấy lượt đọc của "${t.title}"…`, mine => show(t, mine, [])) }
+  /** Mở tiếp một chủ đề từ trong chủ đề đang xem, quay lại được. */
+  const dive = (t: Topic) => { setFound(null); return work(tr`Đang lấy lượt đọc của "${t.title}"…`, mine => show(t, mine, main ? [...trail.slice(-9), main] : [])) }
+  const home = () => { turn.current++; setBusy(''); setError(''); setMain(null); setFound(null); setTrail([]); top() }, prev = trail.at(-1)
+  const keep = (l: Topic[]) => { localStorage.sosanh = JSON.stringify(l); setPicked(l) }, picks = { list: picked, add: (t: Topic) => keep([...picked.filter(x => !sameTopic(x, t)), { lang: t.lang, title: t.title, about: t.about }].slice(-5)), drop: (t: Topic) => keep(picked.filter(x => !sameTopic(x, t))) }
+  return <div className="lasting" ref={box}><header className="head"><h1>{tr('Độ bền chủ đề')}</h1><p>{tr('Một chủ đề có đáng làm lâu dài không, đông vào lúc nào, và nên làm nhánh nào.')}</p></header>
     <form className="join wide" onSubmit={e => { e.preventDefault(); if (text.trim()) void search(text, lang) }}><input aria-label={tr('Chủ đề cần xem')} value={text} maxLength={200} onChange={e => setText(e.target.value)} placeholder={tr('Ví dụ: Roman Empire')} />
       <select aria-label={tr('Ngôn ngữ của Wikipedia')} value={lang} onChange={e => { setLang(e.target.value); localStorage.wiki = e.target.value }}>{LANGS.map(l => <option key={l} value={l}>{langName(l)}</option>)}</select>
       <button className="primary" disabled={!text.trim()}><Icon n="tim" />{tr('Xem')}</button></form>
     <p className="source-note outside"><b>{tr('Số từ Wikipedia, không phải từ YouTube.')}</b> {tr('Cho biết chủ đề còn được quan tâm hay không, không cho biết có nhiều người xem video hay không.')}</p>
-    {found && found.length > 1 && <div className="block"><p className="muted">{tr('Chọn đúng bài bạn cần:')}</p><div className="chips">{found.map(t => <button key={t.title} aria-pressed={!!main && same(main.topic, t)} title={t.about || undefined} onClick={() => void pick(t)}>{t.title}</button>)}</div></div>}
+    {found && found.length > 1 && <div className="block"><p className="muted">{tr('Chọn đúng bài bạn cần:')}</p><div className="chips">{found.map(t => <button key={t.title} aria-pressed={!!main && sameTopic(main.topic, t)} title={t.about || undefined} onClick={() => void pick(t)}>{t.title}</button>)}</div></div>}
     {found && !found.length && <p className="empty">{tr`Wikipedia ${langIn(lang)} không có bài nào về "${text}". Thử chữ ngắn hơn, hoặc đổi ngôn ngữ cho khớp với chữ bạn gõ.`}</p>}
-    {!found && !main && !busy && !error && <div className="empty"><p>{tr('Nhập một chủ đề để biết nó được quan tâm đều, theo mùa hay chỉ bùng lên một lần.')}</p>{seen.length > 0 && <><p>{tr('Xem lại gần đây:')}</p><div className="chips center">{seen.map(t => <button key={t.lang + t.title} onClick={() => void pick(t)}>{t.title}</button>)}</div></>}</div>}
-    {error && <p className="warn">{error}</p>}
-    {main && <section className="topic" aria-label={main.topic.title}>
-      <div className="topic-head"><div><h2>{main.topic.title}</h2><p className="muted">{[main.topic.about, langName(main.topic.lang)].filter(Boolean).join('. ')}</p></div><strong>{main.reading.label}</strong></div>
-      <p>{main.reading.why}</p>
-      {main.reading.from && <p className="muted">{tr`App chỉ xét từ ${monthText(main.reading.from)}, vì trước đó bài này gần như chưa có người đọc hoặc nằm ở tên khác.`}</p>}
-      {main.old.length > 0 && <p className="muted">{tr`Bài từng có tên ${main.old.map(t => `"${t}"`).join(', ')}. App đã cộng cả lượt đọc ở tên cũ.`}</p>}
-      <h3>{tr('Lượt đọc mỗi tháng')}</h3><Reads months={main.months} name={main.topic.title} />
-      <details><summary>{tr('Xem số theo năm')}</summary><div className="scroll"><table className="keys"><thead><tr><th>{tr('Năm')}</th><th className="r">{tr('Lượt đọc trung bình mỗi tháng')}</th><th className="r">{tr('Số tháng có số')}</th></tr></thead><tbody>{main.years.map(y => <tr key={y.year}><td>{y.year}</td><td className="r strong">{fmt(y.avg)}</td><td className="r">{y.months}</td></tr>)}</tbody></table></div></details>
-      <div className="acts"><button className="soft" onClick={() => go(main.topic)}><Icon n="tim" />{tr('Tìm video về chủ đề này')}</button><Link href={main.url} className="aslink">{tr('Đọc bài trên Wikipedia')}</Link></div></section>}
-    {main && others.length > 0 && <section className="part"><div className="part-head"><h2>{tr('Cùng chủ đề ở ngôn ngữ khác')}</h2><p className="source-note">{tr('Bấm để thêm biểu đồ. Tên bài là cách người bản xứ gọi chủ đề này. Mỗi biểu đồ có thang số riêng.')}</p></div>
-      <div className="chips">{others.map(t => <button key={t.lang} aria-pressed={more.some(m => m.topic.lang === t.lang)} disabled={!!busy} onClick={() => void toggle(t)}>{langName(t.lang)}</button>)}</div>
-      {more.length > 0 && <div className="langs">{more.map(d => <section key={d.topic.lang} aria-label={langName(d.topic.lang)}><div className="topic-head"><div><h3>{d.topic.title}</h3><p className="muted">{langName(d.topic.lang)}</p></div><strong>{d.reading.label}</strong></div><Reads small months={d.months} name={d.topic.title} /><p className="muted">{d.reading.why}</p><div className="acts"><button className="soft" onClick={() => go(d.topic)}><Icon n="tim" />{tr('Tìm video')}</button><Link href={d.url} className="aslink">{tr('Đọc bài')}</Link></div></section>)}</div>}</section>}
-    {busy && <p className="muted wait" role="status">{busy}{slow && tr(' Wikipedia chỉ cho lấy vài lượt mỗi phút, app đang tự đợi rồi lấy tiếp.')}</p>}</>
+    {error && <p className="warn" role="alert">{error}</p>}
+    {busy && <p className="muted wait" role="status"><i className="spin" aria-hidden="true" />{busy}{slow && tr(' Wikipedia chỉ cho lấy vài lượt mỗi phút, app đang tự đợi rồi lấy tiếp.')}</p>}
+    {main ? <TopicView key={topicId(main.topic)} d={main} back={prev ? { text: tr`Quay lại "${prev.topic.title}"`, go: () => { turn.current++; setBusy(''); setMain(prev); setTrail(trail.slice(0, -1)); top() } } : { text: tr('Mọi chủ đề'), go: home }} open={t => void dive(t)} watched={watched} setWatched={setWatched} picks={picks} />
+      : !busy && <Front on={on} lang={lang} watched={watched} setWatched={setWatched} seen={seen} pick={t => void pick(t)} />}</div>
+}
+
+interface Rising { month: string; list: (Rise & { about: string })[] }
+/** Lúc chưa chọn chủ đề nào: việc nên làm đầu tiên, chủ đề đang theo dõi, và chủ đề đang lên. */
+function Front({ on, lang, watched, setWatched, seen, pick }: { on: boolean; lang: string; watched: Watched[]; setWatched(l: Watched[]): void; seen: Topic[]; pick(t: Topic): void }) {
+  const app = useApp(), [r, setR] = useState<{ lang: string; data?: Rising; error?: string } | null>(null), [all, setAll] = useState(false), now = r?.lang === lang ? r : null, list = now?.data?.list ?? [], most = all ? 30 : 12
+  const load = () => { setR(null); void call<Rising>('wikiRising', lang).then(data => setR({ lang, data }), e => setR({ lang, error: (e as Error).message })) }
+  useEffect(() => { if (on && !now) load() }, [on, lang])
+  const drop = (w: Watched) => app.run(async () => { const x = await call<{ list: Watched[]; undo: number }>('unfollowTopic', w); setWatched(x.list); app.undo(tr`Đã thôi theo dõi "${w.title}".`, x.undo, tr`Đang theo dõi lại "${w.title}".`, async () => setWatched(await call<Watched[]>('topics'))) })
+  const since = step(lastMonth(Date.now()), -3) // đổi chiều quá ba tháng thì không còn là tin mới
+  return <>{seen.length > 0 && <div className="looked"><span className="muted">{tr('Xem lại gần đây:')}</span><div className="chips">{seen.map(t => <button type="button" key={topicId(t)} onClick={() => pick(t)}>{t.title}</button>)}</div></div>}
+    <section className="part"><div className="part-head"><h2>{tr('Đang theo dõi')}</h2><p className="source-note">{tr('Mỗi tháng Wikipedia có số mới thì app tự xem lại, chủ đề đổi chiều thì báo.')}</p></div>
+      {watched.length ? <ul className="watching">{watched.map(w => <li key={topicId(w)}><button type="button" className="text" onClick={() => pick(w)}>{w.title}</button><Spark values={w.spark} /><small>{tr`${langName(w.lang)}, ${fmt(w.recent)} lượt mỗi tháng`}</small><Trend kind={w.kind} label={kindName(w.kind)} />
+        {w.was && w.was.month >= since && <p className="turned"><Icon n="doi" />{tr`Vừa đổi từ "${kindName(w.was.kind)}"`}</p>}<button type="button" className="tool" aria-label={tr`Thôi theo dõi "${w.title}"`} title={tr('Thôi theo dõi')} onClick={() => void drop(w)}><Icon n="clear" /></button></li>)}</ul>
+        : <p className="muted">{tr('Chưa theo dõi chủ đề nào. Mở một chủ đề rồi bấm Theo dõi.')}</p>}</section>
+    <section className="part"><div className="part-head"><h2>{now?.data ? tr`Đang lên ở Wikipedia ${langIn(lang)}, ${monthText(now.data.month)}` : tr`Đang lên ở Wikipedia ${langIn(lang)}`}</h2><p className="source-note">{tr('Được đọc nhiều hơn hẳn tháng trước và cùng tháng năm trước. Đổi ngôn ngữ ở ô tìm phía trên.')}</p></div>
+      {now?.error ? <p className="warn" role="alert">{now.error} <button type="button" onClick={load}><Icon n="refresh" />{tr('Thử lại')}</button></p> : !now ? <Blank n={8} two /> : !list.length ? <p className="empty">{tr('Tháng này chưa có chủ đề nào lên rõ ở ngôn ngữ này.')}</p> : <>
+        <Tips job="danglen" which={{ topics: [], rise: { lang } }} text={tr('Nhờ AI chọn chủ đề làm video được')} open={n => { const t = list.find(x => x.title === n); return t && (() => pick({ lang, title: t.title, about: t.about })) }} />
+        <ul className="rising">{list.slice(0, most).map(x => <li key={x.title}><div><button type="button" className="text" onClick={() => pick({ lang, title: x.title, about: x.about })}>{x.title}</button><small>{x.about}</small></div><div><b title={x.least ? tr('Tháng trước và năm trước chưa vào 1000 bài đọc nhiều nhất, nên app chỉ biết mức thấp nhất.') : undefined}>{x.least ? tr`hơn ${times(x.times)} lần` : tr`gấp ${times(x.times)} lần`}</b><small>{tr`${fmt(x.views)} lượt`}</small></div></li>)}</ul>
+        {list.length > most && <div className="acts center"><button type="button" onClick={() => setAll(true)}><Icon n="down" />{tr`Xem cả ${list.length} chủ đề`}</button></div>}</>}</section></>
 }

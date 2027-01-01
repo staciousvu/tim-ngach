@@ -47,7 +47,7 @@ E:\Tim-ngach
 | Dành cho bạn | `ForYou.tsx` | `service.ts`, `trends.ts` | Dành cho bạn |
 | Danh sách chờ | `Queue.tsx` | `queue.ts` | danh sách chờ |
 | Từ khóa, file CSV | `Keywords.tsx` | `words.ts`, `csv.ts` | gợi ý từ khóa, CSV |
-| Độ bền chủ đề | `Durable.tsx`, `Chart.tsx` | `wiki.ts` | độ bền, Wikipedia |
+| Độ bền chủ đề | `Durable.tsx` (trang đầu), `Topic.tsx` (một chủ đề), `TopicTabs.tsx` (sáu thẻ), `Advice.tsx` (nhờ AI), `Chart.tsx` | `wiki.ts`, `lasting.ts`, `rising.ts`, `topics.ts`, `advice.ts`, `topicsheet.ts` | tests/lasting.test.ts, tests/topics.test.ts |
 | So nước, Soi kênh | `Other.tsx`, `Channels.tsx` (`ChannelCard`) | `service.ts`, `db.ts` (`peeks`) | soi kênh, kênh vừa soi |
 | Ô Đi nhanh, Ctrl+K, Ctrl+F | `Jump.tsx` | `filters.ts` (`byName`) | ô Đi nhanh |
 | Chấm điểm tự động (đang khóa) | `Settings.tsx` (`Locked`) | | trang Chấm điểm tự động |
@@ -107,6 +107,11 @@ E:\Tim-ngach
 | `places.ts` | 30 nước và mã `ANY` | `COUNTRIES`, `countryName` |
 | `trends.ts` | Đọc RSS của Google Trends | `fetchTrends`, `parseTrends` |
 | `wiki.ts` | Lượt đọc Wikipedia và nhận xét, tên bài để gợi ý | `Wiki`, `read`, `yearly` |
+| `lasting.ts` | Phép tính của trang Độ bền chủ đề: kết luận, điểm, mùa, đỉnh, ước đoán, xu hướng | `verdict`, `scores`, `seasons`, `spikes`, `forecast`, `smooth`, `brief` |
+| `rising.ts` | Chọn chủ đề đang lên từ bảng 1000 bài đọc nhiều nhất | `rising` |
+| `topics.ts` | Chủ đề theo dõi, biết khi nào đổi chiều | `watch`, `look`, `turned`, `cleanWatched` |
+| `advice.ts` | Bảy việc nhờ AI ở Độ bền chủ đề | `ask`, `asked`, `adviceKey` |
+| `topicsheet.ts` | Báo cáo của một chủ đề: HTML để ra ảnh và PDF, file Excel, chữ ghi vào ngách | `topicToHtml`, `topicToExcel`, `noteOf` |
 | `hints.ts` | Gợi ý khi gõ từ khóa: gom cụm, khớp chữ, xếp thứ tự | `pool`, `hints`, `hintLang`, `lead` |
 | `csv.ts` | Đọc file CSV đủ kiểu | `decode`, `parseCsv`, `guessSource` |
 | `review.ts` | Sáu mục tự chấm, trọng số, thu nhập thử | `CHECKLIST`, `PRESETS`, `ownScore`, `ownIncome` |

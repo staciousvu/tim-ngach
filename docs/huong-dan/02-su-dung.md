@@ -139,11 +139,28 @@ Xếp nhiều từ khóa để app quét dần, không cần ngồi đợi.
 
 ## Độ bền chủ đề
 
-Cho biết chủ đề được đọc trên Wikipedia nhiều hay ít mỗi tháng, từ tháng 7/2015.
+Cho biết một chủ đề có đáng làm lâu dài không, đông vào lúc nào, và nên làm nhánh nào. Số lấy từ lượt đọc Wikipedia mỗi tháng, từ tháng 7/2015.
+
+**Chưa nghĩ ra chủ đề:** chưa nhập gì trang vẫn có hai phần để bấm.
+
+- **Đang theo dõi:** các chủ đề bạn đã bấm **Theo dõi**.
+- Đang lên ở Wikipedia: các bài tháng vừa qua được đọc nhiều hơn hẳn tháng trước và cùng tháng năm trước. Đổi ngôn ngữ ở ô tìm phía trên. Bấm **Nhờ AI chọn chủ đề làm video được** để AI lọc giúp.
+
+**Đã có chủ đề:**
 
 1. Gõ chủ đề, chọn ngôn ngữ của Wikipedia (gõ đúng thứ tiếng đó), bấm **Xem**.
 2. Chọn đúng bài trong danh sách.
-3. Đọc nhận xét, biểu đồ và bảng theo năm. Rê chuột hoặc dùng phím mũi tên trên biểu đồ để xem từng tháng.
+3. Đọc kết luận, rồi bấm một trong các nút ngay dưới kết luận để làm việc nên làm tiếp.
+
+Lượt đọc Wikipedia nói lên sự quan tâm, **không** nói có nhiều người xem video hay không.
+
+### Đọc kết luận và điểm
+
+- Hàng trên cùng có bốn số: lượt đọc tháng mới nhất, so với 12 tháng trước, tháng mạnh nhất và đỉnh cao nhất.
+- Kết luận nói thẳng: **Nên làm lâu dài**, **Nên làm theo mùa**, **Làm nhanh nếu muốn bắt kịp**, **Nên cân nhắc**, **Nên tránh**, hoặc **Nên chọn chủ đề rộng hơn** khi có quá ít người đọc.
+- **Thẻ điểm** từ 0 đến 100: **Nhu cầu** (nhiều người đọc hay ít), **Ổn định** (có hay lên xuống bất thường không), **Xu hướng** (50 là đứng yên). **Điểm chung** gộp cả ba.
+- Chủ đề vừa vọt lên trong ba tháng qua thì có dòng báo và nút **Xem chuyện gì đã xảy ra**.
+- **Nhờ AI nhận xét chủ đề này:** AI nói thêm vì sao người ta quan tâm, ai sẽ xem, rủi ro và góc nên thử trước.
 
 | Nhận xét | Hiểu là |
 |---|---|
@@ -155,7 +172,24 @@ Cho biết chủ đề được đọc trên Wikipedia nhiều hay ít mỗi th�
 | Bùng lên rồi tắt | Đã qua thời đông |
 | Ít người đọc, Chưa đủ dữ liệu | Không nhận xét được. Thử chủ đề rộng hơn |
 
-Phần **Cùng chủ đề ở ngôn ngữ khác** cho tên gọi bản xứ, dùng làm từ khóa rất tốt. Lượt đọc Wikipedia nói lên sự quan tâm, **không** nói có nhiều người xem video hay không.
+### Sáu thẻ của một chủ đề
+
+| Thẻ | Dùng để |
+|---|---|
+| **Biểu đồ** | Chọn **90 ngày**, **1 năm** (số từng ngày), **3 năm**, **5 năm**, **Tất cả**, hoặc **Chồng các năm** để so năm nay với các năm trước. Có công tắc **Đường xu hướng**, **Ước đoán 12 tháng tới** và **Bỏ phần chung của Wikipedia**. Bấm chấm tròn hoặc một tháng ở phần **Chỗ tăng vọt** để xem từng ngày và nhờ AI đoán chuyện đã xảy ra |
+| **Mùa trong năm** | 12 ô tháng, ô càng đậm càng đông. Chủ đề có mùa thì có thêm ngày nên bắt đầu làm và khoảng ngày nên đăng |
+| **Nhánh nhỏ** | Các bài gần chủ đề này, nhánh đang lên đứng trước. Bấm tên một nhánh để xem kỹ, bấm dấu cộng để đưa vào So sánh |
+| **So sánh** | Tối đa 5 chủ đề trên một biểu đồ và một bảng. **Lượt đọc thật** để xem chủ đề nào đông hơn, **Nhịp lên xuống** để xem chủ đề nào đang lên |
+| **Ngôn ngữ** | Cùng chủ đề ở mọi ngôn ngữ app hỗ trợ. **Mức quan tâm** so được nơi đông với nơi vắng. Tên bài là cách người bản xứ gọi chủ đề, dùng làm từ khóa rất tốt: bấm hình kính lúp để tìm video |
+| **Ý tưởng video** | AI gợi ý 8 video kèm tháng nên đăng. Bấm **Lưu** để đưa vào trang Ý tưởng video, tháng nên đăng nằm trong ghi chú |
+
+Phần nét đứt trên biểu đồ chỉ là ước đoán: lặp lại mùa và xu hướng cũ, không biết trước sự kiện mới.
+
+### Theo dõi, gắn vào ngách, xuất báo cáo
+
+- **Theo dõi:** tối đa 50 chủ đề. Khi Wikipedia có số tháng mới, app tự xem lại và báo nếu chủ đề đổi chiều, ví dụ từ Bền sang Đang giảm. Tắt báo ở Cài đặt, Thông báo.
+- **Gắn vào ngách:** ghi kết luận, điểm và mùa vào ghi chú của một ngách. App gợi ý điểm mục Độ bền từ 1 đến 5, chỉ điền khi bạn đánh dấu đồng ý.
+- **Xuất báo cáo:** ảnh PNG, PDF hoặc Excel.
 
 ## So nước
 
@@ -510,7 +544,7 @@ Bấm **Ctrl+K** ở bất kỳ trang nào, hoặc bấm ô **Đi nhanh tới…
 | | ↑ ↓ Esc | Chọn dòng, đóng danh sách |
 | | Shift + Enter | Xuống dòng |
 | | Ctrl + V | Dán ảnh hoặc tệp vào câu hỏi |
-| Biểu đồ Wikipedia | ← → Home End | Xem từng tháng, về đầu, về cuối |
+| Biểu đồ ở Độ bền chủ đề | ← → Home End Esc | Xem từng điểm, về đầu, về cuối, bỏ chọn |
 | Mọi hộp | Esc | Đóng |
 | Danh sách trong menu ba chấm | ↑ ↓ | Chọn mục |
 | Ô chọn video, kênh | Shift + bấm | Chọn cả dãy từ lần bấm trước |

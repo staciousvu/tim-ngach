@@ -1,5 +1,6 @@
 import { COUNTRIES } from './places.ts'
 import { AppError } from './types.ts'
+import { rising, type Rise, type Site, type Top } from './rising.ts'
 import { lang as mine, locale, tr } from './lang.ts'
 
 /** Lượt đọc bài Wikipedia: số mở của Wikimedia nên app được phép tính toán. Không trộn với số của YouTube. */
@@ -13,13 +14,15 @@ const NAMES: Record<string, string> = { en: 'Tiếng Anh', vi: 'Tiếng Việt',
 export const LANGS = Object.keys(NAMES)
 export const langName = (l: string) => tr(NAMES[l] ?? l)
 /** Tên ngôn ngữ khi đứng giữa câu: tiếng Anh thì vẫn viết hoa. */
-export const langIn = (l: string) => mine() === 'vi' ? langName(l).toLowerCase() : langName(l)
+export const langIn = (l: string) => mine() === 'vi' ? langName(l).replace(/^./, c => c.toLowerCase()) : langName(l)
 /** Ngôn ngữ Wikipedia của một nước trong danh sách. */
 export const wikiLang = (country: string) => { const l = COUNTRIES.find(c => c.code === country)?.lang ?? 'en'; return l === 'zh-Hant' ? 'zh' : l }
 export const articleUrl = (t: Pick<Topic, 'lang' | 'title'>) => `https://${t.lang}.wikipedia.org/wiki/${encodeURIComponent(t.title.replace(/ /g, '_'))}`
 
 const FIRST = '2015-07' // Wikimedia chỉ có số từ tháng này
-const step = (m: string, n: number) => { const [y, x] = m.split('-').map(Number), t = y! * 12 + x! - 1 + n; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}` }
+export const step = (m: string, n: number) => { const [y, x] = m.split('-').map(Number), t = y! * 12 + x! - 1 + n; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}` }
+/** Ngày đầu và ngày cuối của một tháng. */
+export const monthSpan = (m: string): [string, string] => [`${m}-01`, new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 0)).toISOString().slice(0, 10)]
 /** Tháng gần nhất đã trọn, theo giờ UTC như Wikimedia. Hai ngày đầu tháng số tháng trước có thể chưa xong. */
 export const lastMonth = (now: number) => step(new Date(now - 2 * 86_400_000).toISOString().slice(0, 7), -1)
 
@@ -74,12 +77,46 @@ export class Wiki {
     const by = new Map([...links, t].filter(x => LANGS.includes(x.lang)).map(x => [x.lang, x]))
     return LANGS.flatMap(l => by.get(l) ?? [])
   }
+  /**
+   * Các nhánh nhỏ quanh một chủ đề. Chỗ tìm bài liên quan của Wikipedia tiếng Anh chuẩn hơn hẳn các tiếng khác, nên app tìm ở đó rồi lấy tên bài ở tiếng đang xem.
+   * lang của kết quả khác lang đã hỏi nghĩa là tiếng đó có quá ít bài gần nghĩa, nên đây là các bài tiếng Anh.
+   */
+  async related(t: Topic): Promise<{ list: Topic[]; lang: string }> {
+    const en = t.lang === 'en' ? t.title : (await this.query(t.lang, { titles: t.title, prop: 'langlinks', lllang: 'en', redirects: '1' }))?.query?.pages?.[0]?.langlinks?.[0]?.title as string | undefined
+    const near = async (lang: string, title: string, into?: string): Promise<{ page: Topic; mine?: string }[]> => {
+      const r = await this.query(lang, { generator: 'search', gsrsearch: `morelike:${title}`, gsrlimit: '30', gsrnamespace: '0', prop: `description|pageprops${into ? '|langlinks' : ''}`, ppprop: 'disambiguation', ...(into && { lllang: into, lllimit: 'max' }) })
+      return ((r?.query?.pages ?? []) as any[]).filter(p => p.pageprops?.disambiguation === undefined && p.title !== title).sort((a, b) => a.index - b.index).map(p => ({ page: { lang, title: String(p.title), about: String(p.description ?? '') }, mine: p.langlinks?.[0]?.title }))
+    }
+    if (!en) return { list: (await near(t.lang, t.title)).map(x => x.page).slice(0, 12), lang: t.lang }
+    const all = await near('en', en, t.lang === 'en' ? undefined : t.lang), own = t.lang === 'en' ? [] : all.flatMap(x => x.mine && x.mine !== t.title ? [{ lang: t.lang, title: String(x.mine), about: '' }] : [])
+    return own.length >= 5 ? { list: own.slice(0, 12), lang: t.lang } : { list: all.map(x => x.page).slice(0, 12), lang: 'en' }
+  }
+  /** Lượt đọc từng ngày. Số của hai ngày gần nhất thường chưa có nên không hỏi. */
+  async days(t: Pick<Topic, 'lang' | 'title'>, from: string, to: string, now: number): Promise<Month[]> {
+    if (!LANGS.includes(t.lang)) throw new AppError('input', tr('Chọn một ngôn ngữ trong danh sách.'))
+    const DAY = 86_400_000, end = Math.min(Date.parse(to), Date.parse(new Date(now - 2 * DAY + 1).toISOString().slice(0, 10))), flat = (ms: number) => new Date(ms).toISOString().slice(0, 10).replaceAll('-', '')
+    if (![from, to].every(d => /^\d{4}-\d\d-\d\d$/.test(d) && !Number.isNaN(Date.parse(d)))) throw new AppError('input', tr('Ngày cần xem không đúng.'))
+    if (end < Date.parse(from)) return []
+    const r = await this.get(`https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/${t.lang}.wikipedia/all-access/user/${encodeURIComponent(t.title.replace(/ /g, '_'))}/daily/${flat(Date.parse(from))}/${flat(end)}`)
+    const got = new Map<string, number>(((r?.items ?? []) as any[]).map(i => [String(i.timestamp).slice(0, 8), Number(i.views) || 0])), out: Month[] = []
+    for (let d = Date.parse(from); d <= end; d += DAY) out.push([new Date(d).toISOString().slice(0, 10), got.get(flat(d)) ?? 0]); return out
+  }
+  /** Các chủ đề đang lên ở một ngôn ngữ trong tháng vừa qua, kèm một dòng giải thích từng bài. */
+  async rising(lang: string, now: number): Promise<{ month: string; list: (Rise & { about: string })[] }> {
+    const month = lastMonth(now), top = async (m: string): Promise<Top[]> => ((await this.get(`https://wikimedia.org/api/rest_v1/metrics/pageviews/top/${lang}.wikipedia/all-access/${m.replace('-', '/')}/all-days`))?.items?.[0]?.articles ?? []).map((a: any): Top => [String(a.article), Number(a.views) || 0])
+    const info = (await this.query(lang, { meta: 'siteinfo', siprop: 'general|namespaces' }))?.query, site: Site = { main: String(info?.general?.mainpage ?? ''), spaces: Object.values(info?.namespaces ?? {}).flatMap((n: any) => [n.name, n.canonical]).filter(Boolean) }
+    const list = rising(await top(month), await top(step(month, -1)), await top(step(month, -12)), site); if (!list.length) return { month, list: [] }
+    const said = await this.query(lang, { titles: list.map(r => r.title).join('|'), prop: 'description' }).catch(() => null), about = new Map<string, string>(((said?.query?.pages ?? []) as any[]).map(p => [String(p.title), String(p.description ?? '')]))
+    return { month, list: list.map(r => ({ ...r, about: about.get(r.title) ?? '' })) }
+  }
   private async series(path: string, now: number): Promise<Month[]> {
     const last = lastMonth(now), day = new Date(Date.UTC(+last.slice(0, 4), +last.slice(5), 0)).getUTCDate()
     const r = await this.get(`https://wikimedia.org/api/rest_v1/metrics/pageviews/${path}/monthly/${FIRST.replace('-', '')}0100/${last.replace('-', '')}${day}00`)
     const got = new Map<string, number>(((r?.items ?? []) as any[]).map(i => [`${String(i.timestamp).slice(0, 4)}-${String(i.timestamp).slice(4, 6)}`, Number(i.views) || 0]))
     const first = [...got.keys()].sort()[0]; if (!first) return []
-    const out: Month[] = []; for (let m = first; m <= last; m = step(m, 1)) out.push([m, got.get(m) ?? 0]); return out
+    const out: Month[] = []; for (let m = first; m <= last; m = step(m, 1)) out.push([m, got.get(m) ?? 0])
+    if (!got.get(last) && (out.at(-2)?.[1] ?? 0) >= 10) out.pop() // Wikimedia chưa tính xong tháng vừa qua, không phải là không ai đọc
+    return out
   }
   /** Tổng lượt đọc của cả Wikipedia một ngôn ngữ, để biết chủ đề giảm hay cả Wikipedia cùng giảm. */
   total(lang: string, now: number): Promise<Month[]> {
@@ -124,8 +161,9 @@ export interface Reading { kind: Kind; label: string; why: string
   season: number[]
   /** Tháng bắt đầu xét, nếu app đã bỏ phần trước đó. */
   from: string | null }
-const sum = (a: number[]) => a.reduce((x, y) => x + y, 0), avg = (a: number[]) => a.length ? sum(a) / a.length : 0
-const mid = (a: number[]) => { const s = [...a].sort((x, y) => x - y), n = s.length >> 1; return !s.length ? 0 : s.length % 2 ? s[n]! : (s[n - 1]! + s[n]!) / 2 }
+const sum = (a: number[]) => a.reduce((x, y) => x + y, 0)
+export const avg = (a: number[]) => a.length ? sum(a) / a.length : 0
+export const mid = (a: number[]) => { const s = [...a].sort((x, y) => x - y), n = s.length >> 1; return !s.length ? 0 : s.length % 2 ? s[n]! : (s[n - 1]! + s[n]!) / 2 }
 const vn = (v: number) => Math.round(v).toLocaleString(locale()), pct = (v: number) => `${Math.round(Math.abs(v) * 100)}%`
 export const monthText = (m: string) => mine() === 'vi' ? `tháng ${+m.slice(5)}/${m.slice(0, 4)}` : new Date(`${m}-15T00:00:00Z`).toLocaleDateString(locale(), { month: 'long', year: 'numeric', timeZone: 'UTC' })
 /** Tên các tháng trong năm, nối bằng dấu phẩy: "6, 12" hoặc "June, December". */

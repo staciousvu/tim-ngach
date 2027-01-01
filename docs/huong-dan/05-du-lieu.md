@@ -32,7 +32,7 @@ Ngoài thư mục đó:
 - Bản sao lưu: thư mục người dùng chọn.
 - Bản cập nhật đang tải: `%LOCALAPPDATA%\tim-ngach-youtube-updater`.
 
-Trong cửa sổ, giao diện nhớ vài thứ nhỏ bằng `localStorage`: `slim` (menu thu gọn), `grid` (dạng lưới), `wiki` (ngôn ngữ Wikipedia), `chude` (8 chủ đề xem gần đây). `sessionStorage.told` giữ một câu báo qua lần tải lại trang sau khi khôi phục.
+Trong cửa sổ, giao diện nhớ vài thứ nhỏ bằng `localStorage`: `slim` (menu thu gọn), `grid` (dạng lưới), `wiki` (ngôn ngữ Wikipedia), `chude` (8 chủ đề xem gần đây), `sosanh` (các chủ đề trong thẻ So sánh), `bieudo` (khoảng thời gian và công tắc của biểu đồ), `ai:<việc>` (lần trước AI viết bao nhiêu chữ, mất bao lâu, để ước tính). `sessionStorage.told` giữ một câu báo qua lần tải lại trang sau khi khôi phục.
 
 ## Các bảng trong cơ sở dữ liệu
 
@@ -80,7 +80,7 @@ Cả ba file `.db` dùng chung một lược đồ (`SCHEMA` trong [`src/core/db
 | Bảng | Cột | Ý nghĩa |
 |---|---|---|
 | `imported` | id, name, source, at, json | File CSV đã nhập |
-| `wiki` | key, month, json | Bộ nhớ theo tháng. Khóa `bai:`, `tong:`, `tieng:` là Wikipedia; `chia:` là Chia nhỏ ngách; `goiy:` là Chưa biết làm gì; `muoi:` là 10 video để làm |
+| `wiki` | key, month, json | Bộ nhớ theo tháng. Khóa `bai:`, `tong:`, `tieng:`, `gan:`, `len:` là Wikipedia; `khuyen:` là câu AI trả lời ở Độ bền chủ đề; `chia:` là Chia nhỏ ngách; `goiy:` là Chưa biết làm gì; `muoi:` là 10 video để làm |
 | `setting` | k, v | Các lựa chọn, xem dưới |
 | `talk` | id, json | Cuộc trò chuyện với AI, kiểu `Talk` trong `assistant.ts`: tên, lúc hỏi gần nhất, các lượt hỏi đáp, `keep` là các tệp còn gửi kèm, `pin` là đã ghim, `auto` là tên do AI đặt. Mỗi lượt có câu hỏi, `refs` (mục được nhắc bằng `@`), câu trả lời đang hiện kèm model, số mili giây, ba câu hỏi tiếp; `alts` và `spot` giữ các bản trả lời khác. Lượt nhờ vẽ có thêm `draw` (khổ ảnh, mã các ảnh gốc) và `art` (mã tệp ảnh đã vẽ, số tiền); bản sao lưu chỉ giữ khổ ảnh và số tiền. Không tự xóa |
 | `talk_file` | id, talk, name, kind, mime, data | Ảnh và tệp đã đính kèm. Xóa cuộc trò chuyện thì xóa theo, hoàn tác thì lấy lại đủ. Không vào bản sao lưu vì nặng |
@@ -100,6 +100,7 @@ Bảng `wiki` xóa hết dòng của tháng cũ mỗi khi ghi dòng của tháng
 | `theme` | prefs | `auto`, `light`, `dark` |
 | `background` | prefs | `1` hoặc `0`. Chưa có nghĩa là chưa hỏi người dùng |
 | `dongy` | prefs | Đã đồng ý điều khoản bản nào, lúc nào: `{v, at}`. Chưa có, hoặc `v` nhỏ hơn `TERMS`, thì app hỏi lại. Không vào bản sao lưu: mỗi máy tự đồng ý |
+| `chudetheo` | prefs | Các chủ đề đang theo dõi, kiểu `Watched` trong `topics.ts`. Có trong bản sao lưu |
 | `saoluu` | prefs | `{dir, last, error}` |
 | `noiluu` | prefs | Thư mục lưu file tải về. Rỗng là theo mặc định. Đường dẫn chỉ đúng trên máy này nên không có trong bản sao lưu |
 | `cuaso` | prefs | Chỗ và cỡ cửa sổ, đang phóng to hay không |
@@ -123,7 +124,7 @@ Kiểu `Prefs` trong [`src/core/prefs.ts`](../../src/core/prefs.ts). Đọc luô
 | `fresh` | 10.000 sub, 50.000 view, 12 tháng | Thế nào là kênh mới nhỏ |
 | `start` | `danhcho` | Trang mở đầu |
 | `hidden` | trống | Trang ẩn khỏi menu. Trang mở đầu và Cài đặt không bao giờ bị ẩn |
-| `tell` | mốc, kênh, ngách đều bật; yên tĩnh tắt, 22 đến 7 | Thông báo |
+| `tell` | mốc, kênh, ngách, chủ đề theo dõi đều bật; yên tĩnh tắt, 22 đến 7 | Thông báo |
 | `update` | bật | Tự kiểm tra bản mới |
 | `script` | `doan` | Xem kịch bản theo đoạn văn, hoặc `phut` (theo phút), `song` (song ngữ) |
 | `ai` | `gemini` | AI đã chọn |
@@ -163,7 +164,7 @@ JSON, kiểu `Backup` trong [`src/core/backup.ts`](../../src/core/backup.ts):
   app: "timngach", format: 1, version: "1.26.0", at: <mili giây>,
   real:   { niches, items, alerts, keywords, follows, queue, ideas, scripts, tellings, points, chats } hoặc null,
   sample: { ...như trên } hoặc null,
-  shared: { settings: { filters, danhcho, dich, theme, canhan }, files: [CSV đã nhập], talks: [cuộc trò chuyện] }
+  shared: { settings: { filters, danhcho, dich, theme, canhan, chudetheo }, files: [CSV đã nhập], talks: [cuộc trò chuyện] }
 }
 ```
 
@@ -178,7 +179,7 @@ JSON, kiểu `Gift` trong [`src/core/gift.ts`](../../src/core/gift.ts). Tên fil
 
 ```
 {
-  app: "creator-manager-ngach", format: 1, version: "1.40.1", at: <mili giây>, by: <tên người gửi hoặc rỗng>,
+  app: "creator-manager-ngach", format: 1, version: "1.41.0", at: <mili giây>, by: <tên người gửi hoặc rỗng>,
   niche: { name, tags, query, notes, ideas, ratings, preset, weights },
   items: [["video", <mã>], ["channel", <mã>]],
   ideas: [{ title, notes, refs: [mã video] }]

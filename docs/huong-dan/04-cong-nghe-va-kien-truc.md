@@ -129,7 +129,10 @@ Tất cả nằm trong đối tượng `handlers` ở [`src/main/main.ts`](../..
 | Hoàn tác | `undo` | Nhận mã mà `deleteNiche`, `removeItem`, `deleteIdea` trả về, hoặc trường `undo` của `addItems`, `addIdeas`, `addIdeaRefs`, `editDraft`. Chỉ việc gần nhất còn hoàn tác được |
 | Từ khóa | `keywords`, `addKeyword`, `deleteKeyword`, `imports`, `importCsv`, `setImportSource`, `deleteImport` | |
 | Bộ lọc | `filters`, `saveFilter`, `deleteFilter` | |
-| Wikipedia | `wikiSearch`, `wikiTopic`, `wikiOthers` | |
+| Wikipedia | `wikiSearch`, `wikiTopic`, `wikiOthers`, `wikiRelated`, `wikiDays`, `wikiRising` | Tìm bài, số từng tháng, bài ở tiếng khác, nhánh nhỏ, số từng ngày, chủ đề đang lên. Giao diện tự tính nhận xét và điểm từ số từng tháng |
+| Chủ đề theo dõi | `topics`, `followTopic`, `unfollowTopic` | Hai lệnh sau trả về `{ list, undo }` |
+| | `attachTopic`, `exportTopic` | Ghi kết quả vào ghi chú của ngách, trả về mã hoàn tác; xuất `png`, `pdf`, `xlsx`, `null` là người dùng bấm hủy |
+| | `topicAsk`, `topicAsked` | Nhờ AI một việc (`ketluan`, `nhanh`, `sosanh`, `tieng`, `danglen`, `dinh`, `video`), và đọc câu đã trả lời trong tháng. Mã việc là `adviceKey` trong `advice.ts` |
 | Xuất | `exportRows`, `exportNiches`, `exportPdf`, `exportChannels` | |
 | Gửi, mở ngách | `giftSend`, `giftShow`, `giftPick`, `giftPut` | |
 | Lần đầu, báo lỗi | `agree`, `leave`, `report`, `fault` | |

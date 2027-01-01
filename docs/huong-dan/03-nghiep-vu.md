@@ -257,7 +257,25 @@ Mã: [`src/core/wiki.ts`](../../src/core/wiki.ts). Lượt đọc Wikipedia là 
 
 - Từ dòng 4, số được chia cho tổng lượt đọc của **cả Wikipedia** thứ tiếng đó, để khỏi nhầm "cả Wikipedia giảm" thành "chủ đề giảm".
 - Bài từng đổi tên thì số cũ nằm ở tên cũ. App đọc lịch sử bài để tìm tên cũ (tối đa 2 tên) và cộng vào.
-- Chỉ lấy tới tháng đã trọn. Hai ngày đầu tháng vẫn coi tháng trước là chưa xong.
+- Chỉ lấy tới tháng đã trọn. Hai ngày đầu tháng vẫn coi tháng trước là chưa xong. Wikimedia tính chưa xong tháng vừa qua thì bỏ tháng đó, không coi là không ai đọc.
+
+**Điểm, mùa, đỉnh, ước đoán** nằm ở [`src/core/lasting.ts`](../../src/core/lasting.ts). Chỉ tính trên số Wikipedia, **không bao giờ** trộn số YouTube vào.
+
+| Phần | Cách tính |
+|---|---|
+| Nhu cầu | Theo lượt đọc chủ đề trên mỗi triệu lượt đọc của Wikipedia thứ tiếng đó, chia theo cấp mười lần |
+| Ổn định | Theo mức lệch thường thấy so với đường xu hướng, sau khi bỏ mùa |
+| Xu hướng | 12 tháng qua so với 3 năm trước đó. 50 là đứng yên |
+| Kết luận | Từ nhận xét ở bảng trên và điểm. Đang giảm thì "Nên cân nhắc", chỉ khi còn chừng một nửa hoặc ít hơn mới "Nên tránh" |
+| Mùa | Cần từ 36 tháng. Tháng đông là tháng từ 1,2 lần mức thường ở ít nhất 70% số năm. Nên đăng từ 42 đến 14 ngày trước mùa |
+| Đỉnh | Tháng cao hơn hẳn mức thường quanh nó, sau khi bỏ mùa. Nhiều nhất 6 đỉnh |
+| Ước đoán | Cần từ 48 tháng. Lặp lại mùa và xu hướng cũ. Đoán thử các năm trước để biết thường lệch bao nhiêu rồi ghi ngay dưới biểu đồ |
+| Đường xu hướng | Bỏ tháng vọt rồi trung bình 13 tháng. Ở hai mép mượn số cùng tháng của năm liền kề để mùa vừa qua không làm đường ngóc lên |
+| Gợi ý điểm Độ bền cho ngách | Từ 1 đến 5 theo ổn định và xu hướng. **Chỉ điền khi người dùng tự đánh dấu đồng ý** |
+
+- **Chủ đề đang lên** (`rising.ts`): lấy bảng 1000 bài đọc nhiều nhất tháng, giữ bài gấp từ 1,5 lần cả tháng trước lẫn cùng tháng năm trước. Bỏ trang chính, trang của Wikipedia và trang người lớn. Trước đó bài chưa vào bảng thì ghi "hơn", vì chỉ biết mức thấp nhất.
+- **Nhánh nhỏ:** tìm bài gần nghĩa ở Wikipedia tiếng Anh rồi lấy tên bài ở tiếng đang xem, vì chỗ tìm bài gần nghĩa của các tiếng khác kém hơn hẳn. Có dưới 5 bài thì dùng các bài tiếng Anh và nói rõ.
+- **Chủ đề theo dõi** (`topics.ts`): tối đa 50. App xem lại sau khi mở 40 giây rồi mỗi 3 giờ, chỉ hỏi Wikipedia khi đã sang tháng mới.
 
 ## Kịch bản
 

@@ -154,6 +154,7 @@ Tên, mã và giá nằm **một chỗ duy nhất**: `MODELS` trong [`src/core/m
 | Chia nhỏ ngách | Chủ đề người dùng gõ, các ngách đang mở, tên ngách đã có, tên nước | Số liệu, thẻ, tiêu đề YouTube |
 | Chưa biết làm gì, Ghép ngách | Lựa chọn của người dùng, tên nước, tên chủ đề đã có | như trên |
 | 10 video để làm | Chủ đề, tên nước, tên các ý tưởng đã có và các video đã gợi ý | như trên |
+| Nhờ AI ở Độ bền chủ đề | Tên chủ đề, ngôn ngữ, số của Wikipedia và điểm app đã tính. Gợi ý video thì thêm tên các ý tưởng đã lưu để khỏi trùng | Mọi thứ lấy từ YouTube |
 | Viết kịch bản | Tên video, góc kể, điều muốn nói, giọng, độ dài, tài liệu người dùng dán vào (tối đa 60.000 ký tự), dàn ý, phần cuối của đoạn trước, cách kể của video mẫu | Lời của video mẫu, số liệu, thẻ |
 | Dịch bài đã viết | Tên video và các đoạn chưa dịch, khoảng 6.000 ký tự một lượt | như trên |
 | Phân tích cách kể | Kịch bản của video, kèm mốc phút (tối đa 200.000 ký tự) | Tên video, tên kênh, số liệu |
@@ -230,7 +231,7 @@ Mã: [`src/core/cloud.ts`](../../src/core/cloud.ts). Dùng giọng **Chirp 3 HD*
 ## Google Trends, Wikipedia, GitHub
 
 - **Google Trends:** đọc nguồn RSS công khai theo nước, nhớ 1 giờ trong bộ nhớ. Không có API chính thức, nên đây là nơi dễ hỏng nhất nếu Google đổi trang.
-- **Wikipedia:** gọi lần lượt từng lệnh. Bị báo quá nhanh thì đợi đúng số giây họ yêu cầu, tối đa 90 giây, thử lại 2 lần. Gửi tên app chung chung trong `User-Agent`, không có email. Số được nhớ tới hết tháng.
+- **Wikipedia:** gọi lần lượt từng lệnh. Bị báo quá nhanh thì đợi đúng số giây họ yêu cầu, tối đa 90 giây, thử lại 2 lần. Gửi tên app chung chung trong `User-Agent`, không có email. Số được nhớ tới hết tháng, số từng ngày chỉ nhớ tới khi đóng app. Mỗi lệnh chừng 0,7 giây, nên 12 nhánh mất khoảng 10 giây, mọi ngôn ngữ khoảng 25 giây.
 - **Wikipedia, gợi ý khi gõ:** dùng lệnh `rest.php/v1/search/title`, là lệnh Wikipedia làm ra cho ô tìm gợi ý. Ngừng gõ 0,18 giây mới hỏi, gửi chữ đang gõ và không gửi gì khác. Phần này không xếp hàng chung với Độ bền chủ đề; bị báo quá nhanh thì thôi hỏi cho tới hết số giây họ yêu cầu.
 - **GitHub:** electron-updater đọc `latest.yml` ở trang phát hành mới nhất, tải file cài, đối chiếu mã SHA-512 rồi mới cho cài.
 

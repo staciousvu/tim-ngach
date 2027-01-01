@@ -592,3 +592,16 @@ Người dùng muốn có nút Online với chấm xanh lan tỏa ở thanh tiê
 - Nút báo đúng tình trạng thật: mất mạng thì chấm xám và có lời báo, không để chấm xanh chỉ để trang trí.
 - Bấm vào thì có ích: năm dòng tình trạng, mỗi dòng dẫn tới chỗ sửa.
 - Vòng lan tắt cùng công tắc hiệu ứng trong Cài đặt.
+
+## Bổ sung 1.41.0: Độ bền chủ đề lần hai
+
+Người dùng thấy trang Độ bền chủ đề quá đơn giản: chỉ có một biểu đồ và một câu nhận xét. Chọn làm cả 16 đề xuất.
+
+- **Mở ra thấy kết luận trước, số sau.** Kết luận nói thẳng nên làm hay không và có nút cho việc nên làm tiếp. Chi tiết nằm trong sáu thẻ.
+- **Chưa nhập gì vẫn có việc để bấm:** chủ đề đang lên và chủ đề đang theo dõi.
+- Mọi điểm chỉ tính từ số Wikipedia, là số mở. Không đụng tới quy định cấm tự tạo chỉ số từ dữ liệu YouTube.
+- Một trục đứng cho mọi biểu đồ. Cỡ các chủ đề chênh nhau quá thì so nhịp lên xuống, không vẽ hai trục.
+- Ước đoán luôn là nét đứt, có khoảng dao động, và ghi mức lệch khi đoán thử các năm trước.
+- AI chỉ nói thêm điều con số chưa nói được. Kết luận và điểm do app tính, không có key AI vẫn dùng được đủ.
+- Điểm Độ bền của ngách là phần người dùng tự chấm, nên app chỉ gợi ý và chờ người dùng tự đánh dấu đồng ý.
+- Điều khoản ghi thêm phần gửi cho AI ở trang này nên `TERMS` tăng lên 3, app hỏi đồng ý lại một lần.

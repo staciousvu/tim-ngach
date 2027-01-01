@@ -48,7 +48,10 @@ import { fetchTrends, type Trend } from '../core/trends.ts'
 import { Faults, report, type Scene } from '../core/report.ts'
 import { agreed, TERMS } from '../core/terms.ts'
 import { newer, recent, type Source as Shelf, Updates } from '../core/update.ts'
-import { articleUrl, LANGS, lastMonth, type Month, read, type Title, type Topic, Wiki, yearly } from '../core/wiki.ts'
+import { articleUrl, LANGS, lastMonth, type Month, monthSpan, type Title, type Topic, Wiki } from '../core/wiki.ts'
+import { adviceKey, type Answer, ask, asked, type Job, type Reads, type Which } from '../core/advice.ts'
+import { noteOf, topicToExcel, topicToHtml } from '../core/topicsheet.ts'
+import { cleanWatched, look, MAX_WATCHED, sameTopic, turned, watch, type Watched } from '../core/topics.ts'
 import { clean } from '../core/words.ts'
 import { YouTubeApi, type YouTube } from '../core/youtube.ts'
 import { lang, locale, setLang, tr } from '../core/lang.ts'
@@ -213,7 +216,7 @@ async function pickSaveDir() {
   try { mkdirSync(dir, { recursive: true }); writeFileSync(probe, ''); rmSync(probe) } catch { throw new AppError('other', tr('App không ghi được vào chỗ này. Chọn thư mục hoặc ổ đĩa khác.')) }
   prefs.setSetting('noiluu', dir); return boot()
 }
-const KIND = { xlsx: 'Excel', pdf: 'PDF', txt: 'File chữ', srt: 'File phụ đề', json: 'File ngách' }
+const KIND = { xlsx: 'Excel', pdf: 'PDF', png: 'Ảnh PNG', txt: 'File chữ', srt: 'File phụ đề', json: 'File ngách' }
 async function save(name: string, ext: keyof typeof KIND, make: () => Promise<Uint8Array | string>): Promise<string | null> {
   const r = await dialog.showSaveDialog(win!, { defaultPath: join(ready(saveDir()) ?? app.getPath('documents'), `${safeName(name, 'Ngach')}.${ext}`), filters: [{ name: tr(KIND[ext]), extensions: [ext] }] })
   if (r.canceled || !r.filePath) return null
@@ -279,12 +282,35 @@ async function kept<T>(key: string, get: () => Promise<T>, whole: (v: T) => bool
   const month = lastMonth(Date.now()), hit = prefs.wiki<T>(key, month); if (hit) return hit
   const v = await get(); if (whole(v)) prefs.putWiki(key, month, v); return v
 }
-async function topicReads(t: Topic) {
+async function topicReads(t: Pick<Topic, 'lang' | 'title'> & { about?: string }): Promise<Reads> {
   const lang = String(t?.lang), title = clean(String(t?.title)).slice(0, 300); if (!LANGS.includes(lang) || !title) throw new AppError('input', tr('Chọn một chủ đề trong danh sách.'))
-  const { list, old } = await kept(`bai:${lang}:${title}`, () => wiki.months({ lang, title }, Date.now()), v => v.list.length > 0)
+  const { list, old } = await kept(`bai:${lang}:${title}`, () => wiki.months({ lang, title }, Date.now()), v => v.list.at(-1)?.[0] === lastMonth(Date.now()))
   if (!list.length) throw new AppError('notfound', tr('Wikipedia chưa có số lượt đọc của bài này. Chọn bài khác.'))
-  const total = await kept<Month[]>(`tong:${lang}`, () => wiki.total(lang, Date.now()), v => v.length > 0).catch(() => [])
-  return { topic: { lang, title, about: String(t.about ?? '') }, url: articleUrl({ lang, title }), months: list, old, years: yearly(list), reading: read(list, total) }
+  const total = await kept<Month[]>(`tong:${lang}`, () => wiki.total(lang, Date.now()), v => v.at(-1)?.[0] === lastMonth(Date.now())).catch(() => [])
+  return { topic: { lang, title, about: String(t.about ?? '') }, url: articleUrl({ lang, title }), months: list, total, old }
+}
+/** Lượt đọc từng ngày đã lấy từ lúc mở app. Số ngày đổi mỗi ngày nên không ghi vào máy. */
+const daysRead = new Map<string, Month[]>()
+async function topicDays(t: Topic, from: string, to: string): Promise<Month[]> {
+  const key = [t.lang, t.title, from, to, new Date().toISOString().slice(0, 10)].join('|'), had = daysRead.get(key); if (had) return had
+  const l = await wiki.days({ lang: String(t.lang), title: String(t.title) }, String(from), String(to), Date.now()); daysRead.set(key, l); if (daysRead.size > 40) daysRead.delete(daysRead.keys().next().value!); return l
+}
+const risingOf = (lang: string) => kept(`len:${lang}`, () => wiki.rising(lang, Date.now()), v => v.list.length > 0)
+/** Chủ đề đang theo dõi, dùng chung cho dữ liệu mẫu và dữ liệu thật vì số đều của Wikipedia. */
+const watched = (): Watched[] => { try { return cleanWatched(JSON.parse(prefs.setting('chudetheo') ?? '[]')) } catch { return [] } }
+const setWatched = (l: Watched[]) => { prefs.setSetting('chudetheo', JSON.stringify(cleanWatched(l))); return watched() }
+let looking = false
+/** Mỗi tháng có số mới thì xem lại từng chủ đề đang theo dõi, đổi chiều thì báo. */
+async function checkTopics() {
+  const month = lastMonth(Date.now()), due = watched().filter(w => w.month < month); if (looking || !due.length || !consent()) return
+  looking = true; const notes: Note[] = []
+  try {
+    for (const w of due) {
+      const d = await topicReads(w), next = look(w, d.months, d.total); if (next.month <= w.month) continue
+      setWatched(watched().map(x => sameTopic(x, w) ? next : x)); if (next.kind !== w.kind) notes.push({ title: tr('Chủ đề đổi chiều'), body: turned(next)!, page: 'doben', at: Date.now(), about: 'topic' })
+    }
+  } catch { /* mất mạng hoặc Wikipedia bận thì lần sau xem tiếp */ }
+  finally { looking = false; if (personal().tell.topic) tell(notes); win?.webContents.send('changed', notes.length ? tr`${notes.length} chủ đề bạn theo dõi vừa đổi chiều.` : null) }
 }
 
 // Sao lưu: một file chỉ gồm nội dung người dùng tự làm. Không có key và số liệu YouTube.
@@ -335,6 +361,16 @@ async function pdf(html: string): Promise<Uint8Array> {
   const w = new BrowserWindow({ show: false, webPreferences: { javascript: false, sandbox: true } })
   try { await w.loadFile(tmp); return await w.webContents.printToPDF({ pageSize: 'A4', printBackground: true, margins: { top: .7, bottom: .7, left: .7, right: .7 } }) }
   finally { w.destroy(); rmSync(tmp, { force: true }) }
+}
+/** Chụp cả trang báo cáo thành một ảnh nét gấp đôi, dài bao nhiêu cũng đủ. */
+async function picture(html: string): Promise<Uint8Array> {
+  const tmp = join(dataDir, `bao-cao-${Date.now()}.html`); writeFileSync(tmp, html)
+  const w = new BrowserWindow({ show: false, width: 1100, height: 900, useContentSize: true, webPreferences: { offscreen: true, sandbox: true } })
+  try {
+    await w.loadFile(tmp); const at = w.webContents.debugger; at.attach('1.3')
+    const { cssContentSize: size } = await at.sendCommand('Page.getLayoutMetrics'), shot = await at.sendCommand('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: size.width, height: size.height, scale: 2 } })
+    return Buffer.from(shot.data, 'base64')
+  } finally { w.destroy(); rmSync(tmp, { force: true }) }
 }
 
 function forYouPrefs(): ForYouPrefs {
@@ -618,6 +654,37 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   deleteFilter: (name: string) => { prefs.setSetting('filters', JSON.stringify(rawFilters().filter(x => x.name !== name))); return savedFilters() },
   wikiSearch: (text: string, lang: string) => wiki.search(String(text), String(lang)),
   wikiTopic: topicReads,
+  wikiRelated: (t: Topic) => kept(`gan:${t.lang}:${t.title}`, () => wiki.related({ lang: String(t.lang), title: String(t.title), about: '' }), v => v.list.length > 0),
+  wikiDays: topicDays,
+  wikiRising: (lang: string) => risingOf(String(lang)),
+  /** Chủ đề đang theo dõi. */
+  topics: watched,
+  followTopic: async (t: Topic) => {
+    const had = watched(); if (had.some(w => sameTopic(w, t))) return { list: had, undo: 0 }; if (had.length >= MAX_WATCHED) throw new AppError('input', tr`Theo dõi được tối đa ${MAX_WATCHED} chủ đề. Bỏ bớt một chủ đề rồi thử lại.`)
+    const d = await topicReads(t), w = watch(d.topic, d.months, d.total, Date.now()); return { list: setWatched([w, ...watched()]), undo: undoable(() => setWatched(watched().filter(x => !sameTopic(x, w)))) }
+  },
+  unfollowTopic: (t: Topic) => { const l = watched(), at = l.findIndex(w => sameTopic(w, t)), w = l[at]; return { list: setWatched(l.filter(x => x !== w)), undo: w ? undoable(() => setWatched(watched().toSpliced(at, 0, w))) : 0 } },
+  /** Nhờ AI một việc ở trang Độ bền chủ đề. App tự lấy số của từng chủ đề, giao diện chỉ gửi tên. */
+  topicAsk: (job: Job, w: Which, again: unknown) => {
+    const which: Which = { topics: (Array.isArray(w?.topics) ? w.topics : []).slice(0, 20), ...(w?.month && { month: String(w.month) }), ...(w?.rise && { rise: { lang: String(w.rise.lang) } }) }, id = adviceKey(job, which)
+    return share<Answer>(id, async () => {
+      const topics: Reads[] = []; for (const t of which.topics) topics.push(await topicReads(t.topic))
+      const days = job === 'dinh' && /^\d{4}-\d\d$/.test(which.month ?? '') ? await topicDays(topics[0]!.topic, ...monthSpan(which.month!)).catch(() => []) : []
+      return ask(prefs, asker('gợi ý'), job, { topics, month: which.month, days, own: ctx.store.ideas().map(i => i.title), ...(which.rise && { rise: { lang: which.rise.lang, ...await risingOf(which.rise.lang) } }) }, lastMonth(Date.now()), { again: again === true, show: live(id) })
+    })
+  },
+  /** Câu AI đã trả lời trong tháng, không hỏi lại. going: đang trả lời dở. */
+  topicAsked: (job: Job, w: Which) => ({ answer: asked(prefs, job, w, lastMonth(Date.now())), going: going.has(adviceKey(job, w)) }),
+  /** Ghi kết quả vào ghi chú của ngách. rating: điểm mục Độ bền, chỉ có khi người dùng đồng ý. */
+  attachTopic: async (id: number, t: Topic, rating: number | null) => {
+    const note = noteOf(await topicReads(t)), old = niche(id), notes = old.notes.trim() ? `${old.notes.trimEnd()}\n\n${note}` : note, rate = Number.isInteger(rating) && rating! >= 1 && rating! <= 5
+    ctx.store.saveNiche({ ...old, notes, ...(rate && { ratings: { ...old.ratings, doben: rating! } }), updatedAt: Date.now() })
+    return undoable(() => { const n = niche(id), { doben: _, ...rest } = n.ratings; ctx.store.saveNiche({ ...n, notes: n.notes === notes ? old.notes : n.notes.replace(note, '').trimEnd(), ...(rate && n.ratings.doben === rating && { ratings: old.ratings.doben ? { ...rest, doben: old.ratings.doben } : rest }) }) })
+  },
+  exportTopic: async (t: Topic, kind: 'png' | 'pdf' | 'xlsx') => {
+    const d = await topicReads(t), name = `${d.topic.title} - ${tr('Độ bền chủ đề')}`
+    return kind === 'xlsx' ? save(name, 'xlsx', () => topicToExcel(d)) : kind === 'pdf' ? save(name, 'pdf', () => pdf(topicToHtml(d, Date.now()))) : save(name, 'png', () => picture(topicToHtml(d, Date.now())))
+  },
   wikiOthers: (t: Topic) => kept(`tieng:${t.lang}:${t.title}`, () => wiki.others({ lang: String(t.lang), title: String(t.title), about: String(t.about ?? '') }), () => true),
   backups,
   backupDir: async () => {
@@ -679,7 +746,8 @@ ipcMain.handle('api', async (e, name: string, args: unknown[]) => {
 })
 
 // Thông báo tới trong giờ yên tĩnh được giữ lại, kể cả khi tắt app, hết giờ mới hiện.
-interface Note { title: string; body: string; page: Page; at: number }
+/** about: loại tin, để tắt báo loại nào thì tin đang chờ loại đó cũng thôi. Tin cũ không ghi là tin chạm mốc. */
+interface Note { title: string; body: string; page: Page; at: number; about?: 'goal' | 'topic' }
 const held = (): { notes: Note[]; news: boolean } => { try { return { notes: [], news: false, ...JSON.parse(prefs.setting('chobao') ?? '{}') } } catch { return { notes: [], news: false } } }
 const shown: Notification[] = [] // giữ lại để bấm trong Trung tâm thông báo vẫn mở được app
 function pop(n: Note) {
@@ -689,7 +757,7 @@ function pop(n: Note) {
 function deliver() {
   const h = held(), t = personal().tell; if ((!h.notes.length && !h.news) || isQuiet(t, new Date().getHours())) return
   prefs.setSetting('chobao', '{}')
-  if (t.goal) h.notes.filter(n => Date.now() - n.at < 7 * DAY).forEach(pop)
+  h.notes.filter(n => t[n.about ?? 'goal'] && Date.now() - n.at < 7 * DAY).forEach(pop)
   const u = h.news && !ctx.sample ? ctx.store.unseen() : null, body = u && newsText(u, t)
   if (body) pop({ title: tr('Có video mới'), body, page: t.follow && u.follow ? 'theodoi' : 'luu', at: Date.now() })
 }
@@ -757,7 +825,7 @@ else {
     playerRules()
     prefs = new Store(join(dataDir, 'prefs.db')); room = new Room(prefs); applyTheme(); speak(); nativeTheme.on('updated', () => win?.setTitleBarOverlay(overlay())); noteVersion(); open(); makeTray(); repairAutoStart(); createWindow(process.argv.includes('--hidden') && background() && consent())
     setTimeout(runQueue, 15_000); setInterval(runQueue, 60_000)
-    setTimeout(daily, 15_000); setInterval(daily, 30 * 60_000)
+    setTimeout(daily, 15_000); setInterval(daily, 30 * 60_000); setTimeout(checkTopics, 40_000); setInterval(checkTopics, 3 * 3_600_000)
     setTimeout(deliver, 10_000); setInterval(deliver, 60_000)
     const look = () => { if (personal().update) void updates.due() }; setTimeout(look, 5_000); setInterval(look, 30 * 60_000)
     setTimeout(weekly, 20_000); setInterval(weekly, 30 * 60_000)

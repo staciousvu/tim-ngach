@@ -6,6 +6,7 @@ import { cleanIdea, localDate } from './ideas.ts'
 import { COUNTRIES } from './places.ts'
 import { cleanPrefs } from './prefs.ts'
 import { cleanQuery } from './queue.ts'
+import { cleanWatched } from './topics.ts'
 import { CHECKLIST, PRESETS, STATUS } from './review.ts'
 import { type Chat, cleanChats, cleanPoints, type Point } from './digest.ts'
 import { cleanLines, type Script } from './script.ts'
@@ -21,7 +22,7 @@ export interface Shared { settings: Record<string, string>; files: { name: strin
 /** real: phần làm với key thật. sample: phần làm trong bản mẫu. null: máy chưa có phần đó. */
 export interface Backup { app: 'timngach'; format: 1; version: string; at: number; real: Own | null; sample: Own | null; shared: Shared }
 /** Các lựa chọn được đem theo. Chạy nền và thư mục sao lưu là chuyện riêng của từng máy nên không đem theo. */
-const CARRY = ['filters', 'danhcho', 'dich', 'theme', 'canhan']
+const CARRY = ['filters', 'danhcho', 'dich', 'theme', 'canhan', 'chudetheo']
 
 export const own = (s: Store): Own => ({
   niches: s.niches(), items: s.links(), alerts: s.allAlerts().map(({ id: _, ...a }) => a), keywords: s.keywords().map(({ id: _, ...k }) => k).reverse(),
@@ -33,7 +34,7 @@ export function pack(real: Store | null, sample: Store | null, prefs: Store, ver
   return { app: 'timngach', format: 1, version, at, real: real && own(real), sample: sample && own(sample), shared: { settings, files: prefs.rawImports(), talks: cleanTalks(prefs.talks()) } }
 }
 /** Chưa có gì của người dùng thì không tự sao lưu, để không đẩy mất các bản cũ còn dữ liệu. */
-export const worthSaving = (b: Backup) => !empty(b.real) || !empty(b.sample) || b.shared.files.length > 0 || !!b.shared.settings.filters || !!b.shared.talks?.length
+export const worthSaving = (b: Backup) => !empty(b.real) || !empty(b.sample) || b.shared.files.length > 0 || !!b.shared.settings.filters || !!b.shared.settings.chudetheo || !!b.shared.talks?.length
 
 const bad = () => new AppError('input', tr('File này không phải bản sao lưu của Creator Manager, hoặc đã bị hỏng.'))
 export const list = (v: unknown): any[] => Array.isArray(v) ? v : [], when = (v: unknown) => typeof v === 'number' && v > 0 ? v : 0
@@ -69,6 +70,7 @@ function cleanSettings(s: any): Record<string, string> {
   const d = json('dich'); if (d && typeof d === 'object' && !Array.isArray(d)) o.dich = JSON.stringify(Object.fromEntries(Object.entries(d).filter(([, v]) => v && typeof v === 'object').map(([k, v]) => [k, Object.fromEntries(Object.entries(v as object).filter(([, t]) => typeof t === 'string' && t))])))
   if (['auto', 'light', 'dark'].includes(s?.theme)) o.theme = s.theme
   const c = json('canhan'); if (c && typeof c === 'object') o.canhan = JSON.stringify(cleanPrefs(c))
+  const w = cleanWatched(json('chudetheo')); if (w.length) o.chudetheo = JSON.stringify(w)
   return o
 }
 /** Đọc file sao lưu, bỏ phần không hợp lệ. File có thể bị sửa tay hoặc hỏng một phần. */

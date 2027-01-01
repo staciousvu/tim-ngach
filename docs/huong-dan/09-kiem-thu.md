@@ -78,6 +78,8 @@ node --test --test-name-pattern="danh sách chờ" "tests/*.test.ts"
 | `attach.test.ts` | Loại tệp, cỡ tệp, khuôn gửi của từng AI, model nào khóa, đề xuất model nào |
 | `spark.test.ts`, `split.test.ts`, `pitch.test.ts` | Gợi ý chủ đề, chia nhỏ ngách, 10 video |
 | `health.test.ts` | Tình trạng app: mạng, key, key đang nghỉ, danh sách chờ, bản mới; dòng bản quyền |
+| `lasting.test.ts` | Độ bền chủ đề: kết luận, điểm, mùa, đỉnh, ước đoán, đường xu hướng |
+| `topics.test.ts` | Nhánh nhỏ, số từng ngày, chủ đề đang lên, theo dõi và đổi chiều, nhờ AI, báo cáo, sao lưu |
 | `hints.test.ts` | Gợi ý khi gõ: khớp chữ, thứ tự, giới hạn, gõ sai chính tả, Wikipedia hỏng thì im lặng |
 | `draft.test.ts`, `write.test.ts` | Bài đang viết, chỗ cần kiểm tra, lời dặn AI, dịch, phân tích cách kể |
 | `gift.test.ts` | Gửi và mở ngách: có gì, không có gì trong file, file hỏng, hoàn tác, không lẫn với bản sao lưu |
@@ -119,6 +121,7 @@ Chỉ chạy một phần:
 | `--go-tu` | Gợi ý khi gõ ở ô Từ khóa: chuột, bàn phím, gõ sai, mất mạng, cửa sổ nhỏ, nền tối | `e2e-go-tu.mjs` |
 | `--ket-qua` | Ô tìm thu gọn, bộ lọc và tên cột đứng yên, Đã lưu, Đã xem, Tìm gần đây, khung chờ | `e2e-ketqua.mjs` |
 | `--chon` | Chọn nhiều video, kênh; Hoàn tác khi bỏ mẫu, xóa ngách, xóa ý tưởng. Phần nào hỏng vẫn chạy tiếp phần sau rồi báo gộp | `e2e-chon.mjs` |
+| `--do-ben` | Độ bền chủ đề với Wikipedia và AI giả: trang đầu, kết luận, sáu thẻ, đỉnh, nhờ AI, theo dõi, gắn ngách, xuất ảnh PDF Excel, cửa sổ nhỏ, nền tối | `e2e-do-ben.mjs` |
 | `--online` | Nút Online, bảng tình trạng, lúc mất mạng, dòng bản quyền ở ba cỡ cửa sổ | `e2e-online.mjs` |
 | `--menu` | Menu trái ở ba cỡ cửa sổ, từ khóa đang lên hai cột, thẻ video cao bằng nhau, trang Soi kênh lúc chưa soi, Ctrl+K, Ctrl+F | `e2e-menu.mjs` |
 | `--chat` | Chat với AI: tạo ảnh và sửa ảnh, hỏi, dừng, sửa, hai cuộc cùng lúc, đổi model, đính kèm, hết lượt, câu hỏi tiếp, trả lời bằng model khác, sửa câu cũ, gõ `/` và `@`, lưu vào app, ghim, tìm, đổi tên, xóa, nút Hỏi AI, Về bạn, cửa sổ nhỏ và lớn, nền tối. Phần nào hỏng vẫn chạy tiếp phần sau rồi báo gộp | `e2e-chat.mjs` |

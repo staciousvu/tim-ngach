@@ -103,6 +103,7 @@ function Telling() {
       <Toggle icon="co" title={tr('Video hoặc kênh chạm mốc bạn đặt')} on={t.goal} set={goal => set({ goal })} />
       <Toggle icon="theodoi" title={tr('Kênh theo dõi có video mới')} on={t.follow} set={follow => set({ follow })} />
       <Toggle icon="refresh" title={tr('Ngách tự quét có video mới xuất hiện')} on={t.niche} set={niche => set({ niche })} />
+      <Toggle icon="doben" title={tr('Chủ đề theo dõi đổi chiều')} note={tr('Ví dụ đang đều thì tăng hẳn, hoặc đang tăng thì giảm. App xem lại khi Wikipedia có số tháng mới.')} on={t.topic} set={topic => set({ topic })} />
       <p className="muted">{tr('App kiểm tra mỗi ngày một lần, khi đang mở hoặc chạy nền. Lúc bạn đang dùng app thì tin có video mới hiện ngay trong app. Tắt báo thì nhãn Mới và con số trong menu vẫn còn.')}</p>
       {!app.boot.background && <Background />}
       <Row icon="info" title={tr('Thử xem thông báo có hiện không')} note={tr('Nếu không thấy, mở Cài đặt của Windows, vào Hệ thống, Thông báo và bật cho Creator Manager.')}><button onClick={() => app.run(async () => { await call('tryNotice'); app.toast(tr('Đã gửi một thông báo thử.')) })}><Icon n="bao" />{tr('Gửi thử một thông báo')}</button></Row></section>

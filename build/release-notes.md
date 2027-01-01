@@ -2,6 +2,18 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.41.0
+- Trang Độ bền chủ đề làm mới: mở ra là thấy nên làm hay không, thẻ điểm, và nút cho việc nên làm tiếp. Chưa nghĩ ra chủ đề thì bấm một chủ đề đang lên ở Wikipedia.
+- Biểu đồ chọn được khoảng thời gian, chồng các năm, xem đường xu hướng và ước đoán 12 tháng tới. Bấm vào chỗ tăng vọt để xem chuyện gì đã xảy ra.
+- Thêm các thẻ Mùa trong năm, Nhánh nhỏ, So sánh tới 5 chủ đề, Ngôn ngữ và Ý tưởng video do AI gợi ý theo mùa.
+- Theo dõi chủ đề để được báo khi nó đổi chiều, gắn kết quả vào ngách, xuất báo cáo ảnh, PDF hoặc Excel.
+- Điều khoản ghi thêm phần gửi cho AI ở trang này, nên app hỏi bạn đồng ý lại một lần.
+* Topic longevity is rebuilt: it opens with a clear verdict, a scorecard and buttons for what to do next. No topic in mind? Pick one that is rising on Wikipedia.
+* The chart has time ranges, year-over-year overlay, a trend line and a 12-month estimate. Click a spike to see what happened.
+* New tabs: season calendar, subtopics, compare up to 5 topics, languages, and AI video ideas timed to the season.
+* Follow a topic to hear when it changes direction, attach the result to a niche, and export a report as an image, PDF or Excel.
+* The terms now list what this page sends to AI, so the app asks you to agree once more.
+
 ## 1.40.1
 - Nút Online trên thanh tiêu đề, chấm xanh lan tỏa khi có mạng. Mất mạng thì app báo ngay.
 - Bấm vào nút Online để xem tình trạng app: mạng, key YouTube, AI đang dùng, danh sách chờ, phiên bản. Bấm một dòng để tới đúng chỗ sửa.
