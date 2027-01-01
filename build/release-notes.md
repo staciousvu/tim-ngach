@@ -2,6 +2,14 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.37.0
+- Nghe bản dịch: video dừng lại, giọng AI đọc bản dịch thành tiếng, câu đang đọc sáng lên. Cần key Gemini.
+- Nhiều nhân vật thì nhiều giọng, hợp nam nữ. Có 30 giọng để chọn, nghe thử được, đổi được tốc độ.
+- Nút Lồng tiếng cạnh video, chỉ chỗ bật tiếng lồng có sẵn của YouTube.
+* Listen to the translation: the video pauses, an AI voice reads it aloud and the line being read lights up. Needs a Gemini key.
+* Several characters get several voices, matched to male or female. Pick from 30 voices, try them first, and change the speed.
+* A Dubbing button next to the video shows where to turn on YouTube's own dubbed audio.
+
 ## 1.36.0
 - Sửa các nút ở Tìm ngách bị đè lên hàng ô lọc, và vài nút bị rớt dòng khi cửa sổ nhỏ.
 - Chat với AI trả lời mọi chủ đề, không chỉ chuyện làm kênh. Câu hỏi ngoài chuyện làm kênh thì app không gửi kèm danh sách ngách và ý tưởng của bạn.

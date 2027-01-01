@@ -1,4 +1,4 @@
-// Chạy app thật bằng dữ liệu mẫu trong thư mục tạm. node tests/e2e.mjs [đường dẫn .exe] [--kich-ban, --giao-dien, --chia-nho, --goi-y, --go-tu, --lay-kich-ban, --key, --viet, --cai-dat, --hieu-ung, --ngon-ngu, --tai-ve, --meo, --ket-qua, --chon, --chat, --chao hoặc --menu: chỉ chạy phần đó] 
+// Chạy app thật bằng dữ liệu mẫu trong thư mục tạm. node tests/e2e.mjs [đường dẫn .exe] [--kich-ban, --giao-dien, --chia-nho, --goi-y, --go-tu, --lay-kich-ban, --nghe, --key, --viet, --cai-dat, --hieu-ung, --ngon-ngu, --tai-ve, --meo, --ket-qua, --chon, --chat, --chao hoặc --menu: chỉ chạy phần đó] 
 import { _electron } from 'playwright-core'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -23,6 +23,7 @@ import { around } from './e2e-menu.mjs'
 import { typing } from './e2e-go-tu.mjs'
 import { fetching } from './e2e-lay-kich-ban.mjs'
 import { spareKeys } from './e2e-key.mjs'
+import { listening } from './e2e-nghe.mjs'
 import { chatting } from './e2e-chat.mjs'
 import { enter } from './e2e-vao.mjs'
 import { helping } from './e2e-meo.mjs'
@@ -59,6 +60,7 @@ if (process.argv.includes('--meo')) { p.setDefaultTimeout(8_000); await helping(
 if (process.argv.includes('--goi-y')) { await sparking({ app, p, shot, nav }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần gợi ý chủ đề đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--go-tu')) { await typing({ app, p, shot, nav }).catch(async e => { await p.screenshot({ path: join(out, 'loi.png') }); await app.close(); throw e }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần gợi ý khi gõ từ khóa đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--lay-kich-ban')) { await fetching({ app, p, data, shot, nav }).catch(async e => { await p.screenshot({ path: join(out, 'loi.png') }); await app.close(); throw e }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần lấy kịch bản đạt. Ảnh:', out); process.exit(0) }
+if (process.argv.includes('--nghe')) { p.setDefaultTimeout(8_000); await listening({ app, p, data, shot, nav, cfg }).catch(async e => { await p.screenshot({ path: join(out, 'loi.png') }); await app.close(); throw e }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần lồng tiếng và giọng đọc đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--key')) { p.setDefaultTimeout(15_000); await spareKeys({ app, p, data, shot, nav, cfg }).catch(async e => { await p.screenshot({ path: join(out, 'loi.png') }); await app.close(); throw e }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần key dự phòng đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--chat')) { p.setDefaultTimeout(8_000); await chatting({ app, p, shot, nav, cfg, out }).catch(async e => { await p.screenshot({ path: join(out, 'loi.png') }); await app.close(); throw e }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần Chat với AI đạt. Ảnh:', out); process.exit(0) }
 if (process.argv.includes('--hieu-ung')) { await motion({ app, p, shot, nav, cfg }); await cleanShortcuts(app, false); await app.close(); assert.deepEqual(errs, []); console.log('Phần hiệu ứng đạt. Ảnh:', out); process.exit(0) }

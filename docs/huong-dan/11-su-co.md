@@ -64,6 +64,9 @@ Xem lời báo lỗi trong Cài đặt, Dữ liệu. Thường do thư mục đ�
 | "Cả … key Gemini đều chưa dùng được" | Mọi key của AI đó đều hết lượt, hết tiền hoặc bị từ chối | Mở Cài đặt, API key để xem từng key bị gì. Key cùng một dự án thì hết lượt cùng lúc |
 | "Gemini không đọc được video này" | Video riêng tư, không công khai, hoặc Google đổi cách gọi | Thử một video công khai khác. Mọi video đều hỏng thì xem [file 6](06-ai-va-dich-vu-ngoai.md#gemini-lấy-kịch-bản) |
 | "Gemini không chép đoạn này" | Google từ chối đoạn đó | Dán phần đó bằng tay nếu cần |
+| "Gemini không đọc được đoạn này" | Google từ chối đoạn đó, hoặc trả về rỗng | Bấm **Thử lại**, hoặc bấm sang đoạn sau |
+| Nghe bản dịch thì hai người bị lẫn giọng | AI đoán ai nói dựa vào chữ | Bấm hình micro, **Chia lại nhân vật**, hoặc tắt **Mỗi nhân vật một giọng** |
+| Đang nghe thì giọng AI tự tắt | Video vừa được phát | Đúng thiết kế. Bấm **Nghe bản dịch** để nghe tiếp |
 | Mốc phút lệch vài giây | Giây từng câu là ước theo độ dài chữ | Đúng thiết kế |
 | "Tài khoản OpenAI chưa có tiền…" | Gói ChatGPT Plus không gồm tiền dùng API | Nạp ở trang Billing của OpenAI |
 | "Key này chưa dùng được …" | Tài khoản chưa được mở model đó, hoặc hãng đã đổi tên model | Chọn model khác ở Cài đặt, API key. Mọi model đều vậy thì [sửa danh sách model](12-cong-thuc-sua-app.md#đổi-model-hoặc-giá-của-ai) |

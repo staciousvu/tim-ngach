@@ -12,7 +12,7 @@ import { channelsToExcel, nichesToExcel, nicheToHtml, rowsToExcel } from '../cor
 import { type ChannelRow, type Filter, openFilter, packFilter, type StoredFilter } from '../core/filters.ts'
 import { change, type Change, cleanDraft, type Draft, fresh, loses, nextId, stale } from '../core/draft.ts'
 import { cleanIdea, stamp } from '../core/ideas.ts'
-import { askGemini, checkGemini, pullNext } from '../core/gemini.ts'
+import { askGemini, checkGemini, pullNext, speakGemini } from '../core/gemini.ts'
 import { type Gift, inside, open as openGift, type Parts, put, wrap } from '../core/gift.ts'
 import { GUIDES, readGuide, type Section } from '../core/guide.ts'
 import { Spares } from '../core/spare.ts'
@@ -26,6 +26,7 @@ import { type Ask, cleanAsk, type Spark, sparked, sparkId, sparkNext, type Way }
 import { type Pitch, pitched, pitchId, pitchNext } from '../core/pitch.ts'
 import { type Branch, splitId, splitNext } from '../core/split.ts'
 import { tellingOf } from '../core/telling.ts'
+import { castOf, cleanCast, voiceModel, VOICES } from '../core/voice.ts'
 import { type How, translateDraft, writeOpenings, writeOutline, writePart } from '../core/write.ts'
 import { APP_REFERER, isVideoId, PLAYER } from '../core/player.ts'
 import { refresh, runDaily } from '../core/monitor.ts'
@@ -485,6 +486,15 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
     const p = pulling.get(v) ?? spares.use('gemini', model, keys, (key, wait) => pullNext(store, key, v, store.video(v)?.durationSec ?? 0, http, { model, wait, tell: lines => win?.webContents.send('script', v, lines) })).finally(() => pulling.delete(v)); pulling.set(v, p); return p
   },
   translateScript: (id: string, into: unknown) => { const ai = helper('dịch'), v = videoId(id), to = TONGUES.find(t => t === into) ?? lang(), k = `${v}:${to}`, p = turning.get(k) ?? translateNext(ctx.store, ai, v, http, live(`dich:${k}`), to).finally(() => turning.delete(k)); turning.set(k, p); return p },
+  cast: (id: string) => ctx.store.cast(videoId(id)),
+  /** Ai nói câu nào, do AI đang chọn xem từ kịch bản. */
+  findCast: (id: string, again: unknown) => { const v = videoId(id), had = ctx.store.cast(v); return had && again !== true ? had : share(`vai:${v}`, async () => { const store = ctx.store, c = await castOf(asker('chia nhân vật'), store.script(v)?.lines ?? [], live(`vai:${v}`)); if (store === ctx.store && store.script(v)) store.putCast(v, c); return c }) },
+  saveCast: (id: string, x: unknown) => { const v = videoId(id), c = cleanCast(x, ctx.store.script(v)?.lines.length ?? 0); if (!c) throw new AppError('input', tr('Kịch bản vừa đổi. Tắt giọng đọc rồi bật lại.')); ctx.store.putCast(v, c) },
+  /** Đọc một đoạn thành tiếng. Chỉ Gemini có giọng đọc dùng được trong app, nên việc này luôn dùng key Gemini dù bạn chọn AI nào cho các việc khác. */
+  sayAloud: (text: string, voice: string, model: string): Promise<Uint8Array> => {
+    const said = String(text).trim().slice(0, 5000), m = voiceModel(String(model)), keys = keysOf('gemini'); if (!said || !VOICES.some(x => x.id === voice)) throw new AppError('input', tr('Không có gì để đọc.')); if (!keys.length) throw new AppError('key', tr('Chưa có API key Gemini. Thêm key trong Cài đặt.'))
+    return spares.use('gemini', m.id, keys, (key, wait) => speakGemini(key, said, voice, m.id, http, wait))
+  },
   /** Chia nhỏ một chủ đề. Đang hỏi dở thì đợi chung, để đóng rồi mở lại hộp không hỏi hai lần. */
   split: (path: unknown, country: string, more: boolean) => {
     const where = COUNTRIES.some(c => c.code === country) ? country : ANY, id = splitId(path, where, more === true)

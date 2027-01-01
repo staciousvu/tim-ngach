@@ -7,7 +7,10 @@ export const APP_REFERER = 'https://vn.timngach.app/'
 export const isVideoId = (s: string) => /^[\w-]{11}$/.test(s)
 export const playerUrl = (id: string, from = 0) => `${PLAYER}/embed/${id}?` + new URLSearchParams({ enablejsapi: '1', autoplay: '1', rel: '0', playsinline: '1', hl: lang(), cc_lang_pref: lang(), ...(from >= 1 && { start: String(Math.floor(from)) }) })
 
-export const PLAYING = 1
+export const PLAYING = 1, PAUSED = 2
+const ENDED = 0
+/** App vừa bảo dừng: tới lúc nào thì lời báo "đang phát" vẫn là do trình phát tự chạy, chưa phải người xem bấm. Video còn đang tải thì chờ lâu hơn, vì tải xong nó mới tự chạy. */
+export const hushedUntil = (state: number, now: number) => state === PAUSED || state === ENDED ? 0 : now + (state === PLAYING ? 1500 : 8000)
 export interface Heard { time?: number; state?: number; video?: string; error?: number }
 /** Đọc một lời báo của trình phát. null: không phải lời của trình phát. */
 export function hear(data: unknown): Heard | null {

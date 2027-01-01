@@ -79,6 +79,9 @@ Bài chạy app thật còn báo lỗi khi menu hay trang nào **tràn ngang**.
 
 - **Đang tải** thì dùng `Waiting` với kiểu gần giống nội dung sắp hiện (`luoi`, `bang`, `kenh`, `doi`, `dong`), luôn kèm một câu chữ. Khung chờ là `div`, không phải `li` hay `tr`, để bài thử và trình đọc màn hình không nhầm với dữ liệu thật.
 - **Chờ AI trong hộp Kịch bản và trang Chat với AI** thì dùng `Doing`: `done` là các bước đã xong, `now` là bước đang làm, `at` và `total` để tính còn bao lâu. Chỉ ghi bước có thật, lấy từ dữ liệu AI đang trả về, không bịa bước cho đông.
+- **Hộp thoại mở từ khung xem video** thì đưa ra ngoài bằng `createPortal` để không dính kiểu chữ trắng của khung đó, và giấu trình phát trong lúc hộp mở, như `Voices.tsx`.
+- **Màu trong kịch bản:** cùng một khối kịch bản nằm ở khung xem video (luôn nền tối) và ở hộp Kịch bản (theo nền sáng hay tối). Câu đang đọc và lúc rê chuột dùng `var(--now,var(--tint))` và `var(--near,var(--sel))`; chỉ `.viewer` đặt hai biến đó. Không viết màu cứng vào `.essay`, `.script`, có bài thử canh.
+- **Hộp dài hơn cửa sổ** thì hàng nút đứng yên ở đáy, như hộp chọn giọng. Phần thân phải là `flex` cột, vì trong `grid` thì `position:sticky` không bám được.
 - **Nút lưu** ở danh sách video, kênh luôn dùng `SaveButton`, đừng tự viết nút Lưu mới: nó tự đổi thành Đã lưu. Mở video ở trình duyệt thì gọi `app.web` để được ghi là đã xem.
 - **Đã xem** làm mờ ảnh và tiêu đề, nhưng chữ vẫn phải đạt độ tương phản 4,5 và luôn có nhãn chữ đi kèm.
 - **Đứng yên khi cuộn:** bọc bộ lọc trong `Hold`, bảng trong `Sheet`. `Hold` đo chiều cao của mình và đặt vào biến `--hold`; tên cột nằm ngay dưới đó. `Hold` chỉ bám khi cao dưới một phần ba vùng nội dung; `Sheet` chỉ cho tên cột bám khi bảng vừa bề ngang (`data-fit`), vì bảng phải cuộn ngang thì trình duyệt không cho tên cột bám theo trang.

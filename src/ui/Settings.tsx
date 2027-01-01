@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 import type { Summary } from '../core/backup.ts'
 import { DEFAULT_MODEL, modelOf, MODELS } from '../core/models.ts'
 import { type Ai, AI_NAME, AIS, DEFAULTS, freshText, HOURS, type Me, MONTHS, type NewChannel, NOBODY, type Page, type Prefs, type Tell } from '../core/prefs.ts'
+import { speakerName } from '../core/voice.ts'
 import { Options } from './Options.tsx'
 import { Version } from './Update.tsx'
 import { type Boot, call, date, dateTime, Dialog, fmt, Icon, type KeyKind, type KeyState, Link, NAV, Num, PARTS, type SettingsPart, useAi, useApp } from './lib.tsx'
@@ -144,7 +145,7 @@ function Keys({ need }: { need: KeyKind | null }) {
         about={<p>{tr`Anthropic tính phí theo lượt dùng; ${modelOf('claude', p.models.claude).name} giá $${modelOf('claude', p.models.claude).sent} mỗi triệu token gửi đi và $${modelOf('claude', p.models.claude).back} mỗi triệu token trả về (tháng 12/2026), và cần lưu dữ liệu 30 ngày phía Anthropic. App chỉ gửi từ khóa, tên nước, những gì bạn chọn trong hộp, câu cần dịch, hoặc ghi chú bạn đã xem trước khi xin góp ý.`}</p>} /></section></>
 }
 const KEYS: Record<KeyKind, string> = { youtube: 'API key YouTube', gemini: 'API key Gemini', chatgpt: 'API key ChatGPT', claude: 'API key Claude' }
-const restText = ({ why, until, model }: NonNullable<KeyState['rest']>, ai: Ai) => why === 'ngay' ? tr`Hết lượt hôm nay với ${modelOf(ai, model).name}. Dùng lại từ ${dateTime(until)}.` : why === 'phut' ? tr('Hỏi quá nhanh, đang nghỉ khoảng một phút.') : why === 'tien' ? tr('Hết tiền hoặc chưa bật thanh toán.') : why === 'model' ? tr`Chưa dùng được ${modelOf(ai, model).name}.` : tr('Bị từ chối. Kiểm tra lại key này trên trang lấy key.')
+const restText = ({ why, until, model }: NonNullable<KeyState['rest']>, ai: Ai) => why === 'ngay' ? tr`Hết lượt hôm nay với ${speakerName(model) ?? modelOf(ai, model).name}. Dùng lại từ ${dateTime(until)}.` : why === 'phut' ? tr('Hỏi quá nhanh, đang nghỉ khoảng một phút.') : why === 'tien' ? tr('Hết tiền hoặc chưa bật thanh toán.') : why === 'model' ? tr`Chưa dùng được ${speakerName(model) ?? modelOf(ai, model).name}.` : tr('Bị từ chối. Kiểm tra lại key này trên trang lấy key.')
 /** Các key của một AI, theo thứ tự app sẽ dùng, và ô thêm key dự phòng. */
 function Ring({ ai, busy, page, more, form, onDrop }: { ai: Ai; busy: boolean; page: string; more: string; form: ReactNode; onDrop(at: number): void }) {
   const keys = useApp().boot.keys[ai], live = keys.findIndex(k => !k.rest), name = (i: number) => i ? tr`Key dự phòng ${i}` : tr('Key chính')

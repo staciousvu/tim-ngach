@@ -1,14 +1,15 @@
 import { type RefObject, useEffect, useRef, useState } from 'react'
-import { hear, isVideoId, PLAYER, playerFault, playerUrl, PLAYING } from '../core/player.ts'
+import { hear, hushedUntil, isVideoId, PLAYER, playerFault, playerUrl, PLAYING } from '../core/player.ts'
 import { useVisible } from './lib.tsx'
 import { tr } from '../core/lang.ts'
 
-export interface Remote { toggle(): void; seek(s: number): void }
+export interface Remote { toggle(): void; seek(s: number): void; pause(): void }
 export interface Fault { text: string; retry?: boolean }
-/** Trình phát chính thức của YouTube. onTime: giây đang xem của đúng video này. hide: khung đang được giấu đi để đọc kịch bản. Không đặt gì đè lên khung này. */
-export function Player({ id, title, from, hide, remote, onTime, onFault }: { id: string; title: string; from: number; hide: boolean; remote: RefObject<Remote | null>; onTime(s: number): void; onFault(f: Fault | null): void }) {
-  const box = useRef<HTMLIFrameElement>(null), state = useRef(-1), other = useRef(false), seen = useVisible(), hidden = useRef(hide), resume = useRef(false), [src] = useState(() => playerUrl(id, from)), real = isVideoId(id)
+/** Trình phát chính thức của YouTube. onTime: giây đang xem của đúng video này. hide: khung đang được giấu đi để đọc kịch bản. onPlay: video vừa bắt đầu phát. Không đặt gì đè lên khung này. */
+export function Player({ id, title, from, hide, remote, onTime, onPlay, onFault }: { id: string; title: string; from: number; hide: boolean; remote: RefObject<Remote | null>; onTime(s: number): void; onPlay(): void; onFault(f: Fault | null): void }) {
+  const box = useRef<HTMLIFrameElement>(null), state = useRef(-1), other = useRef(false), seen = useVisible(), hidden = useRef(hide), resume = useRef(false), hushed = useRef(0), play = useRef(onPlay), [src] = useState(() => playerUrl(id, from)), real = isVideoId(id)
   const post = (m: object) => box.current?.contentWindow?.postMessage(JSON.stringify({ id: 1, channel: 'widget', ...m }), PLAYER), tell = (func: string, ...args: unknown[]) => post({ event: 'command', func, args })
+  play.current = onPlay
   useEffect(() => {
     onFault(null); if (!real) return
     // Trình phát chỉ bắt đầu báo sau khi được chào, nên chào lại đều đặn cho tới khi nó đáp.
@@ -18,12 +19,12 @@ export function Player({ id, title, from, hide, remote, onTime, onFault }: { id:
       const h = hear(e.data); if (!h) return
       if (!met) { met = true; clearInterval(hello); clearTimeout(late); onFault(null); tell('addEventListener', 'onError') }
       if (h.error !== undefined) onFault({ text: playerFault(h.error) })
-      if (h.state !== undefined) { state.current = h.state; if (h.state === PLAYING && hidden.current) tell('pauseVideo') }
+      if (h.state !== undefined) { const began = h.state === PLAYING && state.current !== PLAYING; state.current = h.state; if (h.state === PLAYING && (hidden.current || began && Date.now() < hushed.current)) tell('pauseVideo'); else if (began) play.current() } // vừa bảo dừng mà còn báo phát là trình phát tự chạy, không phải người xem bấm
       if (h.video) other.current = h.video !== id
       if (!other.current && h.time !== undefined) onTime(h.time) // trình phát có thể tự nhảy sang video khác
     }
     window.addEventListener('message', listen)
-    remote.current = { toggle: () => tell(state.current === PLAYING ? 'pauseVideo' : 'playVideo'), seek: s => { tell('seekTo', s, true); tell('playVideo') } }
+    remote.current = { toggle: () => tell(state.current === PLAYING ? 'pauseVideo' : 'playVideo'), seek: s => { tell('seekTo', s, true); tell('playVideo') }, pause: () => { resume.current = false; hushed.current = Math.max(hushed.current, hushedUntil(state.current, Date.now())); tell('pauseVideo') } }
     return () => { clearInterval(hello); clearTimeout(late); window.removeEventListener('message', listen); remote.current = null }
   }, [])
   // YouTube không cho phát khi người xem không nhìn thấy trình phát, nên thu nhỏ hay che kín app thì dừng lại.

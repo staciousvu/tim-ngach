@@ -7,7 +7,7 @@ Dành cho người dùng app. Tên nút viết đúng như trên màn hình ti�
 - Khám phá: [Dành cho bạn](#dành-cho-bạn), [Tìm ngách](#tìm-ngách), [Danh sách chờ](#danh-sách-chờ), [Từ khóa](#từ-khóa), [Độ bền chủ đề](#độ-bền-chủ-đề), [So nước](#so-nước), [Soi kênh](#soi-kênh), [Kênh theo dõi](#kênh-theo-dõi), [Tìm trong kho](#tìm-trong-kho)
 - Quản lý: [Ngách đã lưu](#ngách-đã-lưu), [Ý tưởng video](#ý-tưởng-video), [Viết kịch bản](#viết-kịch-bản), [Thử ảnh bìa](#thử-ảnh-bìa)
 - Trợ lý: [Chat với AI](#chat-với-ai)
-- Hộp và khung dùng chung: [bảng kết quả](#bảng-kết-quả-và-bộ-lọc), [dấu ba chấm](#dấu-ba-chấm-cạnh-mỗi-video), [xem ảnh bìa và video](#xem-ảnh-bìa-và-video), [kịch bản](#kịch-bản), [Video tương tự](#video-tương-tự), [bình luận](#đọc-bình-luận), [Chia nhỏ ngách](#chia-nhỏ-ngách), [Chưa biết làm gì](#chưa-biết-làm-gì-và-ghép-ngách), [10 video để làm](#10-video-để-làm)
+- Hộp và khung dùng chung: [bảng kết quả](#bảng-kết-quả-và-bộ-lọc), [dấu ba chấm](#dấu-ba-chấm-cạnh-mỗi-video), [xem ảnh bìa và video](#xem-ảnh-bìa-và-video), [kịch bản](#kịch-bản), [lồng tiếng](#lồng-tiếng-và-giọng-ai-đọc), [Video tương tự](#video-tương-tự), [bình luận](#đọc-bình-luận), [Chia nhỏ ngách](#chia-nhỏ-ngách), [Chưa biết làm gì](#chưa-biết-làm-gì-và-ghép-ngách), [10 video để làm](#10-video-để-làm)
 - Dùng cùng người khác: [Gửi ngách cho người khác](#gửi-ngách-cho-người-khác), [Báo lỗi hoặc góp ý](#báo-lỗi-hoặc-góp-ý)
 - Tìm nhanh và hỏi: [Mèo hỗ trợ](#mèo-hỗ-trợ), [Đi nhanh](#đi-nhanh), [Phím tắt](#phím-tắt)
 
@@ -236,7 +236,7 @@ Rê chuột lên ảnh video, bấm **Xem ảnh** hoặc **Xem video**. Trong kh
 - **Tải ảnh** lưu vào `Ảnh\Creator Manager`, hoặc [nơi bạn chọn trong Cài đặt](01-cai-dat-va-key.md#dữ-liệu); tên file theo tiêu đề. Bấm **Mở thư mục** để thấy file. **Sao chép ảnh** rồi Ctrl+V vào Canva, Photoshop.
 - **Xem cỡ điện thoại**, phóng to, thu nhỏ (cuộn chuột cũng được).
 
-**Kiểu video:** trình phát chính thức của YouTube, có quảng cáo như trên web. Cạnh video mở được **Kịch bản** và **Bình luận**. Một số video chủ kênh không cho phát ngoài YouTube; khi đó bấm **Mở ở trình duyệt**.
+**Kiểu video:** trình phát chính thức của YouTube, có quảng cáo như trên web. Cạnh video mở được **Kịch bản**, **Bình luận** và [**Lồng tiếng**](#lồng-tiếng-và-giọng-ai-đọc). Một số video chủ kênh không cho phát ngoài YouTube; khi đó bấm **Mở ở trình duyệt**.
 
 ## Kịch bản
 
@@ -272,11 +272,31 @@ Có kịch bản rồi thì trên đầu có bốn thẻ:
 - **Tìm trong kịch bản:** gõ vào ô tìm (hoặc Ctrl+F), không cần dấu. Enter tới chỗ sau, Shift+Enter về chỗ trước, Esc để xóa chữ tìm. Tìm được cả trong bản gốc lẫn bản dịch khi xem Song ngữ.
 - **Dòng thông tin** dưới tên video: bao nhiêu chữ, đọc thành tiếng khoảng mấy phút, model nào đã chép và ngày chép.
 - **Tải về:** **File chữ (.txt)** lưu đúng thẻ và kiểu đang xem; **Phụ đề bản gốc (.srt)** và **Phụ đề** của tiếng đang chọn, ví dụ **Phụ đề tiếng Việt (.srt)**, dùng được trong phần mềm dựng video.
-- **Sao chép** chép đúng thẻ đang xem. **Xóa** phải bấm hai lần, xóa luôn ý chính, cách kể và các câu đã hỏi.
+- **Sao chép** chép đúng thẻ đang xem. **Xóa** phải bấm hai lần, xóa luôn ý chính, cách kể, các câu đã hỏi và cách chia nhân vật.
 - **Viết bài từ mẫu này:** gõ tên video của bạn, bấm **Bắt đầu viết**. App tạo ý tưởng mới, đặt video này làm mẫu rồi mở trang [Viết kịch bản](#viết-kịch-bản). AI chỉ học cách kể, không chép lời.
 - Đang xem video thì bấm một câu là video nhảy tới câu đó. **Mở rộng** để đọc cho rộng, video tạm dừng.
 
 Kịch bản do AI chép có thể sai vài chữ, mốc phút là ước chừng. Kịch bản được giữ lâu dài, không theo hạn 30 ngày.
+
+## Lồng tiếng và giọng AI đọc
+
+Muốn nghe video nước ngoài bằng tiếng của mình thì có hai cách. Mở video trong app rồi bấm **Lồng tiếng** để thấy cả hai.
+
+**Cách 1, tiếng lồng có sẵn của YouTube.** Miễn phí, khớp với hình. Chỉ có ở những video đã được lồng tiếng sẵn.
+
+1. Phát video, bấm hình bánh răng ở góc dưới bên phải.
+2. Chọn **Bản âm thanh** (Audio track).
+3. Chọn tiếng muốn nghe. Không thấy dòng này là video chưa có tiếng lồng.
+
+**Cách 2, giọng AI đọc bản dịch.** Video tạm dừng, app đọc bản dịch thành tiếng, câu đang đọc sáng lên. Cần [key Gemini](01-cai-dat-va-key.md#lấy-key-ai), dù bạn chọn AI nào cho các việc khác.
+
+- Bấm **Nghe bản dịch** ở khung Lồng tiếng, cạnh kịch bản, hoặc trong hộp **Lấy kịch bản**. Chưa dịch thì nút ghi **Dịch rồi nghe**: app dịch trước rồi tự đọc.
+- App dùng lại kịch bản và bản dịch đã lưu. Lần đầu nghe một video, AI bạn chọn xem ai nói câu nào để chia giọng, kết quả được lưu lại.
+- **Mỗi nhân vật một giọng**, hợp nam nữ. AI chỉ đọc chữ rồi đoán, nên có thể nhầm khi nhiều người nói chen nhau. Gemini không có giọng trẻ em thật, app dùng giọng trẻ nhất.
+- **Thanh nghe:** đoạn trước, tạm dừng, đoạn sau, tốc độ, chọn giọng, xem video từ câu đang đọc, tắt. Bấm vào một câu thì app đọc từ câu đó. Phím cách để dừng và đọc tiếp.
+- **Chọn giọng** (hình micro): 30 giọng, **Nghe thử** bằng chính lời của nhân vật. Giọng của người nói nhiều nhất được nhớ cho các video sau cùng tiếng. Tắt **Mỗi nhân vật một giọng** thì cả bài một giọng.
+- Bấm phát video là giọng AI tự tắt, hai tiếng không bao giờ chồng lên nhau. YouTube không cho app phát tiếng khác đè lên video đang chạy.
+- Tiếng đã đọc chỉ giữ trong lúc khung còn mở. Đóng rồi mở lại thì phải tạo lại, tốn lượt Gemini lần nữa.
 
 ## Video tương tự
 

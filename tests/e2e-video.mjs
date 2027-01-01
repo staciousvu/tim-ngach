@@ -5,18 +5,20 @@ import { hold, keyCard, putKey, talk } from './e2e-ai.mjs'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 
+/** Trình phát giả, hiểu các lệnh phát, dừng, tua và báo giây đang phát như trình phát của YouTube. */
+export const theatre = app => app.evaluate(({ session, net }) => session.defaultSession.protocol.handle('https', q => { if (!q.url.startsWith('https://www.youtube.com/embed/')) return net.fetch(q, { bypassCustomProtocolHandlers: true })
+    globalThis.embeds = [...(globalThis.embeds ?? []), q.url]; if (globalThis.noPlayer) return Response.error()
+    return new Response(`<body style="background:#123;color:#fff"><button>phim</button> <b></b><a href="https://www.youtube.com/watch?v=phimthu0001" target="_blank">Xem trên YouTube</a><script>
+      const id = location.pathname.slice(7), out = m => parent.postMessage(JSON.stringify(m), '*'); let t = +(new URLSearchParams(location.search).get('start') ?? 0), on = 1, met = 0, vid = id
+      onmessage = e => { const m = JSON.parse(e.data); if (m.event === 'listening' && !met) { met = 1; out({ event: 'onReady' }); setInterval(() => { if (on) t += .25; document.querySelector('b').textContent = t; out({ event: 'infoDelivery', info: { currentTime: t, playerState: on ? 1 : 2, videoData: { video_id: vid } } }) }, 250) }
+        if (m.func === 'addEventListener' && id === 'phimhong003') { on = 0; out({ event: 'onError', info: 150 }) } if (m.func === 'pauseVideo') on = 0; if (m.func === 'playVideo') on = 1; if (m.func === 'seekTo') t = m.args[0]; if (m.func === 'khac') { vid = 'videokhac01'; t = 500 } }</` + `script>`, { headers: { 'content-type': 'text/html; charset=utf-8' } }) }))
 // Xem video trong app: trình phát giả nói đúng kiểu của YouTube, nên không cần mạng và không phát tiếng
 /** only: chỉ chạy phần kịch bản. */
 export async function watching({ app, p, data, errs, shot, nav, center }, only) {
   const db = new DatabaseSync(join(data, 'mau.db')), one = db.prepare('select json from video limit 1').get()
   for (const [i, id] of ['phimthu0001', 'phimthu0002', 'phimhong003'].entries()) db.prepare('insert or replace into video values(?,?,?)').run(id, JSON.stringify({ ...JSON.parse(one.json), id, title: `Phim thử ${i + 1}`, views: 9e6 - i, durationSec: i === 1 ? 1200 : 600 }), Date.now()); db.close()
   await app.evaluate(({ BrowserWindow, shell }) => { BrowserWindow.getAllWindows()[0].setSize(1320, 880); globalThis.links = []; shell.openExternal = async u => { globalThis.links.push(u) } })
-  await app.evaluate(({ session, net }) => session.defaultSession.protocol.handle('https', q => { if (!q.url.startsWith('https://www.youtube.com/embed/')) return net.fetch(q, { bypassCustomProtocolHandlers: true })
-    globalThis.embeds = [...(globalThis.embeds ?? []), q.url]; if (globalThis.noPlayer) return Response.error()
-    return new Response(`<body style="background:#123;color:#fff"><button>phim</button> <b></b><a href="https://www.youtube.com/watch?v=phimthu0001" target="_blank">Xem trên YouTube</a><script>
-      const id = location.pathname.slice(7), out = m => parent.postMessage(JSON.stringify(m), '*'); let t = +(new URLSearchParams(location.search).get('start') ?? 0), on = 1, met = 0, vid = id
-      onmessage = e => { const m = JSON.parse(e.data); if (m.event === 'listening' && !met) { met = 1; out({ event: 'onReady' }); setInterval(() => { if (on) t += .25; document.querySelector('b').textContent = t; out({ event: 'infoDelivery', info: { currentTime: t, playerState: on ? 1 : 2, videoData: { video_id: vid } } }) }, 250) }
-        if (m.func === 'addEventListener' && id === 'phimhong003') { on = 0; out({ event: 'onError', info: 150 }) } if (m.func === 'pauseVideo') on = 0; if (m.func === 'playVideo') on = 1; if (m.func === 'seekTo') t = m.args[0]; if (m.func === 'khac') { vid = 'videokhac01'; t = 500 } }</` + `script>`, { headers: { 'content-type': 'text/html; charset=utf-8' } }) }))
+  await theatre(app)
   const view = p.locator('dialog.viewer'), vb = n => view.getByRole('button', { name: n, exact: true }), film = p.frameLocator('dialog.viewer iframe'), links = () => app.evaluate(() => globalThis.links.splice(0)), embeds = () => app.evaluate(() => globalThis.embeds ?? [])
   const sec = async () => +await film.locator('b').innerText(), since = async n => { for (let k = 0; k < 40; k++) { if (await sec() >= n) return; await p.waitForTimeout(150) } assert.fail(`video không chạy tới giây ${n}`) }, stands = async why => { await p.waitForTimeout(600); const a = await sec(); await p.waitForTimeout(900); assert.equal(await sec(), a, why); return a }
   const hush = v => p.evaluate(v => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')) }, v)

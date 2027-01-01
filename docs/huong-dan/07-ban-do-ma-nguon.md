@@ -62,6 +62,7 @@ E:\Tim-ngach
 | Xem ảnh bìa, phân tích ảnh | `Cover.tsx` | `cover.ts` | ảnh bìa, phân tích ảnh |
 | Xem video trong app | `Player.tsx`, `Cover.tsx` | `player.ts` | trình phát |
 | Kịch bản cạnh video và hộp Lấy kịch bản | `Script.tsx` (`film` hoặc `onClose`), `Lines.tsx`, `Digest.tsx`, `Results.tsx` (`rowActions`) | `script.ts`, `gemini.ts`, `ai.ts`, `digest.ts`, `find.ts`, `subtitle.ts` | kịch bản, Gemini, tests/transcript.test.ts |
+| Lồng tiếng, giọng AI đọc bản dịch | `Dub.tsx`, `Listen.tsx`, `Voices.tsx`, `Script.tsx` | `voice.ts`, `gemini.ts` (`speakGemini`), `player.ts` | tests/voice.test.ts |
 | Video tương tự | `Similar.tsx` | `similar.ts` | video tương tự |
 | Bình luận | `Comments.tsx` | `youtube.ts` | bình luận |
 | Chia nhỏ ngách | `Split.tsx` | `split.ts` | tests/split.test.ts |
@@ -109,7 +110,7 @@ E:\Tim-ngach
 | `review.ts` | Sáu mục tự chấm, trọng số, thu nhập thử | `CHECKLIST`, `PRESETS`, `ownScore`, `ownIncome` |
 | `ideas.ts` | Bốn bước của ý tưởng, ngày đăng | `STAGES`, `cleanIdea`, `stamp` |
 | `cover.ts` | Tải ảnh bìa, tên file an toàn, thư mục lưu, tả điểm ảnh | `fetchCover`, `saveFolder`, `look`, `lookLines` |
-| `player.ts` | Địa chỉ trình phát, đọc lời báo của trình phát | `playerUrl`, `hear`, `playerFault` |
+| `player.ts` | Địa chỉ trình phát, đọc lời báo của trình phát | `playerUrl`, `hear`, `hushedUntil`, `playerFault` |
 | `script.ts` | Đọc kịch bản dán vào, chia đoạn, ước tính tiền dịch, nhận ra tiếng của video và chọn sẵn tiếng để dịch | `readScript`, `paragraphs`, `parts`, `guessUsd`, `isIn`, `aim` |
 | `tongue.ts` | Các tiếng dịch sang được và tên của chúng | `TONGUES`, `tongue`, `tongueName` |
 | `ai.ts` | Claude, dịch từ khóa, dịch kịch bản, góp ý ngách, kiểu `Asker` | `askClaude`, `translate`, `translateNext`, `aiPrompt`, `askAi` |
@@ -122,6 +123,7 @@ E:\Tim-ngach
 | `write.ts` | Lời dặn AI khi viết và dịch bài | `writeOpenings`, `writeOutline`, `writePart`, `translateDraft` |
 | `telling.ts` | Phân tích cách kể của một video | `tellingOf`, `cleanTelling` |
 | `digest.ts` | Ý chính và hỏi đáp về kịch bản, tách mốc phút để làm nút bấm | `pointsOf`, `answerOf`, `times` |
+| `voice.ts` | Giọng đọc: 30 giọng, hai model, chia bản dịch thành đoạn để đọc, nhờ AI xem ai nói câu nào | `VOICES`, `stretches`, `castOf`, `voicesOf` |
 | `find.ts` | Tìm chữ trong kịch bản, không cần dấu, qua được chỗ nối hai câu | `spots`, `hunt` |
 | `subtitle.ts` | Kịch bản thành file chữ, file phụ đề, đếm chữ và thời gian đọc | `asText`, `srt`, `sizeOf` |
 | `clock.ts` | Ước tính còn bao lâu nữa AI viết xong | `timeLeft`, `spanText` |
@@ -200,6 +202,7 @@ E:\Tim-ngach
 | `Cover.tsx`, `Player.tsx`, `Script.tsx`, `Comments.tsx` | Khung xem ảnh, video, kịch bản, bình luận |
 | `Similar.tsx`, `Split.tsx`, `Spark.tsx`, `Pitch.tsx` | Trang Video tương tự, hộp Chia nhỏ, hộp Chưa biết làm gì, hộp 10 video để làm |
 | `Lines.tsx`, `Digest.tsx` | Trong hộp Kịch bản: câu, đoạn và ô tìm chữ; thẻ Ý chính và Hỏi AI |
+| `Listen.tsx`, `Voices.tsx`, `Dub.tsx` | Nghe bản dịch: điều khiển việc đọc và thanh nghe; hộp chọn giọng; khung Lồng tiếng |
 | `Doing.tsx` | Từng bước app đang làm trong lúc chờ AI, kèm đồng hồ |
 | `Write.tsx`, `How.tsx` | Trang Viết kịch bản, phần Phân tích cách kể |
 | `Welcome.tsx` | Màn hình chào bốn bước, và trang hỏi đồng ý cho người đang dùng app |

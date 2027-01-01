@@ -538,3 +538,14 @@ Người dùng muốn đổi được phông và cỡ chữ của app, có mức
 - Cỡ chữ: phóng cả cửa sổ chứ không đổi từng số px. Đổi riêng chữ thì nút, ô nhập và hàng bảng bị chật ở khoảng hai trăm chỗ đang tính theo px.
 - Phông: chỉ đưa ra phông có trong máy và đủ dấu tiếng Việt, vì phông thiếu dấu làm một chữ trộn hai kiểu. Ô chọn có sẵn mười phông quen dùng, phần còn lại nằm trong hộp tìm.
 - Mặc định giữ nguyên như cũ: Segoe UI, cỡ 14.
+
+## Bổ sung 1.37.0: nghe video bằng tiếng của mình
+
+Người dùng muốn nghe video nước ngoài bằng tiếng mẹ đẻ, chọn được giọng, nhiều nhân vật thì nhiều giọng, tiếng gốc không kêu cùng lúc, lời đọc phải khớp với câu. Người dùng chọn hai cách, đều nằm trong app.
+
+- Tiếng lồng có sẵn của YouTube: chỉ hướng dẫn chỗ bấm, vì trình phát nhúng không có lệnh chọn tiếng.
+- Giọng AI đọc bản dịch: chỉ đọc khi video dừng. Chính sách YouTube cấm app thay hay thêm tiếng cho video đang phát, nên không đọc theo video đang chạy.
+- Mỗi đoạn đọc là một tệp riêng của một người nói. Làm vậy tốn nhiều lượt gọi hơn một tệp dài, đổi lại chữ sáng không thể lệch với lời và được bao nhiêu giọng cũng được.
+- Chia nhân vật bằng chữ chứ không bằng tiếng: dùng lại kịch bản đã có, không phải cho AI nghe lại video.
+- Dùng Gemini vì đó là nơi duy nhất có giọng đọc hay, có mức miễn phí và dùng chung key người dùng đã có.
+- Không làm: lồng tiếng cho file video trong máy, tiện ích Chrome riêng.

@@ -10,6 +10,7 @@ import type { Att } from './attach.ts'
 import type { Chat, Point } from './digest.ts'
 import type { Script } from './script.ts'
 import type { Telling } from './telling.ts'
+import { type Cast, cleanCast } from './voice.ts'
 import type { Keyword } from './words.ts'
 
 export const DAY = 86_400_000
@@ -43,6 +44,7 @@ create table if not exists script_until(video text primary key, sec integer not 
 create table if not exists telling(video text primary key, json text not null);
 create table if not exists script_by(video text primary key, model text not null);
 create table if not exists points(video text primary key, json text not null);
+create table if not exists vai(video text primary key, json text not null);
 create table if not exists chats(video text primary key, json text not null);
 create table if not exists talk(id integer primary key autoincrement, json text not null);
 create table if not exists talk_file(id integer primary key autoincrement, talk integer not null, name text not null, kind text not null, mime text not null, data blob not null);
@@ -247,13 +249,16 @@ export class Store {
   /** Kịch bản do người dùng dán vào nên không theo hạn 30 ngày của dữ liệu YouTube. */
   script(video: string): Script | null { const r = this.get('select json, at, sec, model from script left join script_until using(video) left join script_by using(video) where video=?', video); return r ? { lines: JSON.parse(r.json), at: r.at, ...(r.sec !== null && { until: r.sec }), ...(r.model !== null && { by: r.model }) } : null }
   putScript(video: string, s: Script) { this.run('insert or replace into script values(?,?,?)', video, JSON.stringify(s.lines), s.at); this.run('delete from script_until where video=?', video); if (s.until !== undefined) this.run('insert into script_until values(?,?)', video, s.until); this.run('delete from script_by where video=?', video); if (s.by) this.run('insert into script_by values(?,?)', video, s.by) }
-  dropScript(video: string) { for (const t of ['script', 'script_until', 'script_by', 'telling', 'points', 'chats']) this.run(`delete from ${t} where video=?`, video) }
+  dropScript(video: string) { for (const t of ['script', 'script_until', 'script_by', 'telling', 'points', 'chats', 'vai']) this.run(`delete from ${t} where video=?`, video) }
   /** Cách kể của một video, do AI phân tích từ kịch bản. */
   telling(video: string): Telling | null { const r = this.get('select json from telling where video=?', video); return r ? JSON.parse(r.json) : null }
   putTelling(video: string, t: Telling) { this.run('insert or replace into telling values(?,?)', video, JSON.stringify(t)) }
   tellings(): [string, Telling][] { return this.all('select * from telling order by video').map(r => [r.video, JSON.parse(r.json)]) }
   scripts(): Saved[] { return this.all('select * from script left join script_until using(video) left join script_by using(video) order by at, video').map(r => ({ video: r.video, at: r.at, lines: JSON.parse(r.json), ...(r.sec !== null && { until: r.sec }), ...(r.model !== null && { by: r.model }) })) }
   /** Ý chính AI đã rút ra, chưa có thì là null. */
+  /** Ai nói câu nào trong video, và giọng bạn chọn cho từng người. Kịch bản đã đổi thì coi như chưa có. */
+  cast(video: string): Cast | null { const r = this.get('select json from vai where video=?', video); return r ? cleanCast(JSON.parse(r.json), this.script(video)?.lines.length ?? 0) : null }
+  putCast(video: string, c: Cast) { this.run('insert or replace into vai values(?,?)', video, JSON.stringify(c)) }
   points(video: string): Point[] | null { const r = this.get('select json from points where video=?', video); return r ? JSON.parse(r.json) : null }
   putPoints(video: string, l: Point[]) { this.run('insert or replace into points values(?,?)', video, JSON.stringify(l)) }
   allPoints(): [string, Point[]][] { return this.all('select * from points order by video').map(r => [r.video, JSON.parse(r.json)]) }

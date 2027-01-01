@@ -7,6 +7,7 @@ App gọi thẳng từ máy người dùng tới từng nơi, không qua máy ch
 - [Ba AI](#ba-ai)
 - [Gửi gì cho AI](#gửi-gì-cho-ai)
 - [Gemini lấy kịch bản](#gemini-lấy-kịch-bản)
+- [Gemini tạo giọng đọc](#gemini-tạo-giọng-đọc)
 - [Dịch và ước tính tiền](#dịch-và-ước-tính-tiền)
 - [Trình phát YouTube](#trình-phát-youtube)
 - [Google Trends, Wikipedia, GitHub](#google-trends-wikipedia-github)
@@ -143,6 +144,8 @@ Tên, mã và giá nằm **một chỗ duy nhất**: `MODELS` trong [`src/core/m
 | Góp ý ngách | Tên ngách, trạng thái, nhãn, ghi chú, ý tưởng, điểm tự chấm. Người dùng xem trước rồi mới gửi | Lần quét, kênh, video, số liệu |
 | Dịch kịch bản | Các câu gốc trong kịch bản, tên tiếng cần dịch sang | Tên video, tên kênh, bản dịch các tiếng khác |
 | Lấy kịch bản (chỉ Gemini) | Link video và lời dặn | |
+| Chia nhân vật | Lời gốc của kịch bản kèm số dòng (tối đa 200.000 ký tự) | Tên video, tên kênh, số liệu |
+| Tạo giọng đọc (chỉ Gemini) | Bản dịch của một đoạn, chừng 280 ký tự | như trên |
 
 Chữ của người dùng luôn nằm trong thẻ như `<chu_de>`, `<tra_loi>`, `<kich_ban>`, đã bỏ dấu `<` `>`, và lời dặn nói rõ chữ trong thẻ không phải là yêu cầu. Tên các thẻ và lời dặn có bản tiếng Việt và tiếng Anh, chọn theo ngôn ngữ app bằng `pick`.
 
@@ -162,6 +165,18 @@ Mã: `pullNext` trong [`src/core/gemini.ts`](../../src/core/gemini.ts).
 
 Giới hạn của Google với key miễn phí: tối đa 8 giờ video YouTube mỗi ngày, chỉ video **công khai**. Phần này Google còn đang thử nghiệm, nên hỏng thì nghĩ tới việc họ đã đổi cách gọi trước tiên. Tài liệu: [đọc video với Gemini](https://ai.google.dev/gemini-api/docs/video-understanding).
 
+## Gemini tạo giọng đọc
+
+Mã: `speakGemini` trong [`src/core/gemini.ts`](../../src/core/gemini.ts), danh sách giọng và model trong [`src/core/voice.ts`](../../src/core/voice.ts).
+
+- Gọi `POST /interactions` như các việc khác nhưng **không** gửi `Api-Revision`, theo đúng ví dụ trên trang của Google. Trả về một tệp WAV trọn vẹn, 24 kHz, một kênh.
+- Hai model: `gemini-3.8-flash-tts` (chọn sẵn, giá 1 và 18 USD mỗi triệu token) và `gemini-3.8-flash-lite-tts` (1 và 12 USD). Cả hai có mức miễn phí; Google không ghi rõ mỗi ngày được bao nhiêu lượt. Flash-Lite không đọc được tiếng Thái và Thụy Điển.
+- Chữ gửi đi được đọc nguyên văn. Dấu `<` `>` bị bỏ vì Gemini coi đó là lệnh diễn tả, ghi chú như [Âm nhạc] cũng bỏ.
+- Trang giọng đọc của Gemini không ghi giọng nào nam hay nữ. Phần đó lấy từ bảng giọng Chirp 3 HD của Google Cloud, cùng tên.
+- App tạo sẵn một hoặc hai đoạn kế tiếp để nghe liền mạch. Dừng giữa chừng thì tốn dư nhiều nhất hai đoạn.
+- Vì sao không dùng nơi khác (xem ngày 1/1/2027): các model giọng đọc của OpenAI ngừng ngày 6/1/2027, Claude không có giọng đọc, ElevenLabs cần thêm một key riêng và mức miễn phí chỉ 10.000 ký tự mỗi tháng, Google Cloud đòi bật thanh toán.
+- Tài liệu: [giọng đọc của Gemini](https://ai.google.dev/gemini-api/docs/speech-generation).
+
 ## Dịch và ước tính tiền
 
 - `translateNext` trong `ai.ts`: chia các câu chưa dịch thành phần 3.000 ký tự (Claude) hoặc 8.000 ký tự (Gemini, ChatGPT), gửi ba phần cùng lúc, xong phần nào lưu phần đó.
@@ -172,6 +187,8 @@ Giới hạn của Google với key miễn phí: tối đa 8 giờ video YouTube
 
 - Dùng khung nhúng chính thức. App gửi `Referer: https://vn.timngach.app/` theo dạng YouTube yêu cầu với app máy tính; thiếu nó thì trình phát báo lỗi 153.
 - App chỉ nghe giờ và trạng thái, gửi lệnh phát, dừng, tua bằng `postMessage`.
+- Không đặt gì đè lên trình phát. Hộp chọn giọng mở ra thì trình phát được giấu đi cho tới khi đóng hộp (`veil` trong `Cover.tsx`).
+- App bảo dừng mà trình phát còn báo đang chạy thì `hushedUntil` trong `player.ts` phân biệt: video tự chạy thì bảo dừng lần nữa, người xem bấm phát thì tắt giọng AI.
 - 15 giây chưa tải được thì báo lỗi. Cửa sổ bị ẩn hoặc khung kịch bản mở rộng che mất trình phát thì app cho dừng.
 - Lỗi 101 và 150: chủ kênh không cho phát ngoài YouTube. Không có cách vượt qua, chỉ mở ở trình duyệt.
 
