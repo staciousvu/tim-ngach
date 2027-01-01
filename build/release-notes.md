@@ -2,6 +2,20 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.45.0
+- Trang Từ khóa làm lại để tìm ngách mới: chủ đề đang nóng gom thành cụm, từ rác tự ẩn, cụm vừa đang lên vừa bền đứng đầu.
+- Mỗi ngày AI chọn 3 ngách đáng xem kèm lý do và từ khóa. Giữ hoặc bỏ qua ngay tại chỗ, cũng có ở Dành cho bạn.
+- Bấm một cụm để xem nghĩa tiếng Việt, đang lên hay xuống, bền hay bùng, nước nào quan tâm và bạn đã làm tới đâu.
+- Gõ một chủ đề, bấm Mở rộng để có các ngách nhỏ theo nhân vật, mốc thời gian, câu hỏi, so sánh và góc hẹp.
+- Mèo giữ rổ từ khóa: bấm hoặc kéo từ vào rổ, bôi đen chữ ở trang nào cũng bỏ vào rổ được, rồi quét cả rổ hoặc biến thành ngách.
+- Từ đã lưu xếp theo bộ, AI xếp giúp để bạn duyệt. Từ nào lưu lâu mà quên thì mèo nhắc.
+* The Keywords page is rebuilt for finding new niches: trending topics grouped into clusters, junk hidden, and clusters that are both rising and lasting come first.
+* Every day AI picks 3 niches worth a look, with reasons and keywords. Keep or skip them on the spot, on the For you page too.
+* Click a cluster to see what it means, whether it is rising or falling, lasting or a burst, which countries care, and how far you have got.
+* Type a topic and click Expand to get smaller niches by people, dates, questions, comparisons and narrow angles.
+* The cat holds a keyword basket: click or drag keywords in, or select text on any page, then scan the whole basket or turn it into a niche.
+* Saved keywords are sorted into sets, with AI to help and you to approve. The cat reminds you about keywords you saved and forgot.
+
 ## 1.44.0
 - Trang Dành cho bạn làm lại: lời chào, chủ đề hôm nay, việc hôm nay và tuần này nằm ngay đầu trang. Nước, ngày và thể loại gom vào một nút.
 - Hàng video kéo ngang với ảnh lớn. Rê chuột là thấy thêm số và các nút Lưu, kịch bản, tìm tương tự.

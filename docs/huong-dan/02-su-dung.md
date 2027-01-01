@@ -188,8 +188,39 @@ Bấm **Thêm từ khóa**. Bên trái là danh sách sẽ thêm, bên phải l�
 
 ## Từ khóa
 
-- **Gợi ý:** chữ lấy từ thẻ và tiêu đề của lần quét gần nhất. Lọc theo nguồn, dạng câu hỏi, số chữ. Đây chỉ là chữ có sẵn, app **không biết** từ nào được tìm nhiều.
-- **Đã lưu:** từ bạn giữ lại. **Xếp tất cả vào danh sách chờ** quét cả danh sách với video 30 ngày.
+Nơi tìm ngách mới từ những gì đang nóng, rồi giữ lại các từ đáng quét. Trang có hai tab: **Khám phá** để tìm, **Của bạn** để xem lại từ đã lưu.
+
+### Khám phá
+
+- **Ô Mở rộng:** gõ một chủ đề, bấm **Mở rộng**. AI tách ra các ngách nhỏ theo nhân vật, mốc thời gian, câu hỏi, so sánh và góc hẹp. Chưa có key AI thì app lấy các bài liên quan của Wikipedia.
+- **Ngách đáng xem hôm nay:** mỗi ngày AI chọn 3 ngách làm được lâu dài từ chủ đề đang nóng, kèm lý do và từ khóa. **Giữ** thì các từ vào tab Của bạn, **Bỏ qua** thì AI không gợi ý lại. Với Gemini, app tự chọn khi bạn mở trang. Với ChatGPT và Claude thì đợi bạn bấm, vì hai AI này tính tiền. Ba ngách này cũng có ở Dành cho bạn.
+- **Cụm đang nóng:** từ của Google Trends và các bài Wikipedia được đọc nhiều lên, gom thành cụm. Mỗi cụm có đường lượt đọc nhiều năm và mức so với năm trước. Cụm vừa đang lên vừa bền đứng đầu, mèo sẽ chạy tới ngồi cạnh và nói vì sao.
+- **Lọc:** **Đang lên**, **Bền nhiều năm**, hoặc **Vừa quét** để xem các từ trong thẻ và tiêu đề của lần quét gần nhất. Nút ở góc phải đổi giữa dạng cụm và dạng bảng.
+- **Từ bị ẩn:** từ quá chung và từ AI thấy khó làm video dài thì app cất đi. Rê chuột vào một cụm, bấm hình con mắt gạch chéo để tự ẩn, lần sau app nhớ. Bấm **Đã ẩn** để xem lại hoặc cho hiện lại.
+
+### Nghĩa, độ bền và nước quan tâm
+
+Bấm vào một cụm, phần bên phải cho biết:
+
+- Nghĩa tiếng Việt và vì sao đang được quan tâm.
+- Đang lên hay xuống so với năm trước, bền hay chỉ bùng lên một lúc.
+- Nước nào quan tâm, mỗi nước gọi chủ đề đó là gì. Bấm một nước để tìm bằng cách gọi của nước đó, hoặc quét cùng lúc để so.
+- Bạn đã làm tới đâu: lưu, quét, ngách, ý tưởng, viết. Bấm bước nào là mở đúng chỗ đó.
+
+Số ở đây lấy từ Wikipedia và Google Trends, **không** nói có nhiều người xem video hay không.
+
+### Rổ từ khóa
+
+- Bấm vào một từ, hoặc kéo nó thả vào khay dưới đáy trang, là từ vào rổ của mèo. Bấm lần nữa để bỏ ra.
+- Ở trang khác, bôi đen chữ bất kỳ rồi bấm **Bỏ vào rổ**. Rổ có từ thì hiện ngay trên đầu mèo.
+- **Quét cả rổ** đưa hết vào Danh sách chờ, **Lưu lại** cất vào Của bạn, **Thành ngách** tạo một ngách mới từ các từ đó. Cả ba đều hoàn tác được.
+
+### Của bạn
+
+- Từ đã lưu, xếp theo bộ. Mỗi từ cho biết đã quét, đang chờ, nằm trong ngách nào hay đã có ý tưởng chưa.
+- **Nhờ AI xếp thành bộ:** AI chia các từ chưa có bộ thành nhóm, bạn sửa tên và duyệt rồi app mới xếp.
+- Mỗi bộ có nút quét cả bộ, bỏ vào rổ, biến thành ngách.
+- Từ lưu hơn 7 ngày mà chưa đụng tới thì mèo nhắc, mỗi ngày nhiều nhất một từ. Bấm **Giữ** thì 30 ngày sau mới nhắc lại.
 - **Số liệu từ file:** nhập file CSV xuất từ vidIQ, Google Trends hoặc công cụ khác (tối đa 10 MB, 20.000 dòng). App giữ nguyên số trong file và để riêng, không trộn với số YouTube.
 
 ## Độ bền chủ đề

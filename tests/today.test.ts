@@ -43,7 +43,7 @@ test('việc hôm nay: ba việc, việc dở dang đứng trước, người m�
   const none = { fresh: 0, where: 0, draft: null, idea: null, follows: 0, niches: 0 }
   assert.deepEqual(plan(none).map(t => t.kind), ['quet', 'ytuong', 'theo'])
   assert.deepEqual(plan({ ...none, fresh: 5, where: 3, draft: { id: 4, title: 'Cúp bị trộm' }, idea: { id: 6, title: 'Sân hoang' }, follows: 2, niches: 1 }), [{ kind: 'moi', n: 5, where: 3 }, { kind: 'viet', id: 4, title: 'Cúp bị trộm' }, { kind: 'batdau', id: 6, title: 'Sân hoang' }])
-  assert.deepEqual(plan({ ...none, follows: 2 }).map(t => t.kind), ['quet', 'ytuong', 'luu'])
+  assert.deepEqual(plan({ ...none, follows: 2 }).map(t => t.kind), ['quet', 'ytuong', 'luu']); assert.deepEqual(plan({ ...none, hunt: true }).map(t => t.kind), ['duyet', 'quet', 'ytuong'], 'có AI thì có thêm việc duyệt ngách')
 })
 test('việc hôm nay: tự đánh dấu xong theo nhật ký, đúng bài đúng ngày', () => {
   const j = note(note({}, 'viet', '4', FRI), 'xem', '3', FRI)

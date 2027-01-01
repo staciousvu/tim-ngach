@@ -56,7 +56,7 @@ Cả ba file `.db` dùng chung một lược đồ (`SCHEMA` trong [`src/core/db
 | `item` | niche, kind, ref | Video hoặc kênh mẫu của ngách. Xóa ngách thì tự xóa theo |
 | `alert` | id, kind, ref, metric, target, fired | Mốc báo. `fired` là lúc đã báo |
 | `idea` | id, json | Ý tưởng video. Bài đang viết nằm trong trường `draft`, xem kiểu `Draft` trong `draft.ts` |
-| `keyword` | id, text, country, at | Từ khóa đã lưu |
+| `keyword` | id, text, country, at, bo | Từ khóa đã lưu. `bo` là tên bộ, rỗng là chưa xếp |
 | `follow` | channel, at | Kênh theo dõi, chỉ giữ mã kênh |
 | `queue` | id, json | Danh sách chờ, kiểu `QueueItem`. Trường tùy chọn: `group` (nhóm), `every` (lặp mấy ngày), `after` (hẹn lúc nào), `pos` (thứ tự), `mean` (nghĩa của từ khóa), `fresh` (số video mới lần quét lại) |
 | `script` | video, json, at | Kịch bản: mảng các câu `{at, text, p, head}`, kèm bản dịch theo mã tiếng trong `TONGUES`: `vi`, `en`, `ja`, `zh-Hant`… Bản app trước 1.32.0 chỉ hiện `vi` và `en`, các tiếng khác vẫn nằm yên |
@@ -115,6 +115,11 @@ Bảng `wiki` xóa hết dòng của tháng cũ mỗi khi ghi dòng của tháng
 | `nhatky` | data, mau | Nhật ký ngày nào làm việc gì, giữ 400 ngày. Có trong sao lưu |
 | `viechomnay` | data, mau | Ba việc đã chọn cho hôm nay: `{day, jobs}` |
 | `homnay` | data, mau | Câu trả lời của AI ở Dành cho bạn trong ngày, sang ngày mới thì bỏ |
+| `sanngach` | data, mau | Trang Từ khóa trong ngày: cụm và ba ngách AI chọn cho từng nước, ngách nào đã giữ hay bỏ. `had` giữ 60 tên đã gợi ý để không lặp |
+| `ro` | data, mau | Các từ đang nằm trong rổ |
+| `tubo` | data, mau | Từ người dùng đã ẩn. Không có trong file sao lưu |
+| `nghiatu` | data, mau | Lời giải nghĩa từ khóa của AI, để mở lại không phải hỏi lần nữa |
+| `nhactu` | data, mau | Từ đang được nhắc trong ngày và lần bấm Giữ gần nhất của từng từ |
 | `thay` | data, mau | Mã đã hiện ở lần xem trước của từng danh sách, để gắn nhãn Mới. Giữ 30 ngày |
 | `hangcho.dung` | data, mau | `1` là đang tạm dừng danh sách chờ |
 | `hangcho.doi` | data, mau | `{until, message}`: đang đợi tới lúc nào và vì sao |
@@ -189,7 +194,7 @@ JSON, kiểu `Gift` trong [`src/core/gift.ts`](../../src/core/gift.ts). Tên fil
 
 ```
 {
-  app: "creator-manager-ngach", format: 1, version: "1.44.0", at: <mili giây>, by: <tên người gửi hoặc rỗng>,
+  app: "creator-manager-ngach", format: 1, version: "1.45.0", at: <mili giây>, by: <tên người gửi hoặc rỗng>,
   niche: { name, tags, query, notes, ideas, ratings, preset, weights },
   items: [["video", <mã>], ["channel", <mã>]],
   ideas: [{ title, notes, refs: [mã video] }]

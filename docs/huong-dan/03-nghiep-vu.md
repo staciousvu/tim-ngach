@@ -218,6 +218,17 @@ Phần của riêng người dùng: mã ở [`src/core/today.ts`](../../src/core
 - **Nhãn Mới** so với danh sách của lần xem trước, không so với ngày đăng. Trong vòng một giờ vẫn tính là cùng một lần xem. Trang kết quả lấy thêm không bị coi là mới. Mã video cũ hơn 30 ngày thì xóa, như mọi dữ liệu YouTube khác.
 - **Không tính điểm từ số liệu YouTube.** Chủ đề hôm nay dựa trên Google Trends, Wikipedia và phần Về bạn. Số liệu YouTube không đi vào câu hỏi gửi AI.
 
+## Từ khóa và cụm đang nóng
+
+Mã: [`src/core/hunt.ts`](../../src/core/hunt.ts), việc nhờ AI ở [`src/core/huntai.ts`](../../src/core/huntai.ts).
+
+- **Nguồn** là Google Trends và bảng bài được đọc nhiều của Wikipedia. Đây là dữ liệu mở nên được tính, được xếp thứ tự và được gửi cho AI.
+- **Đang lên hay xuống:** trung bình 3 tháng gần nhất so với 3 tháng cùng kỳ năm trước. Hơn 15% là lên, kém 15% là xuống.
+- **Bền hay bùng** dùng chung cách đọc với trang Độ bền chủ đề (`read` trong `lasting.ts`).
+- **Thứ tự cụm:** vừa đang lên vừa bền đứng đầu. Thứ hạng chỉ để xếp, không hiện thành điểm.
+- **Từ của lần quét YouTube** chỉ gom theo chữ chung, làm ngay trong máy. Không gửi cho AI.
+- **Nhắc từ bỏ quên:** lưu từ 7 ngày trở lên, chưa quét, chưa chờ, chưa vào ngách hay ý tưởng nào. Mỗi ngày một từ.
+
 ## Video tương tự
 
 Mã: [`src/core/similar.ts`](../../src/core/similar.ts). API không còn cho xem video liên quan, nên app tìm theo chữ:

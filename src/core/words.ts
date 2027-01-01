@@ -3,7 +3,8 @@ import type { Row } from './types.ts'
 
 /** Gợi ý từ khóa chỉ là chữ có sẵn trong thẻ và tiêu đề. Không đếm, không chấm điểm. */
 export interface Suggestion { text: string; from: 'the' | 'tieude'; country: string }
-export interface Keyword { id: number; text: string; country: string; at: number }
+/** set: tên bộ mà người dùng hoặc AI đã xếp từ này vào. */
+export interface Keyword { id: number; text: string; country: string; at: number; set?: string }
 
 export const START = /^(how|what|why|when|where|who|which|is|are|can|does|do|did|should|will|wie|was|warum|wann|wo|wer|welche[rs]?|comment|pourquoi|quand|où|qui|quel(le)?s?|qu'est-ce|cómo|qué|por qué|cuándo|dónde|quién|cuál|como|o que|por que|quando|onde|quem|qual|vì sao|tại sao|làm sao|làm thế nào|khi nào|ở đâu)(?![\p{L}\p{N}])/iu
 const INSIDE = /[?？]|(?<!\p{L})(là gì|vì sao|tại sao|thế nào|như nào|làm sao|bao nhiêu|bao lâu)(?!\p{L})|なぜ|とは|どう(?!ぶつ)|何が|何を|왜|어떻게|무엇/iu

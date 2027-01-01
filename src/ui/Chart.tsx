@@ -51,5 +51,5 @@ export function Graph({ name, xs, lines, band, marks = [], small, text = v => tr
 export const Legend = ({ lines, band }: { lines: Line[]; band?: boolean }) => <ul className="legend">{lines.filter(l => l.name).map(l => <li key={l.name}><i data-look={l.look} style={{ background: `var(${l.tone})` }} />{l.name}</li>)}{band && <li><i className="band" />{tr('Khoảng dao động')}</li>}</ul>
 /** Đường nhỏ trong bảng, chỉ để thấy hình dáng. Số đầy đủ nằm ở các cột bên cạnh. */
 export function Spark({ values }: { values: number[] }) {
-  const W = 96, H = 28, top = Math.max(1, ...values); return <svg className="sparkline" width={W} height={H} aria-hidden="true"><path d={values.map((v, i) => `${i ? 'L' : 'M'}${(2 + i * (W - 4) / Math.max(1, values.length - 1)).toFixed(1)} ${(H - 2 - v / top * (H - 4)).toFixed(1)}`).join('')} /></svg>
+  const W = 96, H = 28, top = Math.max(1, ...values); return <svg className="sparkline" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true"><path d={values.map((v, i) => `${i ? 'L' : 'M'}${(2 + i * (W - 4) / Math.max(1, values.length - 1)).toFixed(1)} ${(H - 2 - v / top * (H - 4)).toFixed(1)}`).join('')} /></svg>
 }

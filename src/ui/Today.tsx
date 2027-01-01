@@ -34,13 +34,13 @@ export function TopicCard({ board, country, on, saved }: { board: Board; country
       <AskButton text={t ? tr('Ý khác') : tr('Chọn chủ đề')} main={!t} off={a.busy} sends={sends} run={() => run(!!t)} />{!app.boot.prefs.me.about.trim() && <button type="button" className="ghost" onClick={() => app.go('caidat', 'veban')}><Icon n="toi" />{tr('Kể về kênh của bạn để AI chọn sát hơn')}</button>}</div></section>
 }
 
-const ICON: Record<Job['kind'], IconName> = { moi: 'moi', viet: 'sua', batdau: 'kichban', quet: 'tim', ytuong: 'ytuong', theo: 'theodoi', luu: 'luu' }
-const jobText = (t: Job) => t.kind === 'moi' ? tr`Xem ${t.n} video mới` : t.kind === 'viet' ? tr`Viết tiếp “${t.title}”` : t.kind === 'batdau' ? tr`Bắt đầu viết “${t.title}”` : { quet: tr('Quét một từ khóa'), ytuong: tr('Lưu một ý tưởng mới'), theo: tr('Theo dõi một kênh cùng ngách'), luu: tr('Lưu ngách đầu tiên') }[t.kind]
+const ICON: Record<Job['kind'], IconName> = { moi: 'moi', viet: 'sua', batdau: 'kichban', quet: 'tim', ytuong: 'ytuong', theo: 'theodoi', luu: 'luu', duyet: 'tukhoa' }
+const jobText = (t: Job) => t.kind === 'moi' ? tr`Xem ${t.n} video mới` : t.kind === 'viet' ? tr`Viết tiếp “${t.title}”` : t.kind === 'batdau' ? tr`Bắt đầu viết “${t.title}”` : { quet: tr('Quét một từ khóa'), ytuong: tr('Lưu một ý tưởng mới'), theo: tr('Theo dõi một kênh cùng ngách'), luu: tr('Lưu ngách đầu tiên'), duyet: tr('Duyệt một ngách đáng xem') }[t.kind]
 /** Ba việc nhỏ cho hôm nay. Làm xong ở đâu trong app cũng tự được đánh dấu. */
 export function JobsCard({ board }: { board: Board }) {
   const app = useApp(), done = board.jobs.filter(t => t.done).length, all = done === board.jobs.length, was = useRef(done), [party, setParty] = useState(0)
   useEffect(() => { const more = done > was.current; was.current = done; if (!more) return; app.mew(all ? tr('Xong hết việc hôm nay! Nghỉ tay thôi bạn ơi.') : tr('Xong một việc, giỏi ghê!')); if (all) setParty(n => n + 1) }, [done])
-  const run = (t: Job) => t.kind === 'moi' ? t.where ? app.openNiche(t.where) : app.go('theodoi') : t.kind === 'viet' || t.kind === 'batdau' ? app.write(t.id) : app.go(({ quet: 'tim', ytuong: 'ytuong', theo: 'kho', luu: 'tim' } as const)[t.kind])
+  const run = (t: Job) => t.kind === 'moi' ? t.where ? app.openNiche(t.where) : app.go('theodoi') : t.kind === 'viet' || t.kind === 'batdau' ? app.write(t.id) : app.go(({ quet: 'tim', ytuong: 'ytuong', theo: 'kho', luu: 'tim', duyet: 'tukhoa' } as const)[t.kind])
   return <section className="tile" aria-label={tr('Việc hôm nay')}><h2><Icon n="check" />{tr('Việc hôm nay')}<span>{tr`${done} trong ${board.jobs.length}`}</span></h2>
     <ul className="jobs">{board.jobs.map((t, i) => <li key={i} className={t.done ? 'did-it' : undefined}><button type="button" aria-label={t.done ? tr`Đã xong: ${jobText(t)}` : undefined} title={jobText(t)} onClick={() => run(t)}><i aria-hidden="true">{t.done && <Icon n="check" />}</i><span>{jobText(t)}</span><Icon n={ICON[t.kind]} /></button></li>)}</ul>{all && <p className="soft-text">{tr('Xong hết rồi, mai có việc mới.')}</p>}{party > 0 && <Burst key={party} />}</section>
 }

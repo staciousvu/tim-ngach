@@ -17,7 +17,7 @@ import { AppError, type Alert, type Idea, type Niche } from './types.ts'
 import { tr } from './lang.ts'
 
 /** Chỉ gồm nội dung người dùng tự làm ra. Không có API key, không có số liệu YouTube. */
-export interface Own { niches: Niche[]; items: [number, string, string][]; alerts: Omit<Alert, 'id'>[]; keywords: { text: string; country: string; at: number }[]; follows: string[]; queue: unknown[]; ideas: Idea[]; scripts?: Saved[]; tellings?: [video: string, Telling][]; points?: [video: string, Point[]][]; chats?: [video: string, Chat[]][] }
+export interface Own { niches: Niche[]; items: [number, string, string][]; alerts: Omit<Alert, 'id'>[]; keywords: { text: string; country: string; at: number; set?: string }[]; follows: string[]; queue: unknown[]; ideas: Idea[]; scripts?: Saved[]; tellings?: [video: string, Telling][]; points?: [video: string, Point[]][]; chats?: [video: string, Chat[]][] }
 /** Kịch bản của một video. */
 export interface Saved extends Script { video: string }
 export interface Shared { settings: Record<string, string>; files: { name: string; source: string; at: number; json: string }[]; talks?: Talk[] }
@@ -57,7 +57,7 @@ function cleanOwn(o: any): Own | null {
   const niches = list(o.niches).flatMap(x => cleanNiche(x) ?? []), known = new Set(niches.map(n => n.id)), kind = (k: unknown) => k === 'video' || k === 'channel'
   return { niches, items: list(o.items).filter(i => Array.isArray(i) && known.has(i[0]) && kind(i[1]) && id(i[2])).map(i => [i[0], i[1], i[2]]),
     alerts: list(o.alerts).filter(a => kind(a?.kind) && id(a.ref) && num(a.target)).map(a => ({ kind: a.kind, ref: a.ref, metric: a.kind === 'video' ? 'views' as const : 'subs' as const, target: Math.round(a.target), firedAt: when(a.firedAt) || null })),
-    keywords: list(o.keywords).filter(k => text(k?.text).trim()).map(k => ({ text: text(k.text, 200).trim(), country: COUNTRIES.some(c => c.code === k.country) ? k.country : '', at: when(k.at) })),
+    keywords: list(o.keywords).filter(k => text(k?.text).trim()).map(k => ({ text: text(k.text, 200).trim(), country: COUNTRIES.some(c => c.code === k.country) ? k.country : '', at: when(k.at), ...(text(k.set, 60).trim() && { set: text(k.set, 60).trim() }) })),
     follows: list(o.follows).filter(c => typeof c === 'string' && /^UC[\w-]{22}$/.test(c)), queue: list(o.queue).flatMap(q => { try { return [{ ...cleanQuery(q), ...cleanExtra(q) }] } catch { return [] } }),
     ideas: list(o.ideas).flatMap((x): Idea[] => { const c = cleanIdea(x ?? {}); return c.title && Number.isInteger(x.id) ? [{ stage: 'ytuong', notes: '', refs: [], ...c, title: c.title, niche: known.has(c.niche!) ? c.niche! : null, id: x.id, createdAt: when(x.createdAt), updatedAt: when(x.updatedAt) }] : [] }),
     ...(Array.isArray(o.tellings) && { tellings: list(o.tellings).flatMap((x): [string, Telling][] => { const t = cleanTelling(x?.[1]); return id(x?.[0]) && t ? [[x[0], t]] : [] }) }),

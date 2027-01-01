@@ -156,6 +156,7 @@ Tên, mã và giá nằm **một chỗ duy nhất**: `MODELS` trong [`src/core/m
 | 10 video để làm | Chủ đề, tên nước, tên các ý tưởng đã có và các video đã gợi ý | như trên |
 | Nhờ AI ở Độ bền chủ đề | Tên chủ đề, ngôn ngữ, số của Wikipedia và điểm app đã tính. Gợi ý video thì thêm tên các ý tưởng đã lưu để khỏi trùng | Mọi thứ lấy từ YouTube |
 | Nhờ AI ở Dành cho bạn | Câu hỏi hoặc từ cần giải nghĩa, phần Về bạn, từ đang lên của Google Trends kèm tựa tin, tên chủ đề trên Wikipedia, tên nước. Thêm tên ngách và tên ý tưởng nếu được đọc | Tên kênh, tên video, view, sub, mọi thứ lấy từ YouTube |
+| Nhờ AI ở Từ khóa | Chủ đề đang nóng của Google Trends và Wikipedia, chủ đề người dùng gõ, từ đã lưu khi nhờ xếp bộ, phần Về bạn, tên nước. Thêm tên ngách nếu được đọc | Từ lấy từ thẻ và tiêu đề video, kết quả quét, mọi thứ lấy từ YouTube |
 | Nhờ AI ở Danh sách chờ | Điều người dùng gõ, các từ khóa trong danh sách hoặc trong nhóm, tên nước và tên ngôn ngữ | Số video tìm được, kết quả quét, mọi thứ lấy từ YouTube |
 | Viết kịch bản | Tên video, góc kể, điều muốn nói, giọng, độ dài, tài liệu người dùng dán vào (tối đa 60.000 ký tự), dàn ý, phần cuối của đoạn trước, cách kể của video mẫu | Lời của video mẫu, số liệu, thẻ |
 | Dịch bài đã viết | Tên video và các đoạn chưa dịch, khoảng 6.000 ký tự một lượt | như trên |

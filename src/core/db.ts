@@ -60,6 +60,7 @@ export class Store {
   constructor(file: string) {
     this.db = new DatabaseSync(file)
     this.db.exec('pragma journal_mode=wal; pragma foreign_keys=on;' + SCHEMA)
+    if (!this.all('pragma table_info(keyword)').some(c => c.name === 'bo')) this.db.exec("alter table keyword add column bo text not null default ''") // bản trước 1.45.0 chưa có bộ từ khóa
   }
   close() { this.db.close() }
   private all(sql: string, ...p: any[]): Raw[] { return this.db.prepare(sql).all(...p) as Raw[] }
@@ -213,14 +214,17 @@ export class Store {
   fireAlert(id: number, at: number) { this.run('update alert set fired=? where id=?', at, id) }
   deleteAlert(id: number) { this.run('delete from alert where id=?', id) }
 
-  keywords(): Keyword[] { return this.all('select id, text, country, at from keyword order by id desc') as Keyword[] }
+  keywords(): Keyword[] { return this.all('select id, text, country, at, bo from keyword order by id desc').map(({ bo, ...k }) => ({ ...k, ...(bo && { set: bo }) }) as Keyword) }
   /** Trả về false nếu từ khóa này đã có ở cùng nước. */
-  addKeyword(text: string, country: string, at: number): boolean {
+  addKeyword(text: string, country: string, at: number, set = ''): boolean {
     const k = text.toLowerCase()
     if (this.keywords().some(x => x.country === country && x.text.toLowerCase() === k)) return false
-    this.run('insert into keyword(text,country,at) values(?,?,?)', text, country, at); return true
+    this.run('insert into keyword(text,country,at,bo) values(?,?,?,?)', text, country, at, set); return true
   }
-  deleteKeyword(id: number) { this.run('delete from keyword where id=?', id) }
+  /** Xóa rồi trả về hàm lấy lại đúng những từ đó. */
+  deleteKeywords(ids: number[]): () => void { const mine = new Set(ids), was = this.keywords().filter(k => mine.has(k.id)); for (const k of was) this.run('delete from keyword where id=?', k.id); return () => { for (const k of was) this.run('insert or ignore into keyword(id,text,country,at,bo) values(?,?,?,?,?)', k.id, k.text, k.country, k.at, k.set ?? '') } }
+  /** Xếp các từ đã lưu vào bộ. Tên rỗng: bỏ ra khỏi bộ. Trả về hàm xếp lại như cũ. */
+  putSets(sets: { name: string; ids: number[] }[]): () => void { const was = this.keywords(), put = (id: number, name: string) => this.run('update keyword set bo=? where id=?', name, id); for (const s of sets) for (const id of s.ids) put(id, s.name); return () => { for (const k of was) put(k.id, k.set ?? '') } }
 
   follows(): string[] { return this.all('select channel from follow order by at desc, rowid desc').map(r => r.channel as string) }
   follow(channel: string, at: number) { this.run('insert or ignore into follow values(?,?)', channel, at) }
@@ -308,7 +312,7 @@ export class Store {
       for (const i of o.items) this.addItem(i[0], i[1] as ItemKind, i[2])
       for (const a of o.alerts) this.run('insert into alert(kind,ref,metric,target,fired) values(?,?,?,?,?)', a.kind, a.ref, a.metric, a.target, a.firedAt)
       this.dropOrphans()
-      for (const k of o.keywords) this.addKeyword(k.text, k.country, k.at)
+      for (const k of o.keywords) this.addKeyword(k.text, k.country, k.at, k.set)
       o.follows.forEach((c, i) => this.follow(c, now - o.follows.length + i)) // tính như vừa theo dõi, để video cũ không thành video mới
       for (const q of o.queue) { const { group, every, after, mean, ...query } = q as Query & Extra; this.addQueue(query, now, cleanExtra({ group, every, after, mean }, now)) }
       for (const { id, ...x } of o.ideas) this.run('insert or ignore into idea(id, json) values(?,?)', id, JSON.stringify(x))

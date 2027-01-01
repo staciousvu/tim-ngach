@@ -3,7 +3,7 @@ import { tr } from './lang.ts'
 // Phần tính của trang Dành cho bạn: nhật ký việc đã làm, chuỗi ngày, mục tiêu tuần, việc hôm nay, có gì mới từ lần trước. Không đụng tới kho dữ liệu nên giao diện dùng thẳng được.
 
 /** Việc người dùng đã làm cho kênh. xem: xem video mới. quet: quét từ khóa. ytuong: lưu ý tưởng. viet: viết kịch bản. bai: viết xong một kịch bản. luu: lưu ngách. theo: theo dõi kênh. dang: đánh dấu đã đăng. */
-export const DEEDS = ['xem', 'quet', 'ytuong', 'viet', 'bai', 'luu', 'theo', 'dang'] as const
+export const DEEDS = ['xem', 'quet', 'ytuong', 'viet', 'bai', 'luu', 'theo', 'dang', 'duyet'] as const
 export type Deed = typeof DEEDS[number]
 /** Ngày trên máy (YYYY-MM-DD) và những thứ đã làm trong ngày đó, mỗi thứ ghi một lần. */
 export type Journal = Record<string, Partial<Record<Deed, string[]>>>
@@ -46,11 +46,11 @@ export const AIMS: Record<Aim['what'], string> = { bai: 'Viết xong kịch bả
 export const reached = (j: Journal, what: Aim['what'], now: number): number => new Set(weekOf(j, now).flatMap(d => j[d.day]?.[what] ?? [])).size
 
 /** Một việc nên làm hôm nay. moi: xem video mới, where là mã ngách hoặc 0 nếu ở Kênh theo dõi. viet: viết tiếp. batdau: bắt đầu viết từ một ý tưởng. */
-export type Job = { kind: 'moi'; n: number; where: number } | { kind: 'viet' | 'batdau'; id: number; title: string } | { kind: 'quet' | 'ytuong' | 'theo' | 'luu' }
-export interface Standing { fresh: number; where: number; draft: { id: number; title: string } | null; idea: { id: number; title: string } | null; follows: number; niches: number }
+export type Job = { kind: 'moi'; n: number; where: number } | { kind: 'viet' | 'batdau'; id: number; title: string } | { kind: 'quet' | 'ytuong' | 'theo' | 'luu' | 'duyet' }
+export interface Standing { fresh: number; where: number; draft: { id: number; title: string } | null; idea: { id: number; title: string } | null; follows: number; niches: number; /** Có AI để gợi ý ngách đáng xem. */ hunt?: boolean }
 /** Ba việc hợp với chỗ đang làm dở. Chưa có gì dở thì dắt người mới đi từ đầu. */
 export const plan = (s: Standing): Job[] => ([
-  s.fresh > 0 && { kind: 'moi', n: s.fresh, where: s.where }, s.draft && { kind: 'viet', ...s.draft }, s.idea && { kind: 'batdau', ...s.idea },
+  s.fresh > 0 && { kind: 'moi', n: s.fresh, where: s.where }, s.draft && { kind: 'viet', ...s.draft }, s.idea && { kind: 'batdau', ...s.idea }, s.hunt && { kind: 'duyet' },
   { kind: 'quet' }, { kind: 'ytuong' }, !s.follows && { kind: 'theo' }, !s.niches && { kind: 'luu' }, !!s.follows && !!s.niches && { kind: 'theo' },
 ] as (Job | false | null)[]).filter((t): t is Job => !!t).slice(0, 3)
 export function doneJob(t: Job, j: Journal, now: number): boolean {

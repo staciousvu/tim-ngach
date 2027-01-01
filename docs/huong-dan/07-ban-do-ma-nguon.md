@@ -46,7 +46,8 @@ E:\Tim-ngach
 | Dịch từ khóa | `Translate.tsx` | `ai.ts` (`translate`) | dịch từ khóa |
 | Dành cho bạn | `ForYou.tsx` (trang), `Today.tsx` (ba thẻ hôm nay, làm tiếp), `TodayAi.tsx` (các hộp nhờ AI), `Reel.tsx` (hàng kéo ngang) | `service.ts`, `trends.ts`, `today.ts`, `todayai.ts` | Dành cho bạn |
 | Danh sách chờ | `Queue.tsx` (trang, tiến độ, nhóm), `QueueAdd.tsx` (thêm từ khóa), `QueueRow.tsx` (một mục), `QueueEdit.tsx`, `QueueMerged.tsx`, `QueueAi.tsx` | `queue.ts`, `lineup.ts`, `queueai.ts`, `export.ts`, `service.ts` (`merge`) | tests/queue.test.ts |
-| Từ khóa, file CSV | `Keywords.tsx` | `words.ts`, `csv.ts` | gợi ý từ khóa, CSV |
+| Từ khóa, file CSV | `Keywords.tsx` (trang, tab Của bạn), `Hunt.tsx` (Khám phá), `Probe.tsx` (thẻ xem kỹ), `Picks.tsx` (ba ngách), `NicheDialog.tsx` | `hunt.ts`, `huntai.ts`, `words.ts`, `csv.ts` | tests/hunt.test.ts, gợi ý từ khóa, CSV |
+| Rổ từ khóa | `Basket.tsx` | `hunt.ts` (`cleanHeld`, `pickable`), `main.ts` (`basketDo`) | tests/hunt.test.ts |
 | Độ bền chủ đề | `Durable.tsx` (trang đầu), `Topic.tsx` (một chủ đề), `TopicTabs.tsx` (sáu thẻ), `Advice.tsx` (nhờ AI), `Chart.tsx` | `wiki.ts`, `lasting.ts`, `rising.ts`, `topics.ts`, `advice.ts`, `topicsheet.ts` | tests/lasting.test.ts, tests/topics.test.ts |
 | So nước, Soi kênh | `Other.tsx`, `Channels.tsx` (`ChannelCard`) | `service.ts`, `db.ts` (`peeks`) | soi kênh, kênh vừa soi |
 | Ô Đi nhanh, Ctrl+K, Ctrl+F | `Jump.tsx` | `filters.ts` (`byName`) | ô Đi nhanh |
@@ -105,6 +106,8 @@ E:\Tim-ngach
 | `lineup.ts` | Phần tính của Danh sách chờ: lọc, xếp, nhóm, hẹn giờ, ước tính, đọc chữ dán vào, mẫu quét, câu con mèo nói | `arrange`, `blocks`, `left`, `turns`, `wider`, `readWords`, `cleanKits`, `catLine` |
 | `today.ts` | Nhật ký, ba việc hôm nay, mục tiêu tuần, chuỗi ngày, nhãn Mới, 12 kiểu kênh | `note`, `plan`, `doneJob`, `chain`, `weekOf`, `visit`, `KINDS` |
 | `todayai.ts` | Bốn việc nhờ AI ở Dành cho bạn | `askToday`, `todayKey` |
+| `hunt.ts` | Phần tính của trang Từ khóa: gom cụm, lọc từ rác, tín hiệu lên hay xuống, từ đã đi tới đâu, từ bị bỏ quên, rổ | `hotTerms`, `hotClusters`, `bunch`, `signal`, `rank`, `trailsOf`, `forgotten` |
+| `huntai.ts` | Ba việc nhờ AI ở trang Từ khóa: chọn ngách và gom cụm, giải nghĩa, mở rộng | `askHunt`, `huntKey`, `WAYS` |
 | `queueai.ts` | Năm việc nhờ AI ở Danh sách chờ | `askQueue`, `queueKey` |
 | `monitor.ts` | Việc hằng ngày, mốc báo | `runDaily`, `refresh`, `worthKeeping` |
 | `filters.ts` | Lọc và xếp video, kênh. Chạy trong cửa sổ | `applyFilter`, `sortRows`, `channelsOf`, `matcher`, `span` |
@@ -216,6 +219,9 @@ E:\Tim-ngach
 |---|---|
 | `ForYou.tsx`, `Search.tsx`, `Queue.tsx`, `Keywords.tsx`, `Durable.tsx`, `Follow.tsx`, `Stock.tsx`, `Saved.tsx`, `Ideas.tsx`, `ThumbTest.tsx`, `Settings.tsx` | Mỗi file một trang |
 | `Today.tsx`, `TodayAi.tsx` | Các phần của trang Dành cho bạn: ô hỏi, chủ đề hôm nay, việc hôm nay, tuần này, làm tiếp, và ba hộp nhờ AI |
+| `Hunt.tsx`, `Probe.tsx`, `Picks.tsx`, `NicheDialog.tsx` | Các phần của trang Từ khóa: ô mở rộng và bản đồ cụm, thẻ xem kỹ, ba ngách trong ngày (cũng hiện ở Dành cho bạn), hộp biến từ thành ngách |
+| `Basket.tsx` | Rổ từ khóa: khay ở trang Từ khóa, nút nhỏ trên đầu mèo ở trang khác, nút hiện ra khi bôi đen chữ, nút từ khóa `Word` |
+| `gauges.ts` | Nhớ số đã đo của từng từ và đo lần lượt (`useMeasuring`) |
 | `Reel.tsx` | Hàng thẻ kéo ngang (`Reel`) và thẻ xem nhanh khi rê chuột (`QuickCard`) |
 | `Asking.tsx` | Một câu hỏi AI chữ về dần, dùng chung cho Danh sách chờ và Dành cho bạn (`useAsking`, `AskState`, `AskButton`) |
 | `QueueAdd.tsx`, `QueueRow.tsx`, `QueueEdit.tsx`, `QueueMerged.tsx`, `QueueAi.tsx` | Các phần của trang Danh sách chờ: khung thêm từ khóa, một mục, hộp sửa, bảng gộp, phần nhờ AI dùng chung |

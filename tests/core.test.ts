@@ -225,7 +225,7 @@ test('từ khóa đã lưu không trùng; file nhập không bị xóa sau 30 ng
   const { store } = setup(); assert.ok(store.addKeyword('Rome', 'US', T0)); assert.ok(!store.addKeyword('rome', 'US', T0)); assert.ok(store.addKeyword('rome', '', T0))
   const id = store.addImport('a.csv', 'khac', parseCsv('Keyword,V\na,1'), T0); store.setImportSource(id, 'vidiq'); store.purge(T0 + 90 * DAY)
   assert.equal(store.keywords().length, 2); assert.equal(store.imports()[0]!.source, 'vidiq'); assert.deepEqual(store.imports()[0]!.rows, [['a', '1']])
-  store.deleteImport(id); store.deleteKeyword(store.keywords()[0]!.id); assert.equal(store.imports().length + store.keywords().length, 1)
+  store.deleteImport(id); store.deleteKeywords([store.keywords()[0]!.id]); assert.equal(store.imports().length + store.keywords().length, 1)
 })
 const item = (t: string, n: string, more = '') => `<item><title>${t}</title><ht:approx_traffic>${n}</ht:approx_traffic><pubDate>Tue, 29 Dec 2026 08:50:00 -0800</pubDate>${more}</item>`
 test('Google Trends: đọc từ, số tìm và tin liên quan, xếp nhiều trước', async () => {
@@ -973,7 +973,7 @@ test('thử key YouTube lúc nhập: key sai thì chỉ cách sửa ngay tại �
   await new YouTubeApi('x', (async () => new Response('{"items":[]}')) as unknown as typeof fetch).check()
 })
 /** Tên lớp cố ý dùng chung ở nhiều file giao diện. Thêm tên vào đây tức là đã xem kiểu dáng của nó ở mọi nơi đang dùng. */
-const SHARED = '? acts alone asbtn ask askbar ava back bad bar blank block cards cat chan chcards check chips chosen clock danger done dots empty facts field filters flat found gap ghost go grow head hit hot inline join jumpto kept keys lines live menu models more muted name new noimg note num on only opt-body opt-text outside over own part part-head parts phrase pic pick picked picker primary prose q-help q-mark q-under q-words quiet r rowacts scan scroll seekin seen side signs slips soft sort source-note spin split split-head sr steps strong swap t tabs text tile title tool typing vid warn where who why wide wrong'.split(' ')
+const SHARED = '? acts aibox aibox-body alone asbtn ask askbar ava back bad bar blank block cards cat chan chcards check chips chosen clock danger done dots empty facts field filters flat found gap ghost go grow head hit hot inline join jumpto kept keys lines live mapbar menu models more move muted name new noimg note num on only opt-body opt-text outside over own part part-head parts phrase pic pick picked picker primary prose q-help q-mark q-under q-words quiet r rowacts scan scroll seekin seen side signs slips soft soft-text sort source-note spin split split-head sr steps strong swap t tabs text tile title tool typing vid warn where who why wide wordrow wrong'.split(' ')
 test('phông và cỡ chữ: có mặc định, giá trị lạ thì về mặc định, tên phông không chèn được gì vào kiểu dáng', () => {
   const d = cleanPrefs({}); assert.deepEqual([d.font, d.fontSize], ['', 14]); assert.ok(FONT_SIZES.includes(14)); assert.ok(FONT_SIZES.every((n, i) => !i || n > FONT_SIZES[i - 1]!))
   for (const bad of [99, '16', null, 14.5]) assert.equal(cleanPrefs({ fontSize: bad }).fontSize, 14); for (const n of FONT_SIZES) assert.equal(cleanPrefs({ fontSize: n }).fontSize, n)

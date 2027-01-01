@@ -18,6 +18,7 @@ import { ForYou } from './ForYou.tsx'
 import { Helper, type News } from './Helper.tsx'
 import { IdeaDialog, Ideas } from './Ideas.tsx'
 import { Jump, useKeyboard } from './Jump.tsx'
+import { BasketHome } from './Basket.tsx'
 import { Keywords } from './Keywords.tsx'
 import { type AppCtx, type Boot, call, Ctx, Dialog, fmt, Icon, type Item, type KeyKind, NAV, type Page, type SettingsPart, useApp } from './lib.tsx'
 import { moving, useMotion, useSlide } from './motion.ts'
@@ -45,7 +46,7 @@ import { Welcome } from './Welcome.tsx'
 import { WritePage } from './Write.tsx'
 import { locale, setLang, tr, trs } from '../core/lang.ts'
 
-const HINT: Record<Page, string> = { danhcho: 'Bấm vào tên kênh để soi kênh, bấm Tìm để quét một từ khóa.', tim: 'Nhập từ khóa để bắt đầu. Không chọn nước thì tìm ở mọi nước.', tukhoa: 'Bấm Tìm để đưa từ khóa vào ô tìm.', nuoc: 'So kết quả của lần quét gần nhất.', kenh: 'Dán link kênh để xem các video dài gần nhất.', theodoi: 'Nhãn Mới là video app thấy sau lần xem trước của bạn.', kho: 'Bấm Kênh để lọc theo sub và ngày tạo kênh.', hangcho: 'App phải đang mở hoặc chạy nền thì mới quét.', luu: 'Thay đổi được lưu tự động.', ytuong: 'Bấm Viết kịch bản ở một thẻ để AI viết cùng bạn.', hoi: 'Enter để gửi, Shift+Enter để xuống dòng.', caidat: 'Thay đổi được lưu tự động.', doben: 'Gõ một chủ đề, hoặc bấm một chủ đề đang lên để xem nó có bền không.', thuanh: 'Ảnh bạn chọn không được gửi đi đâu.' }
+const HINT: Record<Page, string> = { danhcho: 'Bấm vào tên kênh để soi kênh, bấm Tìm để quét một từ khóa.', tim: 'Nhập từ khóa để bắt đầu. Không chọn nước thì tìm ở mọi nước.', tukhoa: 'Bấm vào một từ để bỏ vào rổ, bấm vào cụm để xem kỹ.', nuoc: 'So kết quả của lần quét gần nhất.', kenh: 'Dán link kênh để xem các video dài gần nhất.', theodoi: 'Nhãn Mới là video app thấy sau lần xem trước của bạn.', kho: 'Bấm Kênh để lọc theo sub và ngày tạo kênh.', hangcho: 'App phải đang mở hoặc chạy nền thì mới quét.', luu: 'Thay đổi được lưu tự động.', ytuong: 'Bấm Viết kịch bản ở một thẻ để AI viết cùng bạn.', hoi: 'Enter để gửi, Shift+Enter để xuống dòng.', caidat: 'Thay đổi được lưu tự động.', doben: 'Gõ một chủ đề, hoặc bấm một chủ đề đang lên để xem nó có bền không.', thuanh: 'Ảnh bạn chọn không được gửi đi đâu.' }
 /** Tích xanh cạnh tên người làm app. */
 const Verified = () => { const id = useId(); return <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#4cb8ff" /><stop offset="1" stopColor="#0067c0" /></linearGradient></defs><path fill={`url(#${id})`} d="M9.03 2.87A3.4 3.4 0 0 1 14.97 2.87A3.4 3.4 0 0 1 19.77 6.36A3.4 3.4 0 0 1 21.60 12.00A3.4 3.4 0 0 1 19.77 17.64A3.4 3.4 0 0 1 14.97 21.13A3.4 3.4 0 0 1 9.03 21.13A3.4 3.4 0 0 1 4.23 17.64A3.4 3.4 0 0 1 2.40 12.00A3.4 3.4 0 0 1 4.23 6.36A3.4 3.4 0 0 1 9.03 2.87Z" /><path fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" d="M7.8 12.4l2.9 2.9 5.6-6.1" /></svg> }
 type SaveReq = { items: Item[]; q: Query | null; saved?(): void }
@@ -69,14 +70,17 @@ function App() {
   const scene = useScene(boot?.prefs.scene ?? SCENE, boot?.prefs.motion ?? false), banter = useBanter(!!boot?.prefs.banter && boot.prefs.cat && boot.agreed && boot.askedBackground, boot?.prefs.me.name ?? '', (m, stay) => setNews(m === null ? null : { m, n: ++seq.current, stay })), seenScene = useRef<Live | null | undefined>(undefined)
   useEffect(() => { if (!boot) return; const old = seenScene.current; seenScene.current = scene; if (scene && old !== undefined && old !== scene) banter(scene, true) }, [scene, !boot]) // vừa chọn cảnh mới thì mèo reo lên
   useEffect(() => { if (!toast?.bad || toast.out) return; const t = setTimeout(() => banter('loi'), 1200); return () => clearTimeout(t) }, [toast?.n])
-  const hush = useCallback(() => { clearTimeout(timer.current); if (!moving()) return setToast(null); setToast(t => t && { ...t, out: true }); timer.current = window.setTimeout(() => setToast(null), 180) }, [])
+  // Tin chạy nền không được đè lên dòng báo đang có nút Hoàn tác: giữ lại, dòng kia tắt rồi mới hiện.
+  const undoing = useRef(false), later = useRef('')
+  const hush = useCallback(() => { clearTimeout(timer.current); undoing.current = false; if (!moving()) return setToast(null); setToast(t => t && { ...t, out: true }); timer.current = window.setTimeout(() => setToast(null), 180) }, [])
   const fade = useCallback((ms: number) => { clearTimeout(timer.current); timer.current = window.setTimeout(hush, ms) }, [])
-  const say = useCallback((m: string, bad = false, back?: Back) => { setToast({ m, bad, n: ++seq.current, back }); fade(back ? 10_000 : bad ? 9000 : 4000) }, [])
+  const say = useCallback((m: string, bad = false, back?: Back) => { undoing.current = !!back; setToast({ m, bad, n: ++seq.current, back }); fade(back ? 10_000 : bad ? 9000 : 4000) }, [])
+  useEffect(() => { if (!toast && later.current) { const m = later.current; later.current = ''; say(m) } }, [toast])
   const run: AppCtx['run'] = useCallback(async f => { try { return await f() } catch (e) { say((e as Error).message, true); return undefined } }, [say])
   const reload = useCallback((data?: unknown) => { void call<Boot>('boot').then(b => { if (!begun.current) { begun.current = true; setPage(b.prefs.start) } setBoot(b) }); if (data) setChanged(c => c + 1) }, [])
   const open = (p: Page) => { setNear([]); setWriting(null); setNeed(null); setPage(p) }, back = () => { const from = near.at(-1)?.from; setNear(l => l.slice(0, -1)); requestAnimationFrame(() => { if (from instanceof HTMLElement) from.focus({ preventScroll: true }) }) }
   const stop = () => { const from = writing?.from; setWriting(null); setChanged(c => c + 1); requestAnimationFrame(() => { if (from instanceof HTMLElement && from.isConnected) from.focus({ preventScroll: true }) }) }
-  useEffect(() => { reload(); window.api.onGo(open); window.api.onChanged(m => { reload(true); if (m) say(m) }); const told = sessionStorage.told; if (told) { sessionStorage.removeItem('told'); say(told) }
+  useEffect(() => { reload(); window.api.onGo(open); window.api.onChanged(m => { reload(true); if (m && undoing.current) later.current = m; else if (m) say(m) }); const told = sessionStorage.told; if (told) { sessionStorage.removeItem('told'); say(told) }
     window.api.onKey(m => { reload(); if (!m || m.why === 'phut') return
       const tell = () => document.querySelector('dialog[open]') ? void setTimeout(tell, 400) : say( // hộp thoại đang mở che mất dòng báo, nên đợi đóng hộp
         m.why === 'ngay' ? tr`Một key ${GIVER_NAME[m.ai]} đã hết lượt hôm nay. App đang dùng key dự phòng ${m.to}.` : m.why === 'tien' ? tr`Một key ${GIVER_NAME[m.ai]} đã hết tiền hoặc chưa bật thanh toán. App đang dùng key dự phòng ${m.to}.` : m.why === 'model' ? tr`Một key ${GIVER_NAME[m.ai]} chưa dùng được model đang chọn. App đang dùng key dự phòng ${m.to}.` : tr`Một key ${GIVER_NAME[m.ai]} bị từ chối. App đang dùng key dự phòng ${m.to}.`); tell() })
@@ -122,7 +126,7 @@ function App() {
     {near.map((n, i) => <main key={n.seq} inert={i < near.length - 1 || !!writing}><SimilarPage near={n} onBack={back} /></main>)}
     {writing && <main key={writing.seq}><WritePage id={writing.id} onBack={stop} /></main>}
     <footer className="status"><span>{writing ? tr('Bấm một bước bên trái để xem lại hoặc sửa.') : near.length ? tr('Bấm Quay lại để về đúng chỗ vừa xem.') : result && page === 'tim' ? tr`Đã quét ${result.data.rows.length.toLocaleString(locale())} video.` : tr(HINT[page])}</span><p className="rights"><span>Copyright</span> {rights(Date.now())}<Verified /><small>v{boot.version}</small></p><button onClick={() => setTelling(true)}><Icon n="loi" />{tr('Báo lỗi')}</button></footer>
-    {boot.prefs.cat && <Helper news={news} wear={scene} topic={writing ? 'Viết kịch bản' : near.length ? 'Video tương tự' : helpTitle(page, part)} name={over || pageText(page, page === 'caidat' ? part : undefined)} />}
+    <BasketHome full={page === 'tukhoa' && !over} />{boot.prefs.cat && <Helper news={news} wear={scene} topic={writing ? 'Viết kịch bản' : near.length ? 'Video tương tự' : helpTitle(page, part)} name={over || pageText(page, page === 'caidat' ? part : undefined)} />}
     {telling && <ReportDialog page={over || trs(PAGE_NAME[page])} onClose={() => setTelling(false)} />}
     {jump && <Jump onClose={() => setJump(false)} />}
     {talk && <Comments video={talk} onClose={() => setTalk(null)} />}

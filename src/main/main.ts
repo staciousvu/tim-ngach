@@ -56,7 +56,9 @@ import { articleUrl, LANGS, lastMonth, type Month, monthSpan, type Title, type T
 import { adviceKey, type Answer, ask, asked, type Job, type Reads, type Which } from '../core/advice.ts'
 import { noteOf, topicToExcel, topicToHtml } from '../core/topicsheet.ts'
 import { cleanWatched, look, MAX_WATCHED, sameTopic, turned, watch, type Watched } from '../core/topics.ts'
-import { clean } from '../core/words.ts'
+import { clean, type Keyword } from '../core/words.ts'
+import { cleanHeld, fold, forgotten, type Held, hotTerms, type Nudged, signal, type Signal, type Term, trailsOf } from '../core/hunt.ts'
+import { askHunt, type Find, type Found, type Gloss, type HuntAnswer, type HuntAsk, type HuntJob, huntKey, placesFor } from '../core/huntai.ts'
 import { YouTubeApi, type YouTube } from '../core/youtube.ts'
 import { lang, locale, setLang, tr } from '../core/lang.ts'
 import { type Tongue, TONGUES } from '../core/tongue.ts'
@@ -146,7 +148,7 @@ function log(deed: Deed, ref: string | number) { const j = journal(), n = note(j
 /** Lệnh nào chạy xong thì tính là đã làm một việc. */
 const DEED_OF: Record<string, (args: any[], out: any) => [Deed, string | number][]> = {
   scan: ([q, how]) => how === 'cu' ? [] : [['quet', Object.values(q?.terms ?? {}).join(', ') || 'moi']], addIdea: (_, x) => [['ytuong', x.id]], addIdeas: (_, r) => (r?.ids ?? []).map((i: number) => ['ytuong', i]), follow: ([id, on]) => on ? [['theo', id]] : [],
-  createNiche: (_, n) => [['luu', n.id]], addItems: ([id]) => [['luu', id]], feed: ([, look]) => look === true ? [['xem', 'theodoi']] : [], niche: ([id, look]) => look === true ? [['xem', id]] : [], patchIdea: ([id], x) => x.stage === 'dang' ? [['dang', id]] : [],
+  createNiche: (_, n) => [['luu', n.id]], nicheFrom: (_, r) => [['luu', r.id]], judge: ([, p, keep]) => keep === true ? [['duyet', p.name]] : [], addItems: ([id]) => [['luu', id]], feed: ([, look]) => look === true ? [['xem', 'theodoi']] : [], niche: ([id, look]) => look === true ? [['xem', id]] : [], patchIdea: ([id], x) => x.stage === 'dang' ? [['dang', id]] : [],
 }
 /** Câu trả lời của AI ở trang Dành cho bạn, nhớ trong ngày để mở lại không hỏi lần nữa. had: các chủ đề đã gợi ý những ngày qua. */
 interface Dayful { day: string; got: Record<string, DayAnswer>; had: string[] }
@@ -341,6 +343,28 @@ async function checkTopics() {
   finally { looking = false; if (personal().tell.topic) tell(notes); win?.webContents.send('changed', notes.length ? tr`${notes.length} chủ đề bạn theo dõi vừa đổi chiều.` : null) }
 }
 
+// Trang Từ khóa: chủ đề đang nóng, ba ngách AI chọn trong ngày, rổ của mèo và những từ đã bỏ.
+interface Hunted { day: string; got: Record<string, { terms: Term[]; found: Found }>; had: string[]; said: Record<string, 'giu' | 'bo'> }
+const hunted = (): Hunted => { const d = parsed<Partial<Hunted>>(ctx.store.setting('sanngach'), {}), day = dayOf(Date.now()), same = d.day === day; return { day, got: same ? d.got ?? {} : {}, had: Array.isArray(d.had) ? d.had : [], said: same ? d.said ?? {} : {} } }
+const setHunted = (h: Hunted) => ctx.store.setSetting('sanngach', JSON.stringify({ ...h, had: h.had.slice(0, 60) }))
+const hot = new Map<string, Term[]>(), lost = new Set<string>()
+const hiddenWords = (): string[] => { const l = parsed<unknown>(ctx.store.setting('tubo'), []); return Array.isArray(l) ? l.map(String) : [] }
+const heldWords = (): Held[] => cleanHeld(parsed(ctx.store.setting('ro'), []))
+const placesNow = () => ({ keywords: ctx.store.keywords(), recents: ctx.store.recents().map(r => r.query), queue: ctx.queue.status().items, niches: ctx.store.niches(), ideas: ctx.store.ideas() })
+const nation = (c: unknown, or = 'US') => COUNTRIES.some(k => k.code === c) ? String(c) : or
+/** Chủ đề nóng của một nước. Trong ngày thì giữ nguyên thứ tự đã đưa cho AI, từ mới lên thì nối vào sau. */
+async function hotOf(country: string, fresh = false) {
+  const was = hunted().got[country], tongue = wikiLang(country), [up, list] = await Promise.allSettled([risingOf(tongue), trends(country, fresh)]); if (up.status === 'rejected' && list.status === 'rejected') throw up.reason
+  const now = hotTerms(up.status === 'fulfilled' ? up.value.list : [], list.status === 'fulfilled' ? list.value : []), old = was?.terms ?? hot.get(country) ?? [], seen = new Set(old.map(t => fold(t.text))), terms = [...old, ...now.filter(t => !seen.has(fold(t.text)))]
+  hot.set(country, terms); return { terms, lang: tongue, month: up.status === 'fulfilled' ? up.value.month : '', off: [up, list].flatMap(r => r.status === 'rejected' ? [(r.reason as Error).message] : []) }
+}
+/** Tín hiệu của một chủ đề. Từ của Google Trends thì tìm bài Wikipedia gần nhất trước. null: không có bài hoặc chưa có số. */
+async function gaugeOf(x: { text: string; lang: string; title?: string }): Promise<Signal | null> {
+  const tongue = String(x?.lang), word = clean(String(x?.text ?? '')).slice(0, 200), id = `${tongue}:${x.title ?? word}`; if (!LANGS.includes(tongue) || lost.has(id)) return null
+  const at = x.title ? { lang: tongue, title: String(x.title), about: '' } : await kept(`tim:${tongue}:${fold(word)}`, async () => (await wiki.search(word, tongue))[0] ?? null, v => !!v); if (!at) { lost.add(id); return null }
+  try { const d = await topicReads(at); return signal(d.topic.title, tongue, d.months, d.total) } catch (e) { if (e instanceof AppError && e.code === 'notfound') { lost.add(id); return null } throw e }
+}
+
 // Sao lưu: một file chỉ gồm nội dung người dùng tự làm. Không có key và số liệu YouTube.
 interface Keep { dir: string | null; last: number | null; error: string | null }
 const keep = (): Keep => { try { return { dir: null, last: null, error: null, ...JSON.parse(prefs.setting('saoluu') ?? '{}') } } catch { return { dir: null, last: null, error: null } } }
@@ -446,7 +470,7 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   today: (country: string) => {
     const now = Date.now(), day = dayOf(now), j = journal(), ideas = ctx.store.ideas(), news = ctx.service.waiting(), half = ideas.find(i => i.draft && i.stage !== 'dang' && !['goc', 'doc'].includes(String(resume(i.draft)))), idle = ideas.find(i => i.stage === 'ytuong' && !i.draft?.parts.length)
     const old = parsed<{ day: string; jobs: Todo[] } | null>(ctx.store.setting('viechomnay'), null), real = (t: Todo) => !('id' in t) || ideas.some(i => i.id === t.id), few = (i?: Idea) => i ? { id: i.id, title: i.title } : null
-    const jobs = old?.day === day && old.jobs.every(real) ? old.jobs : plan({ fresh: news.reduce((n, f) => n + f.count, 0), where: news[0]?.niche ?? 0, draft: few(half), idea: few(idle), follows: ctx.store.follows().length, niches: ctx.store.niches().length })
+    const jobs = old?.day === day && old.jobs.every(real) ? old.jobs : plan({ fresh: news.reduce((n, f) => n + f.count, 0), where: news[0]?.niche ?? 0, draft: few(half), idea: few(idle), follows: ctx.store.follows().length, niches: ctx.store.niches().length, hunt: !!asker('gợi ý') })
     if (jobs !== old?.jobs) ctx.store.setSetting('viechomnay', JSON.stringify({ day, jobs }))
     const topic = dayful().got[todayKey('chude', { country: String(country) })] as Subject | undefined
     return { news, draft: half ? { ...few(half)!, ...progress(half.draft) } : null, idea: few(idle), recent: ctx.store.recents()[0] ?? null, jobs: jobs.map(t => ({ ...t, done: doneJob(t, j, now) })), got: reached(j, personal().aim.what, now), week: weekOf(j, now), chain: chain(j, now), topic: topic ?? null, kept: !!topic && ideas.some(i => i.title.toLowerCase() === topic.title.toLowerCase()) }
@@ -701,11 +725,63 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   exportPdf: (id: number) => { const d = detail(id); return save(d.niche.name, 'pdf', () => pdf(nicheToHtml(d.niche, d.items, Date.now(), ctx.sample, d.ideas.map(i => i.title)))) },
   exportChannels: (list: ChannelRow[]) => save(tr('Kênh tìm thấy'), 'xlsx', () => channelsToExcel(list, ctx.sample)),
   keywords: () => ctx.store.keywords(),
-  addKeyword: (text: string, country: string) => {
-    const t = clean(String(text)).slice(0, 200); if (!t) throw new AppError('input', tr('Nhập từ khóa cần lưu.'))
-    return ctx.store.addKeyword(t, COUNTRIES.some(c => c.code === country) ? country : '', Date.now())
+  /** Trang Từ khóa: chủ đề đang nóng, câu trả lời của AI trong ngày, từ đã bỏ. */
+  hunt: async (country: string, fresh: unknown) => { const c = nation(country), h = await hotOf(c, fresh === true), d = hunted(); return { country: c, ...h, found: d.got[c]?.found ?? null, said: d.said, hidden: hiddenWords() } },
+  /** again: true thì hỏi lại từ đầu, 'nho' thì chỉ đọc câu đã có chứ không hỏi AI. */
+  huntAsk: (job: HuntJob, x: HuntAsk, again: unknown): Promise<HuntAnswer> | HuntAnswer | null => {
+    const ask: HuntAsk = { ...x, country: nation(x?.country) }, id = huntKey(job, ask), book = job === 'ngach' ? null : parsed<Record<string, Gloss>>(ctx.store.setting('nghiatu'), {})
+    if (again !== true) { const had = job === 'ngach' ? hunted().got[ask.country]?.found : book![id]; if (had || again === 'nho') return had ?? null }
+    return share(id, async () => {
+      const store = ctx.store, me = personal().me, terms = job === 'ngach' ? hot.get(ask.country) ?? (await hotOf(ask.country)).terms : []
+      const got = await askHunt(asker('gợi ý'), job, ask, { terms, saved: store.keywords().map(k => k.text), niches: me.read ? store.niches().map(n => n.name) : [], about: me.about, had: hunted().had, places: placesFor(ask.country, personal().scan.countries) }, live(id)); if (store !== ctx.store) return got
+      if (job === 'ngach') { const d = hunted(), f = got as Found; setHunted({ ...d, got: { ...d.got, [ask.country]: { terms, found: f } }, had: [...new Set([...f.picks.map(p => p.name), ...d.had])] }) }
+      else store.setSetting('nghiatu', JSON.stringify(Object.fromEntries([...Object.entries(parsed<Record<string, unknown>>(store.setting('nghiatu'), {})).filter(([k]) => k !== id), [id, got]].slice(-300))))
+      return got
+    })
   },
-  deleteKeyword: (id: number) => ctx.store.deleteKeyword(id),
+  gauge: gaugeOf,
+  /** Các thứ tiếng có bài về chủ đề này, tiếng đông người xem đứng trước. */
+  spread: async (t: Topic) => { const l = await kept(`noi:${t.lang}:${t.title}`, () => wiki.others({ lang: String(t.lang), title: String(t.title), about: '' }), v => v.length > 0); return [...new Set([String(t.lang), 'en', 'es', 'de', 'ja', 'fr', 'pt', ...LANGS])].flatMap(k => l.find(x => x.lang === k) ?? []).slice(0, 6) },
+  trails: (words: string[]) => trailsOf((Array.isArray(words) ? words : []).map(String).slice(0, 1000), placesNow()),
+  /** Bỏ từ rác, hoặc lấy lại. Từ đã bỏ thì lần sau tự ẩn. */
+  hideWords: (words: string[], on: unknown) => { const was = hiddenWords(), mine = (Array.isArray(words) ? words : []).map(w => fold(String(w))).filter(Boolean), put = (l: string[]) => ctx.store.setSetting('tubo', JSON.stringify(l.slice(-800))); put(on === false ? mine.length ? was.filter(w => !mine.includes(w)) : [] : [...new Set([...was, ...mine])]); return { hidden: hiddenWords(), undo: undoable(() => put(was)) } },
+  basket: heldWords,
+  setBasket: (l: Held[]) => { const was = heldWords(), now = cleanHeld(l); ctx.store.setSetting('ro', JSON.stringify(now)); return { list: now, undo: undoable(() => ctx.store.setSetting('ro', JSON.stringify(was))) } },
+  /** Xong việc với cả rổ: quet là đưa vào Danh sách chờ, cat là cất vào Của bạn. Rổ trống lại, hoàn tác thì lấy về đủ. */
+  basketDo: (what: unknown) => {
+    const store = ctx.store, q = ctx.queue, was = heldWords(), set = (l: Held[]) => store.setSetting('ro', JSON.stringify(l)), had = new Set(store.keywords().map(k => k.id)); let ids: number[] = []
+    if (what === 'quet') { ids = q.put(was.map((h): Query => ({ terms: { [h.country || ANY]: h.text }, days: 30, durations: ['medium', 'long'], order: 'viewCount' }))); void runQueue() } else for (const h of was) store.addKeyword(h.text, nation(h.country, ''), Date.now(), h.set)
+    const mine = store.keywords().filter(k => !had.has(k.id)).map(k => k.id); set([]); return { added: what === 'quet' ? ids.length : mine.length, undo: undoable(() => { if (ids.length) q.remove(ids); store.deleteKeywords(mine); set(was) }) }
+  },
+  /** Trả lời một ngách AI đưa ra. Giữ thì các từ khóa của nó vào bộ cùng tên trong Của bạn, bỏ thì AI không gợi ý lại. */
+  judge: (country: string, p: Find, keep: unknown) => {
+    const c = nation(country), name = clean(String(p?.name ?? '')).slice(0, 60); if (!name) throw new AppError('input', tr('Đặt tên cho ngách.')); const store = ctx.store, d = hunted(), had = new Set(store.keywords().map(k => k.id))
+    if (keep === true) for (const w of (p.words ?? []).slice(0, 12)) { const t = clean(String(w?.text ?? '')).slice(0, 200); if (t) store.addKeyword(t, c, Date.now(), name) }
+    const mine = store.keywords().filter(k => !had.has(k.id)).map(k => k.id); setHunted({ ...d, said: { ...d.said, [name]: keep === true ? 'giu' : 'bo' } })
+    return { said: hunted().said, undo: undoable(() => { store.deleteKeywords(mine); const n = hunted(), { [name]: _, ...said } = n.said; setHunted({ ...n, said }) }) }
+  },
+  /** Biến một cụm thành ngách đã lưu: từ đầu tiên là lần quét của ngách, cả cụm nằm trong ghi chú và trong Từ khóa. scan: đưa cả cụm vào Danh sách chờ. */
+  nicheFrom: (x: { name: string; words: string[]; country: string; scan?: boolean; basket?: boolean }) => {
+    const name = clean(String(x?.name ?? '')).slice(0, 100), words = cleanHeld((Array.isArray(x?.words) ? x.words : []).map(text => ({ text }))).map(h => h.text).slice(0, 30), where = nation(x?.country, ''); if (!name) throw new AppError('input', tr('Đặt tên cho ngách.')); if (!words.length) throw new AppError('input', tr('Chọn ít nhất một từ khóa.'))
+    const store = ctx.store, q = ctx.queue, now = Date.now(), made = store.createNiche(name, now), ask = (t: string): Query => ({ terms: { [where || ANY]: t }, days: 30, durations: ['medium', 'long'], order: 'viewCount' }), had = new Set(store.keywords().map(k => k.id))
+    store.saveNiche({ ...made, query: ask(words[0]!), notes: `${tr('Từ khóa:')}\n${words.map(w => `- ${w}`).join('\n')}` }); for (const w of words) store.addKeyword(w, where, now, name)
+    const mine = store.keywords().filter(k => !had.has(k.id)).map(k => k.id), ids = x.scan === true ? q.put(words.map(ask), { group: name.slice(0, 60) }) : []; if (ids.length) void runQueue()
+    const bag = heldWords(), put = (l: Held[]) => store.setSetting('ro', JSON.stringify(l)); if (x.basket === true) put([]) // ngách làm từ cả rổ thì rổ trống lại
+    return { id: made.id, queued: ids.length, undo: undoable(() => { if (x.basket === true) put(bag); if (ids.length) q.remove(ids); store.deleteKeywords(mine); store.deleteNiche(made.id) }) }
+  },
+  putSets: (sets: { name: string; ids: number[] }[]) => undoable(ctx.store.putSets((Array.isArray(sets) ? sets : []).map(s => ({ name: clean(String(s.name ?? '')).slice(0, 60), ids: (s.ids ?? []).map(Number) })))),
+  /** Từ lưu lâu mà chưa đụng tới, mỗi ngày nhiều nhất một từ. */
+  nudge: (keep: unknown) => {
+    const store = ctx.store, day = dayOf(Date.now()), now = Date.now(), n = { day: '', id: 0, kept: {}, ...parsed<Partial<Nudged>>(store.setting('nhactu'), {}) }, p = placesNow(); if (typeof keep === 'number') n.kept = { ...n.kept, [keep]: now }
+    const word: Keyword | null = forgotten(p.keywords, trailsOf(p.keywords.map(k => k.text), p), n, day, now); if (word || typeof keep === 'number') store.setSetting('nhactu', JSON.stringify({ ...n, day, id: word?.id ?? n.id })); return word
+  },
+  addKeyword: (text: string, country: string, set?: string) => {
+    const t = clean(String(text)).slice(0, 200); if (!t) throw new AppError('input', tr('Nhập từ khóa cần lưu.'))
+    return ctx.store.addKeyword(t, nation(country, ''), Date.now(), clean(String(set ?? '')).slice(0, 60))
+  },
+  /** Lưu nhiều từ một lần. Trả về số từ vừa thêm và mã để bỏ chúng đi. */
+  addKeywords: (list: Held[]) => { const store = ctx.store, had = new Set(store.keywords().map(k => k.id)); for (const h of cleanHeld(list)) store.addKeyword(h.text, nation(h.country, ''), Date.now(), h.set); const mine = store.keywords().filter(k => !had.has(k.id)).map(k => k.id); return { added: mine.length, undo: mine.length ? undoable(() => { store.deleteKeywords(mine) }) : 0 } },
+  deleteKeywords: (ids: number[]) => undoable(ctx.store.deleteKeywords((Array.isArray(ids) ? ids : []).map(Number))),
   imports: () => prefs.imports(),
   importCsv,
   setImportSource: (id: number, s: Source) => { if (Object.hasOwn(SOURCES, s)) prefs.setImportSource(id, s) },

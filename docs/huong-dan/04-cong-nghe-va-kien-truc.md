@@ -98,6 +98,11 @@ Tất cả nằm trong đối tượng `handlers` ở [`src/main/main.ts`](../..
 | | `today` | Phần của riêng người dùng: video mới, việc dở, ba việc hôm nay, mục tiêu, tuần, chuỗi ngày, chủ đề hôm nay |
 | | `newHere` | Gửi danh sách mã đang hiện, nhận về mã nào chưa có ở lần xem trước |
 | | `todayAsk` | Nhờ AI một việc: `chude`, `hoi`, `diemtin`, `nghia`. Chữ về dần, nhớ tới hết ngày |
+| Từ khóa | `hunt`, `huntAsk` | Chủ đề đang nóng của một nước; nhờ AI một việc: `ngach`, `tu`, `moc`. Chữ về dần |
+| | `gauge`, `spread`, `trails` | Đo một từ bằng Wikipedia; bài đó ở các thứ tiếng khác; từng từ đã đi tới đâu trong app |
+| | `basket`, `setBasket`, `basketDo` | Rổ từ khóa, và việc làm với cả rổ: `quet`, `cat` |
+| | `judge`, `nicheFrom`, `hideWords` | Giữ hoặc bỏ một ngách AI gợi ý; biến một nhóm từ thành ngách; ẩn từ |
+| | `keywords`, `addKeyword`, `addKeywords`, `deleteKeywords`, `putSets`, `nudge` | Từ đã lưu, xếp bộ, và từ bị bỏ quên cần nhắc |
 | Danh sách chờ | `queue`, `queueAdd`, `queueFill` | Trạng thái; thêm một loạt giống nhau; thêm nhiều loạt khác nhóm, khác lịch và trả về mã hoàn tác |
 | | `queuePause`, `queueFirst`, `queueMove` | Tạm dừng hoặc chạy tiếp, quét ngay một mục, đổi thứ tự |
 | | `queueAgain`, `queueEdit`, `queueRemove`, `queueClear` | Quét lại, sửa, xóa, dọn mục đã xong. Đều trả về mã hoàn tác |

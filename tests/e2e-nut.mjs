@@ -43,7 +43,7 @@ export async function controls({ app, p, shot, nav }) {
     for (const [i, t] of pages.entries()) { await nav(t); await p.waitForTimeout(250); await tidy(`${t} (${name})`); await shot(`n-${name}-${String(i + 1).padStart(2, '0')}`) }
   }
   // Cửa sổ thấp: danh sách dài co lại cho vừa, cuộn tới mục cuối vẫn thấy trọn
-  await size(900, 600); await nav('Từ khóa'); await main.getByRole('button', { name: 'Đã lưu', exact: true }).click(); const long = main.getByRole('combobox', { name: 'Nước của từ khóa' }); await long.click(); await p.waitForTimeout(250); await shot('n8-cua-so-thap')
+  await size(900, 600); await nav('Từ khóa'); await main.getByRole('button', { name: 'Của bạn', exact: true }).click(); const long = main.getByRole('combobox', { name: 'Nước của từ khóa' }); await long.click(); await p.waitForTimeout(250); await shot('n8-cua-so-thap')
   const ends = async key => { await p.keyboard.press(key); await p.waitForTimeout(200); return long.evaluate((e, k) => { const b = e.options[k === 'End' ? e.options.length - 1 : 0].getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight }, key) }; assert.ok(await ends('End'), 'mục cuối bị khuất'); assert.ok(await ends('Home'), 'mục đầu bị khuất'); await p.keyboard.press('Escape')
   await p.emulateMedia({ colorScheme: null }); await size(1320, 880)
 }

@@ -641,3 +641,16 @@ Trang Dành cho bạn là thứ người dùng thấy đầu tiên, nên phải 
 - **Việc hôm nay tự đánh dấu** theo việc thật sự làm trong app, người dùng không phải bấm tay.
 - **Nhãn Mới** so với lần xem trước. So theo ngày đăng thì video nhiều view nào cũng thành mới.
 - **Thanh lọc ở Xem tất cả** gọn còn một hàng để thấy video ngay. Phần lọc theo số liệu mở ra khi cần.
+
+## Bổ sung 1.45.0: Từ khóa làm lại thành nơi tìm ngách mới
+
+Trang cũ chỉ là ba bảng chữ dài: nhiều từ rác, không biết từ nào đáng làm, lưu xong rồi quên.
+
+- **Việc chính là tìm ngách mới,** nên trang mở ra là thấy thứ đang nóng, không phải danh sách từ của lần quét cũ.
+- **Cụm thay cho danh sách.** Một cụm là một ngách có thể làm, mười từ rời thì không. Dạng bảng vẫn còn cho ai cần.
+- **Đáng làm là đang lên và bền,** theo đúng hai điều người dùng tin. Cả hai đọc từ Wikipedia, là số mở nên được tính.
+- **AI gợi ý sẵn, người dùng duyệt.** AI miễn phí tự chạy một lần mỗi ngày, AI tính tiền thì đợi bấm. AI chưa từng tự lưu hay tự quét.
+- **Con mèo làm việc thật,** không chỉ để ngắm: giữ rổ, chỉ cụm đáng xem nhất, tát từ rác, nhắc từ bỏ quên. Tắt hiệu ứng thì mọi việc vẫn làm được, chỉ không có hình chạy.
+- **Rổ đi theo sang trang khác** vì từ hay gặp ở khắp nơi: tên video, bình luận, câu trả lời của AI.
+- **Mỗi từ có một con đường:** lưu, quét, ngách, ý tưởng, viết. Thẻ xem kỹ chỉ ra đang ở đâu để bước tiếp.
+- **Từ của YouTube không gửi cho AI,** nên phần Vừa quét chỉ gom theo chữ chung.
