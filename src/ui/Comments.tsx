@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { matcher } from '../core/filters.ts'
 import type { Comment, CommentPage, Video } from '../core/types.ts'
 import { isQuestion } from '../core/words.ts'
-import { call, date, Dialog, fmt, Link, useApp } from './lib.tsx'
+import { call, date, Dialog, fmt, Link, useApp, Icon } from './lib.tsx'
 import { tr } from '../core/lang.ts'
 
 type Sort = 'noibat' | 'thich' | 'moi'
@@ -26,6 +26,6 @@ export function Comments({ video, onClose }: { video: Pick<Video, 'id' | 'title'
       {shown.length > 0 && <ul>{shown.map(c => <li key={c.id}><p className="say">{c.text}</p><p className="muted">{tr`${c.author}, ${date(c.at)}. ${fmt(c.likes)} lượt thích`}{c.replies > 0 && tr`, ${fmt(c.replies)} trả lời`}</p></li>)}</ul>}
       {!shown.length && !error && <p className="empty">{state === 'dang' ? tr('Đang đọc bình luận…') : list.length ? tr('Không có bình luận nào khớp. Đổi chữ tìm hoặc lấy thêm bình luận.') : tr('Video này chưa có bình luận.')}</p>}</div>
     <div className="bar"><p className="muted" aria-live="polite">{list.length > 0 && tr`Hiện ${fmt(shown.length)} trong ${fmt(list.length)} bình luận đã lấy. ${app.boot.sample ? tr('Bình luận mẫu.') : tr('Bình luận từ YouTube.')}`}</p><Link href={`https://www.youtube.com/watch?v=${video.id}`}>{tr('Mở trên YouTube')}</Link></div>
-    <div className="acts">{onClose && <button onClick={onClose}>{tr('Đóng')}</button>}{(next || state === 'loi') && <button disabled={state === 'dang'} onClick={() => void load(next)}>{state === 'dang' ? tr('Đang lấy…') : state === 'loi' ? tr('Thử lại') : tr('Lấy thêm bình luận')}</button>}</div></>
+    <div className="acts">{onClose && <button onClick={onClose}><Icon n="clear" />{tr('Đóng')}</button>}{(next || state === 'loi') && <button disabled={state === 'dang'} onClick={() => void load(next)}><Icon n={state === 'loi' ? 'refresh' : 'add'} />{state === 'dang' ? tr('Đang lấy…') : state === 'loi' ? tr('Thử lại') : tr('Lấy thêm bình luận')}</button>}</div></>
   return onClose ? <Dialog title={tr('Bình luận')} wide onClose={onClose}>{body}</Dialog> : <aside aria-label={tr('Bình luận')}><h2>{tr('Bình luận')}</h2>{body}</aside>
 }

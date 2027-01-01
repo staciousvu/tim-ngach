@@ -11,6 +11,8 @@ export const setLang = (l: Lang) => { now = l }
 export const locale = () => now === 'en' ? 'en-GB' : 'vi-VN'
 /** Ngày để hiện. Tiếng Anh viết tên tháng bằng chữ, để không ai đọc lẫn ngày với tháng. */
 export const dayText = (v: string | number) => new Date(v).toLocaleDateString(locale(), now === 'en' ? { day: 'numeric', month: 'short', year: 'numeric' } : undefined)
+/** Giờ và ngày, như 15:02 1/1. */
+export const dayTime = (v: number) => new Date(v).toLocaleString(locale(), { day: 'numeric', month: now === 'en' ? 'short' : 'numeric', hour: '2-digit', minute: '2-digit' })
 /** Thứ có hai bản viết riêng, như lời dặn cho AI. */
 export const pick = <T,>(both: Record<Lang, T>): T => both[now]
 

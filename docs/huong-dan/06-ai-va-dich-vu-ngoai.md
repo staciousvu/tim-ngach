@@ -61,7 +61,9 @@ Cả ba được gói thành cùng một dạng hàm `Asker` (khai báo trong `a
 | Khi đang bận | Đợi 5 giây, rồi 30 giây | Như Gemini, trừ khi đã viết ra chữ | SDK tự thử lại |
 | Im lặng quá lâu | 300 giây thì bỏ | 300 giây thì bỏ | Theo SDK |
 
-**Chọn AI nào:** `writer()` trong `prefs.ts` lấy AI đã chọn; chưa có key thì lấy AI đầu tiên có key theo thứ tự Gemini, ChatGPT, Claude.
+**Chọn AI nào:** đúng AI và model trong Cài đặt. `writer()` trong `prefs.ts` trả về AI đã chọn, hoặc `null` khi chưa có key của nó; `chosen()` ở `main.ts` cũng theo đúng quy tắc đó. Không có chỗ nào tự sang AI khác.
+
+**Đề xuất đổi:** `instead()` trong `prefs.ts` chọn ra AI và model nên thử theo loại lỗi (`rest`), chỉ nêu thứ đã có key. Nút bấm là `Swap` trong `src/ui/Swap.tsx`, đặt ngay sau câu báo lỗi. Các trang chỉ giữ câu chữ của lỗi, nên `call` trong `lib.tsx` nhớ câu nào thuộc loại nào (`trouble`).
 
 ### Key dự phòng
 
@@ -74,7 +76,8 @@ Lỗi nào tại chính key thì `AppError` có thêm `rest`, và chỉ những 
 | `phut` | Hỏi quá nhanh | Một phút sau |
 | `ngay` | Hết lượt trong ngày | Nửa đêm giờ California |
 | `tien` | Hết tiền, chưa bật thanh toán | Một giờ sau |
-| `sai` | Bị từ chối, chưa dùng được model đó | Mười phút sau |
+| `sai` | Bị từ chối | Mười phút sau |
+| `model` | Key chưa dùng được model đang chọn | Mười phút sau |
 
 - Mất mạng, máy chủ quá tải, nội dung bị từ chối thì không đổi key, vì key nào cũng gặp đúng lỗi ấy.
 - Còn key khác thì không ngồi đợi key đang bận. Key cuối cùng mới đợi 5 rồi 30 giây như trước.
@@ -104,7 +107,8 @@ Tên, mã và giá nằm **một chỗ duy nhất**: `MODELS` trong [`src/core/m
 
 - Mọi model đều được gọi giống nhau: mức suy nghĩ thấp, trả lời theo khuôn JSON, chữ trả dần.
 - Key không dùng được model đã chọn thì báo `noModel`; model không có mức miễn phí mà key chưa bật thanh toán thì báo `needPay`. App không tự đổi sang model khác.
-- **Lấy kịch bản từ link luôn dùng `GEMINI_MODEL`** (`gemini-helium`), vì tài liệu của Google chỉ ghi phần đọc link YouTube cho model này.
+- **Lấy kịch bản từ link** dùng model Gemini đã chọn, qua `linkModel()` trong `prefs.ts`. Đang chọn AI khác thì hàm này trả về `null`, trừ khi giao diện gửi kèm `byHand` vì người dùng đã bấm nhờ Gemini. Tài liệu Google chỉ có ví dụ với `gemini-helium`, nên model khác không đọc được link thì lời báo khuyên thử Helium.
+- OpenAI chỉ nhận file video tải lên, không có chỗ gửi link YouTube (đọc tài liệu ngày 1/1/2027).
 
 ## Gửi gì cho AI
 
@@ -116,6 +120,8 @@ Tên, mã và giá nằm **một chỗ duy nhất**: `MODELS` trong [`src/core/m
 | Viết kịch bản | Tên video, góc kể, điều muốn nói, giọng, độ dài, tài liệu người dùng dán vào (tối đa 60.000 ký tự), dàn ý, phần cuối của đoạn trước, cách kể của video mẫu | Lời của video mẫu, số liệu, thẻ |
 | Dịch bài đã viết | Tên video và các đoạn chưa dịch, khoảng 6.000 ký tự một lượt | như trên |
 | Phân tích cách kể | Kịch bản của video, kèm mốc phút (tối đa 200.000 ký tự) | Tên video, tên kênh, số liệu |
+| Ý chính | Kịch bản của video, kèm mốc phút (tối đa 200.000 ký tự) | như trên |
+| Hỏi AI về kịch bản | Kịch bản như trên, câu hỏi (tối đa 1.000 ký tự) và bốn câu hỏi đáp gần nhất của video đó | như trên |
 | Dịch từ khóa | Từ khóa hoặc tên thể loại, tên ngôn ngữ và nước | như trên |
 | Góp ý ngách | Tên ngách, trạng thái, nhãn, ghi chú, ý tưởng, điểm tự chấm. Người dùng xem trước rồi mới gửi | Lần quét, kênh, video, số liệu |
 | Dịch kịch bản | Các câu trong kịch bản | Tên video, tên kênh |

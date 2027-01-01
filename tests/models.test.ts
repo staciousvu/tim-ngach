@@ -4,7 +4,7 @@ import { askAi, askClaude, translate } from '../src/core/ai.ts'
 import { askGemini, checkGemini } from '../src/core/gemini.ts'
 import { DEFAULT_MODEL, MODELS, modelOf } from '../src/core/models.ts'
 import { askChatgpt, checkChatgpt } from '../src/core/openai.ts'
-import { AIS, cleanPrefs, DEFAULTS } from '../src/core/prefs.ts'
+import { type Ai, AIS, cleanPrefs, DEFAULTS, instead, linkModel } from '../src/core/prefs.ts'
 import type { AppError } from '../src/core/types.ts'
 import { claudeSays, geminiSays, gptSays } from './fakes.ts'
 
@@ -47,5 +47,21 @@ test('chọn model: key chưa dùng được model đó thì nói rõ tên model
 test('chọn model: model Gemini không có mức miễn phí thì báo cần bật thanh toán, không bảo đợi ngày mai', async () => {
   const full = () => new Response(JSON.stringify({ error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: 'Quota exceeded', details: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] } }), { status: 429 })
   await assert.rejects(askGemini('k', via(full).http, nap, 'dịch', 'gemini-4-carbon')('s', 'p', SCHEMA, () => {}), (e: AppError) => /thanh toán/.test(e.message) && /Gemini Carbon/.test(e.message))
-  await assert.rejects(askGemini('k', via(full).http, nap, 'dịch')('s', 'p', SCHEMA, () => {}), /ngày mai/); await checkGemini('k', via(() => new Response('{"models":[]}')).http)
+  await assert.rejects(askGemini('k', via(full).http, nap, 'dịch')('s', 'p', SCHEMA, () => {}), /Google mở lại lúc/); await checkGemini('k', via(() => new Response('{"models":[]}')).http)
+})
+
+test('lấy kịch bản từ link: theo model Gemini đã chọn; chọn AI khác thì chỉ dùng Gemini khi bạn tự bấm', () => {
+  const p = (ai: Ai, gemini = 'gemini-helium') => cleanPrefs({ ai, models: { gemini } })
+  assert.equal(linkModel(p('gemini')), 'gemini-helium'); assert.equal(linkModel(p('gemini', 'gemini-3.5-flash-lite')), 'gemini-3.5-flash-lite')
+  assert.equal(linkModel(p('chatgpt')), null); assert.equal(linkModel(p('claude')), null); assert.equal(linkModel(p('chatgpt', 'gemini-3.5-flash-lite'), true), 'gemini-3.5-flash-lite')
+})
+test('đề xuất đổi model: chỉ nêu thứ dùng được, không nêu cái đang chọn', () => {
+  const has = (...l: Ai[]) => ({ gemini: l.includes('gemini'), chatgpt: l.includes('chatgpt'), claude: l.includes('claude') }), list = (x: any, h: any, why: any, link?: boolean) => instead(cleanPrefs(x), h, why, link).map(o => o.model.id)
+  assert.deepEqual(list({ ai: 'gemini' }, has('gemini'), 'ngay'), ['gemini-3.5-flash-lite'], 'Google tính lượt theo từng model')
+  assert.deepEqual(list({ ai: 'gemini' }, has('gemini', 'chatgpt'), 'ngay'), ['gemini-3.5-flash-lite', 'gpt-6.2-sol'])
+  assert.deepEqual(list({ ai: 'chatgpt', models: { gemini: 'gemini-3.5-flash-lite' } }, has('gemini', 'chatgpt'), 'tien'), ['gemini-3.5-flash-lite'])
+  assert.deepEqual(list({ ai: 'gemini' }, has('gemini', 'claude'), 'sai'), ['claude-opus-5-6'], 'key bị từ chối thì đổi model cùng hãng vô ích')
+  assert.deepEqual(list({ ai: 'chatgpt', models: { chatgpt: 'gpt-6.3-astra' } }, has('chatgpt'), 'model'), ['gpt-6.2-sol']); assert.deepEqual(list({ ai: 'chatgpt' }, has('chatgpt'), 'tien'), [])
+  assert.deepEqual(list({ ai: 'gemini', models: { gemini: 'gemini-4-carbon' } }, has('gemini'), 'tien'), ['gemini-helium', 'gemini-3.5-flash-lite'])
+  assert.deepEqual(list({ ai: 'chatgpt' }, has('gemini', 'chatgpt'), 'ngay', true), ['gemini-3.5-flash-lite'], 'đọc link thì chỉ nêu model Gemini')
 })

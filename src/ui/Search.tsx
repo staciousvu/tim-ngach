@@ -106,7 +106,7 @@ export function Search({ result, setResult, preset }: { result: { data: ScanResu
     <form ref={form} hidden={slim} className="scan" onSubmit={e => { e.preventDefault(); if (ready && !busy && !translating) void go(query) }}>
       <div className="tabs" role="group" aria-label={tr('Bắt đầu từ')}>{([['tukhoa', tr('Từ khóa')], ['kenh', tr('Link kênh')], ['chude', tr('Thể loại')]] as const).map(([m, t]) => <button type="button" key={m} aria-pressed={mode === m} onClick={() => setMode(m)}>{t}</button>)}</div>
       {mode === 'kenh' && <div className="source">
-        <label>{tr('Link kênh hoặc link một video của kênh')}<div className="join"><input value={link} onChange={e => setLink(e.target.value)} placeholder={tr('youtube.com/@tenkenh')} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (link.trim() && !busy) void readChannel() } }} /><button type="button" disabled={!link.trim() || busy} onClick={readChannel}>{tr('Đọc kênh')}</button></div></label>
+        <label>{tr('Link kênh hoặc link một video của kênh')}<div className="join"><input value={link} onChange={e => setLink(e.target.value)} placeholder={tr('youtube.com/@tenkenh')} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (link.trim() && !busy) void readChannel() } }} /><button type="button" disabled={!link.trim() || busy} onClick={readChannel}><Icon n="kenh" />{tr('Đọc kênh')}</button></div></label>
         {words && <><p>{trx`Chọn từ khóa của ${<b>{words.channel}</b>} để tìm các kênh làm cùng chủ đề:`}</p>
           <div className="chips">{words.tags.map(t => <button type="button" key={t} aria-pressed={base === t} onClick={() => type(t)}>{t}</button>)}</div>
           {!words.tags.length && <p className="muted">{tr('Kênh này không gắn thẻ. Chọn một tiêu đề bên dưới rồi rút gọn trong ô từ khóa.')}</p>}
@@ -120,7 +120,7 @@ export function Search({ result, setResult, preset }: { result: { data: ScanResu
         <div className="popular"><span>{tr('Hoặc xem bảng video phổ biến của YouTube:')}</span>
           <select aria-label={tr('Nước của bảng phổ biến')} value={region} onChange={e => setRegion(e.target.value)}>{COUNTRIES.map(c => <Nation key={c.code} c={c.code} />)}</select>
           <select aria-label={tr('Thể loại của bảng phổ biến')} value={cat} onChange={e => setCat(e.target.value)} onFocus={() => { if (!cats.length) void app.run(async () => setCats(await call('categories', region))) }}><option value="0">{tr('Mọi thể loại')}</option>{cats.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}</select>
-          <button type="button" disabled={busy} onClick={popular}>{tr('Xem bảng')}</button></div>
+          <button type="button" disabled={busy} onClick={popular}><Icon n="list" />{tr('Xem bảng')}</button></div>
       </div>}
       <div className="term-row"><HintInput label={tr('Từ khóa')} value={base} onChange={type} country={countries[0] ?? ANY} box={box} placeholder={tr('Ví dụ: history documentary')} />
         <button type="button" title={tr('Chia từ này thành các ngách nhỏ và cụm từ chi tiết')} onClick={() => setSplitting({ text: base, country: countries[0] ?? ANY })}><Icon n="chianho" />{tr('Chia nhỏ')}</button>

@@ -47,7 +47,7 @@ test('chia nhỏ ngách: xin thêm thì nói rõ ngách đã có và nối vào 
   await assert.rejects(splitNext(s, g.by, ['finance'], 'US', MONTH, true), /ngách nào mới/); assert.deepEqual(await splitNext(s, null, ['finance'], 'US', MONTH), [DEBT, RETIRE], 'xin thêm hỏng thì phần cũ còn nguyên'); s.close()
 })
 test('chia nhỏ ngách: thiếu key, thiếu từ hoặc câu trả lời hỏng thì báo rõ và không nhớ', async () => {
-  const s = new Store(':memory:'); await assert.rejects(splitNext(s, null, ['finance'], 'US', MONTH), /key Gemini/); await assert.rejects(splitNext(s, fake({}).by, [' <> '], 'US', MONTH), /Nhập từ khóa/)
+  const s = new Store(':memory:'); await assert.rejects(splitNext(s, null, ['finance'], 'US', MONTH), /key của AI bạn đã chọn/); await assert.rejects(splitNext(s, fake({}).by, [' <> '], 'US', MONTH), /Nhập từ khóa/)
   for (const bad of ['không phải json', {}, { branches: [] }, { branches: 'x' }]) await assert.rejects(splitNext(s, fake(bad).by, ['finance'], 'US', MONTH), /chia/)
   const g = fake({ branches: [DEBT] }); assert.deepEqual(await splitNext(s, g.by, ['finance'], 'US', MONTH), [DEBT]); assert.equal(g.asked.length, 1); s.close()
 })

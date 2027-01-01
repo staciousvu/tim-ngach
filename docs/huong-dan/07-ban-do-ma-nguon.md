@@ -61,7 +61,7 @@ E:\Tim-ngach
 | Thử ảnh bìa | `ThumbTest.tsx` | | |
 | Xem ảnh bìa, phân tích ảnh | `Cover.tsx` | `cover.ts` | ảnh bìa, phân tích ảnh |
 | Xem video trong app | `Player.tsx`, `Cover.tsx` | `player.ts` | trình phát |
-| Kịch bản cạnh video và hộp Lấy kịch bản | `Script.tsx` (`film` hoặc `onClose`), `Results.tsx` (`rowActions`) | `script.ts`, `gemini.ts`, `ai.ts` | kịch bản, Gemini |
+| Kịch bản cạnh video và hộp Lấy kịch bản | `Script.tsx` (`film` hoặc `onClose`), `Lines.tsx`, `Digest.tsx`, `Results.tsx` (`rowActions`) | `script.ts`, `gemini.ts`, `ai.ts`, `digest.ts`, `find.ts`, `subtitle.ts` | kịch bản, Gemini, tests/transcript.test.ts |
 | Video tương tự | `Similar.tsx` | `similar.ts` | video tương tự |
 | Bình luận | `Comments.tsx` | `youtube.ts` | bình luận |
 | Chia nhỏ ngách | `Split.tsx` | `split.ts` | tests/split.test.ts |
@@ -111,6 +111,10 @@ E:\Tim-ngach
 | `draft.ts` | Bài đang viết: các bước, mọi thay đổi, chỗ cần kiểm tra, phần cần dịch lại | `change`, `cleanDraft`, `checks`, `stale`, `whole`, `resume` |
 | `write.ts` | Lời dặn AI khi viết và dịch bài | `writeOpenings`, `writeOutline`, `writePart`, `translateDraft` |
 | `telling.ts` | Phân tích cách kể của một video | `tellingOf`, `cleanTelling` |
+| `digest.ts` | Ý chính và hỏi đáp về kịch bản, tách mốc phút để làm nút bấm | `pointsOf`, `answerOf`, `times` |
+| `find.ts` | Tìm chữ trong kịch bản, không cần dấu, qua được chỗ nối hai câu | `spots`, `hunt` |
+| `subtitle.ts` | Kịch bản thành file chữ, file phụ đề, đếm chữ và thời gian đọc | `asText`, `srt`, `sizeOf` |
+| `clock.ts` | Ước tính còn bao lâu nữa AI viết xong | `timeLeft`, `spanText` |
 | `spare.ts` | Đổi sang key dự phòng khi key đang dùng hết lượt | `Spares` |
 | `models.ts` | Model và giá của ba AI, lời báo khi key không dùng được model | `MODELS`, `DEFAULT_MODEL`, `modelOf`, `costOf` |
 | `live.ts` | Đọc JSON viết dở, gửi thưa ra | `loose`, `paced` |
@@ -152,6 +156,7 @@ E:\Tim-ngach
 | `style.css` | Toàn bộ kiểu dáng |
 | `motion.ts` | Phần hiệu ứng cần mã: vạch menu trượt, hộp thoại mờ dần |
 | `trx.ts` | Dịch câu có phần tử giao diện ở giữa |
+| `Swap.tsx` | Nút **Đổi sang …** cạnh lời báo lỗi của AI |
 | `css.d.ts` | Cho TypeScript biết file `.css` là hợp lệ |
 
 **Trang và phần dùng lại:**
@@ -168,6 +173,8 @@ E:\Tim-ngach
 | `Options.tsx`, `CategoryPicker.tsx`, `Translate.tsx`, `More.tsx` | Ô chọn khi quét, cây thể loại, nút dịch, nút lấy thêm |
 | `Cover.tsx`, `Player.tsx`, `Script.tsx`, `Comments.tsx` | Khung xem ảnh, video, kịch bản, bình luận |
 | `Similar.tsx`, `Split.tsx`, `Spark.tsx`, `Pitch.tsx` | Trang Video tương tự, hộp Chia nhỏ, hộp Chưa biết làm gì, hộp 10 video để làm |
+| `Lines.tsx`, `Digest.tsx` | Trong hộp Kịch bản: câu, đoạn và ô tìm chữ; thẻ Ý chính và Hỏi AI |
+| `Doing.tsx` | Từng bước app đang làm trong lúc chờ AI, kèm đồng hồ |
 | `Write.tsx`, `How.tsx` | Trang Viết kịch bản, phần Phân tích cách kể |
 | `Menu.tsx`, `Row.tsx`, `Chart.tsx`, `Update.tsx` | Menu ba chấm, dòng cài đặt, biểu đồ, nút và hộp cập nhật |
 

@@ -3,15 +3,16 @@ import { ANGLES, change, type Change, checks, type Draft, googleFor, LENGTHS, mi
 import { COUNTRIES } from '../core/places.ts'
 import { AI_NAME } from '../core/prefs.ts'
 import type { Telling } from '../core/telling.ts'
-import type { Idea, Video } from '../core/types.ts'
+import type { Idea, Rest, Video } from '../core/types.ts'
 import { OPENS, tongue } from '../core/write.ts'
 import { How, useHow } from './How.tsx'
-import { call, callLive, Dialog, fmt, Icon, type IconName, useAi, useApp } from './lib.tsx'
+import { Swap } from './Swap.tsx'
+import { call, callLive, Dialog, failed, fmt, Icon, type IconName, useAi, useApp } from './lib.tsx'
 import { Blank } from './Split.tsx'
 import { lang, tr } from '../core/lang.ts'
 
 interface Loaded { idea: Idea & { videos: (Video | null)[] }; draft: Draft; tellings: Record<string, Telling>; going: string[] }
-type Done = { change?: Change; changes?: Change[]; undo?: number; error?: string }
+type Done = { change?: Change; changes?: Change[]; undo?: number; error?: string; rest?: Rest }
 /** Nút xanh ở đáy trang: việc nên làm tiếp. */
 interface Next { text: string; icon?: IconName; off?: boolean; why?: string; run(): void }
 const TARGETS = [...new Set(COUNTRIES.map(c => c.lang))], HANDLER: Record<string, string> = { mo: 'writeOpenings', dany: 'writeOutline', doan: 'writePart', dich: 'translateDraft' }
@@ -52,7 +53,7 @@ export function WritePage({ id, onBack }: { id: number; onBack(): void }) {
     setErrors(({ [job]: _, ...e }) => e); setJobs(j => ({ ...j, [job]: null }))
     try {
       await flush(); const r = await callLive<Done, unknown>(`viet:${id}:${job}`, p => { if (live.current) setJobs(j => job in j ? { ...j, [job]: p } : j) }, HANDLER[job.split(':')[0]!]!, id, ...a); if (!live.current) return
-      const l = r.changes ?? (r.change ? [r.change] : []); setD(o => o && l.reduce(change, o)); if (r.undo) app.undo(tr('Đã lập dàn ý mới.'), r.undo, tr('Đã lấy lại dàn ý cũ.')); if (r.error) throw new Error(r.error)
+      const l = r.changes ?? (r.change ? [r.change] : []); setD(o => o && l.reduce(change, o)); if (r.undo) app.undo(tr('Đã lập dàn ý mới.'), r.undo, tr('Đã lấy lại dàn ý cũ.')); if (r.error) throw failed(r.error, r.rest)
     } catch (e) { if (live.current) setErrors(o => ({ ...o, [job]: (e as Error).message })) }
     if (live.current) setJobs(({ [job]: _, ...j }) => j)
   }
@@ -95,7 +96,7 @@ export function WritePage({ id, onBack }: { id: number; onBack(): void }) {
         {line('goc', 1, tr('Góc nhìn'), ready(d))}{line('mo', 2, tr('Mở đầu'), !!d.opening.text.trim(), !ready(d) && !d.opening.text, lost)}{line('dany', 3, tr('Dàn ý'), d.parts.length > 0, !ready(d) && !d.parts.length, lost)}
         {d.parts.length > 0 ? <ol aria-label={tr('Các đoạn')}>{d.parts.map((p, i) => <li key={p.id}>{line(p.id, i + 1, p.title || tr`Đoạn ${i + 1}`, !!p.text.trim())}</li>)}</ol> : line(-1, 4, tr('Viết từng đoạn'), false, true, tr('Lập dàn ý trước.'))}
         {line('doc', d.parts.length > 0 ? <Icon n="kichban" /> : 5, tr('Đọc lại và dịch'), false, !any, tr('Chưa có chữ nào để đọc.'))}</div>
-      <div className="work" key={step}>{error && <p className="warn" role="alert">{error}</p>}
+      <div className="work" key={step}>{error && <p className="warn" role="alert">{error}<Swap error={error} again={name => { setErrors({}); app.toast(tr`Đã đổi sang ${name}. Bấm lại việc vừa rồi.`) }} /></p>}
         {step === 'goc' && <Angle x={x} d={d} hows={hows} edit={edit} rename={title => { setX({ ...x, title }); named.current = title; later() }} learned={(v, t) => setHows(h => ({ ...h, [v]: t }))} />}
         {step === 'mo' && <><div className="lead"><h2>{tr('Mở đầu video thế nào?')}</h2><p className="muted">{tr('Khoảng 25 giây đầu tiên. Chọn một cách, rồi sửa lại theo ý bạn.')}</p></div>
           {busy('mo') && !(jobs.mo as Written[] | null)?.length ? <div className="paper" role="status"><p className="muted">{tr`${ai} đang viết 3 cách mở đầu…`}</p><Blank n={6} /></div> : <Openings list={busy('mo') ? jobs.mo as Written[] : d.openings} busy={busy('mo')} now={d.opening.text} pick={i => edit({ choose: i })} />}
@@ -111,7 +112,7 @@ export function WritePage({ id, onBack }: { id: number; onBack(): void }) {
           {part.text || busy(`doan:${part.id}`) || self === step ? sheet(part, tr`Lời đọc đoạn ${at + 1}`) : <Start text={who ? tr`${ai} viết theo dàn ý và nối tiếp đoạn trước. Viết xong bạn sửa thoải mái.` : tr('Cần một key AI để viết giúp. Không có key thì bạn vẫn tự viết được.')} write={() => setSelf(step)} />}</>}
         {step === 'doc' && <Reading x={x} d={d} seen={seen} setSeen={setSeen} jobs={jobs} translate={to => void work(`dich:${to}`, to)} doubt={doubt} todo={todo} go={p => go(p === d.opening ? 'mo' : p.id)} unsure={unsure[0]?.p} />}
         {next && <div className="write-go"><p className="muted" role="status">{next.why || (next.icon === 'ai' && step === 'goc' ? tr`Chỉ gửi những gì bạn nhập ở trang này cho ${ai}.${fee}` : tr('Bài viết được lưu tự động.'))}</p><button className="primary" disabled={next.off} onClick={next.run}>{next.icon && <Icon n={next.icon} />}<span>{next.text}</span></button></div>}</div></div>
-    {ask && <Dialog title={tr('Lập dàn ý khác?')} onClose={() => setAsk(false)}><p>{tr('Các đoạn đã viết sẽ bị thay bằng dàn ý mới. Lỡ tay thì bấm Hoàn tác ngay sau đó.')}</p><div className="acts"><button autoFocus onClick={() => setAsk(false)}>{tr('Giữ lại')}</button><button className="primary" onClick={() => { setAsk(false); plan() }}>{tr('Lập dàn ý khác')}</button></div></Dialog>}</>
+    {ask && <Dialog title={tr('Lập dàn ý khác?')} onClose={() => setAsk(false)}><p>{tr('Các đoạn đã viết sẽ bị thay bằng dàn ý mới. Lỡ tay thì bấm Hoàn tác ngay sau đó.')}</p><div className="acts"><button autoFocus onClick={() => setAsk(false)}><Icon n="back" />{tr('Giữ lại')}</button><button className="primary" onClick={() => { setAsk(false); plan() }}><Icon n="refresh" />{tr('Lập dàn ý khác')}</button></div></Dialog>}</>
 }
 /** Bước chưa có gì: nói AI sẽ làm gì, nút xanh ở đáy là để bắt đầu. */
 const Start = ({ text, write }: { text: string; write?(): void }) => <div className="empty begin"><p>{text}</p>{write && <button onClick={write}><Icon n="sua" />{tr('Tự viết')}</button>}</div>
@@ -121,7 +122,7 @@ function Openings({ list, busy, now, pick }: { list: Written[]; busy: boolean; n
 }
 /** Bước 1: phần của riêng người làm. AI viết theo những gì điền ở đây. */
 function Angle({ x, d, hows, edit, rename, learned }: { x: Loaded['idea']; d: Draft; hows: Record<string, Telling>; edit(c: Change): void; rename(t: string): void; learned(video: string, t: Telling): void }) {
-  const { who, name: ai } = useAi(), put = (ask: Extract<Change, { ask: unknown }>['ask']) => edit({ ask }), how = useHow(d.sample, hows[d.sample], t => learned(d.sample, t)), first = useRef(d.sample), notes = x.notes.trim()
+  const app = useApp(), { who, name: ai, want } = useAi(), clip = x.videos[x.refs.indexOf(d.sample)], put = (ask: Extract<Change, { ask: unknown }>['ask']) => edit({ ask }), how = useHow(d.sample, hows[d.sample], t => learned(d.sample, t)), first = useRef(d.sample), notes = x.notes.trim()
   // Vừa chọn video mẫu thì phân tích luôn, không bắt bấm thêm nút.
   useEffect(() => { if (d.sample === first.current) return; first.current = d.sample; if (d.sample && !hows[d.sample] && who) void how.run() }, [d.sample])
   return <><div className="lead"><h2>{tr('Bạn muốn kể video này thế nào?')}</h2><p className="muted">{tr('Đây là phần của riêng bạn, AI viết theo phần này. Thiếu góc nhìn riêng thì video dễ giống hàng loạt và khó được bật kiếm tiền.')}</p></div>
@@ -131,7 +132,7 @@ function Angle({ x, d, hows, edit, rename, learned }: { x: Loaded['idea']; d: Dr
     <One title={tr('Giọng kể')} all={(Object.entries(TONES) as [Tone, string][]).map(([k, t]) => [k, tr(t)])} now={d.tone} set={tone => put({ tone })} />
     <One title={tr('Độ dài')} all={LENGTHS.map(([m, t]) => [m, tr(t)])} now={d.minutes} set={minutes => put({ minutes })} />
     <div className="ask"><h3>{tr('Học cách kể từ video mẫu')}</h3>{x.refs.length ? <><select aria-label={tr('Học cách kể từ video mẫu')} value={d.sample} onChange={e => put({ sample: e.target.value })}><option value="">{tr('Không dùng')}</option>{x.refs.map((r, i) => <option key={r} value={r}>{x.videos[i]?.title ?? tr`Video mẫu ${i + 1}`}</option>)}</select>
-        {d.sample && (how.error ? <p className="warn" role="alert">{how.error} <button className="text" onClick={() => void how.run()}>{tr('Thử lại')}</button></p> : how.busy && !how.shown ? <p className="muted" role="status"><span className="typing">{how.busy === 'lay' ? tr('Gemini đang lấy lời của video mẫu…') : tr`${ai} đang phân tích cách kể…`}</span></p> : how.shown ? <details open={!!how.busy || undefined}><summary>{tr('Cách video này kể chuyện')}</summary><How t={how.shown} busy={!!how.busy} /></details> : who ? <button className="own" onClick={() => void how.run()}><Icon n="phantich" />{tr('Phân tích cách kể')}</button> : <p className="muted">{tr('Cần một key AI để phân tích.')}</p>)}
+        {d.sample && (how.error ? <p className="warn" role="alert">{how.error} {clip && want !== 'gemini' && how.stage === 'lay' && <><button className="text" onClick={() => app.script(clip)}>{tr('Mở hộp Kịch bản')}</button> </>}<button className="text" onClick={() => void how.run()}>{tr('Thử lại')}</button><Swap error={how.error} link={how.stage === 'lay'} again={() => void how.run()} /></p> : how.busy && !how.shown ? <p className="muted" role="status"><span className="typing">{how.busy === 'lay' ? tr('Gemini đang lấy lời của video mẫu…') : tr`${ai} đang phân tích cách kể…`}</span></p> : how.shown ? <details open={!!how.busy || undefined}><summary>{tr('Cách video này kể chuyện')}</summary><How t={how.shown} busy={!!how.busy} /></details> : who ? <button className="own" onClick={() => void how.run()}><Icon n="phantich" />{tr('Phân tích cách kể')}</button> : <p className="muted">{tr('Cần một key AI để phân tích.')}</p>)}
         <p className="muted">{tr('App chỉ học cách sắp xếp và cách giữ người xem. Lời kể là viết mới, không chép.')}</p></>
       : <p className="muted">{tr('Chưa có video mẫu. Bấm dấu ba chấm cạnh một video rồi chọn Lưu thành ý tưởng để thêm vào đây.')}</p>}</div>
     <details className="ask" open={!!d.source || undefined}><summary>{tr('Tài liệu của bạn, có thì dán vào')}</summary><textarea aria-label={tr('Tài liệu của bạn')} rows={6} value={d.source} maxLength={100_000} placeholder={tr('Bài báo, trang sách, ghi chú… AI bám theo phần này trước, và những số có trong đây thì không bắt bạn kiểm tra lại.')} onChange={e => put({ source: e.target.value })} />

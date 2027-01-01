@@ -3,8 +3,10 @@ import { AppError } from './types.ts'
 
 /** Một câu trong kịch bản. at: giây bắt đầu. head: tên phân cảnh, không phải lời nói. vi, en: bản dịch sang tiếng đó. p: câu này mở một đoạn văn mới. */
 export interface Line extends Partial<Record<Lang, string>> { at: number; text: string; head?: true; p?: true }
-/** at: lúc lưu. until: app đang lấy dở, mới nghe tới giây này; không có nghĩa là đã đủ. */
-export interface Script { lines: Line[]; at: number; until?: number }
+/** at: lúc lưu. until: app đang lấy dở, mới nghe tới giây này; không có nghĩa là đã đủ. by: mã model đã chép, PASTED là người dùng tự dán, không có là lấy từ bản app cũ. */
+export interface Script { lines: Line[]; at: number; until?: number; by?: string }
+
+export const PASTED = 'tay'
 
 /** nhan: có chữ dành cho máy đọc màn hình dính sau mốc phút. lien: câu nằm cùng dòng với mốc phút. rieng: câu nằm ở dòng dưới. */
 type Style = 'nhan' | 'lien' | 'rieng'
@@ -88,6 +90,10 @@ export function paragraphs(lines: Line[]): Paragraph[] {
 export const gap = (a: string, b: string) => a.slice(-1).match(WIDE) && b.slice(0, 1).match(WIDE) ? '' : ' '
 /** Cả bài dạng đoạn văn, để sao chép. own: lấy bản dịch. */
 export const prose = (lines: Line[], own: boolean) => paragraphs(lines).map(p => p.lines.map(l => own && meant(l) || wording(l)).reduce((a, t) => a + gap(a, t) + t)).join('\n\n')
+/** 130 thành "2:10". */
+export const clock = (s: number) => { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}` }
+/** Lời của cả video để gửi cho AI đọc, mỗi đoạn có mốc phút ở đầu. */
+export const spokenText = (lines: Line[]) => paragraphs(lines).map(p => `[${clock(p.lines[0]!.at)}] ${p.lines.map(wording).join(' ')}`).join('\n').replace(/[<>]/g, '').slice(0, 200_000)
 const PART = 3000
 const left = (lines: Line[]) => lines.flatMap((l, i) => meant(l) ? [] : [i])
 /** Chia các câu chưa dịch thành từng phần vừa một lần gửi. */

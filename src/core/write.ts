@@ -63,7 +63,7 @@ const model = (d: Draft, t: Telling | null) => t && tag('cach_ke_mau', [say(d, '
 const send = (...l: (string | null | false)[]) => l.filter(Boolean).join('\n\n')
 function need(by: Asker | null, d: Draft): Asker {
   if (!ready(d)) throw new AppError('input', tr('Chọn một góc kể, hoặc viết điều bạn muốn nói, rồi hãy nhờ AI viết.'))
-  if (!by) throw new AppError('key', tr('Chưa có key để viết. Thêm key Gemini hoặc ChatGPT trong Cài đặt.')); return by
+  if (!by) throw new AppError('key', tr('Chưa có key để viết. Thêm key của AI bạn đã chọn trong Cài đặt.')); return by
 }
 const parse = (raw: string): any => { try { return JSON.parse(raw) } catch { return null } }
 /** Chỗ cần kiểm tra mà không có thật trong bài thì bỏ. */
@@ -104,7 +104,7 @@ const BATCH = 6000
 export const tongue = (code: string, by: string) => new Intl.DisplayNames([by], { type: 'language' }).of(code) ?? code
 /** Dịch các phần chưa có hoặc đã sửa sau lần dịch trước. save được gọi sau mỗi lượt hỏi, nên đứt giữa chừng thì phần xong vẫn còn. show nhận phần vừa viết, chưa lưu. */
 export async function translateDraft(by: Asker | null, title: string, d: Draft, to: string, save: (c: Change) => void, show?: (said: Record<string, string>) => void): Promise<void> {
-  if (!by) throw new AppError('key', tr('Chưa có key để dịch. Thêm key Gemini hoặc ChatGPT trong Cài đặt.'))
+  if (!by) throw new AppError('key', tr('Chưa có key để dịch. Thêm key của AI bạn đã chọn trong Cài đặt.'))
   const turns: ReturnType<typeof stale>[] = []; let size = BATCH
   for (const x of stale(d, title, to)) { if (size + x.text.length > BATCH) { turns.push([]); size = 0 } turns.at(-1)!.push(x); size += x.text.length }
   for (const l of turns) {

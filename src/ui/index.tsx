@@ -24,6 +24,7 @@ import { type Preset, Search } from './Search.tsx'
 import { ScriptPanel } from './Script.tsx'
 import { Settings } from './Settings.tsx'
 import { type Near, SimilarPage } from './Similar.tsx'
+import { Swap } from './Swap.tsx'
 import { Stock } from './Stock.tsx'
 import { ThumbTest } from './ThumbTest.tsx'
 import { UpdateButton, UpdateDialog } from './Update.tsx'
@@ -60,7 +61,7 @@ function App() {
   useEffect(() => { reload(); window.api.onGo(open); window.api.onChanged(m => { reload(true); if (m) say(m) }); const told = sessionStorage.told; if (told) { sessionStorage.removeItem('told'); say(told) }
     window.api.onKey(m => { reload(); if (!m || m.why === 'phut') return
       const tell = () => document.querySelector('dialog[open]') ? void setTimeout(tell, 400) : say( // hộp thoại đang mở che mất dòng báo, nên đợi đóng hộp
-        m.why === 'ngay' ? tr`Một key ${AI_NAME[m.ai]} đã hết lượt hôm nay. App đang dùng key dự phòng ${m.to}.` : m.why === 'tien' ? tr`Một key ${AI_NAME[m.ai]} đã hết tiền hoặc chưa bật thanh toán. App đang dùng key dự phòng ${m.to}.` : tr`Một key ${AI_NAME[m.ai]} bị từ chối. App đang dùng key dự phòng ${m.to}.`); tell() })
+        m.why === 'ngay' ? tr`Một key ${AI_NAME[m.ai]} đã hết lượt hôm nay. App đang dùng key dự phòng ${m.to}.` : m.why === 'tien' ? tr`Một key ${AI_NAME[m.ai]} đã hết tiền hoặc chưa bật thanh toán. App đang dùng key dự phòng ${m.to}.` : m.why === 'model' ? tr`Một key ${AI_NAME[m.ai]} chưa dùng được model đang chọn. App đang dùng key dự phòng ${m.to}.` : tr`Một key ${AI_NAME[m.ai]} bị từ chối. App đang dùng key dự phòng ${m.to}.`); tell() })
     window.api.onUpdate(s => { setUpdate(s); if (s.state !== 'ready') setAsking(false) }); void run(async () => { const r = await call<{ status: UpdateStatus; said: string | null }>('update'); setUpdate(r.status); if (r.said) say(r.said) }) }, [])
   const readQueue = useCallback(() => { void run(async () => setQueue(await call('queue'))) }, [run])
   useEffect(() => window.api.onQueue(readQueue), [])
@@ -99,14 +100,14 @@ function App() {
     <footer className="status"><span>{writing ? tr('Bấm một bước bên trái để xem lại hoặc sửa.') : near.length ? tr('Bấm Quay lại để về đúng chỗ vừa xem.') : result && page === 'tim' ? tr`Đã quét ${result.data.rows.length.toLocaleString(locale())} video.` : tr(HINT[page])}</span></footer>
     {jump && <Jump onClose={() => setJump(false)} />}
     {talk && <Comments video={talk} onClose={() => setTalk(null)} />}
-    {script && <ScriptPanel key={script.id} video={script} onClose={() => setScript(null)} onOpen={() => ctx.web(`https://www.youtube.com/watch?v=${script.id}`)} onKey={k => { flushSync(() => setScript(null)); ctx.go('caidat', 'key', k) }} />}
+    {script && <ScriptPanel key={script.id} video={script} onClose={() => setScript(null)} onOpen={() => ctx.web(`https://www.youtube.com/watch?v=${script.id}`)} onKey={k => { flushSync(() => setScript(null)); ctx.go('caidat', 'key', k) }} onWrite={id => { flushSync(() => setScript(null)); ctx.write(id) }} />}
     {pitch && <PitchDialog key={pitch.seq} req={pitch} onClose={() => setPitch(null)} />}
     {idea && <IdeaDialog {...idea} onClose={() => setIdea(null)} />}
     {asking && update?.state === 'ready' && <UpdateDialog u={update} onClose={() => setAsking(false)} />}
     {showing && <Viewer show={showing} onClose={() => setShowing(null)} />}
     {saving && <SaveDialog req={saving} onClose={() => setSaving(null)} />}
-    {!boot.askedBackground && <Dialog title={tr('Theo dõi ngách hằng ngày?')} onClose={() => run(async () => setBoot(await call('setBackground', false)))}><p>{tr('App có thể khởi động cùng Windows, chạy nền và cập nhật các kênh, video bạn đã lưu mỗi ngày một lần. Bạn đổi được trong Cài đặt.')}</p><div className="acts"><button onClick={() => run(async () => setBoot(await call('setBackground', false)))}>{tr('Không chạy nền')}</button><button className="primary" onClick={() => run(async () => setBoot(await call('setBackground', true)))}>{tr('Bật chạy nền')}</button></div></Dialog>}
-    <div className={`toast ${toast?.bad ? 'bad' : ''}`} role={toast?.bad ? 'alert' : 'status'}>{toast && <p key={toast.n} className={toast.out ? 'out' : undefined} onMouseEnter={() => { if (!toast.out) clearTimeout(timer.current) }} onMouseLeave={() => { if (!toast.out) fade(4000) }}><span>{toast.m}</span>{toast.back && <button className="undo" onClick={() => undo(toast.back!)}><Icon n="hoantac" />{tr('Hoàn tác')}</button>}<button aria-label={tr('Đóng thông báo')} onClick={hush}>×</button></p>}</div></Ctx.Provider>
+    {!boot.askedBackground && <Dialog title={tr('Theo dõi ngách hằng ngày?')} onClose={() => run(async () => setBoot(await call('setBackground', false)))}><p>{tr('App có thể khởi động cùng Windows, chạy nền và cập nhật các kênh, video bạn đã lưu mỗi ngày một lần. Bạn đổi được trong Cài đặt.')}</p><div className="acts"><button onClick={() => run(async () => setBoot(await call('setBackground', false)))}><Icon n="clear" />{tr('Không chạy nền')}</button><button className="primary" onClick={() => run(async () => setBoot(await call('setBackground', true)))}><Icon n="check" />{tr('Bật chạy nền')}</button></div></Dialog>}
+    <div className={`toast ${toast?.bad ? 'bad' : ''}`} role={toast?.bad ? 'alert' : 'status'}>{toast && <p key={toast.n} className={toast.out ? 'out' : undefined} onMouseEnter={() => { if (!toast.out) clearTimeout(timer.current) }} onMouseLeave={() => { if (!toast.out) fade(4000) }}><span>{toast.m}</span>{toast.bad && <Swap error={toast.m} again={name => say(tr`Đã đổi sang ${name}. Bấm lại việc vừa rồi.`)} />}{toast.back && <button className="undo" onClick={() => undo(toast.back!)}><Icon n="hoantac" />{tr('Hoàn tác')}</button>}<button aria-label={tr('Đóng thông báo')} onClick={hush}>×</button></p>}</div></Ctx.Provider>
 }
 
 function SaveDialog({ req, onClose }: { req: SaveReq; onClose(): void }) {
@@ -126,6 +127,6 @@ function SaveDialog({ req, onClose }: { req: SaveReq; onClose(): void }) {
     {list.length > 0 && <label className="block">{tr('Ngách')}<select value={pick} onChange={e => setPick(e.target.value)}>{list.map(n => <option key={n.id} value={n.id}>{n.name}</option>)}<option value="moi">{tr('Tạo ngách mới')}</option></select></label>}
     {pick === 'moi' && <label className="block">{tr('Tên ngách mới')}<input autoFocus value={name} maxLength={120} onChange={e => setName(e.target.value)} placeholder={tr('Ví dụ: Lịch sử kể bằng bản đồ')} /></label>}
     {other && <label className="inline"><input type="checkbox" checked={swap} onChange={e => setSwap(e.target.checked)} />{tr('Thay lần quét đã lưu của ngách bằng lần quét này')}</label>}
-    <div className="acts"><button type="button" onClick={onClose}>{tr('Đóng')}</button><button className="primary" disabled={pick === 'moi' && !name.trim()}>{tr('Lưu')}</button></div></form>}</Dialog>
+    <div className="acts"><button type="button" onClick={onClose}><Icon n="clear" />{tr('Đóng')}</button><button className="primary" disabled={pick === 'moi' && !name.trim()}><Icon n="save" />{tr('Lưu')}</button></div></form>}</Dialog>
 }
 createRoot(document.getElementById('root')!).render(<App />)

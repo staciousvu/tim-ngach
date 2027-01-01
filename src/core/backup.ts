@@ -6,13 +6,14 @@ import { COUNTRIES } from './places.ts'
 import { cleanPrefs } from './prefs.ts'
 import { cleanQuery } from './queue.ts'
 import { CHECKLIST, PRESETS, STATUS } from './review.ts'
+import { type Chat, cleanChats, cleanPoints, type Point } from './digest.ts'
 import { cleanLines, type Script } from './script.ts'
 import { cleanTelling, type Telling } from './telling.ts'
 import { AppError, type Alert, type Idea, type Niche } from './types.ts'
 import { tr } from './lang.ts'
 
 /** Chỉ gồm nội dung người dùng tự làm ra. Không có API key, không có số liệu YouTube. */
-export interface Own { niches: Niche[]; items: [number, string, string][]; alerts: Omit<Alert, 'id'>[]; keywords: { text: string; country: string; at: number }[]; follows: string[]; queue: unknown[]; ideas: Idea[]; scripts?: Saved[]; tellings?: [video: string, Telling][] }
+export interface Own { niches: Niche[]; items: [number, string, string][]; alerts: Omit<Alert, 'id'>[]; keywords: { text: string; country: string; at: number }[]; follows: string[]; queue: unknown[]; ideas: Idea[]; scripts?: Saved[]; tellings?: [video: string, Telling][]; points?: [video: string, Point[]][]; chats?: [video: string, Chat[]][] }
 /** Kịch bản của một video. */
 export interface Saved extends Script { video: string }
 export interface Shared { settings: Record<string, string>; files: { name: string; source: string; at: number; json: string }[] }
@@ -23,7 +24,7 @@ const CARRY = ['filters', 'danhcho', 'dich', 'theme', 'canhan']
 
 export const own = (s: Store): Own => ({
   niches: s.niches(), items: s.links(), alerts: s.allAlerts().map(({ id: _, ...a }) => a), keywords: s.keywords().map(({ id: _, ...k }) => k).reverse(),
-  follows: s.follows().reverse(), queue: s.queue().filter(i => i.state !== 'xong').map(i => i.query), ideas: s.ideas(), scripts: s.scripts(), tellings: s.tellings(),
+  follows: s.follows().reverse(), queue: s.queue().filter(i => i.state !== 'xong').map(i => i.query), ideas: s.ideas(), scripts: s.scripts(), tellings: s.tellings(), points: s.allPoints(), chats: s.allChats(),
 })
 export const empty = (o: Own | null) => !o || !(o.niches.length || o.keywords.length || o.follows.length || o.ideas.length || o.queue.length || o.scripts?.length)
 export function pack(real: Store | null, sample: Store | null, prefs: Store, version: string, at: number): Backup {
@@ -55,7 +56,9 @@ function cleanOwn(o: any): Own | null {
     follows: list(o.follows).filter(c => typeof c === 'string' && /^UC[\w-]{22}$/.test(c)), queue: list(o.queue).flatMap(q => { try { return [cleanQuery(q)] } catch { return [] } }),
     ideas: list(o.ideas).flatMap((x): Idea[] => { const c = cleanIdea(x ?? {}); return c.title && Number.isInteger(x.id) ? [{ stage: 'ytuong', notes: '', refs: [], ...c, title: c.title, niche: known.has(c.niche!) ? c.niche! : null, id: x.id, createdAt: when(x.createdAt), updatedAt: when(x.updatedAt) }] : [] }),
     ...(Array.isArray(o.tellings) && { tellings: list(o.tellings).flatMap((x): [string, Telling][] => { const t = cleanTelling(x?.[1]); return id(x?.[0]) && t ? [[x[0], t]] : [] }) }),
-    ...(Array.isArray(o.scripts) && { scripts: list(o.scripts).flatMap((x): Saved[] => { const lines = cleanLines(x?.lines); return id(x?.video) && lines.length ? [{ video: x.video, at: when(x.at), lines, ...(Number.isInteger(x.until) && x.until > 0 && { until: x.until as number }) }] : [] }) }) }
+    ...(Array.isArray(o.points) && { points: list(o.points).flatMap((x): [string, Point[]][] => { const l = cleanPoints(x?.[1]); return id(x?.[0]) && l.length ? [[x[0], l]] : [] }) }),
+    ...(Array.isArray(o.chats) && { chats: list(o.chats).flatMap((x): [string, Chat[]][] => { const l = cleanChats(x?.[1]); return id(x?.[0]) && l.length ? [[x[0], l]] : [] }) }),
+    ...(Array.isArray(o.scripts) && { scripts: list(o.scripts).flatMap((x): Saved[] => { const lines = cleanLines(x?.lines); return id(x?.video) && lines.length ? [{ video: x.video, at: when(x.at), lines, ...(Number.isInteger(x.until) && x.until > 0 && { until: x.until as number }), ...(typeof x.by === 'string' && /^[\w.-]{1,60}$/.test(x.by) && { by: x.by as string }) }] : [] }) }) }
 }
 function cleanSettings(s: any): Record<string, string> {
   const o: Record<string, string> = {}, json = (k: string) => { try { return JSON.parse(s?.[k]) } catch { return null } }

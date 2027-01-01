@@ -3,6 +3,7 @@ import { ANY, COUNTRIES, countryName } from '../core/places.ts'
 import { LEVELS, type Pitch, pitchId, TOP } from '../core/pitch.ts'
 import { AI_NAME } from '../core/prefs.ts'
 import type { Idea } from '../core/types.ts'
+import { Swap } from './Swap.tsx'
 import { call, callLive, Dialog, Icon, Nation, useAi, useApp } from './lib.tsx'
 import { Blank } from './Split.tsx'
 import { tr } from '../core/lang.ts'
@@ -39,15 +40,15 @@ export function PitchDialog({ req, onClose }: { req: PitchReq; onClose(): void }
     <form className="join" id="muoi" onSubmit={submit}><input autoFocus={!req.topic} aria-label={tr('Chủ đề')} value={word} maxLength={200} onChange={e => setWord(e.target.value)} placeholder={tr('Ví dụ: các đế chế sụp đổ')} />
       <select aria-label={tr('Người xem ở đâu')} title={tr('Người xem ở đâu')} value={country} onChange={e => setCountry(e.target.value)}><option value={ANY}>{countryName(ANY)}</option>{COUNTRIES.map(c => <Nation key={c.code} c={c.code} />)}</select>
       <button className={fresh ? 'primary' : undefined} disabled={!word.trim() || !who || !!busy || (!fresh && full)}><Icon n={fresh || !saved.length ? 'ytuong' : 'add'} />{busy === 'moi' || busy === 'them' ? tr('Đang nghĩ…') : fresh || !saved.length ? tr('Gợi ý 10 video') : tr('Thêm video khác')}</button></form>
-    {error && <p className="warn" role="alert">{error}</p>}
+    {error && <p className="warn" role="alert">{error}<Swap error={error} again={() => { if (word.trim()) void run(word.trim(), country, !fresh && saved.length > 0) }} /></p>}
     <div className="found pitches" role="group" aria-label={tr('Video gợi ý')} aria-busy={!!busy}>
       {list.length ? <ul>{list.map((p, i) => { const half = !!draft && i === draft.length - 1, had = own.has(low(p.title)), on = picked.includes(p.title), typing = (k: boolean) => half && k ? 'typing' : undefined
         return <li key={i}><label className="phrase"><input type="checkbox" disabled={half || had || !!draft} checked={on} onChange={() => setPicked(l => on ? l.filter(t => t !== p.title) : [...l, p.title])} />
           <span><b className={typing(!p.angle)}>{p.title}</b>{p.angle && <span className={typing(!p.why)}>{p.angle}</span>}{(p.why || had) && <small>{p.why && <em data-level={p.level}>{tr(LEVELS[p.level])}</em>}{p.why && <span className={typing(true)}>{p.why}</span>}{had && <em>{tr('Đã có trong Ý tưởng')}</em>}</small>}</span></label></li> })}</ul>
         : busy === 'moi' ? <Blank n={8} two />
-        : <div className="empty">{!who ? <><p>{tr('Cần một key AI để gợi ý.')}{want === 'gemini' && tr(' Key Gemini lấy miễn phí ở Google AI Studio.')}</p><button type="button" className="primary" onClick={() => { onClose(); app.go('caidat', 'key', want) }}>{tr`Thêm key ${AI_NAME[want]}`}</button></>
+        : <div className="empty">{!who ? <><p>{tr('Cần một key AI để gợi ý.')}{want === 'gemini' && tr(' Key Gemini lấy miễn phí ở Google AI Studio.')}</p><button type="button" className="primary" onClick={() => { onClose(); app.go('caidat', 'key', want) }}><Icon n="chiakhoa" />{tr`Thêm key ${AI_NAME[want]}`}</button></>
           : <p>{tr('Gõ chủ đề bạn muốn làm, app đưa ra 10 video cụ thể kèm góc kể và độ khó. Dễ làm đứng trước.')}</p>}</div>}
     </div>
-    <div className="acts"><p className="muted" role="status">{note}</p><button type="button" onClick={onClose}>{tr('Đóng')}</button>
+    <div className="acts"><p className="muted" role="status">{note}</p><button type="button" onClick={onClose}><Icon n="clear" />{tr('Đóng')}</button>
       <button type="button" className="primary" disabled={!picked.length || !!busy} onClick={() => void add()}><Icon n="add" />{picked.length ? tr`Đưa ${picked.length} video vào Ý tưởng` : tr('Đưa vào Ý tưởng')}</button></div></Dialog>
 }

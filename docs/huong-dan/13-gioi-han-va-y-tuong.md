@@ -103,3 +103,4 @@ Chưa cái nào được duyệt để dựng. Trước khi làm phải hỏi l�
 | 1.28.0 | Gợi ý 10 video, Viết kịch bản, Phân tích cách kể, chọn model cho từng AI |
 | 1.29.0 | Gợi ý khi gõ ở ô Từ khóa |
 | 1.30.0 | Lấy kịch bản từ menu ba chấm, key dự phòng cho ba AI |
+| 1.31.0 | Hộp Kịch bản bốn thẻ (tìm chữ, song song, tải về, ý chính, hỏi AI, viết bài từ mẫu), hiện từng bước đang làm, gọi đúng AI và model đã chọn, nút nào cũng có biểu tượng |

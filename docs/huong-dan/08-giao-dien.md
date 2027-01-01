@@ -63,11 +63,13 @@ Bài chạy app thật còn báo lỗi khi menu hay trang nào **tràn ngang**.
 - Ô đánh dấu (`checkbox`) để **chọn nhiều thứ**; công tắc (`Switch`, `Toggle`) để **bật tắt một việc**.
 - Hộp thoại dùng `Dialog` trong `lib.tsx`, hoặc `useModal` khi cần khung riêng.
 - Dòng trong Cài đặt dùng `Row` và `Toggle` trong `Row.tsx`.
-- Menu ba chấm dùng `Menu`, truyền danh sách `{icon, text, run}`.
+- Menu ba chấm dùng `Menu`, truyền danh sách `{icon, text, run}`. Thêm `icon` thì thành nút có hình và chữ, như **Tải về** ở hộp Kịch bản.
+- **Không đặt tên lớp `slim`** cho phần tử nào ngoài menu trái: `#root:has(.slim)` sẽ thu menu lại. Có bài thử canh giữ.
 
 ## Khung chờ, dấu trên thẻ, phần đứng yên
 
 - **Đang tải** thì dùng `Waiting` với kiểu gần giống nội dung sắp hiện (`luoi`, `bang`, `kenh`, `doi`, `dong`), luôn kèm một câu chữ. Khung chờ là `div`, không phải `li` hay `tr`, để bài thử và trình đọc màn hình không nhầm với dữ liệu thật.
+- **Chờ AI trong hộp Kịch bản** thì dùng `Doing`: `done` là các bước đã xong, `now` là bước đang làm, `at` và `total` để tính còn bao lâu. Chỉ ghi bước có thật, lấy từ dữ liệu AI đang trả về, không bịa bước cho đông.
 - **Nút lưu** ở danh sách video, kênh luôn dùng `SaveButton`, đừng tự viết nút Lưu mới: nó tự đổi thành Đã lưu. Mở video ở trình duyệt thì gọi `app.web` để được ghi là đã xem.
 - **Đã xem** làm mờ ảnh và tiêu đề, nhưng chữ vẫn phải đạt độ tương phản 4,5 và luôn có nhãn chữ đi kèm.
 - **Đứng yên khi cuộn:** bọc bộ lọc trong `Hold`, bảng trong `Sheet`. `Hold` đo chiều cao của mình và đặt vào biến `--hold`; tên cột nằm ngay dưới đó. `Hold` chỉ bám khi cao dưới một phần ba vùng nội dung; `Sheet` chỉ cho tên cột bám khi bảng vừa bề ngang (`data-fit`), vì bảng phải cuộn ngang thì trình duyệt không cho tên cột bám theo trang.
@@ -127,6 +129,7 @@ Quy tắc:
 
 - Nói như người thường: "Hết lượt tìm hôm nay", không phải "quota exceeded".
 - Lỗi gồm hai phần: chuyện gì xảy ra, làm gì tiếp.
+- **Nút hành động nào cũng có biểu tượng đứng trước chữ**, kể cả Đóng, Dừng, Lưu. Việc giống nhau dùng hình giống nhau: đóng hoặc bỏ là `clear`, lưu là `save`, thêm là `add`, xóa là `del`, dừng là `dung`, đổi model là `doi`. Chỉ link chữ (`text`), tên kênh và thẻ chọn thì không cần. Bài thử "nút hành động nào cũng có biểu tượng" canh giữ điều này.
 - Nút là động từ và nói đúng việc sẽ làm. Lời báo sau đó dùng lại chữ của nút: bấm **Lưu bộ lọc** thì báo "Đã lưu bộ lọc".
 - Trang trống thì chỉ cách bắt đầu.
 - Số liệu luôn kèm nguồn và giờ lấy.

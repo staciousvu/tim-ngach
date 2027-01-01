@@ -816,7 +816,7 @@ test('Gemini lấy kịch bản: đọc được nhiều kiểu ghi mốc phút,
 })
 test('Gemini lấy kịch bản: lỗi key, hết lượt thì báo ngay; đang bận thì đợi rồi thử lại', async () => {
   const s = new Store(':memory:')
-  for (const [status, code, message, want, times] of [[401, 'authentication', 'x', /key Gemini/, 1], [400, 'invalid_argument', 'API key not valid', /key Gemini/, 1], [403, 'permission_denied', 'x', /key Gemini/, 1], [402, 'payment_required', 'x', /hết tiền/, 1], [429, 'quota_exceeded', 'x', /ngày mai/, 1], [404, 'model_not_found', 'x', /Gemini/, 1]] as const) {
+  for (const [status, code, message, want, times] of [[401, 'authentication', 'x', /key Gemini/, 1], [400, 'invalid_argument', 'API key not valid', /key Gemini/, 1], [403, 'permission_denied', 'x', /key Gemini/, 1], [402, 'payment_required', 'x', /hết tiền/, 1], [429, 'quota_exceeded', 'x', /Google mở lại lúc/, 1], [404, 'model_not_found', 'x', /Gemini/, 1]] as const) {
     const e = gemini(() => wrong(status, code, message)); await assert.rejects(pullNext(s, 'khoa-bi-mat', FILM, 60, e.http, nap), want, code); assert.equal(e.sent.length, times, code)
   }
   await assert.rejects(pullNext(s, 'k', FILM, 60, (async () => { throw new TypeError('net::ERR') }) as typeof fetch, nap), /Kiểm tra mạng/)
@@ -837,7 +837,7 @@ test('Gemini lấy kịch bản: người dùng dán kịch bản trong lúc app
 test('Gemini: đọc được lỗi đúng kiểu máy chủ thật của Google trả về, bọc trong một danh sách', async () => {
   const s = new Store(':memory:'), real = (status: number, name: string, message: string, details: object[] = []) => gemini(() => new Response(JSON.stringify([{ error: { code: status, message, status: name, details } }]), { status })), ask = (g: ReturnType<typeof gemini>) => pullNext(s, 'khoa-bi-mat', FILM, 60, g.http, nap)
   const key = real(400, 'INVALID_ARGUMENT', 'API key not valid. Please pass a valid API key.'); await assert.rejects(ask(key), /không nhận key Gemini/); assert.equal(key.sent.length, 1)
-  const day = real(429, 'RESOURCE_EXHAUSTED', 'You exceeded your current quota', [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] }]); await assert.rejects(ask(day), /ngày mai/); assert.equal(day.sent.length, 1)
+  const day = real(429, 'RESOURCE_EXHAUSTED', 'You exceeded your current quota', [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] }]); await assert.rejects(ask(day), /hết lượt của hôm nay\. Google mở lại lúc/); assert.equal(day.sent.length, 1)
   const minute = real(429, 'RESOURCE_EXHAUSTED', 'You exceeded your current quota', [{ violations: [{ quotaId: 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier' }] }]); await assert.rejects(ask(minute), /đang bận/); assert.equal(minute.sent.length, 3); s.close()
 })
 test('dịch kịch bản bằng Gemini: chỉ gửi chữ, không tính tiền, phần lớn hơn, bận thì đợi', async () => {
@@ -952,4 +952,14 @@ test('biểu tượng: mỗi mục trong menu một hình riêng, không trùng 
   const lib = readFileSync(new URL('../src/ui/lib.tsx', import.meta.url), 'utf8'), code = Object.fromEntries([.../const ICONS = \{([^}]*)\}/.exec(lib)![1]!.matchAll(/(\w+): (0x\w+)/g)].map(m => [m[1]!, m[2]!]))
   const pages = [.../const NAV[^=]*= \[([\s\S]*?)\n\]/.exec(lib)![1]!.matchAll(/\['(\w+)', '/g)].map(m => m[1]!), used = [...pages, 'mat', 'gio', 'lich']; assert.ok(pages.length >= 12); assert.ok(!pages.includes('khoa'))
   for (const k of used) assert.ok(code[k], `thiếu hình ${k}`); assert.equal(new Set(used.map(k => code[k])).size, used.length, used.map(k => `${k} ${code[k]}`).join(', '))
+})
+/** Nút hành động nào cũng có biểu tượng đứng trước chữ. Link chữ, tên kênh, thẻ chọn và ô bật tắt thì không tính. */
+test('giao diện: tên lớp slim chỉ dành cho menu trái', () => {
+  // #root:has(.slim) thu menu trái lại, nên phần tử khác mà mang tên này thì menu co theo
+  const dir = new URL('../src/ui/', import.meta.url), used = readdirSync(dir).filter(f => f.endsWith('.tsx') && f !== 'index.tsx' && /className="(?:[^"]* )?slim[ "]/.test(readFileSync(new URL(f, dir), 'utf8')))
+  assert.deepEqual(used, [])
+})
+test('giao diện: nút hành động nào cũng có biểu tượng', () => {
+  const dir = new URL('../src/ui/', import.meta.url), bare = readdirSync(dir).filter(f => f.endsWith('.tsx')).flatMap(f => [...readFileSync(new URL(f, dir), 'utf8').matchAll(/<button\b(?:(?!<\/button>)[\s\S])*<\/button>/g)].map(m => m[0]).filter(b => !/className="(text|asbtn|title|chan)\b|aria-pressed/.test(b) && !b.includes('<Icon') && />\{[^<]*\btr[(`][^<]*<\/button>$/.test(b)).map(b => `${f}: ${b.slice(-90)}`))
+  assert.deepEqual(bare, [])
 })

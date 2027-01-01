@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type Reac
 import { ANY, COUNTRIES } from '../core/places.ts'
 import { type Ask, AVOID, cleanAsk, LIKES, MAKES, MOST, type Spark, sparkId, type Way } from '../core/spark.ts'
 import { AI_NAME } from '../core/prefs.ts'
+import { Swap } from './Swap.tsx'
 import { call, callLive, Dialog, Icon, Nation, useAi, useApp } from './lib.tsx'
 import { Blank } from './Split.tsx'
 import { tr } from '../core/lang.ts'
@@ -52,7 +53,7 @@ export function SparkDialog({ country, onPick, onClose }: { country: string; onP
 
   return <Dialog title={tr('Chưa biết làm gì')} big onClose={onClose}>
     <div className="tabs" role="group" aria-label={tr('Cách gợi ý')}>{([['hoi', tr('Trả lời vài câu')], ['ghep', tr('Ghép ngách')]] as const).map(([k, t]) => <button type="button" key={k} aria-pressed={way === k} onClick={() => { setWay(k); setError('') }}>{t}</button>)}</div>
-    {error && <p className="warn" role="alert">{error}</p>}
+    {error && <p className="warn" role="alert">{error}<Swap error={error} again={() => void run(ask, again, saved?.length ?? 0)} /></p>}
     <div className="split half">
       <form id="hoi-ai" className="asks" key={way} onSubmit={submit}>
         {ask.way === 'hoi' ? <Chips title={tr('Bạn hay xem gì')} all={LIKES} now={ask.likes} set={likes => put({ likes })}><input aria-label={tr('Thứ khác bạn hay xem')} value={other} maxLength={60} placeholder={tr('Thứ khác, rồi Enter')} onChange={e => setOther(e.target.value)} onBlur={add} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add() } }} /></Chips>
@@ -65,11 +66,11 @@ export function SparkDialog({ country, onPick, onClose }: { country: string; onP
           <button type="button" aria-label={tr`10 video cho ${s.name}`} title={tr('Gợi ý 10 video cụ thể cho chủ đề này')} disabled={half} onClick={() => { onClose(); app.pitch({ topic: s.name, country: ask.country, home: app.spark }) }}><Icon n="ytuong" />{tr('10 video')}</button>
           <button type="button" className="slim-text" aria-label={tr`Chia nhỏ ${s.name}`} title={tr('Chia nhỏ thành từ khóa để quét')} disabled={half} onClick={() => onPick(s.name, ask.country === ANY ? 'US' : ask.country)}><Icon n="chianho" />{tr('Chia nhỏ')}</button></li> })}</ul>
           : mine ? <><p className="split-head muted" role="status">{tr`${who} đang nghĩ chủ đề…`}</p><Blank n={8} two /></>
-          : <div className="empty">{!who ? <><p>{tr('Cần một key AI để gợi ý.')}{want === 'gemini' && tr(' Key Gemini lấy miễn phí ở Google AI Studio.')}</p><button type="button" className="primary" onClick={() => { onClose(); app.go('caidat', 'key', want) }}>{tr`Thêm key ${AI_NAME[want]}`}</button></>
+          : <div className="empty">{!who ? <><p>{tr('Cần một key AI để gợi ý.')}{want === 'gemini' && tr(' Key Gemini lấy miễn phí ở Google AI Studio.')}</p><button type="button" className="primary" onClick={() => { onClose(); app.go('caidat', 'key', want) }}><Icon n="chiakhoa" />{tr`Thêm key ${AI_NAME[want]}`}</button></>
             : way === 'hoi' ? <p>{tr('Chọn vài câu bên trái rồi bấm Gợi ý chủ đề. Không chọn gì cũng được.')}</p> : <p>{tr`Chọn hai thứ bạn thích, ${who} tìm ngách nằm giữa hai thứ đó. Ví dụ lịch sử với tiền bạc ra các vụ lừa tiền lớn trong lịch sử.`}</p>}</div>}
       </div>
     </div>
-    <div className="acts"><p className="muted" role="status">{note}</p><button type="button" onClick={onClose}>{tr('Đóng')}</button>
+    <div className="acts"><p className="muted" role="status">{note}</p><button type="button" onClick={onClose}><Icon n="clear" />{tr('Đóng')}</button>
       <button form="hoi-ai" className="primary" disabled={!who || !!busy || full}><Icon n="ytuong" />{busy ? tr('Đang gợi ý…') : again ? tr('Gợi ý thêm') : tr('Gợi ý chủ đề')}</button></div>
   </Dialog>
 }

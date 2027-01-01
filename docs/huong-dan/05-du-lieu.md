@@ -60,6 +60,9 @@ Cả ba file `.db` dùng chung một lược đồ (`SCHEMA` trong [`src/core/db
 | `script` | video, json, at | Kịch bản: mảng các câu `{at, text, vi, en, p, head}` |
 | `telling` | video, json, at | Cách kể của một video, kiểu `Telling` trong `telling.ts` |
 | `script_until` | video, sec | Mới lấy tới giây nào. Không có dòng nghĩa là đã đủ |
+| `script_by` | video, model | Model đã chép kịch bản, `tay` là người dùng dán vào. Kịch bản lấy trước bản này thì không có dòng |
+| `points` | video, json | Ý chính của video: mảng `{at, say}`, `at` là giây hoặc `null` |
+| `chats` | video, json | Các câu đã hỏi về video: mảng `{ask, say}`, giữ 30 câu gần nhất |
 | `looked` | scope, cut, at | Lần xem gần nhất của Kênh theo dõi và từng ngách |
 
 **Dấu vết sử dụng, tự dọn và không có trong bản sao lưu:**
@@ -145,7 +148,7 @@ JSON, kiểu `Backup` trong [`src/core/backup.ts`](../../src/core/backup.ts):
 ```
 {
   app: "timngach", format: 1, version: "1.26.0", at: <mili giây>,
-  real:   { niches, items, alerts, keywords, follows, queue, ideas, scripts } hoặc null,
+  real:   { niches, items, alerts, keywords, follows, queue, ideas, scripts, tellings, points, chats } hoặc null,
   sample: { ...như trên } hoặc null,
   shared: { settings: { filters, danhcho, dich, theme, canhan }, files: [CSV đã nhập] }
 }

@@ -27,7 +27,7 @@ export function Keywords({ result }: { result: { data: ScanResult; query: Query 
   const cur = files?.find(x => x.id === file) ?? files?.[0]
   return <><header className="head"><h1>{trs('Từ khóa')}</h1><p>{tr('Gom từ khóa để quét sau, từ kết quả của bạn hoặc từ công cụ khác.')}</p></header>
     <div className="tabs" role="group" aria-label={tr('Nguồn từ khóa')}>{([['goiy', tr('Gợi ý')], ['luu', tr('Đã lưu') + (list.length ? ` (${list.length})` : '')], ['file', tr('Số liệu từ file')]] as [Tab, string][]).map(([k, t]) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>{t}</button>)}</div>
-    {tab === 'goiy' && (result ? <Suggest result={result} add={add} isSaved={isSaved} /> : <div className="empty"><p>{tr('Gợi ý lấy từ thẻ và tiêu đề của các video trong lần quét gần nhất. Bạn chưa quét lần nào.')}</p><button className="primary" onClick={() => app.go('tim')}>{tr('Mở Tìm ngách')}</button></div>)}
+    {tab === 'goiy' && (result ? <Suggest result={result} add={add} isSaved={isSaved} /> : <div className="empty"><p>{tr('Gợi ý lấy từ thẻ và tiêu đề của các video trong lần quét gần nhất. Bạn chưa quét lần nào.')}</p><button className="primary" onClick={() => app.go('tim')}><Icon n="tim" />{tr('Mở Tìm ngách')}</button></div>)}
     {tab === 'luu' && <SavedKeys list={list} add={add} remove={id => app.run(async () => { await call('deleteKeyword', id); await loadKeys() })} />}
     {tab === 'file' && files && (cur ? <>
       <div className="bar"><label className="inline">{tr('File')}<select value={cur.id} onChange={e => setFile(+e.target.value)}>{files.map(x => <option key={x.id} value={x.id}>{tr`${x.name}, nhập ngày ${date(x.at)}`}</option>)}</select></label>
@@ -35,7 +35,7 @@ export function Keywords({ result }: { result: { data: ScanResult; query: Query 
         <span className="grow" /><button onClick={() => setAsking(cur)}><Icon n="del" />{tr('Xóa file này')}</button><button onClick={bring}><Icon n="import" />{tr('Nhập file khác')}</button></div>
       <FileTable key={cur.id} t={cur} add={add} isSaved={isSaved} /></>
       : <div className="empty"><p>{tr('YouTube không cho biết lượt tìm kiếm của từ khóa. Nếu bạn có file CSV xuất từ vidIQ hoặc Google Trends, nhập vào đây để xem và lọc.')}</p><p>{tr('App giữ nguyên số trong file, để riêng với số của YouTube.')}</p><button className="primary" onClick={bring}><Icon n="import" />{tr('Nhập file CSV')}</button></div>)}
-    {asking && <Dialog title={tr('Xóa file đã nhập?')} onClose={() => setAsking(null)}><p>{tr`App sẽ bỏ bảng "${asking.name}". File gốc trên máy và các từ khóa bạn đã lưu vẫn còn.`}</p><div className="acts"><button onClick={() => setAsking(null)}>{tr('Giữ lại')}</button><button className="danger" onClick={() => app.run(async () => { await call('deleteImport', asking.id); setAsking(null); setFile(null); await loadFiles() })}>{tr('Xóa')}</button></div></Dialog>}
+    {asking && <Dialog title={tr('Xóa file đã nhập?')} onClose={() => setAsking(null)}><p>{tr`App sẽ bỏ bảng "${asking.name}". File gốc trên máy và các từ khóa bạn đã lưu vẫn còn.`}</p><div className="acts"><button onClick={() => setAsking(null)}><Icon n="back" />{tr('Giữ lại')}</button><button className="danger" onClick={() => app.run(async () => { await call('deleteImport', asking.id); setAsking(null); setFile(null); await loadFiles() })}><Icon n="del" />{tr('Xóa')}</button></div></Dialog>}
   </>
 }
 
@@ -59,7 +59,7 @@ function Suggest({ result, add, isSaved }: { result: { data: ScanResult; query: 
     {shown.length ? <div className="scroll"><table className="keys"><thead><tr><th>{tr('Từ khóa')}</th><th>{tr('Lấy từ')}</th><th>{tr('Nước')}</th><th className="r">{tr('Số chữ')}</th><th><span className="sr">{tr('Thao tác')}</span></th></tr></thead>
       <tbody>{shown.slice(0, max).map(s => <tr key={s.text}><td>{s.text}</td><td>{tr(FROM[s.from])}</td><td><Country list={[s.country].filter(Boolean)} /></td><td className="r">{s.words}</td><td><div className="rowacts"><Go text={s.text} country={s.country} /><SaveKey text={s.text} country={s.country} add={add} isSaved={isSaved} /></div></td></tr>)}</tbody></table></div>
       : <p className="empty">{all.length ? tr('Không có gợi ý nào khớp. Thử chọn "Cả hai" ở ô Lấy từ hoặc bỏ bớt điều kiện.') : tr('Lần quét này không có video nào để lấy gợi ý.')}</p>}
-    {shown.length > max && <button className="more" onClick={() => setMax(max + 200)}>{tr`Hiện thêm ${fmt(Math.min(200, shown.length - max))} gợi ý`}</button>}</>
+    {shown.length > max && <button className="more" onClick={() => setMax(max + 200)}><Icon n="down" />{tr`Hiện thêm ${fmt(Math.min(200, shown.length - max))} gợi ý`}</button>}</>
 }
 
 function SavedKeys({ list, add, remove }: { list: Keyword[]; add: Adder['add']; remove(id: number): void }) {
@@ -85,5 +85,5 @@ function FileTable({ t, add, isSaved }: { t: Imported } & Adder) {
     {shown.length ? <div className="scroll"><table className="keys file"><thead><tr>{order.map(i => <th key={i} aria-sort={sort?.[0] === i ? (sort[1] ? 'descending' : 'ascending') : 'none'}><button className="sort" onClick={() => setSort([i, sort?.[0] === i ? !sort[1] : i !== k])}>{t.columns[i]}<i>{sort?.[0] === i ? (sort[1] ? '▼' : '▲') : ''}</i></button></th>)}{k !== null && <th><span className="sr">{tr('Thao tác')}</span></th>}</tr></thead>
       <tbody>{shown.slice(0, max).map((r, n) => <tr key={n}>{order.map(i => <td key={i}>{r[i]}</td>)}{k !== null && <td>{r[k] && <div className="rowacts"><Go text={r[k]!} country="" /><SaveKey text={r[k]!} country="" add={add} isSaved={isSaved} /></div>}</td>}</tr>)}</tbody></table></div>
       : <p className="empty">{tr('Không có dòng nào khớp.')}</p>}
-    {shown.length > max && <button className="more" onClick={() => setMax(max + 200)}>{tr`Hiện thêm ${fmt(Math.min(200, shown.length - max))} dòng`}</button>}</>
+    {shown.length > max && <button className="more" onClick={() => setMax(max + 200)}><Icon n="down" />{tr`Hiện thêm ${fmt(Math.min(200, shown.length - max))} dòng`}</button>}</>
 }

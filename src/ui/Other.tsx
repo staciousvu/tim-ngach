@@ -14,7 +14,7 @@ export function Compare({ result }: { result: { data: ScanResult; query: Query |
   const app = useApp(), [sort, setSort] = useState<SortKey>('views')
   const list = [...new Set(result?.data.rows.map(r => r.country) ?? [])]
   return <><header className="head"><h1>{tr('So nước')}</h1><p>{tr('Đặt kết quả của lần quét gần nhất cạnh nhau. Bạn tự nhận xét nước nào còn chỗ chen chân.')}</p></header>
-    {list.length < 2 ? <div className="empty"><p>{tr('Cần kết quả từ ít nhất hai nước. Vào Tìm ngách, chọn thêm nước rồi quét.')}</p><button className="primary" onClick={() => app.go('tim')}>{tr('Mở Tìm ngách')}</button></div> : <>
+    {list.length < 2 ? <div className="empty"><p>{tr('Cần kết quả từ ít nhất hai nước. Vào Tìm ngách, chọn thêm nước rồi quét.')}</p><button className="primary" onClick={() => app.go('tim')}><Icon n="tim" />{tr('Mở Tìm ngách')}</button></div> : <>
       <div className="bar"><label className="inline">{tr('Xếp theo')}<select value={sort} onChange={e => setSort(e.target.value as SortKey)}><option value="views">{tr('View')}</option><option value="subs">{tr('Sub')}</option><option value="published">{tr('Ngày đăng')}</option><option value="created">{tr('Ngày tạo kênh')}</option></select></label><p className="source-note">{tr('Nước là nơi tìm thấy video, không phải nơi ở của người xem.')}</p></div>
       <div className="columns">{list.map(c => <section key={c}><h2 className="where"><Flag c={c} />{countryName(c)}</h2>{result!.query && <p className="muted">{tr`Từ khóa: ${result!.query.terms[c]}`}</p>}
         <ol>{sortRows(result!.data.rows.filter(r => r.country === c), sort).slice(0, 25).map(r => <li key={r.video.id} className={app.seen.has(r.video.id) ? 'seen' : undefined}>

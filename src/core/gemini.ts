@@ -1,13 +1,13 @@
 import type { Store } from './db.ts'
 import type { Asker } from './ai.ts'
 import type { Wait } from './spare.ts'
-import { modelOf, needPay, noModel } from './models.ts'
+import { DEFAULT_MODEL, type Model, modelOf, needPay, noModel } from './models.ts'
 import { type Line, type Script, sentences, SKIPPED, weigh } from './script.ts'
 import { AppError, type Rest } from './types.ts'
-import { tr } from './lang.ts'
+import { dayTime, tr } from './lang.ts'
+import { nextReset } from './queue.ts'
 
-/** Google cho gửi thẳng link video YouTube công khai cho Gemini. Đây là đường chính thức, app không đụng vào trang YouTube. Lấy kịch bản luôn dùng model này, không theo model chọn trong Cài đặt, vì tài liệu của Google chỉ nêu việc đọc link YouTube với nó. */
-export const GEMINI_MODEL = 'gemini-helium'
+/** Google cho gửi thẳng link video YouTube công khai cho Gemini. Đây là đường chính thức, app không đụng vào trang YouTube. Mọi ví dụ của Google đều dùng Gemini Helium, không nói rõ model khác có nhận link không. */
 const BASE = 'https://generativelanguage.googleapis.com/v1beta'
 /** Đọc bản chép có mốc phút trước vì nhanh nhất. Không có hoặc chưa nhận kiểu này thì nghe tiếng, cuối cùng là cả hình nhưng lấy rất thưa. */
 const LAYERS: object[] = [{ content_layers: ['transcript'] }, { content_layers: ['audio', 'transcript'] }, { content_layers: ['audio'] }, { fps: 0.1 }]
@@ -29,7 +29,7 @@ function fault(status: number, code: string, message: string, whole = ''): Fault
   if (status === 404) return { ...stop('other', tr`Gemini trả về lỗi ${status}. Thử lại sau.`), none: true }
   if (status === 403) return stop('key', tr('Google chưa cho key Gemini này dùng. Mở Google AI Studio xem dự án của key có cần xác minh không.'), 'sai')
   if (status === 402) return stop('quota', tr('Tài khoản Gemini đã hết tiền trả trước.'), 'tien')
-  if (code === 'quota_exceeded' || (status === 429 || code === 'resource_exhausted') && /per.?day/i.test(whole)) return { ...stop('quota', tr('Key Gemini đã hết lượt của hôm nay. Thử lại vào ngày mai, hoặc thêm key dự phòng trong Cài đặt.'), 'ngay'), pay: true }
+  if (code === 'quota_exceeded' || (status === 429 || code === 'resource_exhausted') && /per.?day/i.test(whole)) return { ...stop('quota', tr`Key Gemini đã hết lượt của hôm nay. Google mở lại lúc ${dayTime(nextReset(Date.now()))}. Cần dùng ngay thì đổi model, hoặc thêm key dự phòng trong Cài đặt.`, 'ngay'), pay: true }
   if ([408, 429, 500, 503, 504].includes(status) || !status && /exhausted|rate_limit|unavailable|timeout|deadline|overloaded|internal/.test(code)) return { kind: 'busy', error: new AppError('slow', tr('Gemini đang bận. Đợi một lát rồi thử lại.'), status === 429 || /exhausted|rate_limit/.test(code) ? 'phut' : undefined), pay: /free.?tier/i.test(whole) }
   if (code === 'failed_precondition') return stop('other', message ? tr`Google chưa cho dùng Gemini với key này. Google báo: ${message}` : tr('Google chưa cho dùng Gemini với key này.'), 'sai')
   if (status === 400) return { kind: 'shape', error: new AppError('other', message ? tr`Gemini không đọc được video này. Video riêng tư hoặc không công khai thì không lấy được. Google báo: ${message}` : tr('Gemini không đọc được video này. Video riêng tư hoặc không công khai thì không lấy được.')) }
@@ -132,30 +132,31 @@ function readSaid(raw: string, from: number, seconds: number): Line[] {
 const PACE = 0.07
 
 /** Hỏi kịch bản cả video, từ giây from tới hết. */
-async function hear(key: string, video: string, from: number, http: typeof fetch, wait: Wait, show: (text: string) => void): Promise<Heard> {
+async function hear(key: string, m: Model, video: string, from: number, http: typeof fetch, wait: Wait, show: (text: string) => void): Promise<Heard> {
   for (let shape = 0, tries = 0; ;) {
     try {
-      const r = await listen(key, { model: GEMINI_MODEL, store: false, stream: true, system_instruction: PROMPT, generation_config: { thinking_level: 'low' },
+      const r = await listen(key, { model: m.id, store: false, stream: true, system_instruction: PROMPT, generation_config: { thinking_level: 'low' },
         input: [{ type: 'video', uri: `https://www.youtube.com/watch?v=${video}`, processing: { type: 'static', ...(from > 0 && { start_offset: `${from}s` }), ...LAYERS[shape] } }, { type: 'text', text: 'Get the transcript of this video.' }] }, http, show)
       if (!shape && r.end === 'du' && !isScript(tidy(r.text))) { shape++; continue } // video chưa có bản chép
       return r
     } catch (e) {
-      const f = e as Fault
+      const f = e as Fault; if (f.none) throw noModel(m); if (f.pay && !m.free) throw needPay(m)
       if (f.kind === 'shape' && shape < LAYERS.length - 1) shape++
       else if (f.kind === 'busy' && tries < WAITS.length) await wait(WAITS[tries++]!, f.error)
+      else if (f.kind === 'shape' && m.id !== DEFAULT_MODEL.gemini) throw new AppError('other', tr`${f.error.message} Nếu video này công khai, thử chọn ${modelOf('gemini', DEFAULT_MODEL.gemini).name} trong Cài đặt rồi lấy lại.`)
       else throw e
     }
   }
 }
-export interface PullOptions { tell?(lines: Line[]): void; wait?: Wait; pace?: number }
+export interface PullOptions { tell?(lines: Line[]): void; wait?: Wait; pace?: number; model?: string | undefined }
 /** Lấy kịch bản rồi lưu lại. tell: nhận phần đã có trong lúc Gemini đang viết. until trong kết quả nghĩa là mới có tới giây đó, gọi lần nữa để lấy tiếp. */
-export async function pullNext(store: Pick<Store, 'script' | 'putScript' | 'dropScript'>, key: string, video: string, seconds: number, http: typeof fetch, { tell, wait = sleep, pace = 200 }: PullOptions = {}): Promise<Script> {
+export async function pullNext(store: Pick<Store, 'script' | 'putScript' | 'dropScript'>, key: string, video: string, seconds: number, http: typeof fetch, { tell, wait = sleep, pace = 200, model }: PullOptions = {}): Promise<Script> {
   const old = store.script(video); if (old && old.until === undefined) return old
   const from = old?.until ?? 0, had = old?.lines ?? [], skipped = (at: number): Line => ({ at, text: SKIPPED, head: true }), on = (n: number) => !seconds || n < seconds - 5 ? n : undefined
   let shown = -Infinity, got: Line[] = [], until: number | undefined, error: AppError | undefined
   const show = (raw: string) => { if (!tell || Date.now() - shown < pace) return; const l = readSaid(raw, from, seconds); if (l.length) { shown = Date.now(); tell([...had, ...l]) } }
   try {
-    const r = await hear(key, video, from, http, wait, show), last = (got = readSaid(r.text, from, seconds)).at(-1), end = last ? Math.ceil(last.at + weigh(last.text) * PACE) : from
+    const r = await hear(key, modelOf('gemini', model), video, from, http, wait, show), last = (got = readSaid(r.text, from, seconds)).at(-1), end = last ? Math.ceil(last.at + weigh(last.text) * PACE) : from
     if (!last) { if (!from) throw tidy(r.text) ? unread() : stop('notfound', tr('Gemini không nghe thấy lời nói nào trong video này.')) }
     else if (r.end === 'chan') { got.push(skipped(end)); until = on(end + 30) }
     else if (r.end !== 'du') { // đoạn cuối đang viết dở thì bỏ, lần sau lấy lại cả đoạn
@@ -164,7 +165,7 @@ export async function pullNext(store: Pick<Store, 'script' | 'putScript' | 'drop
     } else if (seconds - end > Math.max(120, seconds / 10) && (!from || end - from > 120)) until = end // Gemini dừng quá sớm, hỏi tiếp phần sau
   } catch (e) { if ((e as Fault).kind !== 'blocked' || !from) throw clean(e); if (had.at(-1)?.text !== SKIPPED) got = [skipped(from)] }
   const now = store.script(video); if (now?.at !== old?.at) throw new AppError('other', tr('Kịch bản đã đổi trong lúc app đang lấy.'))
-  const s: Script = { lines: [...had, ...got], at: Math.max(Date.now(), (old?.at ?? 0) + 1), ...(until !== undefined && { until }) }; store.putScript(video, s)
+  const s: Script = { lines: [...had, ...got], at: Math.max(Date.now(), (old?.at ?? 0) + 1), ...(until !== undefined && { until }), by: modelOf('gemini', model).id }; store.putScript(video, s)
   if (error) throw error
   return s
 }

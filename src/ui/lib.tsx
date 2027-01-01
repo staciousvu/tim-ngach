@@ -3,20 +3,24 @@ import { ANY, countryName } from '../core/places.ts'
 import { modelOf } from '../core/models.ts'
 import { type Ai, AI_NAME, PAID, type Page, type Prefs, writer } from '../core/prefs.ts'
 import type { Line } from '../core/script.ts'
-import type { ItemKind, Query, QueueStatus, Row, Unseen, Video } from '../core/types.ts'
+import type { ItemKind, Query, QueueStatus, Rest, Row, Unseen, Video } from '../core/types.ts'
 import type { Moved, Resting } from '../core/spare.ts'
 import type { UpdateStatus } from '../core/update.ts'
 import { useModal } from './motion.ts'
 import type { PitchReq } from './Pitch.tsx'
-import { dayText, lang, locale, tr } from '../core/lang.ts'
+import { dayText, dayTime, lang, locale, tr } from '../core/lang.ts'
 
 /** Một key AI đã lưu, theo thứ tự dùng. tail: bốn ký tự cuối để nhận ra key. rest: đang nghỉ vì sao, null là dùng được. */
 export interface KeyState { tail: string; rest: Resting | null }
 export interface Boot { sample: boolean; hasClaude: boolean; hasGemini: boolean; hasChatgpt: boolean; keys: Record<Ai, KeyState[]>; background: boolean; askedBackground: boolean; theme: string; version: string; saveDir: string | null; prefs: Prefs }
 declare global { interface Window { api: { call(name: string, ...a: unknown[]): Promise<any>; onChanged(f: (m: string | null) => void): void; onUpdate(f: (s: UpdateStatus) => void): void; onKey(f: (m: Moved | null) => void): void; onQueue(f: () => void): void; onScript(f: (video: string, lines: Line[]) => void): void; onAi(f: (id: string, part: any) => void): () => void; onLeavePlayer(f: () => void): void; onGo(f: (p: Page) => void): void } } }
+/** Câu báo lỗi nào là tại key hay model thì nhớ loại lỗi, để chỗ hiện câu đó kèm được nút đổi model (Swap.tsx). Các trang chỉ giữ câu chữ. */
+const troubles = new Map<string, Rest>()
+export const trouble = (message: string) => troubles.get(message)
+export const failed = (message: string, rest?: Rest): Error => { if (rest) troubles.set(message, rest); return new Error(message) }
 export async function call<T = void>(name: string, ...a: unknown[]): Promise<T> {
   const r = await window.api.call(name, ...a)
-  if (!r.ok) throw new Error(r.message)
+  if (!r.ok) throw failed(r.message, r.rest)
   return r.data as T
 }
 /** Nhờ AI một việc và nhận phần đã viết trong lúc chờ. id phải khớp với bên xử lý. */
@@ -52,7 +56,7 @@ export interface AppCtx {
   /** Các kênh đang theo dõi. */
   follows: string[]; setFollows(l: string[]): void; follow(id: string, title: string): void
   comments(v: Pick<Video, 'id' | 'title'>): void
-  /** Mở hộp Kịch bản của một video, chưa có thì nhờ Gemini lấy ngay. */
+  /** Mở hộp Kịch bản của một video, chưa có mà đang chọn Gemini thì nhờ lấy ngay. */
   script(v: Video): void
   openNiche(id: number): void; openChannel(id: string): void; /** small: lọc sẵn kênh mới, nhỏ, view cao. */ openQuery(q: Query, old?: boolean, small?: boolean): void
   /** Mở hộp Chưa biết làm gì ở Tìm ngách. */
@@ -82,11 +86,11 @@ export const Ctx = createContext<AppCtx>(null!)
 export const useApp = () => useContext(Ctx)
 /** AI đang làm việc cho app. who: null khi chưa có key nào. fee: câu báo ai tính tiền, rỗng khi không tính. want: AI cần thêm key khi chưa có. */
 export function useAi() {
-  const b = useApp().boot, who = writer(b.prefs.ai, { gemini: b.hasGemini, chatgpt: b.hasChatgpt, claude: b.hasClaude }), payee = who && PAID[who], on = who ?? b.prefs.ai
-  return { who, name: who && AI_NAME[who], payee, fee: payee ? tr` ${payee} tính phí theo lượt dùng.` : '', want: b.prefs.ai, model: modelOf(on, b.prefs.models[on]) }
+  const b = useApp().boot, who = writer(b.prefs.ai, { gemini: b.hasGemini, chatgpt: b.hasChatgpt, claude: b.hasClaude }), payee = who && PAID[who]
+  return { who, name: who && AI_NAME[who], payee, fee: payee ? tr` ${payee} tính phí theo lượt dùng.` : '', want: b.prefs.ai, model: modelOf(b.prefs.ai, b.prefs.models[b.prefs.ai]) }
 }
 /** Biểu tượng có sẵn trong Windows (Segoe Fluent Icons; Windows 10 dùng Segoe MDL2 Assets). Tên trùng với trang là hình của trang đó trong menu, mỗi trang một hình riêng. */
-const ICONS = { hoantac: 0xe7a7, mat: 0xe890, bao: 0xe91c, lichsu: 0xe81c, sua: 0xe70f, ngonngu: 0xe775, hieuung: 0xe945, ai: 0xe99a, chiakhoa: 0xe8d7, nguon: 0xe7e8, mau: 0xe790, nguoi: 0xe716, co: 0xe7c1, yen: 0xe708, gio: 0xe823, phim: 0xe714, khien: 0xea18, chianho: 0xf003, kichban: 0xe7f0, phantich: 0xe9d2, chep: 0xe8c8, dienthoai: 0xe8ea, phongto: 0xe8a3, thunho: 0xe71f, left: 0xe76b, capnhat: 0xe896, doben: 0xeafc, thuanh: 0xeb9f, folder: 0xe8b7, lich: 0xe787, hangcho: 0xf0e3, ytuong: 0xea80, dich: 0xe775, anh: 0xe8b9, pause: 0xe769, theodoi: 0xea8f, kho: 0xe7b8, binhluan: 0xe90a, check: 0xe73e, right: 0xe76c, danhcho: 0xe80f, back: 0xe72b, menu: 0xe700, tim: 0xe721, nuoc: 0xe774, kenh: 0xe779, luu: 0xe8f1, khoa: 0xe9d9, caidat: 0xe713, lock: 0xe72e, save: 0xe74e, add: 0xe710, del: 0xe74d, refresh: 0xe72c, out: 0xede1, pdf: 0xe8a5, play: 0xe768, filter: 0xe71c, clear: 0xe711, info: 0xe946, tukhoa: 0xe8ec, more: 0xe712, open: 0xe8a7, list: 0xe8fd, grid: 0xf0e2, up: 0xe70e, down: 0xe70d, import: 0xe8b5 }
+const ICONS = { dung: 0xe71a, doi: 0xe8ab, hoantac: 0xe7a7, mat: 0xe890, bao: 0xe91c, lichsu: 0xe81c, sua: 0xe70f, ngonngu: 0xe775, hieuung: 0xe945, ai: 0xe99a, chiakhoa: 0xe8d7, nguon: 0xe7e8, mau: 0xe790, nguoi: 0xe716, co: 0xe7c1, yen: 0xe708, gio: 0xe823, phim: 0xe714, khien: 0xea18, chianho: 0xf003, kichban: 0xe7f0, phantich: 0xe9d2, chep: 0xe8c8, dienthoai: 0xe8ea, phongto: 0xe8a3, thunho: 0xe71f, left: 0xe76b, capnhat: 0xe896, doben: 0xeafc, thuanh: 0xeb9f, folder: 0xe8b7, lich: 0xe787, hangcho: 0xf0e3, ytuong: 0xea80, dich: 0xe775, anh: 0xe8b9, pause: 0xe769, theodoi: 0xea8f, kho: 0xe7b8, binhluan: 0xe90a, check: 0xe73e, right: 0xe76c, danhcho: 0xe80f, back: 0xe72b, menu: 0xe700, tim: 0xe721, nuoc: 0xe774, kenh: 0xe779, luu: 0xe8f1, khoa: 0xe9d9, caidat: 0xe713, lock: 0xe72e, save: 0xe74e, add: 0xe710, del: 0xe74d, refresh: 0xe72c, out: 0xede1, pdf: 0xe8a5, play: 0xe768, filter: 0xe71c, clear: 0xe711, info: 0xe946, tukhoa: 0xe8ec, more: 0xe712, open: 0xe8a7, list: 0xe8fd, grid: 0xf0e2, up: 0xe70e, down: 0xe70d, import: 0xe8b5 }
 export type IconName = keyof typeof ICONS
 export const Icon = ({ n }: { n: IconName }) => <span className="ic" aria-hidden="true">{String.fromCodePoint(ICONS[n])}</span>
 /** Ảnh cờ chỉ để nhìn cho nhanh, tên nước luôn đi kèm. */
@@ -107,7 +111,7 @@ export const places = (r: Row) => r.countries ?? [r.country]
 export const New = () => <mark className="new">{tr('Mới')}</mark>
 export const fmt = (v: number | null | undefined) => v == null ? tr('Ẩn') : v.toLocaleString(locale())
 export const date = (v: string | number | null | undefined) => v ? dayText(v) : ''
-export const dateTime = (v: number) => new Date(v).toLocaleString(locale(), { day: 'numeric', month: lang() === 'en' ? 'short' : 'numeric', hour: '2-digit', minute: '2-digit' })
+export const dateTime = dayTime
 export const dur = (s: number) => { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}` }
 export const parseNum = (s: string): number | null => { const n = s.replace(/[^\d]/g, ''); return n ? Number(n) : null }
 

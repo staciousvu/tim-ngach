@@ -449,3 +449,20 @@ Chủ app hay hết lượt key Gemini và muốn nhập thêm key để app t�
 - Chuyển ngay trong lần bấm đó, người dùng không phải bấm lại. Chỉ báo đã chuyển khi key mới trả lời được, và đợi đóng hộp thoại rồi mới báo.
 - Không làm cho key YouTube vì chính sách của YouTube cấm. Điều khoản API chung của Google cũng cấm lách giới hạn, nên phần thêm key Gemini ghi rõ nên dùng key của dự án có bật thanh toán.
 - Key chính giữ nguyên chỗ cũ trong `keys.json` để quay về bản app cũ vẫn dùng được.
+
+## Bổ sung 1.31.0: gọi đúng AI và model đã chọn
+
+- Lỗi gặp thật: Cài đặt chọn ChatGPT nhưng hộp Kịch bản vẫn tự gọi Gemini rồi báo Gemini hết lượt.
+- Quy tắc mới: chọn AI và model nào thì mọi việc gọi đúng cái đó. Bỏ việc tự sang AI khác khi thiếu key, bỏ model riêng cho phần lấy kịch bản.
+- ChatGPT, Claude không nhận link YouTube: hộp Kịch bản nói rõ, chỉ cách dán, và có nút nhờ Gemini lấy riêng lần đó.
+- Lỗi do key hoặc model thì có nút **Đổi sang …** ngay cạnh, bấm mới đổi. Gemini hết lượt thì ghi giờ Google mở lại.
+- Đồng hồ trong hộp Kịch bản: đã chờ bao lâu, rồi còn khoảng bao lâu theo tốc độ 30 giây gần nhất.
+- Nút hành động nào trong app cũng có biểu tượng, có bài thử canh giữ.
+
+## Bổ sung 1.31.0: hộp Kịch bản đủ việc
+
+- Chủ app duyệt bảy mục: tìm chữ, tải về, ý chính, viết bài từ mẫu, xem song song, hỏi AI, dòng thông tin.
+- Xếp thành bốn thẻ (Toàn bài, Ý chính, Cách kể, Hỏi AI) thay vì thêm nút, để hộp không rối. Nút chính của hộp là **Viết bài từ mẫu này**, vì đó là việc nên làm tiếp.
+- Song song chỉ có ở hộp lớn và khi mở rộng: ô cạnh video quá hẹp cho hai cột.
+- Ở cửa sổ nhỏ, ô cạnh video rút nút còn biểu tượng để chừa chỗ cho chữ.
+- Trong lúc chờ thì hiện từng bước thật app đang làm, theo ý chủ app muốn thấy app "đang làm gì".

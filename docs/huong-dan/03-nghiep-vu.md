@@ -61,7 +61,8 @@ Mục **Chấm điểm tự động** trong Cài đặt chỉ có lời giải t
 - **Giao diện kiểu Windows 11**, chữ tiếng Việt thường ngày, không thuật ngữ. Mọi lời báo lỗi phải nói cách xử lý.
 - **App không tự đóng để cập nhật.** Chỉ cài khi người dùng bấm.
 - **Key dự phòng** chỉ có cho ba AI, không có cho YouTube: chính sách của YouTube cấm dùng nhiều dự án để có thêm hạn mức. Điều khoản API chung của Google (mục 2.d, áp dụng cho cả Gemini) cũng cấm lách giới hạn, nên app khuyên dùng key dự phòng của dự án có bật thanh toán và không hướng dẫn gom nhiều key miễn phí.
-- **Kịch bản tự lấy** khi mở ô Kịch bản và đã có key Gemini; vẫn giữ cách dán tay.
+- **Chọn AI và model nào thì mọi tính năng gọi đúng cái đó.** Chủ app chốt điều này ngày 1/1/2027. App không tự đổi AI hay model, chỉ đề xuất bằng nút bấm khi cái đang chọn không dùng được. Lời báo lỗi phải nói đúng AI đang làm việc.
+- **Kịch bản tự lấy** khi mở ô Kịch bản, đang chọn Gemini và đã có key; chọn AI khác thì chỉ lấy bằng Gemini khi người dùng tự bấm. Vẫn giữ cách dán tay.
 - **AI tính tiền thì hỏi trước**, AI miễn phí thì tự chạy.
 - **Viết kịch bản: AI viết từng đoạn, người dùng duyệt.** Không có nút làm một phát ra cả video.
 - **Viết tiếng Việt trước, rồi dịch** sang tiếng khác bằng một nút.
@@ -256,6 +257,10 @@ Mã: [`src/core/wiki.ts`](../../src/core/wiki.ts). Lượt đọc Wikipedia là 
 - Người dùng dán kịch bản trong lúc app đang lấy thì giữ bản đã dán.
 - Kịch bản không theo hạn 30 ngày: đó là chữ do người dùng dán vào hoặc AI chép lại, không phải số liệu của YouTube Data API.
 - Dịch: ba phần một lượt, xong phần nào lưu phần đó. Kịch bản đã là ngôn ngữ của app thì không mời dịch.
+- Ý chính, Cách kể, Hỏi AI: miễn phí thì mở thẻ là làm, tính tiền thì đợi bấm. Kết quả lưu theo video, xóa kịch bản thì xóa theo.
+- AI chỉ trả lời dựa trên kịch bản; kịch bản không nói tới thì phải nói là không có. Mốc phút quá độ dài video thì không thành nút bấm.
+- Ước tính thời gian đọc thành tiếng chỉ dành cho lời kể, không phải độ dài video.
+- **Viết bài từ mẫu này** chỉ chép cách kể sang bài mới, không chép lời. Người dùng phải tự đặt tên video.
 
 ## Gợi ý 10 video, viết kịch bản
 

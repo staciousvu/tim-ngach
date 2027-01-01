@@ -102,6 +102,10 @@ Tất cả nằm trong đối tượng `handlers` ở [`src/main/main.ts`](../..
 | Kho | `stock` | Mọi video trong 30 ngày |
 | Ảnh bìa | `cover`, `coverSave`, `coverShow`, `coverCopy` | |
 | Kịch bản | `script`, `saveScript`, `dropScript`, `pullScript`, `translateScript` | |
+| | `points`, `readPoints` | Ý chính: đọc bản đã có, hoặc nhờ AI tóm tắt. Mã việc `ychinh:<video>` |
+| | `chats`, `askScript` | Các câu đã hỏi về video, và hỏi thêm một câu. Mã việc `hoi:<video>` |
+| | `exportScript` | Lưu file `.txt` hoặc `.srt`, trả về tên file, `null` là người dùng bấm hủy |
+| | `retell` | Tạo ý tưởng mới lấy video này làm mẫu, trả về mã ý tưởng |
 | Bình luận | `comments` | |
 | AI gợi ý | `split`, `spark`, `sparkLast`, `pitch`, `pitched` | Chia nhỏ, gợi ý chủ đề, câu trả lời lần trước, 10 video, các video đã gợi ý |
 | Ngách | `niches`, `niche`, `createNiche`, `patchNiche`, `deleteNiche`, `addItems`, `removeItem`, `addAlert`, `deleteAlert`, `refreshNow` | `addItems` lưu một hay nhiều mục cùng loại |

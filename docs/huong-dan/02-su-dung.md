@@ -242,14 +242,32 @@ Có hai cách mở:
 
 Hai chỗ dùng chung một bản đã lưu, lấy ở đâu cũng được.
 
-- **Có key Gemini:** app tự gửi link cho Gemini, chữ hiện dần thành bài văn. Bản tiếng nước ngoài được dịch luôn nếu AI đang dùng miễn phí; AI tính tiền thì app hiện số tiền ước tính và đợi bạn bấm.
+- **Đang chọn Gemini và đã có key:** app tự gửi link cho Gemini, chữ hiện dần thành bài văn. Bản tiếng nước ngoài được dịch luôn nếu AI đang dùng miễn phí; AI tính tiền thì app hiện số tiền ước tính và đợi bạn bấm.
 - Trong hộp, trang tự đi theo chữ mới; kéo lên đọc phần trên thì trang đứng yên. Viết xong thì về đầu bài.
 - **Dừng** được giữa chừng, **Lấy tiếp** từ chỗ dở. Đóng khung rồi mở lại không tốn thêm lượt.
-- **Đoạn văn** để đọc liền mạch, **Theo phút** để dò mốc. Đang xem video thì bấm một câu là video nhảy tới câu đó.
-- **Bản gốc**, **Bản dịch**, **Mở rộng** (khi nằm cạnh video, video tạm dừng), **Sao chép**, **Xóa** (bấm hai lần).
-- **Không có key Gemini:** trên YouTube bấm "…thêm", rồi "Bản chép lời", Ctrl+A, Ctrl+C, quay lại app dán vào ô. App tự lọc lấy phần lời.
+- Trong lúc chờ, đầu ô hiện **từng bước app đang làm**: bước xong có dấu tích, bước đang chạy có vòng quay, ví dụ "Đang nhận kịch bản, tới 8:28 trong 20:00" hay "Đang dịch, được 34 trong 80 câu".
+- **Đồng hồ chạy từng giây** nằm cạnh đó: chưa có chữ thì ghi đã chờ bao lâu, có chữ rồi thì ghi còn khoảng bao lâu. Số này tính theo tốc độ viết thật nên có thể lên xuống.
+- **Đang chọn ChatGPT hoặc Claude:** hai AI này không nhận link YouTube nên app không tự lấy. Bạn dán kịch bản vào, hoặc bấm **Lấy bằng Gemini …** để nhờ Gemini lấy riêng video đó; dịch và phân tích vẫn do AI bạn chọn làm.
+- **Hết lượt hoặc hết tiền:** cạnh lời báo lỗi có nút **Đổi sang …** để dùng model khác, bấm là app làm lại ngay.
+- **Dán bằng tay:** trên YouTube bấm "…thêm", rồi "Bản chép lời", Ctrl+A, Ctrl+C, quay lại app dán vào ô. App tự lọc lấy phần lời.
 
-**Phân tích cách kể:** khi video đã có kịch bản, nút này cho biết video mở đầu thế nào, gồm những phần gì, giữ người xem ở phút nào và bạn học được gì. Bấm **Xem lại kịch bản** để quay về. Kết quả được giữ lại, và dùng được làm video mẫu ở [Viết kịch bản](#viết-kịch-bản).
+Có kịch bản rồi thì trên đầu có bốn thẻ:
+
+| Thẻ | Có gì |
+|---|---|
+| **Toàn bài** | Cả kịch bản. **Đoạn văn** để đọc liền mạch, **Theo phút** để dò mốc, **Song song** để xem bản gốc bên trái, bản dịch bên phải (có bản dịch mới hiện; cạnh video thì bấm **Mở rộng** trước) |
+| **Ý chính** | AI rút ra 5 đến 7 ý, kèm mốc phút |
+| **Cách kể** | Video mở đầu thế nào, gồm những phần gì, giữ người xem ở phút nào và bạn học được gì. Dùng được làm video mẫu ở [Viết kịch bản](#viết-kịch-bản) |
+| **Hỏi AI** | Hỏi gì về video cũng được, có sẵn vài câu gợi ý. App nhớ 30 câu gần nhất của mỗi video |
+
+- Bấm mốc phút ở ba thẻ sau thì app về **Toàn bài**, cuộn tới đúng đoạn đó và nháy sáng. Có video bên cạnh thì video cũng nhảy tới.
+- AI miễn phí thì mở thẻ là làm luôn. AI tính tiền thì app ghi ai tính tiền và đợi bạn bấm. Kết quả được giữ lại, mở lần sau không tốn thêm; bấm **Làm lại** khi muốn bản khác.
+- **Tìm trong kịch bản:** gõ vào ô tìm (hoặc Ctrl+F), không cần dấu. Enter tới chỗ sau, Shift+Enter về chỗ trước, Esc để xóa chữ tìm. Tìm được cả trong bản gốc lẫn bản dịch khi xem Song song.
+- **Dòng thông tin** dưới tên video: bao nhiêu chữ, đọc thành tiếng khoảng mấy phút, model nào đã chép và ngày chép.
+- **Tải về:** **File chữ (.txt)** lưu đúng thẻ và kiểu đang xem; **Phụ đề bản gốc (.srt)** và **Phụ đề bản dịch (.srt)** dùng được trong phần mềm dựng video.
+- **Sao chép** chép đúng thẻ đang xem. **Xóa** phải bấm hai lần, xóa luôn ý chính, cách kể và các câu đã hỏi.
+- **Viết bài từ mẫu này:** gõ tên video của bạn, bấm **Bắt đầu viết**. App tạo ý tưởng mới, đặt video này làm mẫu rồi mở trang [Viết kịch bản](#viết-kịch-bản). AI chỉ học cách kể, không chép lời.
+- Đang xem video thì bấm một câu là video nhảy tới câu đó. **Mở rộng** để đọc cho rộng, video tạm dừng.
 
 Kịch bản do AI chép có thể sai vài chữ, mốc phút là ước chừng. Kịch bản được giữ lâu dài, không theo hạn 30 ngày.
 

@@ -46,7 +46,7 @@ export function Channels({ list, view, setView, fetch, ticks }: { list: ChannelR
         <td className="r strong">{fmt(c.subs)}</td><td className="r">{fmt(c.totalViews)}</td><td className="r">{fmt(c.videoCount)}</td><td className="r">{date(c.createdAt)}</td>
         <td><div className="rowacts"><SaveButton kind="channel" id={c.id} title={c.title} />
           <Menu label={tr`Thao tác khác với kênh ${c.title}`} items={[{ icon: 'kenh', text: tr('Soi kênh này'), run: () => app.openChannel(c.id) }, followAction(app, c.id, c.title), { icon: 'open', text: tr('Mở trên YouTube'), run: () => app.web(`https://www.youtube.com/channel/${c.id}`) }]} /></div></td></tr>)}</tbody></table></Sheet>
-      {shown.length > max && <button className="more" onClick={() => setMax(max + 200)}>{tr`Hiện thêm ${fmt(Math.min(200, shown.length - max))} kênh`}</button>}
+      {shown.length > max && <button className="more" onClick={() => setMax(max + 200)}><Icon n="down" />{tr`Hiện thêm ${fmt(Math.min(200, shown.length - max))} kênh`}</button>}
       <Batch p={picks}><button onClick={() => app.save(picked.map(({ channel: c }) => ({ kind: 'channel', ref: c.id, title: c.title })), null, picks.done)}><Icon n="save" />{tr('Lưu vào ngách')}</button><button onClick={() => excel(picked)}><Icon n="out" />{tr('Xuất Excel')}</button></Batch></>
       : <p className="empty">{list.length ? tr('Không có kênh nào khớp bộ lọc. Nới bớt điều kiện hoặc bấm Bỏ lọc.') : tr('Chưa có kênh nào trong kết quả này.')}</p>}</>
 }

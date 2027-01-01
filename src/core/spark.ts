@@ -65,7 +65,7 @@ function read(l: unknown, had: Spark[]): Spark[] {
 /** Chủ đề gợi ý theo câu trả lời. Chỉ gửi những gì người dùng chọn hoặc gõ, và tên nước. more và show như splitNext. */
 export async function sparkNext(store: Pick<Store, 'wiki' | 'putWiki'>, by: Asker | null, from: unknown, month: string, more = false, show?: (list: Spark[]) => void): Promise<Spark[]> {
   const ask = cleanAsk(from), had = sparked(store, ask, month); if (had.length && (!more || had.length >= MOST)) return had
-  if (!by) throw new AppError('key', tr('Chưa có key để gợi ý. Thêm key Gemini hoặc ChatGPT trong Cài đặt.'))
+  if (!by) throw new AppError('key', tr('Chưa có key để gợi ý. Thêm key của AI bạn đã chọn trong Cài đặt.'))
   const raw = await by(pick(SYSTEM[ask.way]), prompt(ask, had), SCHEMA, () => {}, show && (t => show(read(loose(t)?.topics, had))))
   let l: unknown; try { l = JSON.parse(raw)?.topics } catch { /* báo ngay bên dưới */ }
   const all = read(l, had); if (all.length === had.length) throw new AppError('other', had.length ? tr('Chưa nghĩ thêm được chủ đề nào mới. Đổi vài câu trả lời rồi thử lại.') : tr('Chưa gợi ý được chủ đề nào. Thử lại.'))

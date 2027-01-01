@@ -121,7 +121,7 @@ export function Results({ rows, query, hideCountry, noCountry = hideCountry || r
         <td className="r strong">{fmt(r.video.views)}</td>{!hideCountry && <><td className="r">{r.channel ? fmt(r.channel.subs) : ''}</td><td className="r">{r.channel ? fmt(r.channel.videoCount) : ''}</td></>}
         <td className="r">{date(r.video.publishedAt)}</td>{!hideCountry && <td className="r">{date(r.channel?.createdAt)}</td>}<td className="r">{dur(r.video.durationSec)}</td>
         <td>{buttons(r)}</td></tr>)}</tbody></table></Sheet>}
-    {!side && shown.length > max && <button className="more" onClick={() => setMax(max + 200)}>{tr`Hiện thêm ${fmt(Math.min(200, shown.length - max))} video`}</button>}</>}
+    {!side && shown.length > max && <button className="more" onClick={() => setMax(max + 200)}><Icon n="down" />{tr`Hiện thêm ${fmt(Math.min(200, shown.length - max))} video`}</button>}</>}
     {fetch && (rows.length > 0 || fetch.more) && <FetchEnd f={fetch} />}
     {tab === 'video' && !side && <Batch p={picks}><button onClick={() => app.save(heads.map(v => ({ kind: 'video', ref: v.id, title: v.title })), query, picks.done)}><Icon n="save" />{tr('Lưu vào ngách')}</button>
       <button onClick={() => app.idea(heads, picks.done)}><Icon n="ytuong" />{tr('Lưu thành ý tưởng')}</button><button onClick={() => excel(mine)}><Icon n="out" />{tr('Xuất Excel')}</button></Batch>}
@@ -134,5 +134,5 @@ function NameFilter({ taken, onClose, onSave }: { taken: string[]; onClose(): vo
   return <Dialog title={tr('Lưu bộ lọc')} onClose={onClose}><form onSubmit={e => { e.preventDefault(); if (name.trim()) onSave(name) }}>
     <label className="block">{tr('Tên bộ lọc')}<input autoFocus value={name} maxLength={60} onChange={e => setName(e.target.value)} placeholder={tr('Ví dụ: Kênh nhỏ, video dài')} /></label>
     <p className="muted">{dup ? tr('Đã có bộ lọc tên này. Lưu sẽ thay bộ lọc cũ.') : tr('App lưu mọi điều kiện đang đặt, trừ nước. Ngày được nhớ theo khoảng cách tới hôm nay, nên "12 tháng qua" luôn là 12 tháng gần nhất.')}</p>
-    <div className="acts"><button type="button" onClick={onClose}>{tr('Đóng')}</button><button className="primary" disabled={!name.trim()}>{dup ? tr('Thay bộ lọc cũ') : tr('Lưu')}</button></div></form></Dialog>
+    <div className="acts"><button type="button" onClick={onClose}><Icon n="clear" />{tr('Đóng')}</button><button className="primary" disabled={!name.trim()}><Icon n="save" />{dup ? tr('Thay bộ lọc cũ') : tr('Lưu')}</button></div></form></Dialog>
 }

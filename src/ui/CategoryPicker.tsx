@@ -30,5 +30,5 @@ export function CategoryPicker({ now, max, none, onClose, onPick }: { now: strin
           const c = inside(n, on), open = path[d] === n
           return <button key={n.group} type="button" className="cat" aria-expanded={open} onClick={() => setPath([...path.slice(0, d), n])}><span><b>{nodeName(n)}</b></span>{c > 0 && <em aria-label={tr`đã chọn ${c}`}>{c}</em>}<Icon n="right" /></button>
         })}</div>)}{!path.length && <p className="empty">{tr('Chọn một nhóm lớn để xem các mục bên trong.')}</p>}</div>}
-    <div className="acts"><button type="button" onClick={onClose}>{tr('Đóng')}</button>{!one && <button type="button" className="primary" onClick={() => onPick(on)}>{tr('Áp dụng')}</button>}</div></Dialog>
+    <div className="acts"><button type="button" onClick={onClose}><Icon n="clear" />{tr('Đóng')}</button>{!one && <button type="button" className="primary" onClick={() => onPick(on)}><Icon n="check" />{tr('Áp dụng')}</button>}</div></Dialog>
 }

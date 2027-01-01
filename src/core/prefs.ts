@@ -1,7 +1,7 @@
 import { type Tone, TONES } from './draft.ts'
-import { cleanModels, DEFAULT_MODEL } from './models.ts'
+import { cleanModels, DEFAULT_MODEL, type Model, modelOf, MODELS } from './models.ts'
 import { COUNTRIES } from './places.ts'
-import type { Duration, Order, Unseen } from './types.ts'
+import type { Duration, Order, Rest, Unseen } from './types.ts'
 import { type Lang, LANG_NAME, locale, tr } from './lang.ts'
 
 export const PAGES = ['danhcho', 'tim', 'hangcho', 'tukhoa', 'doben', 'nuoc', 'kenh', 'theodoi', 'kho', 'luu', 'ytuong', 'thuanh', 'caidat'] as const
@@ -12,16 +12,18 @@ export interface NewChannel { subs: number | null; views: number | null; months:
 /** Báo của Windows. Trong giờ yên tĩnh thì giữ lại, hết giờ mới hiện. from, to là giờ trong ngày, có thể vắt qua nửa đêm. */
 export interface Tell { goal: boolean; follow: boolean; niche: boolean; quiet: boolean; from: number; to: number }
 /** Lựa chọn cá nhân trong Cài đặt. */
-/** update: app tự kiểm tra và tải bản mới. script: kiểu xem kịch bản, đoạn văn hoặc theo phút. motion: hiệu ứng chuyển động. lang: ngôn ngữ của app. tone: giọng kể chọn lần trước khi viết kịch bản. models: model đã chọn của từng AI. */
-export interface Prefs { lang: Lang; scan: ScanOptions; fresh: NewChannel; start: Page; hidden: Page[]; tell: Tell; update: boolean; script: 'doan' | 'phut'; ai: Ai; models: Record<Ai, string>; motion: boolean; tone: Tone }
-/** AI chọn được trong Cài đặt, làm mọi việc cần AI. Riêng lấy kịch bản từ link YouTube thì chỉ Gemini làm được. */
+/** update: app tự kiểm tra và tải bản mới. script: kiểu xem kịch bản: đoạn văn, theo phút, hoặc bản gốc và bản dịch song song. motion: hiệu ứng chuyển động. lang: ngôn ngữ của app. tone: giọng kể chọn lần trước khi viết kịch bản. models: model đã chọn của từng AI. */
+export interface Prefs { lang: Lang; scan: ScanOptions; fresh: NewChannel; start: Page; hidden: Page[]; tell: Tell; update: boolean; script: 'doan' | 'phut' | 'song'; ai: Ai; models: Record<Ai, string>; motion: boolean; tone: Tone }
+/** AI chọn được trong Cài đặt. Chọn cái nào thì mọi việc cần AI đều gọi đúng cái đó. Riêng link YouTube thì chỉ Gemini đọc được, xem linkModel. */
 export const AIS = ['gemini', 'chatgpt', 'claude'] as const
 export type Ai = typeof AIS[number]
 export const AI_NAME: Record<Ai, string> = { gemini: 'Gemini', chatgpt: 'ChatGPT', claude: 'Claude' }
 /** Bên tính tiền theo lượt dùng. Gemini có mức miễn phí nên không nằm ở đây. */
 export const PAID: Partial<Record<Ai, string>> = { chatgpt: 'OpenAI', claude: 'Anthropic' }
-/** AI sẽ làm việc: AI đã chọn, chưa có key thì AI khác đã có key. */
-export const writer = (want: Ai, has: Record<Ai, boolean>): Ai | null => [want, ...AIS].find(k => has[k]) ?? null
+/** AI sẽ làm việc: đúng AI đã chọn. Chưa có key của nó thì không có AI nào, app không tự sang AI khác. */
+export const writer = (want: Ai, has: Record<Ai, boolean>): Ai | null => has[want] ? want : null
+/** Model Gemini đọc link YouTube. Chọn AI khác thì app không tự gọi Gemini, trừ khi người dùng bấm nhờ riêng lần đó (byHand). */
+export const linkModel = (p: Pick<Prefs, 'ai' | 'models'>, byHand = false): string | null => p.ai === 'gemini' || byHand ? p.models.gemini : null
 
 export const DAYS: [number, string][] = [[7, '7 ngày'], [30, '30 ngày'], [90, '3 tháng'], [180, '6 tháng'], [365, '1 năm'], [1095, '3 năm']]
 export const HOURS = Array.from({ length: 24 }, (_, i) => i)
@@ -46,7 +48,7 @@ export function cleanPrefs(x: any): Prefs {
     // Trang mở đầu và Cài đặt luôn có trong menu, để không bao giờ mất đường quay lại.
     start, hidden: some(x?.hidden, PAGES, []).filter(p => p !== start && p !== 'caidat'),
     tell: { goal: yes(x?.tell?.goal, d.tell.goal), follow: yes(x?.tell?.follow, d.tell.follow), niche: yes(x?.tell?.niche, d.tell.niche), quiet: yes(x?.tell?.quiet, d.tell.quiet), from, to: to === from ? (from + 1) % 24 : to },
-    update: yes(x?.update, d.update), script: one(x?.script, ['doan', 'phut'] as const, d.script), ai: one(x?.ai, AIS, d.ai), models: cleanModels(x?.models), motion: yes(x?.motion, d.motion), tone: one(x?.tone, Object.keys(TONES) as Tone[], d.tone),
+    update: yes(x?.update, d.update), script: one(x?.script, ['doan', 'phut', 'song'] as const, d.script), ai: one(x?.ai, AIS, d.ai), models: cleanModels(x?.models), motion: yes(x?.motion, d.motion), tone: one(x?.tone, Object.keys(TONES) as Tone[], d.tone),
   }
 }
 
@@ -77,4 +79,10 @@ export function place(b: Partial<Box> | null, areas: Box[]): Partial<Box> & { wi
   if (!b || !ok(b.width) || !ok(b.height)) return { width: 1320, height: 860 }
   const { x, y, width, height } = b, home = ok(x) && ok(y) ? areas.find(a => Math.min(x + width, a.x + a.width) - Math.max(x, a.x) >= 200 && y >= a.y - 10 && y <= a.y + a.height - 80) : undefined
   return home ? { x: Math.round(x!), y: Math.round(y!), ...size(home, width, height) } : areas[0] ? size(areas[0], width, height) : { width: 1320, height: 860 }
+}
+/** AI hoặc model nên thử khi cái đang chọn không dùng được vì why. Chỉ để đề xuất, người dùng bấm mới đổi. link: việc đọc link YouTube, chỉ Gemini làm được. */
+export function instead(p: Pick<Prefs, 'ai' | 'models'>, has: Record<Ai, boolean>, why: Rest, link = false): { ai: Ai; model: Model }[] {
+  const ai = link ? 'gemini' : p.ai, now = modelOf(ai, p.models[ai]), best = (a: Model, b: Model) => +(b.id === DEFAULT_MODEL[ai]) - +(a.id === DEFAULT_MODEL[ai])
+  const same = MODELS[ai].filter(m => m.id !== now.id && (ai === 'gemini' && m.free ? why !== 'sai' && (why !== 'tien' || !now.free) : why === 'model' && m.id === DEFAULT_MODEL[ai])).sort(best) // Google tính lượt theo từng model, nên model khác có thể còn lượt
+  return [...same.map(model => ({ ai, model })), ...AIS.filter(a => !link && a !== ai && has[a]).map(a => ({ ai: a, model: modelOf(a, p.models[a]) }))]
 }

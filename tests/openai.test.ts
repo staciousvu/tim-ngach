@@ -50,9 +50,9 @@ test('ChatGPT làm được cả ba việc: chia nhỏ, gợi ý chủ đề, d�
   const lines: Line[] = [{ at: 0, text: 'Hello there.' }, { at: 3, text: 'Good night.' }]; s.putScript(V, { lines, at: 1 }); const r = await translateNext(s, by({ lines: [{ n: 0, vi: 'Chào bạn.' }, { n: 1, vi: 'Ngủ ngon.' }] }), V); assert.deepEqual(r.script.lines.map(l => l.vi), ['Chào bạn.', 'Ngủ ngon.']); assert.ok(r.usd > 0, 'phải báo tiền đã tốn')
   assert.equal(guessUsd(lines, 10), guessUsd(lines, 20) / 2); assert.equal(guessUsd(lines), guessUsd(lines, 20)); s.close()
 })
-test('chọn AI: dùng đúng AI đã chọn, thiếu key thì dùng AI có key, mặc định là Gemini', () => {
+test('chọn AI: chỉ dùng AI đã chọn, thiếu key thì không tự sang AI khác, mặc định là Gemini', () => {
   const has = (...l: string[]) => ({ gemini: l.includes('g'), chatgpt: l.includes('c'), claude: l.includes('a') })
-  assert.deepEqual([writer('gemini', has('g', 'c', 'a')), writer('chatgpt', has('g', 'c', 'a')), writer('chatgpt', has('g', 'a')), writer('gemini', has('c', 'a')), writer('chatgpt', has('a')), writer('gemini', has())], ['gemini', 'chatgpt', 'gemini', 'chatgpt', 'claude', null])
+  assert.deepEqual([writer('gemini', has('g', 'c', 'a')), writer('chatgpt', has('g', 'c', 'a')), writer('chatgpt', has('g', 'a')), writer('gemini', has('c', 'a')), writer('chatgpt', has('a')), writer('gemini', has())], ['gemini', 'chatgpt', null, null, null, null])
   assert.equal(cleanPrefs({}).ai, 'gemini'); assert.equal(cleanPrefs({ ai: 'chatgpt' }).ai, 'chatgpt'); assert.equal(cleanPrefs({ ai: 'claude' }).ai, 'claude'); assert.equal(cleanPrefs({ ai: 'lạ' }).ai, 'gemini'); assert.equal(writer('claude', has('g', 'c', 'a')), 'claude')
 })
 for (const [who, says, by] of [['ChatGPT', gptSays, (h: typeof fetch) => askChatgpt(KEY, h, nap, 'dịch')], ['Gemini', geminiSays, (h: typeof fetch) => askGemini('k', h, nap, 'dịch')]] as const)

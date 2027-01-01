@@ -57,7 +57,7 @@ const easy = (l: Pitch[]) => { const at = Object.keys(LEVELS); return l.toSorted
 export async function pitchNext(store: Pick<Store, 'wiki' | 'putWiki'>, by: Asker | null, from: unknown, country: string, month: string, { more = false, own = [], show }: { more?: boolean; own?: string[]; show?: (list: Pitch[]) => void } = {}): Promise<Pitch[]> {
   const topic = topicOf(from); if (!topic) throw new AppError('input', tr('Nhập chủ đề cần gợi ý video.'))
   const had = pitched(store, topic, country, month); if (had.length && (!more || had.length >= TOP)) return had
-  if (!by) throw new AppError('key', tr('Chưa có key để gợi ý. Thêm key Gemini hoặc ChatGPT trong Cài đặt.'))
+  if (!by) throw new AppError('key', tr('Chưa có key để gợi ý. Thêm key của AI bạn đã chọn trong Cài đặt.'))
   const known = [...had.map(p => p.title), ...own.map(line).filter(Boolean).slice(0, 60)]
   const raw = await by(pick(SYSTEM), `<chu_de>${topic}</chu_de>\n\n${country === ANY ? tr('Người xem ở nhiều nước.') : tr`Người xem ở ${countryName(country)}.`}${known.length ? tr`\n\nĐã có các video này rồi, hãy đưa ra video khác:\n<da_co>\n${known.map(t => `- ${t}`).join('\n')}\n</da_co>` : ''}`, SCHEMA, () => {}, show && (t => show([...had, ...read(loose(t)?.videos, had, own)])))
   let l: unknown; try { l = JSON.parse(raw)?.videos } catch { /* báo ngay bên dưới */ }

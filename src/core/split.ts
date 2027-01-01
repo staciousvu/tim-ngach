@@ -62,7 +62,7 @@ function readBranches(l: unknown, path: string[], had: Branch[], half = false): 
 export async function splitNext(store: Pick<Store, 'wiki' | 'putWiki'>, by: Asker | null, from: unknown, country: string, month: string, more = false, show?: (list: Branch[]) => void): Promise<Branch[]> {
   const path = cleanPath(from); if (!path.length) throw new AppError('input', tr('Nhập từ khóa cần chia nhỏ.'))
   const key = `chia:${mine()}${country}:${path.join(' › ').toLowerCase()}`, had = store.wiki<Branch[]>(key, month) ?? []; if (had.length && !more) return had
-  if (!by) throw new AppError('key', tr('Chưa có key để chia nhỏ. Thêm key Gemini hoặc ChatGPT trong Cài đặt.'))
+  if (!by) throw new AppError('key', tr('Chưa có key để chia nhỏ. Thêm key của AI bạn đã chọn trong Cài đặt.'))
   const tongue = country === ANY ? tr('cùng tiếng với chữ đầu tiên trong chủ đề') : tr`${langOf(country)}, như người xem ở ${countryName(country)}`
   const raw = await by(pick(SPLIT), tr`<chu_de>${path.join(' › ')}</chu_de>\n\nTiếng của phrases: ${tongue}.${had.length ? tr`\n\nĐã có các ngách này rồi, hãy đưa ra ngách khác:\n${had.map(b => `- ${b.name}`).join('\n')}` : ''}`, SCHEMA, () => {}, show && (t => show([...had, ...readBranches(loose(t)?.branches, path, had, true)])))
   let l: unknown; try { l = JSON.parse(raw)?.branches } catch { /* báo ngay bên dưới */ }

@@ -2,7 +2,7 @@ import { type ReactNode, useMemo, useState } from 'react'
 import type { Row } from '../core/types.ts'
 import { find, phrases, STYLES, type Style } from '../core/words.ts'
 import { Shot } from './Cover.tsx'
-import { fmt, Link, New, useApp } from './lib.tsx'
+import { fmt, Link, New, useApp, Icon } from './lib.tsx'
 import { tr } from '../core/lang.ts'
 
 const watch = (id: string) => `https://www.youtube.com/watch?v=${id}`
@@ -22,5 +22,5 @@ export function Titles({ rows, buttons }: { rows: Row[]; buttons(r: Row): ReactN
       {!bare && <><Link href={watch(v.id)} className="title">{r.fresh && <New />}{at ? <>{v.title.slice(0, at[0])}<b className="hit">{v.title.slice(...at)}</b>{v.title.slice(at[1])}</> : v.title}</Link>
         <footer><div><button className="chan" onClick={() => app.openChannel(v.channelId)} title={tr('Soi kênh này')}>{v.channelTitle}</button><span>{tr`${fmt(v.views)} view`}</span></div>{buttons(r)}</footer></>}</li> })}</ul>
       : <p className="empty">{tr('Không có video nào khớp. Chọn kiểu tiêu đề khác hoặc bấm lại cụm chữ để bỏ.')}</p>}
-    {shown.length > max && <button className="more" onClick={() => setMax(max + 120)}>{tr`Hiện thêm ${fmt(Math.min(120, shown.length - max))} video`}</button>}</>
+    {shown.length > max && <button className="more" onClick={() => setMax(max + 120)}><Icon n="down" />{tr`Hiện thêm ${fmt(Math.min(120, shown.length - max))} video`}</button>}</>
 }

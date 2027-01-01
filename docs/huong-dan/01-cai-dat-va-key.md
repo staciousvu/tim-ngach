@@ -59,7 +59,11 @@ Các bước:
 - **ChatGPT:** vào trang [Billing](https://platform.openai.com/settings/organization/billing/overview) nạp tiền trước, rồi vào trang API keys bấm **Create new secret key**. Trang đó chỉ hiện key một lần, nên sao chép ngay.
 - **Claude:** đăng nhập Claude Console, nạp tiền, tạo key.
 
-Ở nhóm API key có ô **AI dùng trong app** để chọn AI làm việc. AI đã chọn mà chưa có key thì app tạm dùng AI khác đã có key, theo thứ tự Gemini, ChatGPT, Claude, và ghi rõ điều đó.
+Ở nhóm API key có ô **AI dùng trong app** để chọn AI làm việc. Chọn AI và model nào thì **mọi tính năng gọi đúng cái đó**. App không tự sang AI hay model khác:
+
+- AI đã chọn mà chưa có key thì app báo thiếu key, và nêu AI bạn đã có key để bạn chọn.
+- Model đang chọn hết lượt, hết tiền hoặc chưa dùng được thì cạnh lời báo lỗi có nút **Đổi sang …**. Bấm thì Cài đặt đổi theo và app làm lại việc vừa hỏng. Không bấm thì không có gì đổi.
+- **ChatGPT và Claude không nhận link YouTube.** Chọn một trong hai thì app không tự lấy kịch bản. Bạn dán kịch bản vào, hoặc bấm **Lấy bằng Gemini …** trong hộp Kịch bản để nhờ riêng lần đó.
 
 ### Thêm key dự phòng
 
@@ -84,7 +88,7 @@ Ngay dưới ô chọn AI là mục **Model của …**. Bấm vào để mở d
 - Giá ghi ở từng dòng, tính bằng USD cho mỗi triệu token. Token là mẩu chữ AI dùng để đếm; một kịch bản 10 phút chỉ vài nghìn token, nên với model chọn sẵn tốn vài xu.
 - Mới dùng thì để nguyên. Muốn tiết kiệm khi gợi ý, dịch thì chọn model rẻ; muốn kịch bản chau chuốt hơn thì chọn model kỹ nhất.
 - Key chưa dùng được model đã chọn thì app nói rõ và mời chọn model khác, không tự đổi.
-- **Lấy kịch bản từ link YouTube luôn dùng Gemini Helium**, dù bạn chọn model nào, vì Google chỉ ghi rõ model này đọc được link.
+- **Lấy kịch bản từ link YouTube dùng đúng model Gemini bạn chọn.** Các ví dụ của Google đều dùng Gemini Helium và không nói rõ model khác có nhận link không. Model khác không đọc được thì app nói rõ và khuyên thử Helium.
 
 ## Trang Cài đặt, từng nhóm
 

@@ -11,7 +11,7 @@ import { channelsToExcel, nichesToExcel, nicheToHtml, rowsToExcel } from '../cor
 import { type ChannelRow, type Filter, openFilter, packFilter, type StoredFilter } from '../core/filters.ts'
 import { change, type Change, cleanDraft, type Draft, fresh, loses, nextId, stale } from '../core/draft.ts'
 import { cleanIdea, stamp } from '../core/ideas.ts'
-import { askGemini, checkGemini, GEMINI_MODEL, pullNext } from '../core/gemini.ts'
+import { askGemini, checkGemini, pullNext } from '../core/gemini.ts'
 import { Spares } from '../core/spare.ts'
 import { hintLang, type Known } from '../core/hints.ts'
 import { askChatgpt, checkChatgpt } from '../core/openai.ts'
@@ -25,12 +25,13 @@ import { APP_REFERER, isVideoId, PLAYER } from '../core/player.ts'
 import { refresh, runDaily } from '../core/monitor.ts'
 import { SampleYouTube } from '../core/sample.ts'
 import { cleanQuery, Queue } from '../core/queue.ts'
-import { readScript, type Script } from '../core/script.ts'
+import { answerOf, type Chat, pointsOf } from '../core/digest.ts'
+import { PASTED, readScript, type Script } from '../core/script.ts'
 import { HOUR, Service } from '../core/service.ts'
 import { AppError, type ForYouPrefs, type Idea, type ItemKind, type Metric, type Niche, type Query, type Row } from '../core/types.ts'
 import { category, categoryId, catTerm, DEFAULT_CATS, isGap, langOf, type Translated } from '../core/categories.ts'
 import { ANY, COUNTRIES } from '../core/places.ts'
-import { type Ai, AIS, cleanPrefs, DAYS, hasNews, isQuiet, newsText, type Page, place, type Prefs, writer } from '../core/prefs.ts'
+import { type Ai, AI_NAME, AIS, cleanPrefs, DAYS, hasNews, isQuiet, linkModel, newsText, type Page, place, type Prefs } from '../core/prefs.ts'
 import { fetchTrends, type Trend } from '../core/trends.ts'
 import { newer, type Source as Shelf, Updates } from '../core/update.ts'
 import { articleUrl, LANGS, lastMonth, type Month, read, type Title, type Topic, Wiki, yearly } from '../core/wiki.ts'
@@ -126,12 +127,12 @@ const boot = () => ({ sample: ctx.sample, hasClaude: !!getKey('claude'), hasGemi
 /** Phần chạy nền nói cùng ngôn ngữ với giao diện. */
 const speak = () => { const l = personal().lang; if (l !== lang()) { setLang(l); trayMenu() } }
 const personal = (): Prefs => { try { return cleanPrefs(JSON.parse(prefs.setting('canhan') ?? '{}')) } catch { return cleanPrefs({}) } }
-/** AI đã chọn trong Cài đặt, kèm key và model của nó; chưa có key đó thì AI khác đã có key. */
-const chosen = (): { who: Ai; keys: string[]; model: string } | null => { const keys = { gemini: keysOf('gemini'), chatgpt: keysOf('chatgpt'), claude: keysOf('claude') }, who = writer(personal().ai, { gemini: !!keys.gemini.length, chatgpt: !!keys.chatgpt.length, claude: !!keys.claude.length }); return who && { who, keys: keys[who], model: personal().models[who] } }
+/** AI đã chọn trong Cài đặt, kèm key và model của nó. Chưa có key của nó thì là null: app không tự gọi AI khác. */
+const chosen = (): { who: Ai; keys: string[]; model: string } | null => { const { ai: who, models } = personal(), keys = keysOf(who); return keys.length ? { who, keys, model: models[who] } : null }
 /** Cách hỏi AI đang dùng, key này hết lượt thì tự sang key dự phòng. job là việc đang nhờ, để lời báo lỗi nói đúng việc đó. */
 const asker = (job: string): Asker | null => { const c = chosen(); return c && spares.asker(c.who, c.model, c.keys, (key, wait) => c.who === 'gemini' ? askGemini(key, http, wait, job, c.model) : c.who === 'chatgpt' ? askChatgpt(key, http, wait, job, c.model) : askClaude(key, http, c.model)) }
 /** Như trên, nhưng Claude thì đưa thẳng key, vì phần dịch và góp ý có cách riêng cho Claude. */
-const helper = (job: string): By => { const c = chosen(); if (!c) throw new AppError('key', tr('Chưa có key AI nào. Thêm key Gemini hoặc ChatGPT trong Cài đặt.')); const ask = asker(job)!; return c.who === 'claude' ? { key: c.keys[0]!, model: c.model, ask } : ask }
+const helper = (job: string): By => { const c = chosen(); if (!c) throw new AppError('key', tr`Chưa có key ${AI_NAME[personal().ai]}. Thêm key trong Cài đặt, hoặc chọn AI khác.`); const ask = asker(job)!; return c.who === 'claude' ? { key: c.keys[0]!, model: c.model, ask } : ask }
 const niche = (id: number): Niche => { const n = ctx.store.niche(id); if (!n) throw new AppError('notfound', tr('Ngách này đã bị xóa.')); return n }
 const detail = (id: number) => { ctx.store.purge(Date.now()); return { niche: niche(id), items: ctx.store.items(id), ideas: ideasOf(id) } }
 const EDITABLE = ['name', 'status', 'tags', 'notes', 'ideas', 'ratings', 'preset', 'weights', 'targetViews', 'rpmLow', 'rpmHigh', 'query', 'autoScan'] as const
@@ -168,8 +169,9 @@ async function pickSaveDir() {
   try { mkdirSync(dir, { recursive: true }); writeFileSync(probe, ''); rmSync(probe) } catch { throw new AppError('other', tr('App không ghi được vào chỗ này. Chọn thư mục hoặc ổ đĩa khác.')) }
   prefs.setSetting('noiluu', dir); return boot()
 }
-async function save(name: string, ext: 'xlsx' | 'pdf', make: () => Promise<Uint8Array>): Promise<string | null> {
-  const r = await dialog.showSaveDialog(win!, { defaultPath: join(ready(saveDir()) ?? app.getPath('documents'), `${safeName(name, 'Ngach')}.${ext}`), filters: [{ name: ext === 'pdf' ? 'PDF' : 'Excel', extensions: [ext] }] })
+const KIND = { xlsx: 'Excel', pdf: 'PDF', txt: 'File chữ', srt: 'File phụ đề' }
+async function save(name: string, ext: keyof typeof KIND, make: () => Promise<Uint8Array | string>): Promise<string | null> {
+  const r = await dialog.showSaveDialog(win!, { defaultPath: join(ready(saveDir()) ?? app.getPath('documents'), `${safeName(name, 'Ngach')}.${ext}`), filters: [{ name: tr(KIND[ext]), extensions: [ext] }] })
   if (r.canceled || !r.filePath) return null
   const data = await make()
   try { writeFileSync(r.filePath, data) } catch { throw new AppError('other', tr('Không ghi được file. Nếu file đang mở trong Excel hoặc trình đọc PDF, hãy đóng rồi thử lại.')) }
@@ -294,6 +296,7 @@ async function trends(country: string, fresh = false): Promise<Trend[]> {
   const list = await fetchTrends(country, http); trendCache.set(country, { at: Date.now(), list }); return list
 }
 
+function newIdea(x: Partial<Idea>): Idea { const c = cleanIdea(x), now = Date.now(); if (!c.title) throw new AppError('input', tr('Đặt tên cho ý tưởng.')); return ctx.store.addIdea(stamp({ id: 0, title: c.title, stage: c.stage ?? 'ytuong', notes: c.notes ?? '', niche: c.niche ?? null, refs: c.refs ?? [], createdAt: now, updatedAt: now }, now)) }
 const handlers: Record<string, (...a: any[]) => unknown> = {
   boot,
   /** 'cu': mở lại kết quả đã quét. 'moi': lấy số mới dù vừa quét hôm nay. */
@@ -342,7 +345,7 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
     return by(got)
   },
   ideas: () => { ctx.store.purge(Date.now()); return ctx.store.ideas().map(i => ({ ...i, videos: i.refs.map(r => ctx.store.video(r)) })) },
-  addIdea: (x: Partial<Idea>) => { const c = cleanIdea(x), now = Date.now(); if (!c.title) throw new AppError('input', tr('Đặt tên cho ý tưởng.')); return ctx.store.addIdea(stamp({ id: 0, title: c.title, stage: c.stage ?? 'ytuong', notes: c.notes ?? '', niche: c.niche ?? null, refs: c.refs ?? [], createdAt: now, updatedAt: now }, now)) },
+  addIdea: (x: Partial<Idea>) => newIdea(x),
   patchIdea: (id: number, p: Partial<Idea>) => { const now = Date.now(), old = idea(id), next = { ...old, ...cleanIdea(p), updatedAt: now }, x = old.stage === 'dang' ? next : stamp(next, now); ctx.store.saveIdea(x); return x },
   /** Ý tưởng ghi chung một ô ở ngách từ bản cũ: mỗi dòng thành một ý tưởng. */
   splitIdeas: (id: number) => {
@@ -370,13 +373,21 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   /** Dịch từng lượt, lượt nào xong lưu lượt đó. Trả về các thay đổi đã lưu và lỗi nếu đứt giữa chừng. */
   translateDraft: (id: number, to: string) => share(`viet:${id}:dich:${to}`, async () => {
     if (!COUNTRIES.some(c => c.lang === to)) throw new AppError('input', tr('Chọn một ngôn ngữ trong danh sách.'))
-    const store = ctx.store, x = idea(id), done: Change[] = []; let error: string | undefined
-    try { await translateDraft(asker('dịch'), x.title, draftOf(x), to, c => { if (store !== ctx.store) throw new AppError('other', tr('Kho dữ liệu đã đổi trong lúc chờ. Thử lại.')); saveDraft(id, [c]); done.push(c) }, live(`viet:${id}:dich:${to}`)) } catch (e) { if (!done.length) throw e; error = (e as Error).message }
-    return { changes: done, left: stale(draftOf(idea(id)), idea(id).title, to).length, ...(error && { error }) }
+    const store = ctx.store, x = idea(id), done: Change[] = []; let error: string | undefined, rest: AppError['rest']
+    try { await translateDraft(asker('dịch'), x.title, draftOf(x), to, c => { if (store !== ctx.store) throw new AppError('other', tr('Kho dữ liệu đã đổi trong lúc chờ. Thử lại.')); saveDraft(id, [c]); done.push(c) }, live(`viet:${id}:dich:${to}`)) } catch (e) { if (!done.length) throw e; error = (e as Error).message; rest = (e as AppError).rest }
+    return { changes: done, left: stale(draftOf(idea(id)), idea(id).title, to).length, ...(error && { error, rest }) }
   }),
   telling: (video: string) => ctx.store.telling(videoId(video)),
   /** Phân tích cách kể từ kịch bản đã có trong máy. again: làm lại dù đã có. */
   readTelling: (video: string, again: unknown) => { const v = videoId(video), had = ctx.store.telling(v); return had && again !== true ? had : share(`cachke:${v}`, async () => { const store = ctx.store, t = await tellingOf(asker('phân tích'), store.script(v)?.lines ?? [], live(`cachke:${v}`)); if (store === ctx.store) store.putTelling(v, t); return t }) },
+  points: (video: string) => ctx.store.points(videoId(video)),
+  /** Rút ý chính từ kịch bản đã có trong máy. again: làm lại dù đã có. */
+  readPoints: (video: string, again: unknown) => { const v = videoId(video), had = ctx.store.points(v); return had && again !== true ? had : share(`ychinh:${v}`, async () => { const store = ctx.store, l = await pointsOf(asker('tóm tắt'), store.script(v)?.lines ?? [], live(`ychinh:${v}`)); if (store === ctx.store && store.script(v)) store.putPoints(v, l); return l }) },
+  chats: (video: string) => ctx.store.chats(videoId(video)),
+  /** Hỏi AI một câu về kịch bản đã có trong máy. Trả lời xong thì lưu, kể cả khi người dùng đã đóng hộp. */
+  askScript: (video: string, ask: string): Promise<Chat[]> => { const v = videoId(video), q = String(ask).trim().slice(0, 1000); return share(`hoi:${v}:${q}`, async () => { const store = ctx.store, say = await answerOf(asker('trả lời'), store.script(v)?.lines ?? [], store.chats(v), q, live(`hoi:${v}`)), l = [...store.chats(v), { ask: q, say }].slice(-30); if (store === ctx.store && store.script(v)) store.putChats(v, l); return l }) },
+  /** Ý tưởng mới lấy video này làm mẫu để học cách kể, sẵn sàng cho trang Viết kịch bản. */
+  retell: (video: string, title: string) => { const v = videoId(video), x = newIdea({ title: String(title), refs: [v] }); saveDraft(x.id, [{ ask: { sample: v } }]); return x.id },
   deleteIdea: (id: number) => undoable(ctx.store.deleteIdea(id)),
   profile: async (link: string) => { const store = ctx.store, r = await ctx.service.profile(link); if (store === ctx.store) store.peek(r.channel.id); return r },
   /** Kênh vừa soi và kênh theo dõi, bằng số đang có trong máy. Không gọi YouTube. */
@@ -398,12 +409,15 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   coverShow: () => { if (!existsSync(lastCover)) throw new AppError('notfound', tr('Ảnh vừa tải không còn trong thư mục.')); shell.showItemInFolder(lastCover) },
   coverCopy: async (id: string) => { const i = nativeImage.createFromBuffer(Buffer.from((await cover(String(id))).bytes)); if (i.isEmpty()) throw new AppError('other', tr('Không sao chép được ảnh này. Bạn thử Tải ảnh.')); await clipboard.write([new ClipboardItem({ 'image/png': new Blob([new Uint8Array(i.toPNG())], { type: 'image/png' }) })]) },
   script: (id: string) => ctx.store.script(videoId(id)),
-  saveScript: (id: string, raw: string) => { const v = videoId(id), s: Script = { lines: readScript(String(raw).slice(0, 10_000_000), ctx.store.video(v)?.durationSec ?? 0), at: Date.now() }; ctx.store.putScript(v, s); return s },
+  saveScript: (id: string, raw: string) => { const v = videoId(id), s: Script = { lines: readScript(String(raw).slice(0, 10_000_000), ctx.store.video(v)?.durationSec ?? 0), at: Date.now(), by: PASTED }; ctx.store.putScript(v, s); return s },
+  /** Ghi chữ đang xem ra file, trả về tên file. tag: phần đang xem, ghi vào tên file để không trùng nhau. null là người dùng đã hủy. */
+  exportScript: async (id: string, kind: 'txt' | 'srt', text: string, tag = '') => { const v = videoId(id), f = await save([ctx.store.video(v)?.title || tr('Kịch bản'), String(tag).slice(0, 40)].filter(Boolean).join(' - '), kind === 'srt' ? 'srt' : 'txt', async () => String(text).replace(/\r?\n/g, '\r\n')); return f && basename(f) },
   dropScript: (id: string) => ctx.store.dropScript(videoId(id)),
-  /** Đang lấy dở thì đợi chung, để đóng rồi mở lại ô Kịch bản không tốn thêm lượt. Gemini viết tới đâu báo cho giao diện tới đó. */
-  pullScript: (id: string) => {
+  /** Lấy bằng model Gemini đã chọn. Đang chọn AI khác thì chỉ chạy khi người dùng tự bấm nhờ Gemini (byHand). Đang lấy dở thì đợi chung, để đóng rồi mở lại ô Kịch bản không tốn thêm lượt. Gemini viết tới đâu báo cho giao diện tới đó. */
+  pullScript: (id: string, byHand?: boolean) => {
+    const model = linkModel(personal(), byHand === true); if (!model) throw new AppError('input', tr`${AI_NAME[personal().ai]} không nhận link YouTube nên không tự lấy được kịch bản.`)
     const v = videoId(id), keys = keysOf('gemini'), store = ctx.store; if (!isVideoId(v)) throw new AppError('input', tr('Video mẫu không có kịch bản thật.')); if (!keys.length) throw new AppError('key', tr('Chưa có API key Gemini. Thêm key trong Cài đặt.'))
-    const p = pulling.get(v) ?? spares.use('gemini', GEMINI_MODEL, keys, (key, wait) => pullNext(store, key, v, store.video(v)?.durationSec ?? 0, http, { wait, tell: lines => win?.webContents.send('script', v, lines) })).finally(() => pulling.delete(v)); pulling.set(v, p); return p
+    const p = pulling.get(v) ?? spares.use('gemini', model, keys, (key, wait) => pullNext(store, key, v, store.video(v)?.durationSec ?? 0, http, { model, wait, tell: lines => win?.webContents.send('script', v, lines) })).finally(() => pulling.delete(v)); pulling.set(v, p); return p
   },
   translateScript: (id: string) => { const ai = helper('dịch'), v = videoId(id), p = turning.get(v) ?? translateNext(ctx.store, ai, v, http, live(`dich:${v}`)).finally(() => turning.delete(v)); turning.set(v, p); return p },
   /** Chia nhỏ một chủ đề. Đang hỏi dở thì đợi chung, để đóng rồi mở lại hộp không hỏi hai lần. */
@@ -533,7 +547,7 @@ ipcMain.handle('api', async (e, name: string, args: unknown[]) => {
   if (e.sender !== win?.webContents || !Object.hasOwn(handlers, name)) return { ok: false, code: 'other', message: tr('Lệnh không hợp lệ.') }
   try { return { ok: true, data: await handlers[name]!(...args) } }
   catch (err) {
-    if (err instanceof AppError) return { ok: false, code: err.code, message: err.message }
+    if (err instanceof AppError) return { ok: false, code: err.code, message: err.message, rest: err.rest }
     console.error(name, (err as Error)?.message); return { ok: false, code: 'other', message: tr('Có lỗi trong app. Thử lại; nếu vẫn lỗi, mở lại app.') }
   }
 })

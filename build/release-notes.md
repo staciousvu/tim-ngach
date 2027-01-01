@@ -2,6 +2,20 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.31.0
+- Hộp Kịch bản có bốn thẻ: Toàn bài, Ý chính, Cách kể và Hỏi AI. Bấm mốc phút là nhảy tới đúng đoạn đó.
+- Tìm chữ trong kịch bản, xem song song bản gốc và bản dịch, tải về file chữ hoặc file phụ đề.
+- Viết bài từ mẫu này: app tạo ý tưởng mới, học cách kể của video đó rồi mở trang Viết kịch bản.
+- Trong lúc chờ, hộp Kịch bản hiện từng bước app đang làm và còn khoảng bao lâu.
+- Chọn AI và model nào trong Cài đặt thì mọi tính năng gọi đúng cái đó. Có lỗi thì app nói đúng AI đang dùng và có nút đổi sang model khác.
+- Các nút trong app đều có biểu tượng, cùng một kiểu.
+* The Transcript window has four tabs: Full text, Key points, Storytelling and Ask AI. Press a time mark to jump to that part.
+* Search inside a transcript, see the original and the translation side by side, and download a text or subtitle file.
+* Write from this video: the app creates a new idea, learns how that video tells its story and opens the script page.
+* While you wait, the Transcript window shows each step the app is doing and about how long is left.
+* Every feature now uses exactly the AI and model you chose in Settings. If something fails, the app names the right AI and offers a button to switch.
+* Buttons across the app now have icons in one consistent style.
+
 ## 1.30.0
 - Lấy kịch bản ngay từ danh sách: bấm dấu ba chấm cạnh video, chọn Lấy kịch bản. Chữ hiện dần trong một hộp lớn, xong thì dịch hoặc sao chép được luôn.
 - Thêm được nhiều key cho Gemini, ChatGPT và Claude trong Cài đặt, nhóm API key. Key đang dùng hết lượt thì app tự chuyển sang key kế, có lượt lại thì quay về.

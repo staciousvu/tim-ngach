@@ -41,6 +41,6 @@ export function TickAll({ p }: { p: Picks }) {
 export function Batch({ p, children }: { p: Picks; children: ReactNode }) {
   if (!p.on.length) return null
   return <div className="batch" role="group" aria-label={tr('Việc cho các mục đã chọn')}><p aria-live="polite"><b>{pickedText(p.kind, p.on.length)}</b>{p.hidden > 0 && <span>{tr`${fmt(p.hidden)} mục nữa đang bị bộ lọc ẩn`}</span>}</p>
-    {p.on.length < p.ids.length && <button className="ghost" onClick={() => p.all(true)}>{tr`Chọn cả ${fmt(p.ids.length)}`}</button>}<span className="grow" />{children}
+    {p.on.length < p.ids.length && <button className="ghost" onClick={() => p.all(true)}><Icon n="check" />{tr`Chọn cả ${fmt(p.ids.length)}`}</button>}<span className="grow" />{children}
     <button className="ghost" onClick={p.done}><Icon n="clear" />{tr('Bỏ chọn')}</button></div>
 }

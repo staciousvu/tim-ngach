@@ -6,7 +6,7 @@ import { costOf, modelOf, noModel } from './models.ts'
 import { countryName } from './places.ts'
 import type { Store } from './db.ts'
 import { parts, type Script } from './script.ts'
-import { AppError, type Niche } from './types.ts'
+import { AppError, type Niche, type Rest } from './types.ts'
 import { lang, pick, tr } from './lang.ts'
 
 const SYSTEM = { vi: `Bạn giúp một người làm YouTube video dài, không lộ mặt, có dùng AI, đánh giá ngách họ đang cân nhắc. Bạn chỉ có ghi chú của họ, không có số liệu YouTube: đừng đưa ra số view, thu nhập hay thống kê như thể bạn biết. Nói rõ điều nào cần họ tự kiểm tra.
@@ -67,14 +67,14 @@ async function translatePart(who: Asker, script: Script, part: number[], spent: 
   return read(l)
 }
 /** Dịch tối đa ba phần tiếp theo cùng lúc và lưu lại. AI khác Claude thì mỗi phần dài hơn, vì Gemini giới hạn số lượt mỗi ngày. Hỏng một phần thì phần kia vẫn được giữ, và error đi kèm số tiền đã tốn. show nhận các câu vừa dịch, chưa lưu. */
-export async function translateNext(store: Pick<Store, 'script' | 'putScript'>, by: By, video: string, http?: typeof fetch, show?: (said: Record<number, string>) => void): Promise<{ script: Script; usd: number; error?: string }> {
+export async function translateNext(store: Pick<Store, 'script' | 'putScript'>, by: By, video: string, http?: typeof fetch, show?: (said: Record<number, string>) => void): Promise<{ script: Script; usd: number; error?: string; rest?: Rest | undefined }> {
   const who = toAsker(by, http)
   const old = store.script(video); if (!old) throw new AppError('input', tr('Video này chưa có kịch bản.'))
   const to = lang(); let usd = 0; const soFar: Record<number, string> = {}, done = await Promise.allSettled(parts(old.lines, claude(by) ? undefined : 8000).slice(0, 3).map(p => translatePart(who, old, p, x => { usd += x }, m => { for (const [n, said] of m) soFar[n] = said; show?.({ ...soFar }) }))), now = store.script(video)
   if (!now || now.at !== old.at) throw new AppError('other', tr('Kịch bản đã đổi trong lúc dịch. Bấm Dịch lần nữa.'))
   for (const d of done) if (d.status === 'fulfilled') for (const [n, said] of d.value) now.lines[n]![to] = said
   store.putScript(video, now); const bad = done.find(d => d.status === 'rejected'); if (bad && !usd) throw bad.reason
-  return { script: now, usd, ...(bad && { error: (bad.reason as Error).message }) }
+  return { script: now, usd, ...(bad && { error: (bad.reason as Error).message, rest: (bad.reason as AppError).rest }) }
 }
 /** Góp ý cho một ngách. Claude trả lời thẳng bằng chữ; AI khác hỏi theo khuôn một ô chữ. */
 export async function askAi(by: By, prompt: string, http?: typeof fetch, show?: (text: string) => void): Promise<string> {

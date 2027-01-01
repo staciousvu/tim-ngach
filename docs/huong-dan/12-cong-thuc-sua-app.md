@@ -114,7 +114,8 @@ Mọi model và giá nằm trong `MODELS` của [`src/core/models.ts`](../../src
 
 - **Thêm hoặc bỏ một model:** thêm hoặc bỏ một dòng. Ai đang chọn model đã bỏ thì tự về model chọn sẵn.
 - **Đổi model chọn sẵn:** `DEFAULT_MODEL` cùng file. Người đã tự chọn thì không bị đổi.
-- **Model lấy kịch bản từ link:** `GEMINI_MODEL` trong `gemini.ts`, để riêng. `Api-Revision` cũng ở đó.
+- **Model lấy kịch bản từ link** là model Gemini đã chọn (`linkModel` trong `prefs.ts`), không có hằng số riêng. `Api-Revision` nằm ở `gemini.ts`.
+- **Chỗ mới có hiện lỗi của AI** thì đặt `<Swap error={…} again={…} />` ngay sau câu lỗi để người dùng đổi model được tại chỗ.
 
 Rồi:
 

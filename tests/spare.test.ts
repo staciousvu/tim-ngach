@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { askAi, translateNext } from '../src/core/ai.ts'
 import { Store } from '../src/core/db.ts'
 import { askGemini, pullNext } from '../src/core/gemini.ts'
+import { nextReset } from '../src/core/queue.ts'
 import { askChatgpt } from '../src/core/openai.ts'
 import { type Moved, Spares } from '../src/core/spare.ts'
 import { AppError, type Rest } from '../src/core/types.ts'
@@ -54,6 +55,23 @@ test('key dự phòng: còn key khác thì không ngồi đợi key đang bận,
   const s = ring({}); await s.s.use('gemini', 'm', ['a', 'b'], async (_k, wait) => { await wait(5000, fail(undefined, 'slow')) }); assert.deepEqual(s.naps, [5000], 'máy chủ quá tải thì đổi key cũng vô ích, nên vẫn đợi')
 })
 
+test('lấy kịch bản: hỏi đúng model Gemini đã chọn, hết lượt thì báo chứ không tự sang model khác', async () => {
+  const sent: string[] = []; let out = false; const http = (async (_u: any, o: any) => { sent.push(JSON.parse(o.body).model); return out ? bad(429, 'quota_exceeded')() : geminiSays('[0:00] Câu chuyện bắt đầu ở một ngôi làng nhỏ.') }) as typeof fetch
+  const pull = async (model: string) => { const store = new Store(':memory:'); try { return await new Spares(() => NOW, () => {}, nap).use('gemini', model, ['a', 'b'], (k, wait) => pullNext(store, k, 'abcdefghijk', 60, http, { model, wait })) } finally { store.close() } }
+  await pull('gemini-3.5-flash-lite'); await pull('gemini-helium'); assert.deepEqual(sent, ['gemini-3.5-flash-lite', 'gemini-helium']); sent.length = 0; out = true
+  await assert.rejects(pull('gemini-helium'), (e: AppError) => e.rest === 'ngay'); assert.deepEqual(sent, ['gemini-helium', 'gemini-helium'], 'chỉ đổi key, không đổi model')
+  await assert.rejects(pull('gemini-4-carbon'), (e: AppError) => e.rest === 'tien' && /Carbon không có mức miễn phí/.test(e.message))
+})
+test('lấy kịch bản: key chưa dùng được model đã chọn, hoặc model đó không đọc được link, thì nói tên model', async () => {
+  const pull = (model: string, status: number, code: string) => { const store = new Store(':memory:'); return pullNext(store, 'a', 'abcdefghijk', 60, (async () => bad(status, code)()) as typeof fetch, { model, wait: nap }).finally(() => store.close()) }
+  await assert.rejects(pull('gemini-4-carbon', 404, 'model_not_found'), (e: AppError) => e.rest === 'model' && /chưa dùng được Gemini/.test(e.message))
+  await assert.rejects(pull('gemini-3.5-flash-lite', 400, 'invalid_argument'), /thử chọn Gemini Helium/); await assert.rejects(pull('gemini-helium', 400, 'invalid_argument'), (e: AppError) => !/thử chọn/.test(e.message))
+})
+test('Gemini hết lượt thì nói mấy giờ dùng lại được, không bảo đợi ngày mai', async () => {
+  const day = new Date(nextReset(Date.now())), time = day.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+  await assert.rejects(askGemini('k', (async () => bad(429, 'quota_exceeded')()) as typeof fetch, nap)('', '', {}, () => {}), (e: AppError) => e.message.includes(`Google mở lại lúc ${time}`) && e.message.includes(`${day.getDate()}/${day.getMonth() + 1}`) && !e.message.includes('ngày mai'))
+})
+
 const bad = (status: number, code: string, message = 'x', more: object = {}) => () => new Response(JSON.stringify({ error: { code, message, ...more } }), { status })
 /** Trả lời theo key, để biết key nào được gọi. */
 const byKey = (answers: Record<string, () => Response>) => { const seen: string[] = []; return { seen, http: (async (_u: any, o: any) => { const h = new Headers(o.headers), k = h.get('x-goog-api-key') ?? h.get('x-api-key') ?? h.get('authorization')!.replace('Bearer ', ''); seen.push(k); return answers[k]!() }) as typeof fetch } }
@@ -61,12 +79,12 @@ const why = async (p: Promise<unknown>) => { try { await p } catch (e) { return 
 
 test('Gemini, ChatGPT, Claude: lỗi tại key thì ghi rõ kiểu, lỗi khác thì không', async () => {
   const g = (r: () => Response, model?: string) => why(askGemini('k', (async () => r()) as typeof fetch, nap, 'dịch', model)('', '', {}, () => {})), perDay = { details: [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] }] }
-  assert.equal(await g(bad(429, 'quota_exceeded')), 'ngay'); assert.equal(await g(bad(429, 'RESOURCE_EXHAUSTED', 'x', perDay)), 'ngay'); assert.equal(await g(bad(429, 'rate_limit')), 'phut'); assert.equal(await g(bad(402, 'x')), 'tien'); assert.equal(await g(bad(401, 'x')), 'sai'); assert.equal(await g(bad(403, 'x')), 'sai'); assert.equal(await g(bad(404, 'x')), 'sai')
+  assert.equal(await g(bad(429, 'quota_exceeded')), 'ngay'); assert.equal(await g(bad(429, 'RESOURCE_EXHAUSTED', 'x', perDay)), 'ngay'); assert.equal(await g(bad(429, 'rate_limit')), 'phut'); assert.equal(await g(bad(402, 'x')), 'tien'); assert.equal(await g(bad(401, 'x')), 'sai'); assert.equal(await g(bad(403, 'x')), 'sai'); assert.equal(await g(bad(404, 'x')), 'model')
   assert.equal(await g(bad(429, 'RESOURCE_EXHAUSTED', 'x', perDay), 'gemini-4-carbon'), 'tien'); for (const s of [503, 500, 400]) assert.equal(await g(bad(s, 'x')), undefined)
   const o = (r: () => Response) => why(askChatgpt('k', (async () => r()) as typeof fetch, nap)('', '', {}, () => {}))
-  assert.equal(await o(bad(429, 'insufficient_quota')), 'tien'); assert.equal(await o(bad(429, 'project_spend_limit_exceeded')), 'tien'); assert.equal(await o(bad(429, 'rate_limit_exceeded')), 'phut'); assert.equal(await o(bad(401, 'x')), 'sai'); assert.equal(await o(bad(404, 'model_not_found')), 'sai'); assert.equal(await o(bad(403, 'unsupported_country_region_territory')), undefined); assert.equal(await o(bad(503, 'x')), undefined)
+  assert.equal(await o(bad(429, 'insufficient_quota')), 'tien'); assert.equal(await o(bad(429, 'project_spend_limit_exceeded')), 'tien'); assert.equal(await o(bad(429, 'rate_limit_exceeded')), 'phut'); assert.equal(await o(bad(401, 'x')), 'sai'); assert.equal(await o(bad(404, 'model_not_found')), 'model'); assert.equal(await o(bad(403, 'unsupported_country_region_territory')), undefined); assert.equal(await o(bad(503, 'x')), undefined)
   const c = (status: number, type: string, message = 'x') => why(askAi('k', 'hỏi', (async () => new Response(JSON.stringify({ type: 'error', error: { type, message } }), { status, headers: { 'content-type': 'application/json', 'x-should-retry': 'false' } })) as typeof fetch))
-  assert.equal(await c(401, 'authentication_error'), 'sai'); assert.equal(await c(404, 'not_found_error'), 'sai'); assert.equal(await c(429, 'rate_limit_error'), 'phut'); assert.equal(await c(400, 'invalid_request_error', 'Your credit balance is too low'), 'tien'); assert.equal(await c(529, 'overloaded_error'), undefined)
+  assert.equal(await c(401, 'authentication_error'), 'sai'); assert.equal(await c(404, 'not_found_error'), 'model'); assert.equal(await c(429, 'rate_limit_error'), 'phut'); assert.equal(await c(400, 'invalid_request_error', 'Your credit balance is too low'), 'tien'); assert.equal(await c(529, 'overloaded_error'), undefined)
 })
 test('key dự phòng: câu hỏi chạy lại bằng key kế, người dùng nhận đủ câu trả lời', async () => {
   const g = byKey({ a: bad(429, 'quota_exceeded'), b: () => geminiSays('{"x":1}') }), s = new Spares(() => NOW); assert.equal(await s.asker('gemini', 'm', ['a', 'b'], (k, wait) => askGemini(k, g.http, wait))('', '', {}, () => {}), '{"x":1}'); assert.deepEqual(g.seen, ['a', 'b'])

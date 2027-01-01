@@ -14,7 +14,7 @@ function fault(status: number, code: string, type: string, job: string, m: Model
   if (status === 401 || code === 'invalid_api_key') return new Fault('key', tr('OpenAI không nhận key ChatGPT này. Kiểm tra lại trong Cài đặt.'), 'sai')
   if (code === 'unsupported_country_region_territory') return new Fault('key', tr('OpenAI chưa phục vụ ở nơi bạn đang kết nối. Nếu đang bật VPN thì tắt đi rồi thử lại.'))
   if (status === 403) return new Fault('key', tr('Key ChatGPT này chưa được phép dùng phần app cần. Tạo key mới, để đủ quyền, rồi thử lại.'), 'sai')
-  if (status === 404 || code === 'model_not_found') return new Fault('key', tr`Tài khoản OpenAI này chưa dùng được ${m.name}. Nạp tiền vào phần API, hoặc chọn model khác trong Cài đặt.`, 'sai')
+  if (status === 404 || code === 'model_not_found') return new Fault('key', tr`Tài khoản OpenAI này chưa dùng được ${m.name}. Nạp tiền vào phần API, hoặc chọn model khác trong Cài đặt.`, 'model')
   if (/spend_limit|usage_limit/.test(code)) return new Fault('quota', tr('Tài khoản OpenAI đã chạm mức chi tối đa. Nâng mức này trong trang Limits của OpenAI.'), 'tien')
   if (code === 'credit_balance_exhausted' || [code, type].includes('insufficient_quota')) return new Fault('quota', tr('Tài khoản OpenAI chưa có tiền hoặc đã hết tiền. Nạp thêm trong trang Billing. Gói ChatGPT Plus không gồm tiền dùng API.'), 'tien')
   if ([408, 409, 429].includes(status) || status >= 500 || /rate_limit|slow_down|server_|overloaded|timeout/.test(code)) return new Fault('slow', tr('ChatGPT đang bận. Đợi một lát rồi thử lại.'), status === 429 || /rate_limit|slow_down/.test(code) ? 'phut' : undefined, true)

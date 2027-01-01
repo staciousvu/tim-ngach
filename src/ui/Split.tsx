@@ -4,6 +4,7 @@ import { type Branch, DEPTH, type Phrase, splitId, WIDTH } from '../core/split.t
 import type { Query, ScanResult } from '../core/types.ts'
 import { clean, longPhrases } from '../core/words.ts'
 import { AI_NAME } from '../core/prefs.ts'
+import { Swap } from './Swap.tsx'
 import { call, callLive, Dialog, Icon, Nation, useAi, useApp } from './lib.tsx'
 import { lang, tr } from '../core/lang.ts'
 
@@ -63,7 +64,7 @@ export function SplitDialog({ text, country: first, opts, result, home, onClose 
       <select aria-label={tr('Nước')} title={tr('Cụm từ viết bằng tiếng của nước này')} value={country} onChange={e => path.length ? void load(path, e.target.value) : setCountry(e.target.value)}><option value={ANY}>{countryName(ANY)}</option>{COUNTRIES.map(c => <Nation key={c.code} c={c.code} />)}</select>
       <button className="primary" disabled={!clean(word) || !who || busy === 'chia'}><Icon n="chianho" />{tr('Chia nhỏ')}</button></form>
     {(path.length > 1 || home) && <div className="steps" role="navigation" aria-label={tr('Cấp đang mở')}>{home && <span><button type="button" className="text" onClick={home}>{tr('Chủ đề gợi ý')}</button><Icon n="right" /></span>}{path.map((p, i) => i === path.length - 1 ? <b key={i} aria-current="page">{p}</b> : <span key={i}><button type="button" className="text" onClick={() => void load(path.slice(0, i + 1), country)}>{p}</button><Icon n="right" /></span>)}</div>}
-    {error && <p className="warn" role="alert">{error}{!list && who && path.length > 0 && <> <button type="button" className="text" onClick={() => void load(path, country)}>{tr('Thử lại')}</button></>}</p>}
+    {error && <p className="warn" role="alert">{error}{!list && who && path.length > 0 && <> <button type="button" className="text" onClick={() => void load(path, country)}>{tr('Thử lại')}</button></>}<Swap error={error} again={() => void load(path, country, !!list)} /></p>}
     <div className="split">
       <div role="group" aria-label={tr('Ngách nhỏ')} aria-busy={!!draft || busy === 'chia'}>
         {busy === 'chia' && !draft && <Blank n={8} />}
@@ -73,17 +74,17 @@ export function SplitDialog({ text, country: first, opts, result, home, onClose 
       <div role="group" aria-label={tr('Cụm từ')} key={at + slot(path, country)}>
         {shown.length > 0 || cur ? <>
           <div className="split-head"><p className="muted">{at === REAL ? tr`${app.boot.sample ? tr('Chữ mẫu, không phải từ YouTube') : tr('Chữ lấy từ thẻ và tiêu đề video trên YouTube')}. Lần quét: ${terms.join(', ')}.` : <span className={writing && !shown.length ? 'typing' : undefined}>{cur!.who}</span>}</p>
-            {!writing && <button type="button" className="ghost" onClick={all}>{every ? tr('Bỏ chọn hết') : tr('Chọn hết')}</button>}
+            {!writing && <button type="button" className="ghost" onClick={all}><Icon n={every ? 'clear' : 'check'} />{every ? tr('Bỏ chọn hết') : tr('Chọn hết')}</button>}
             {cur && path.length < DEPTH && who && <button type="button" disabled={!!busy} onClick={() => void load([...path, cur.name], country)}><Icon n="chianho" />{tr('Chia nhỏ tiếp')}</button>}</div>
           {shown.map((p, i) => { const half = writing && i === shown.length - 1; return <label key={i} className="phrase"><input type="checkbox" disabled={half} checked={!half && has.has(id(p))} onChange={() => toggle(p)} /><span><span className={half && !p.vi ? 'typing' : undefined}>{p.text}</span>{p.vi && <small className={half ? 'typing' : undefined}>{p.vi}</small>}</span></label> })}</>
           : busy === 'chia' ? <><p className="split-head muted" role="status">{tr`${who} đang chia nhỏ "${path.at(-1)!}"…`}</p><Blank n={6} two /></>
-          : <div className="empty">{!who ? <><p>{tr('Cần một key AI để chia nhỏ.')}{want === 'gemini' && tr(' Key Gemini lấy miễn phí ở Google AI Studio.')}</p><button type="button" className="primary" onClick={() => { onClose(); app.go('caidat', 'key', want) }}>{tr`Thêm key ${AI_NAME[want]}`}</button></>
+          : <div className="empty">{!who ? <><p>{tr('Cần một key AI để chia nhỏ.')}{want === 'gemini' && tr(' Key Gemini lấy miễn phí ở Google AI Studio.')}</p><button type="button" className="primary" onClick={() => { onClose(); app.go('caidat', 'key', want) }}><Icon n="chiakhoa" />{tr`Thêm key ${AI_NAME[want]}`}</button></>
             : !path.length ? <p>{tr('Gõ một chủ đề lớn rồi bấm Chia nhỏ. App gợi ý các ngách nhỏ và cụm từ chi tiết người xem hay gõ.')}</p> : error ? <p>{tr('Chưa có ngách nào để hiện.')}</p> : null}</div>}
       </div>
     </div>
     {picked.length > 0 && <div className="picked">{picked.map(p => <button type="button" key={id(p)} aria-label={tr`Bỏ ${p.text}`} onClick={() => toggle(p)}>{p.text} ×</button>)}</div>}
     <div className="acts"><p className="muted" role="status">{note || (picked.length > 1 ? tr('App xếp các từ này vào Danh sách chờ và quét lần lượt.') : at === REAL ? tr('Đây là chữ người làm video đã dùng. App không biết từ nào được tìm nhiều.') : who && list ? tr('AI chỉ gợi ý, chưa chắc nhiều người gõ đúng như vậy. Quét để xem video thật.') : who ? tr`Chỉ gửi từ khóa và tên nước cho ${who}.${fee}` : '')}</p>
-      <button type="button" onClick={onClose}>{tr('Đóng')}</button><button type="button" disabled={!picked.length || busy === 'viec'} onClick={() => void save()}><Icon n="save" />{tr('Lưu từ khóa')}</button>
+      <button type="button" onClick={onClose}><Icon n="clear" />{tr('Đóng')}</button><button type="button" disabled={!picked.length || busy === 'viec'} onClick={() => void save()}><Icon n="save" />{tr('Lưu từ khóa')}</button>
       <button type="button" className="primary" disabled={!picked.length || busy === 'viec'} onClick={() => void scan()}><Icon n="play" />{picked.length ? tr`Quét ${picked.length} từ đã chọn` : tr('Quét')}</button></div>
   </Dialog>
 }
