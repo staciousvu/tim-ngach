@@ -508,3 +508,14 @@ Chủ app hay hết lượt key Gemini và muốn nhập thêm key để app t�
 - Mèo vẽ bằng nét chứ không dùng ảnh, để từng phần (tai, mắt, đuôi) cử động riêng. Ban đầu cử động mượt liên tục tốn khoảng 20% một nhân dù không ai nhìn, nên lúc thường chỉ nhích vài lần mỗi giây, chuột lại gần mới mượt.
 - Ở trang Chat với AI góc dưới là nút Gửi, nên mèo nhảy lên ngồi trên ô nhắn tin.
 - Có công tắc tắt, vì có người không thích thứ gì động đậy khi làm việc.
+
+## Bổ sung 1.35.0: trang Chat với AI, lần hai
+
+- Chủ app thấy bản đầu còn sơ khai và duyệt làm tiếp 14 ý cải thiện. Mục tiêu: câu trả lời gọn mắt hơn, trò chuyện dễ tìm lại hơn, và nói xong thì đưa được vào app.
+- **Nút phụ chỉ còn hình.** Mỗi câu có bốn nút có chữ thì trang dài toàn nút. Nút chính (Gửi, Cuộc trò chuyện mới) vẫn có màu nổi.
+- **Câu hỏi tiếp và tên cuộc đi chung một lượt với câu trả lời.** Gọi riêng thì mỗi câu tốn gấp đôi, gấp ba lượt miễn phí.
+- **Trả lời lại thì giữ cả các bản**, vì người dùng bấm nút này để so chứ không để xóa. Model chọn ở đó chỉ dùng một lần; đổi cho cả app thì đã có nút tên model.
+- **Sửa câu cũ thì bỏ các câu sau nó**, vì chúng dựa trên câu trả lời không còn đúng. Số câu bị bỏ được báo trước và hoàn tác được, thay cho việc rẽ nhánh khó hiểu với người mới.
+- **`@` mạnh hơn nút con mắt.** Người dùng đã gọi đích danh một mục thì mục đó được đọc, kể cả khi tắt quyền đọc chung. Các mục khác vẫn không gửi.
+- **Lưu vào app luôn qua một hộp xem lại**, không lưu thẳng: AI có thể viết dài hoặc sai, người dùng sửa tên, bỏ bớt ý trước khi lưu.
+- **Nút Hỏi AI ở các trang chỉ viết sẵn câu hỏi**, giống con mèo hỗ trợ, vì mỗi lần gửi tốn một lượt.

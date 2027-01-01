@@ -2,6 +2,18 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.35.0
+- Trang Chat với AI gọn và dễ đọc hơn: đầu câu trả lời ghi model và số giây, đoạn mã có màu và nút Sao chép trên đầu, nút phụ chỉ còn hình, cột bên trái thu gọn được.
+- Dưới câu trả lời có ba câu hỏi tiếp, bấm là hỏi luôn, không tốn thêm lượt AI. Trả lời lại bằng model khác chỉ cho câu đó và giữ các bản để so. Sửa được câu hỏi cũ bất kỳ.
+- AI tự đặt tên cuộc trò chuyện. Ghim được cuộc quan trọng, tìm được cả trong nội dung.
+- Gõ @ để nhắc đúng một ngách hay ý tưởng, gõ / để chọn câu dặn mẫu và lưu câu của riêng bạn.
+- Lưu câu trả lời thành ý tưởng video, ghi chú của ngách, hoặc đưa cụm từ sang Tìm ngách. Nút Hỏi AI có ở Ngách đã lưu, Ý tưởng video và Viết kịch bản.
+* A cleaner AI chat page: each answer shows the model and how many seconds it took, code is coloured with a Copy button on top, small actions are icons only, and the left column can be hidden.
+* Three follow-up questions under the answer, one click to ask, at no extra AI request. Answer again with another model for that question only and keep the versions to compare. Edit any earlier question.
+* AI names each conversation for you. Pin the important ones, and search inside their content too.
+* Type @ to mention one niche or idea, type / to pick a saved prompt or save your own.
+* Save an answer as video ideas or as a niche's notes, or send a phrase to Find niches. The Ask AI button is in Saved niches, Video ideas and Write script.
+
 ## 1.34.0
 - Mèo hỗ trợ ở góc dưới bên phải, trang nào cũng có. Bấm vào để xem cách dùng trang đang mở, tìm trong hướng dẫn, dán link video, ghi nhanh ý tưởng. Tắt được trong Cài đặt, Chung.
 - Gửi ngách cho người khác: lưu một ngách ra file, bạn chọn phần nào đem theo. Người nhận bấm Mở ngách được gửi trong Ngách đã lưu.

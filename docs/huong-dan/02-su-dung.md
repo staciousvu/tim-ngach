@@ -191,6 +191,7 @@ Nơi quyết định làm hay bỏ. Danh sách lọc được theo trạng thái
 - **Lần quét đã lưu:** mở lại kết quả, hoặc bật **Tự quét lại mỗi ngày**. App chỉ ra video chưa từng xuất hiện ở các lần trước, trong mục **Video mới xuất hiện**.
 - **Góp ý từ AI:** bấm **Xem trước nội dung gửi**, đọc, rồi mới gửi. Chỉ có chữ và điểm bạn tự nhập.
 - **Xuất PDF** một ngách, **Xuất Excel** cả danh sách.
+- **Hỏi AI:** mở Chat với AI, viết sẵn câu hỏi về ngách này.
 - **Gửi ngách** và **Mở ngách được gửi**: xem [Gửi ngách cho người khác](#gửi-ngách-cho-người-khác).
 
 Mọi ô tự lưu khoảng nửa giây sau khi bạn ngừng gõ.
@@ -322,12 +323,29 @@ Nút ở đáy menu trái, ngay trên Cài đặt. Nhắn tin với AI như ở 
 - Gõ câu hỏi rồi bấm **Gửi** hoặc Enter. Shift + Enter để xuống dòng. Chưa biết hỏi gì thì bấm một câu có sẵn.
 - Trong lúc chờ, app ghi từng việc đang làm: đã đọc mục hướng dẫn nào, ngách nào, tệp nào, AI đã nhận câu hỏi chưa, viết được bao nhiêu chữ, còn khoảng bao lâu. Chữ hiện ra dần.
 - **Dừng** thì phần đã viết được giữ lại. Chuyển sang trang khác, AI vẫn trả lời tiếp và app báo khi xong. Hỏi hai cuộc cùng lúc được.
-- Dưới câu trả lời ghi model nào đã trả lời và đã đọc những gì. Có nút **Sao chép**, **Trả lời lại**, **Sửa câu hỏi**. Hai nút sau chỉ có ở câu gần nhất và thay câu trả lời cũ.
-- Câu trả lời nhắc tới trang nào của app thì có nút mở thẳng trang đó.
+- Đầu câu trả lời ghi model nào đã trả lời và mất bao nhiêu giây. Cuối câu ghi app đã đọc những gì để trả lời.
+- **Ba câu hỏi tiếp** hiện dưới câu trả lời mới nhất, bấm là hỏi luôn. AI nghĩ ba câu này trong cùng một lượt với câu trả lời, không tốn thêm lượt.
+- Câu trả lời nhắc tới trang nào của app thì tên trang đó là chữ xanh, bấm để mở.
+- Đoạn mã hoặc đoạn chữ để chép nằm trong khung riêng, có nút **Sao chép** trên đầu khung.
+
+**Các nút dưới mỗi câu trả lời** chỉ có hình, rê chuột vào thì hiện tên:
+
+- **Sao chép** cả câu trả lời.
+- **Trả lời lại** ở câu gần nhất: dùng lại model đang chọn, hoặc chọn model khác chỉ cho câu này. Cài đặt của bạn giữ nguyên. Các bản trả lời được giữ cả, tối đa 4 bản, bấm mũi tên ở đầu câu để so.
+- **Sửa câu hỏi** ở bất kỳ câu nào. Sửa câu cũ thì các câu sau nó bị bỏ, app báo trước là bao nhiêu câu. Đổi ý thì bấm **Hoàn tác** sau khi gửi.
+- **Lưu câu trả lời vào app**, có ba cách: thành ý tưởng video (câu trả lời là danh sách thì app tách thành từng ý để bạn chọn), thêm vào ghi chú của một ngách, hoặc đưa một cụm từ sang Tìm ngách.
+
+**Gõ nhanh trong ô nhắn tin**
+
+- **Gõ `@`** để nhắc đúng một ngách hay ý tưởng, chọn trong danh sách hiện ra. AI đọc mục đó, kể cả khi bạn đã tắt cho AI đọc ngách, ý tưởng.
+- **Gõ `/` ở đầu câu**, hoặc bấm hình tờ ghi chú, để chọn câu dặn mẫu. Có 6 câu sẵn. Bấm **Thêm, sửa câu dặn** để lưu câu của bạn, tối đa 50 câu.
+- Mũi tên để chọn, Enter để điền, Esc để đóng danh sách.
+
+**Nút Hỏi AI** có ở Ngách đã lưu, Ý tưởng video và Viết kịch bản. Bấm thì app mở trang này, viết sẵn câu hỏi có nhắc đúng mục đó. Bạn sửa lại rồi tự bấm **Gửi**.
 
 **Đổi AI, đổi model**
 
-Bấm tên model ở ngay ô nhắn tin. Đổi ở đây thì cả app dùng model đó, giống như đổi trong Cài đặt.
+Bấm tên model ở ngay ô nhắn tin. Đổi ở đây thì cả app dùng model đó, giống như đổi trong Cài đặt. Muốn đổi cho một câu thôi thì dùng **Trả lời lại**.
 
 - Model chưa dùng được thì bị khóa, mờ đi, ghi rõ lý do: chưa có key, hết lượt hôm nay, hết tiền, không đọc được tệp đang đính kèm.
 - Model đang chọn bị khóa thì app hiện nút **Đổi sang …** với model dùng được. App không tự đổi.
@@ -335,7 +353,7 @@ Bấm tên model ở ngay ô nhắn tin. Đổi ở đây thì cả app dùng mo
 
 **Gửi ảnh và tệp**
 
-Bấm **Thêm tệp**, kéo thả vào trang, hoặc dán ảnh bằng Ctrl+V. Tối đa 10 tệp, cộng lại 12 MB cho một câu hỏi.
+Bấm hình chiếc kẹp giấy, kéo thả vào trang, hoặc dán ảnh bằng Ctrl+V. Tối đa 10 tệp, cộng lại 12 MB cho một câu hỏi.
 
 | | Gemini | ChatGPT | Claude |
 |---|---|---|---|
@@ -350,11 +368,16 @@ Tệp đã thêm được gửi kèm mọi câu hỏi sau đó của cuộc trò
 
 **AI biết gì về bạn**
 
-- Nút **Đọc ngách, ý tưởng** ở ô nhắn tin: đang bật thì AI biết tên các ngách, ý tưởng bạn đã lưu, và đọc ghi chú hoặc bài viết khi câu hỏi nhắc tới. Bấm để tắt.
+- Hình con mắt ở ô nhắn tin: màu xanh là đang bật, AI biết tên các ngách, ý tưởng bạn đã lưu, và đọc ghi chú hoặc bài viết khi câu hỏi nhắc tới. Bấm để tắt, khi đó AI chỉ đọc mục bạn nhắc bằng `@`.
 - AI không thấy view, sub, kênh hay video của YouTube trong app, nên không hỏi được kiểu "video nào nhiều view nhất". Câu đó thì xem thẳng ở trang Tìm ngách.
 - Tên bạn, kênh của bạn, cách bạn muốn được trả lời: ghi ở [Cài đặt, Về bạn](01-cai-dat-va-key.md#về-bạn).
 
-**Các cuộc trò chuyện** nằm ở cột bên trái, mới nhất đứng đầu. Dấu ba chấm để **Đổi tên** hoặc **Xóa**, xóa nhầm thì bấm **Hoàn tác**. Từ 9 cuộc trở lên có ô tìm. Cửa sổ nhỏ thì cột này thu vào nút **Các cuộc trò chuyện**.
+**Các cuộc trò chuyện** nằm ở cột bên trái, mới nhất đứng đầu.
+
+- AI tự đặt tên ngắn sau câu trả lời đầu tiên, trong cùng lượt đó. Bạn đã tự đổi tên thì AI không đổi nữa.
+- Rê chuột vào một cuộc rồi bấm dấu ba chấm để **Ghim lên đầu**, **Đổi tên** hoặc **Xóa**. Xóa nhầm thì bấm **Hoàn tác**.
+- Từ 4 cuộc trở lên có ô tìm, tìm cả trong nội dung, gõ không dấu cũng được. Bấm kết quả thì app mở đúng câu đó.
+- **Thu gọn danh sách** để khung chữ rộng hơn, bấm **Các cuộc trò chuyện** để mở lại. Cửa sổ nhỏ thì cột này tự thu vào nút đó.
 
 AI có thể trả lời sai. Chuyện tiền bạc, luật, chính sách YouTube thì kiểm tra lại ở nguồn gốc.
 
@@ -429,7 +452,10 @@ Bấm **Ctrl+K** ở bất kỳ trang nào, hoặc bấm ô **Đi nhanh tới…
 | Khung xem ảnh | + − | Phóng to, thu nhỏ |
 | Khung xem video | Phím cách | Phát, dừng |
 | Gợi ý khi gõ từ khóa | ↑ ↓ Enter Esc | Chọn dòng, điền vào ô, đóng danh sách |
-| Chat với AI | Enter | Gửi câu hỏi |
+| Chat với AI | Enter | Gửi câu hỏi, hoặc điền dòng đang chọn |
+| | @ | Nhắc tới ngách hoặc ý tưởng |
+| | / ở đầu câu | Mở câu dặn mẫu |
+| | ↑ ↓ Esc | Chọn dòng, đóng danh sách |
 | | Shift + Enter | Xuống dòng |
 | | Ctrl + V | Dán ảnh hoặc tệp vào câu hỏi |
 | Biểu đồ Wikipedia | ← → Home End | Xem từng tháng, về đầu, về cuối |

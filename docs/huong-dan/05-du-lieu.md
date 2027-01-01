@@ -80,7 +80,7 @@ Cả ba file `.db` dùng chung một lược đồ (`SCHEMA` trong [`src/core/db
 | `imported` | id, name, source, at, json | File CSV đã nhập |
 | `wiki` | key, month, json | Bộ nhớ theo tháng. Khóa `bai:`, `tong:`, `tieng:` là Wikipedia; `chia:` là Chia nhỏ ngách; `goiy:` là Chưa biết làm gì; `muoi:` là 10 video để làm |
 | `setting` | k, v | Các lựa chọn, xem dưới |
-| `talk` | id, json | Cuộc trò chuyện với AI, kiểu `Talk` trong `assistant.ts`: tên, lúc hỏi gần nhất, các lượt hỏi đáp, `keep` là các tệp còn gửi kèm. Không tự xóa |
+| `talk` | id, json | Cuộc trò chuyện với AI, kiểu `Talk` trong `assistant.ts`: tên, lúc hỏi gần nhất, các lượt hỏi đáp, `keep` là các tệp còn gửi kèm, `pin` là đã ghim, `auto` là tên do AI đặt. Mỗi lượt có câu hỏi, `refs` (mục được nhắc bằng `@`), câu trả lời đang hiện kèm model, số mili giây, ba câu hỏi tiếp; `alts` và `spot` giữ các bản trả lời khác. Không tự xóa |
 | `talk_file` | id, talk, name, kind, mime, data | Ảnh và tệp đã đính kèm. Xóa cuộc trò chuyện thì xóa theo, hoàn tác thì lấy lại đủ. Không vào bản sao lưu vì nặng |
 
 Bảng `wiki` xóa hết dòng của tháng cũ mỗi khi ghi dòng của tháng mới. Vì vậy kết quả AI được nhớ tới hết tháng.
@@ -91,7 +91,7 @@ Bảng `wiki` xóa hết dòng của tháng cũ mỗi khi ghi dòng của tháng
 
 | Khóa | File | Giá trị |
 |---|---|---|
-| `canhan` | prefs | Lựa chọn cá nhân, JSON |
+| `canhan` | prefs | Lựa chọn cá nhân, JSON. `asks` trong đó là các câu dặn mẫu người dùng tự lưu |
 | `danhcho` | prefs | Lựa chọn của Dành cho bạn: `{country, topics, days}` |
 | `dich` | prefs | Từ khóa thể loại đã nhờ AI dịch: `{thể loại: {ngôn ngữ: từ}}` |
 | `filters` | prefs | Bộ lọc đã lưu |
@@ -172,7 +172,7 @@ JSON, kiểu `Gift` trong [`src/core/gift.ts`](../../src/core/gift.ts). Tên fil
 
 ```
 {
-  app: "creator-manager-ngach", format: 1, version: "1.34.0", at: <mili giây>, by: <tên người gửi hoặc rỗng>,
+  app: "creator-manager-ngach", format: 1, version: "1.35.0", at: <mili giây>, by: <tên người gửi hoặc rỗng>,
   niche: { name, tags, query, notes, ideas, ratings, preset, weights },
   items: [["video", <mã>], ["channel", <mã>]],
   ideas: [{ title, notes, refs: [mã video] }]

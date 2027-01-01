@@ -70,6 +70,7 @@ node --test --test-name-pattern="danh sách chờ" "tests/*.test.ts"
 | `openai.test.ts` | ChatGPT: lỗi, thử lại, tính tiền, không lộ key |
 | `models.test.ts` | Chọn model: mã lạ về mặc định, tính tiền, lời báo khi key không dùng được |
 | `assistant.test.ts` | Chat với AI: chọn mục hướng dẫn, phần được gửi, không lộ số YouTube, định dạng chữ, dừng, sửa, hỏi lại, sao lưu |
+| `chat.test.ts` | Trang chat: màu đoạn mã, tách ý tưởng, gõ `/` và `@`, nhiều bản trả lời, sửa câu cũ, ghim, AI đặt tên, tìm trong nội dung, câu dặn mẫu |
 | `attach.test.ts` | Loại tệp, cỡ tệp, khuôn gửi của từng AI, model nào khóa, đề xuất model nào |
 | `spark.test.ts`, `split.test.ts`, `pitch.test.ts` | Gợi ý chủ đề, chia nhỏ ngách, 10 video |
 | `hints.test.ts` | Gợi ý khi gõ: khớp chữ, thứ tự, giới hạn, gõ sai chính tả, Wikipedia hỏng thì im lặng |
@@ -113,7 +114,7 @@ Chỉ chạy một phần:
 | `--ket-qua` | Ô tìm thu gọn, bộ lọc và tên cột đứng yên, Đã lưu, Đã xem, Tìm gần đây, khung chờ | `e2e-ketqua.mjs` |
 | `--chon` | Chọn nhiều video, kênh; Hoàn tác khi bỏ mẫu, xóa ngách, xóa ý tưởng. Phần nào hỏng vẫn chạy tiếp phần sau rồi báo gộp | `e2e-chon.mjs` |
 | `--menu` | Menu trái ở ba cỡ cửa sổ, từ khóa đang lên hai cột, thẻ video cao bằng nhau, trang Soi kênh lúc chưa soi, Ctrl+K, Ctrl+F | `e2e-menu.mjs` |
-| `--chat` | Chat với AI: hỏi, dừng, sửa, hai cuộc cùng lúc, đổi model, đính kèm, hết lượt, đổi tên, xóa, Về bạn, cửa sổ nhỏ, nền tối. Phần nào hỏng vẫn chạy tiếp phần sau rồi báo gộp | `e2e-chat.mjs` |
+| `--chat` | Chat với AI: hỏi, dừng, sửa, hai cuộc cùng lúc, đổi model, đính kèm, hết lượt, câu hỏi tiếp, trả lời bằng model khác, sửa câu cũ, gõ `/` và `@`, lưu vào app, ghim, tìm, đổi tên, xóa, nút Hỏi AI, Về bạn, cửa sổ nhỏ và lớn, nền tối. Phần nào hỏng vẫn chạy tiếp phần sau rồi báo gộp | `e2e-chat.mjs` |
 | `--chao` | Màn hình chào, key sai và đúng, đồng ý hay không đồng ý, người đang dùng app được hỏi lại, gửi và mở ngách, Báo lỗi. Tự đóng mở app vài lần. Phần nào hỏng vẫn chạy tiếp phần sau rồi báo gộp | `e2e-chao.mjs` |
 | `--meo` | Mèo hỗ trợ: cử động, khung hỗ trợ, tra hướng dẫn, dán link, ghi ý tưởng, không che nút ở trang nào, mức tốn máy. Phần nào hỏng vẫn chạy tiếp phần sau rồi báo gộp | `e2e-meo.mjs` |
 

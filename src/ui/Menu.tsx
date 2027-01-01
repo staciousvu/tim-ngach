@@ -4,8 +4,8 @@ import { moving } from './motion.ts'
 import { tr } from '../core/lang.ts'
 
 export type Action = { icon: IconName; text: string; run(): void }
-/** Nút ba chấm. Bảng lệnh nằm trên mọi lớp khác nên không bị khung bảng cắt mất. icon: nút có hình và chữ riêng thay cho ba chấm, chữ lấy từ label. */
-export function Menu({ label, items, icon, off }: { label: string; items: Action[]; icon?: IconName; off?: boolean }) {
+/** Nút ba chấm. Bảng lệnh nằm trên mọi lớp khác nên không bị khung bảng cắt mất. icon: nút có hình và chữ riêng thay cho ba chấm, chữ lấy từ label. bare: chỉ có hình, rê chuột thì hiện tên. */
+export function Menu({ label, items, icon, off, bare }: { label: string; items: Action[]; icon?: IconName; off?: boolean; bare?: boolean }) {
   const btn = useRef<HTMLButtonElement>(null), box = useRef<HTMLDivElement>(null), [open, setOpen] = useState(false), closed = useRef(0)
   const [kept, setKept] = useState(false), shown = useRef(items); if (open) shown.current = items // giữ bảng cũ thêm một chút để nó kịp mờ đi
   useEffect(() => {
@@ -25,7 +25,7 @@ export function Menu({ label, items, icon, off }: { label: string; items: Action
     const to = { ArrowDown: (i + 1) % l.length, ArrowUp: (i - 1 + l.length) % l.length, Home: 0, End: l.length - 1 }[e.key]
     if (to !== undefined) { e.preventDefault(); l[to]!.focus() } else if (e.key === 'Tab') setOpen(false)
   }
-  return <><button ref={btn} className={icon ? 'opens' : 'dots'} aria-label={label} title={icon ? label : tr('Thêm thao tác')} disabled={off} aria-haspopup="menu" aria-expanded={open} onClick={() => { if (open || Date.now() - closed.current > 200) { setOpen(!open); setKept(true) } }}><Icon n={icon ?? 'more'} />{icon && <span>{label}</span>}</button>
+  return <><button ref={btn} type="button" className={bare ? 'tool' : icon ? 'opens' : 'dots'} aria-label={label} title={icon ? label : tr('Thêm thao tác')} disabled={off} aria-haspopup="menu" aria-expanded={open} onClick={() => { if (open || Date.now() - closed.current > 200) { setOpen(!open); setKept(true) } }}><Icon n={icon ?? 'more'} />{icon && !bare && <span>{label}</span>}</button>
     {kept && <div ref={box} popover="auto" role="menu" className="menu" aria-hidden={!open || undefined} onKeyDown={move} onToggle={e => { if (open && (e.nativeEvent as ToggleEvent).newState === 'closed') { closed.current = Date.now(); setOpen(false) } }}>
       {shown.current.map(a => <button key={a.text} role="menuitem" onClick={() => { setOpen(false); btn.current?.focus(); a.run() }}><Icon n={a.icon} />{a.text}</button>)}</div>}</>
 }

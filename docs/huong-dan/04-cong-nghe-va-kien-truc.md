@@ -107,15 +107,17 @@ Tất cả nằm trong đối tượng `handlers` ở [`src/main/main.ts`](../..
 | | `exportScript` | Lưu file `.txt` hoặc `.srt`, trả về tên file, `null` là người dùng bấm hủy |
 | | `retell` | Tạo ý tưởng mới lấy video này làm mẫu, trả về mã ý tưởng |
 | Bình luận | `comments` | |
-| Chat với AI | `talks`, `talk`, `renameTalk`, `deleteTalk` | Danh sách các cuộc trò chuyện, đọc một cuộc, đổi tên, xóa (hoàn tác được) |
-| | `chatPut` | Ghi câu hỏi và tệp, chưa gọi AI. Mã cuộc là `null` thì mở cuộc mới |
-| | `chatRun`, `chatStop` | Trả lời câu gần nhất, dừng giữa chừng. Mã việc `chat:<mã cuộc>` |
+| Chat với AI | `talks`, `talk`, `renameTalk`, `pinTalk`, `deleteTalk` | Danh sách các cuộc trò chuyện, đọc một cuộc, đổi tên, ghim, xóa (hoàn tác được) |
+| | `findTalks` | Tìm trong tên và nội dung, trả về mã cuộc, lượt hỏi và đoạn chữ khớp |
+| | `chatPut` | Ghi câu hỏi, tệp và mục được nhắc, chưa gọi AI. Mã cuộc là `null` thì mở cuộc mới. Tham số thứ tư là số thứ tự câu hỏi cần sửa, `null` là câu mới. Trả về `{ talk, undo }`, mã hoàn tác là 0 khi không có gì để hoàn tác |
+| | `chatRun`, `chatStop` | Trả lời câu gần nhất, dừng giữa chừng. Mã việc `chat:<mã cuộc>`. `chatRun` nhận thêm `{ ai, model }` để dùng model khác cho riêng lượt này |
+| | `chatPick` | Chuyển sang bản trả lời khác của một câu |
 | | `chatHold`, `talkFile` | Giữ lại tệp nào cho câu sau, mở lại ảnh đã gửi |
 | | `wake` | Mở khóa mọi model đang nghỉ để thử lại |
 | AI gợi ý | `split`, `spark`, `sparkLast`, `pitch`, `pitched` | Chia nhỏ, gợi ý chủ đề, câu trả lời lần trước, 10 video, các video đã gợi ý |
-| Ngách | `niches`, `niche`, `createNiche`, `patchNiche`, `deleteNiche`, `addItems`, `removeItem`, `addAlert`, `deleteAlert`, `refreshNow` | `addItems` lưu một hay nhiều mục cùng loại |
+| Ngách | `niches`, `niche`, `createNiche`, `patchNiche`, `deleteNiche`, `addItems`, `removeItem`, `addAlert`, `deleteAlert`, `refreshNow`, `addNote` | `addItems` lưu một hay nhiều mục cùng loại. `addNote` nối chữ vào cuối ghi chú, trả về mã hoàn tác |
 | | `aiPreview`, `aiAsk` | Xem trước và gửi góp ý. `aiAsk` từ chối nếu nội dung khác bản đã xem trước |
-| Ý tưởng | `ideas`, `addIdea`, `addIdeas`, `patchIdea`, `splitIdeas`, `addIdeaRefs`, `deleteIdea` | `addIdeas` thêm nhiều ý tưởng kèm góc kể, bỏ qua tên đã có |
+| Ý tưởng | `ideas`, `addIdea`, `addIdeas`, `patchIdea`, `splitIdeas`, `addIdeaRefs`, `deleteIdea` | `addIdeas` thêm nhiều ý tưởng kèm góc kể và ghi chú, bỏ qua tên đã có |
 | Viết kịch bản | `draft`, `editDraft` | Đọc bài đang viết; áp danh sách thay đổi rồi lưu |
 | | `writeOpenings`, `writeOutline`, `writePart`, `translateDraft` | Nhờ AI viết. Mã việc `viet:<ý tưởng>:<phần>`. Hỏi hai lần cùng một phần thì đợi chung một câu trả lời |
 | | `telling`, `readTelling` | Cách kể của một video: đọc bản đã có, hoặc nhờ AI phân tích |
@@ -199,7 +201,7 @@ Cửa sổ nhỏ nhất 900 × 600, ban đầu 1320 × 860, nhớ chỗ và cỡ
 
 Đang hỏi dở mà đóng hộp rồi mở lại thì dùng chung lần hỏi đó: `main.ts` giữ các lời hứa đang chạy trong `pulling`, `turning`, `splitting`, `sparking`.
 
-**Trang chat** đi cùng đường này nhưng câu trả lời là chữ thường nằm trong khuôn JSON một trường, và phần đang chạy do `Room` trong `room.ts` giữ. Gói gửi về mỗi lần gồm chữ đã viết và danh sách thứ đã đọc, nên các dòng "đang làm gì" là việc có thật. Ghi câu hỏi (`chatPut`) tách khỏi lúc gọi AI (`chatRun`), vì vậy AI hỏng hay app bị đóng thì câu hỏi vẫn còn.
+**Trang chat** đi cùng đường này nhưng câu trả lời là chữ thường nằm trong khuôn JSON: `answer`, rồi `next` (ba câu hỏi tiếp) và `title` (chỉ khi cần đặt tên). `answer` đứng trước để chữ hiện ra ngay. Phần đang chạy do `Room` trong `room.ts` giữ. Gói gửi về mỗi lần gồm chữ đã viết và danh sách thứ đã đọc, nên các dòng "đang làm gì" là việc có thật. Ghi câu hỏi (`chatPut`) tách khỏi lúc gọi AI (`chatRun`), vì vậy AI hỏng hay app bị đóng thì câu hỏi vẫn còn.
 
 ## Bảo mật
 

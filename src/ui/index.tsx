@@ -6,6 +6,7 @@ import type { Niche, Query, QueueStatus, ScanResult, Unseen, Video } from '../co
 import { helpTitle } from '../core/guide.ts'
 import { AI_NAME, PAGE_NAME } from '../core/prefs.ts'
 import { pageText } from '../core/rich.ts'
+import type { Ref } from '../core/typing.ts'
 import type { UpdateStatus } from '../core/update.ts'
 import { Comments } from './Comments.tsx'
 import { type Showing, Viewer } from './Cover.tsx'
@@ -51,7 +52,7 @@ function App() {
   const [topic, setTopic] = useState<{ text: string; seq: number } | null>(null), [thumb, setThumb] = useState<{ text: string; seq: number } | null>(null), [ideaId, setIdeaId] = useState<number | null>(null), [nicheId, setNicheId] = useState<number | null>(null), [jump, setJump] = useState(false)
   const [queue, setQueue] = useState<QueueStatus | null>(null), [idea, setIdea] = useState<IdeaReq | null>(null)
   const [unseen, setUnseen] = useState<Unseen>({ follow: 0, niches: {} }), [marks, setMarks] = useState<{ saved: AppCtx['saved']; seen: AppCtx['seen'] }>({ saved: {}, seen: new Set() })
-  const [update, setUpdate] = useState<UpdateStatus | null>(null), [asking, setAsking] = useState(false), [telling, setTelling] = useState(false), [question, setQuestion] = useState<{ text: string; seq: number } | null>(null)
+  const [update, setUpdate] = useState<UpdateStatus | null>(null), [asking, setAsking] = useState(false), [telling, setTelling] = useState(false), [question, setQuestion] = useState<{ text: string; ref?: Ref; seq: number } | null>(null)
   /** Các trang Video tương tự đang mở chồng lên nhau. Trang bên dưới vẫn còn nguyên nên quay lại là về đúng chỗ. */
   const [near, setNear] = useState<Near[]>([])
   /** Trang Viết kịch bản đang mở, luôn nằm trên cùng. pitch: hộp gợi ý 10 video. */
@@ -86,7 +87,7 @@ function App() {
   setLang(boot.prefs.lang) // trước khi vẽ bất cứ chữ nào, và mỗi lần đổi trong Cài đặt
   const fresh = !boot.agreed || !boot.askedBackground // chưa qua màn hình chào
   const change = (b: Boot) => { if (b.sample !== boot.sample) { setResult(null); setTarget(null); setPreset(null); setChanged(c => c + 1) } setBoot(b) }
-  const ctx: AppCtx = { boot, setBoot: change, reload, update, askUpdate: () => setAsking(true), report: () => setTelling(true), ask: text => { setQuestion({ text, seq: ++seq.current }); open('hoi') }, unseen, readUnseen, go: (p, x, k) => { if (x) setPart(x); open(p); setNeed(k ?? null) }, toast: say, undo: (m, id, done, after) => say(m, false, id ? { id, done, after } : undefined), run, changed,
+  const ctx: AppCtx = { boot, setBoot: change, reload, update, askUpdate: () => setAsking(true), report: () => setTelling(true), ask: (text, ref) => { setQuestion({ text, ref, seq: ++seq.current }); open('hoi') }, unseen, readUnseen, go: (p, x, k) => { if (x) setPart(x); open(p); setNeed(k ?? null) }, toast: say, undo: (m, id, done, after) => say(m, false, id ? { id, done, after } : undefined), run, changed,
     follows, setFollows, comments: setTalk, script: setScript, follow: (id, title) => { const on = !follows.includes(id); void run(async () => { setFollows(await call('follow', id, on)); say(on ? tr`Đã theo dõi ${title}.` : tr`Đã bỏ theo dõi ${title}.`) }) },
     ...marks, see, web: href => { void call('openLink', href); const id = /^https:\/\/www\.youtube\.com\/watch\?v=([\w-]+)$/.exec(href)?.[1]; if (id) see(id) },
     save: (x, q = null, saved) => setSaving({ items: [x].flat(), q, saved }), openNiche: id => { setNicheId(id); open('luu') }, openChannel: id => { setTarget({ id, seq: ++seq.current }); open('kenh') }, openQuery: (q, old, small) => { setPreset({ q, old, small, seq: ++seq.current }); open('tim') }, spark: () => { setPreset({ spark: true, seq: ++seq.current }); open('tim') },

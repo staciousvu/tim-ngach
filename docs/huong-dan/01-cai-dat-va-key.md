@@ -127,7 +127,7 @@ Nói một lần cho AI biết bạn là ai, khỏi phải kể lại mỗi lầ
 | Về bạn và kênh của bạn | Bạn làm kênh gì, cho ai xem, đang ở bước nào |
 | Độ dài câu trả lời | Ngắn, Vừa hoặc Kỹ |
 | Dặn thêm | Cách xưng hô, giọng văn, điều nên tránh. Bấm **Câu dặn có sẵn** ở dưới ô để khỏi phải gõ |
-| Đọc ngách, ý tưởng và bài viết của tôi | Bật thì hỏi được kiểu "góp ý bài tôi đang viết". Chỉ gửi những gì bạn tự ghi, không gửi số liệu YouTube |
+| Đọc ngách, ý tưởng và bài viết của tôi | Bật thì hỏi được kiểu "góp ý bài tôi đang viết". Tắt thì AI chỉ đọc mục bạn nhắc bằng `@`. Chỉ gửi những gì bạn tự ghi, không gửi số liệu YouTube |
 
 Gõ xong là được lưu. **Xóa phần Về bạn** đưa mọi ô về trống. Không nên ghi mật khẩu, số thẻ hay giấy tờ vào đây.
 

@@ -85,10 +85,14 @@ Bài chạy app thật còn báo lỗi khi menu hay trang nào **tràn ngang**.
 
 Học cách xếp đặt quen thuộc của ChatGPT, Claude, Gemini nhưng dùng màu, chữ, nút của app:
 
-- Cột các cuộc trò chuyện bên trái; cửa sổ hẹp thì thành nút mở danh sách. Nội dung rộng tối đa 760px, ô nhắn tin luôn ở đáy.
+- Cột các cuộc trò chuyện bên trái thu gọn được (nhớ trong `localStorage.rooms`); cửa sổ hẹp thì thành nút mở danh sách. Nội dung rộng tối đa `--wide`: 760px, trang rộng từ 1180px thì 880px. Ô nhắn tin luôn ở đáy.
 - Câu hỏi nằm trong khung bên phải, câu trả lời là chữ thường trên nền trang, không đóng khung, để đọc bài dài không mỏi.
 - Chữ AI viết **không bao giờ** đưa thẳng thành HTML. `blocks` trong `rich.ts` tách thành phần đã biết rồi React vẽ. Dấu chưa viết xong (chữ đậm, dòng bảng) thì ẩn cho tới khi đủ.
-- AI viết `[[mã trang]]` thì thành nút mở trang. Mã lạ thì bỏ.
+- AI viết `[[mã trang]]` thì thành chữ xanh mở trang (`.jumpto`), không đóng khung để câu văn liền mạch. Mã lạ thì bỏ.
+- Nút phụ dưới câu trả lời và trong ô nhắn tin là `Tool`: chỉ có hình, bắt buộc có `title` và `aria-label`. Dấu ba chấm ở cột trái chỉ hiện khi rê chuột hoặc khi đi bằng phím Tab.
+- Đoạn mã dùng chữ đều nét và ba màu `--inkkey`, `--inktext`, `--inknum`. Đoạn chữ để chép thì giữ chữ thường, vì người dùng hay chép tiêu đề, mô tả chứ không chỉ chép mã.
+- Danh sách `/` và `@` mở phía trên ô nhắn tin, chừa bên phải cho con mèo. Con trỏ vẫn ở ô gõ, dòng đang chọn báo bằng `aria-activedescendant`.
+- Bấm câu gợi ý thì gửi ngay nhưng giữ nguyên chữ đang soạn dở.
 - Chỉ tự cuộn theo chữ khi người dùng đang ở cuối; đã cuộn lên thì để yên và hiện nút xuống cuối.
 - Lời báo ở góc phải được đẩy lên trên ô nhắn tin khi đang ở trang này, để không che nút Gửi.
 - Model bị khóa: mờ, có hình ổ khóa, có dòng lý do. Không chỉ dựa vào màu.

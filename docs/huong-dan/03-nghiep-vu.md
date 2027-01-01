@@ -300,15 +300,19 @@ Vì sao bắt có góc nhìn riêng: YouTube không cho bật kiếm tiền vớ
 
 ## Chat với AI
 
-Mã: [`assistant.ts`](../../src/core/assistant.ts), [`guide.ts`](../../src/core/guide.ts), [`room.ts`](../../src/core/room.ts), [`choice.ts`](../../src/core/choice.ts), [`attach.ts`](../../src/core/attach.ts).
+Mã: [`assistant.ts`](../../src/core/assistant.ts), [`typing.ts`](../../src/core/typing.ts), [`pieces.ts`](../../src/core/pieces.ts), [`guide.ts`](../../src/core/guide.ts), [`room.ts`](../../src/core/room.ts), [`choice.ts`](../../src/core/choice.ts), [`attach.ts`](../../src/core/attach.ts).
 
 - **Cách dùng app:** mỗi câu hỏi được so với từng mục trong file 1, 2 và 11 của tài liệu này, lấy tối đa 4 mục hợp nhất, cộng lại 14.000 ký tự. Câu không liên quan tới app thì không gửi mục nào. Không có trong hướng dẫn thì AI phải nói là không chắc, không bịa ra nút.
 - **Phần của người dùng:** luôn gửi danh sách tên (tối đa 40 ngách, 40 ý tưởng). Nội dung chỉ gửi của thứ được nhắc tên, tối đa 3 ngách và 2 ý tưởng. Hỏi về "kịch bản", "mở đầu" mà không nói tên thì lấy bài sửa gần nhất.
+- **Nhắc bằng `@`:** mục được nhắc luôn được đọc, tối đa 5 ngách và 4 ý tưởng cho một câu hỏi, tính cả thứ app tự nhận ra từ tên. Tắt quyền đọc thì chỉ gửi đúng các mục được nhắc, không gửi danh sách tên. Xóa chữ `@Tên` khỏi câu thì thôi không gửi.
 - **Các câu trước:** tối đa 12 lượt, cộng lại 12.000 ký tự, lấy từ câu gần nhất trở về.
 - **Giới hạn:** câu hỏi 8.000 ký tự, câu trả lời 40.000 ký tự, 10 tệp và 12 MB mỗi câu, chữ trong các tệp chữ 200.000 ký tự.
 - **Model bị khóa** khi AI đó chưa có key, mọi key của nó đang nghỉ với model đó, hoặc không đọc được loại tệp đang đính kèm. Model từ chối tệp sau khi đã thử thì khóa cho tới khi đổi tệp. Hết giờ nghỉ thì tự mở.
 - **Đề xuất đổi:** hai nút, nút đầu là model khác của cùng AI, nút sau là một AI khác đang dùng được. Không có AI khác thì cả hai là model cùng AI.
-- **Trả lời lại hay sửa câu hỏi:** câu trả lời cũ chỉ bị thay khi câu mới đã viết xong, trừ khi sửa câu hỏi. Dừng giữa chừng thì giữ phần đã viết.
+- **Trả lời lại** giữ các bản cũ, tối đa 4 bản. Quá 4 thì bỏ bản cũ nhất, bản bị dừng giữa chừng thì được thay. Câu hỏi sau dựa vào bản đang hiện. Chọn model khác ở đây chỉ dùng cho lượt đó, Cài đặt không đổi.
+- **Sửa câu hỏi cũ** bỏ câu trả lời và mọi câu sau nó, hoàn tác được. Dừng giữa chừng thì giữ phần đã viết.
+- **Ba câu hỏi tiếp và tên cuộc trò chuyện** nằm trong cùng lượt gọi với câu trả lời, không gọi AI thêm lần nào. AI chỉ đặt tên khi người dùng chưa tự đổi tên.
+- **Tách câu trả lời thành ý tưởng:** có từ 2 mục trở lên trong danh sách hoặc các đề mục thì tách. Không thì lưu cả câu vào ghi chú của một ý tưởng.
 - Hỏi ở đây tốn lượt của AI như mọi tính năng khác. Người dùng bấm Gửi thì mới gọi, không có gì tự chạy.
 
 ## Sao lưu

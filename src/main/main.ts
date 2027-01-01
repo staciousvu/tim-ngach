@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, s
 import { basename, join } from 'node:path'
 import { autoUpdater } from 'electron-updater'
 import { aiPrompt, askAi, askClaude, type Asker, type By, translate, translateNext } from '../core/ai.ts'
-import { factsOf, mine } from '../core/assistant.ts'
+import { factsOf, mine, seek, type Talk } from '../core/assistant.ts'
 import { type Backup, fileName, KEEP, pack, summary, tooOld, unpack, WEEK, worthSaving } from '../core/backup.ts'
 import { DAY, KEEP_DAYS, nicheScope, Store } from '../core/db.ts'
 import { type Cover, fetchCover, safeName, saveFolder } from '../core/cover.ts'
@@ -34,6 +34,7 @@ import { cleanQuery, Queue } from '../core/queue.ts'
 import { answerOf, type Chat, pointsOf } from '../core/digest.ts'
 import { PASTED, readScript, type Script } from '../core/script.ts'
 import { HOUR, Service } from '../core/service.ts'
+import { refsOf } from '../core/typing.ts'
 import { AppError, type ForYouPrefs, type Idea, type ItemKind, type Metric, type Niche, type Query, type Row } from '../core/types.ts'
 import { category, categoryId, catTerm, DEFAULT_CATS, isGap, langOf, type Translated } from '../core/categories.ts'
 import { ANY, COUNTRIES } from '../core/places.ts'
@@ -140,11 +141,14 @@ const boot = () => ({ sample: ctx.sample, hasClaude: !!getKey('claude'), hasGemi
 /** Phần chạy nền nói cùng ngôn ngữ với giao diện. */
 const speak = () => { const l = personal().lang; if (l !== lang()) { setLang(l); trayMenu() } }
 const personal = (): Prefs => { try { return cleanPrefs(JSON.parse(prefs.setting('canhan') ?? '{}')) } catch { return cleanPrefs({}) } }
+/** AI và model người dùng chỉ đích danh cho riêng một câu. */
+type Seat = { ai: Ai; model: string }
+const seatOf = (v: any): Seat | undefined => AIS.includes(v?.ai) && MODELS[v.ai as Ai].some(m => m.id === v.model) ? { ai: v.ai, model: v.model } : undefined
 /** AI đã chọn trong Cài đặt, kèm key và model của nó. Chưa có key của nó thì là null: app không tự gọi AI khác. */
-const chosen = (): { who: Ai; keys: string[]; model: string } | null => { const { ai: who, models } = personal(), keys = keysOf(who); return keys.length ? { who, keys, model: models[who] } : null }
-/** Cách hỏi AI đang dùng, key này hết lượt thì tự sang key dự phòng. job là việc đang nhờ, để lời báo lỗi nói đúng việc đó. signal: đứt thì ngắt luôn lệnh đang gọi. */
-const asker = (job: string, signal?: AbortSignal): Asker | null => {
-  const c = chosen(), web = !signal ? http : ((u: any, o: any) => http(u, { ...o, signal: o?.signal ? AbortSignal.any([o.signal, signal]) : signal })) as typeof fetch
+const chosen = (as?: Seat): { who: Ai; keys: string[]; model: string } | null => { const { ai, models } = personal(), who = as?.ai ?? ai, keys = keysOf(who); return keys.length ? { who, keys, model: as?.model ?? models[who] } : null }
+/** Cách hỏi AI đang dùng, key này hết lượt thì tự sang key dự phòng. job là việc đang nhờ, để lời báo lỗi nói đúng việc đó. signal: đứt thì ngắt luôn lệnh đang gọi. as: người dùng vừa bấm chọn model khác cho riêng câu này. */
+const asker = (job: string, signal?: AbortSignal, as?: Seat): Asker | null => {
+  const c = chosen(as), web = !signal ? http : ((u: any, o: any) => http(u, { ...o, signal: o?.signal ? AbortSignal.any([o.signal, signal]) : signal })) as typeof fetch
   return c && spares.asker(c.who, c.model, c.keys, (key, wait) => c.who === 'gemini' ? askGemini(key, web, wait, job, c.model) : c.who === 'chatgpt' ? askChatgpt(key, web, wait, job, c.model) : askClaude(key, web, c.model))
 }
 /** Tài liệu hướng dẫn đi kèm app, để trợ lý trả lời cách dùng. Chỉ đọc một lần. */
@@ -391,10 +395,10 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
     const x = idea(id), all = cleanIdea({ refs: [...x.refs, ...refs] }).refs!, fresh = all.filter(r => !x.refs.includes(r)); ctx.store.saveIdea({ ...x, refs: all, updatedAt: Date.now() })
     return { title: x.title, undo: fresh.length ? undoable(() => { const y = idea(id); ctx.store.saveIdea({ ...y, refs: y.refs.filter(r => !fresh.includes(r)) }) }) : 0 }
   },
-  /** Thêm nhiều ý tưởng một lần, bỏ qua tên đã có. angle: góc kể, để sẵn trong kịch bản. */
-  addIdeas: (list: { title: string; angle?: string }[], to: number | null) => {
+  /** Thêm nhiều ý tưởng một lần, bỏ qua tên đã có. angle: góc kể, để sẵn trong kịch bản. notes: ghi chú. */
+  addIdeas: (list: { title: string; angle?: string; notes?: string }[], to: number | null) => {
     const had = new Set(ctx.store.ideas().map(i => i.title.toLowerCase())), at = to === null ? null : niche(to).id, now = Date.now(), ids: number[] = []
-    for (const [i, p] of list.slice(0, 100).entries()) { const c = cleanIdea({ title: p.title }), k = c.title?.toLowerCase(); if (!k || had.has(k)) continue; had.add(k); ids.push(ctx.store.addIdea({ title: c.title!, stage: 'ytuong', notes: '', niche: at, refs: [], createdAt: now, updatedAt: now - i, draft: { ...fresh(lang(), personal().tone), angle: String(p.angle ?? '').slice(0, 400) } }).id) }
+    for (const [i, p] of list.slice(0, 100).entries()) { const c = cleanIdea({ title: p.title, notes: p.notes }), k = c.title?.toLowerCase(); if (!k || had.has(k)) continue; had.add(k); ids.push(ctx.store.addIdea({ title: c.title!, stage: 'ytuong', notes: c.notes ?? '', niche: at, refs: [], createdAt: now, updatedAt: now - i, draft: { ...fresh(lang(), personal().tone), angle: String(p.angle ?? '').slice(0, 400) } }).id) }
     return { ids, undo: ids.length ? undoable(() => { for (const id of ids) ctx.store.deleteIdea(id) }) : 0 }
   },
   /** Mọi thứ trang Viết kịch bản cần. going: các việc AI đang làm dở cho bài này. */
@@ -419,15 +423,22 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   chats: (video: string) => ctx.store.chats(videoId(video)),
   /** Hỏi AI một câu về kịch bản đã có trong máy. Trả lời xong thì lưu, kể cả khi người dùng đã đóng hộp. */
   askScript: (video: string, ask: string): Promise<Chat[]> => { const v = videoId(video), q = String(ask).trim().slice(0, 1000); return share(`hoi:${v}:${q}`, async () => { const store = ctx.store, say = await answerOf(asker('trả lời'), store.script(v)?.lines ?? [], store.chats(v), q, live(`hoi:${v}`)), l = [...store.chats(v), { ask: q, say }].slice(-30); if (store === ctx.store && store.script(v)) store.putChats(v, l); return l }) },
-  talks: () => prefs.talks().map(({ id, title, at }) => ({ id, title, at, busy: room.busy(id) })),
+  talks: () => prefs.talks().map(({ id, title, at, pin }) => ({ id, title, at, pin: !!pin, busy: room.busy(id) })),
+  findTalks: (q: string) => seek(prefs.talks(), String(q).slice(0, 200)),
   talk: (id: number) => prefs.talk(Number(id)),
-  /** Ghi câu hỏi vào cuộc trò chuyện, chưa hỏi AI. id null: cuộc mới. files: số của tệp đã có, hoặc tệp vừa thêm. edit: thay câu hỏi gần nhất. */
-  chatPut: (id: number | null, ask: string, files: unknown, edit: unknown) => room.put(id === null ? null : Number(id), String(ask), (Array.isArray(files) ? files : []).flatMap((f): Adding[] => typeof f === 'number' ? [f] : f?.bytes instanceof Uint8Array ? [{ name: basename(String(f.name)), bytes: f.bytes }] : []), edit === true),
-  /** Trả lời câu hỏi gần nhất, viết tới đâu báo tới đó. Rời trang vẫn làm tiếp và vẫn lưu. null: cuộc trò chuyện đã bị xóa. */
-  chatRun: (id: number) => { const { ai, models, me } = personal(), niches = ctx.store.niches(), ideas = ctx.store.ideas(); return room.run(Number(id), { by: signal => asker('trả lời', signal), ai, model: models[ai], me, guide: guide(), have: me.read ? mine(niches, ideas) : null, facts: factsOf({ version: app.getVersion(), model: modelOf(ai, models[ai]).name, youtube: !ctx.sample, niches: niches.length, ideas: ideas.length }) }, live(`chat:${id}`)) },
+  /** Ghi câu hỏi vào cuộc trò chuyện, chưa hỏi AI. id null: cuộc mới. files: số của tệp đã có, hoặc tệp vừa thêm. edit: sửa câu hỏi thứ mấy, các câu sau nó bị bỏ. refs: ngách và ý tưởng được nhắc bằng @. undo: mã để lấy lại phần vừa bỏ, 0 là không bỏ gì. */
+  chatPut: (id: number | null, ask: string, files: unknown, edit: unknown, refs: unknown): { talk: Talk; undo: number } => {
+    const old = id === null ? null : prefs.talk(Number(id)), at = Number.isInteger(edit) ? edit as number : null, talk = room.put(id === null ? null : Number(id), String(ask), (Array.isArray(files) ? files : []).flatMap((f): Adding[] => typeof f === 'number' ? [f] : f?.bytes instanceof Uint8Array ? [{ name: basename(String(f.name)), bytes: f.bytes }] : []), at, refsOf(refs))
+    return { talk, undo: old && at !== null && (old.list[at]?.say || old.list.length > at + 1) ? undoable(() => { const now = prefs.talk(old.id); room.restore({ ...old, list: [...old.list, ...(now?.list.slice(at + 1) ?? [])] }) }) : 0 } // đã hỏi tiếp rồi mới hoàn tác thì giữ cả các câu mới
+  },
+  /** Trả lời câu hỏi gần nhất, viết tới đâu báo tới đó. Rời trang vẫn làm tiếp và vẫn lưu. null: cuộc trò chuyện đã bị xóa. as: model người dùng chọn cho riêng lần trả lời này, Cài đặt giữ nguyên. */
+  chatRun: (id: number, as: unknown) => { const { me, ...p } = personal(), want = seatOf(as), ai = want?.ai ?? p.ai, model = want?.model ?? p.models[ai], niches = ctx.store.niches(), ideas = ctx.store.ideas(); return room.run(Number(id), { by: signal => asker('trả lời', signal, want), ai, model, me, guide: guide(), have: mine(niches, ideas), facts: factsOf({ version: app.getVersion(), model: modelOf(ai, model).name, youtube: !ctx.sample, niches: niches.length, ideas: ideas.length }) }, live(`chat:${id}`)) },
   chatStop: (id: number) => room.stop(Number(id)),
   chatHold: (id: number, files: unknown) => room.hold(Number(id), Array.isArray(files) ? files.map(Number) : []),
   renameTalk: (id: number, title: string) => room.rename(Number(id), String(title)),
+  pinTalk: (id: number, on: unknown) => room.pin(Number(id), on === true),
+  /** Hiện bản trả lời khác của một câu hỏi. */
+  chatPick: (id: number, at: number, spot: number) => room.pick(Number(id), Number(at), Number(spot)),
   deleteTalk: (id: number) => undoable(room.drop(Number(id))),
   /** Ảnh đã gửi trong cuộc trò chuyện, để hiện lại. Tệp khác thì null. */
   talkFile: (id: number) => { const f = prefs.talkFile(Number(id)); return f?.kind === 'anh' ? `data:${f.mime};base64,${Buffer.from(f.data).toString('base64')}` : null },
@@ -499,6 +510,11 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
     const old = niche(id), n = { ...old, ...clean, updatedAt: Date.now() } as Niche; ctx.store.saveNiche(n)
     if (JSON.stringify(old.query) !== JSON.stringify(n.query)) ctx.store.forget(nicheScope(id)) // lần quét khác thì kết quả cũ không còn để so
     return n
+  },
+  /** Nối thêm một đoạn vào cuối ghi chú của ngách. Trả về mã để hoàn tác. */
+  addNote: (id: number, text: string) => {
+    const old = niche(id), more = String(text).trim().slice(0, 40_000); if (!more) throw new AppError('input', tr('Chưa có chữ nào để lưu.')); const notes = old.notes.trim() ? `${old.notes.trimEnd()}\n\n${more}` : more
+    ctx.store.saveNiche({ ...old, notes, updatedAt: Date.now() }); return undoable(() => { const n = niche(id); ctx.store.saveNiche({ ...n, notes: n.notes === notes ? old.notes : n.notes.replace(more, '').trimEnd() }) })
   },
   deleteNiche: (id: number) => undoable(ctx.store.deleteNiche(id)),
   addItems: (id: number, k: ItemKind, refs: string[]) => { niche(id); const { added, back } = ctx.store.addItems(id, k, refs); return { added, undo: added ? undoable(back) : 0 } },

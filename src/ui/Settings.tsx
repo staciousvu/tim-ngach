@@ -69,7 +69,7 @@ function Self() {
       <Row icon="binhluan" title={tr('Dặn thêm')} note={tr('Cách xưng hô, giọng văn, điều nên tránh.')} below={<div className="told"><textarea rows={3} aria-label={tr('Dặn thêm')} maxLength={1000} placeholder={tr('Ví dụ: Xưng em, gọi tôi là anh. Đi thẳng vào việc.')} {...how} />
         <div className="chips" role="group" aria-label={tr('Câu dặn có sẵn')}>{WAYS.map(w => tr(w)).filter(w => !how.value.includes(w)).map(w => <button key={w} onClick={() => { how.onChange({ target: { value: `${how.value.trim()} ${w}`.trim().slice(0, 1000) } }); how.onBlur() }}><Icon n="add" />{w}</button>)}</div></div>} /></section>
     <section><h3>{tr('AI được đọc gì')}</h3>
-      <Toggle icon="mat" title={tr('Đọc ngách, ý tưởng và bài viết của tôi')} note={tr('Để bạn hỏi được kiểu "góp ý bài tôi đang viết". Chỉ gửi những gì bạn tự ghi trong app, không gửi view, sub, kênh hay video của YouTube.')} on={p.me.read} set={read => set({ read })} />
+      <Toggle icon="mat" title={tr('Đọc ngách, ý tưởng và bài viết của tôi')} note={tr('Để bạn hỏi được kiểu "góp ý bài tôi đang viết". Tắt đi thì AI chỉ đọc mục bạn nhắc bằng @. Chỉ gửi những gì bạn tự ghi trong app, không gửi view, sub, kênh hay video của YouTube.')} on={p.me.read} set={read => set({ read })} />
       <p className="muted">{tr('Những điều trên được gửi cho AI bạn chọn, kèm mỗi câu hỏi ở trang Chat với AI. Các phần khác của app không dùng tới.')}</p>
       <div className="acts"><button onClick={() => app.go('hoi')}><Icon n="hoi" />{tr('Mở Chat với AI')}</button>{!same(p.me, NOBODY) && <button onClick={() => set(NOBODY)}><Icon n="del" />{tr('Xóa phần Về bạn')}</button>}</div></section></>
 }

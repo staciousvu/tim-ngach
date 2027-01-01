@@ -322,7 +322,7 @@ test('giao diện: chữ rõ trên mọi nền, cả sáng lẫn tối', () => {
   for (const r of themes) {
     const c = Object.fromEntries([...r.matchAll(/--(\w+):(#[0-9a-f]{3,6})(?=;)/g)].map(m => [m[1]!, m[2]!])), frame = [.../--frame:([^;]+)/.exec(r)![1]!.matchAll(/#[0-9a-f]{6}/g)].map(m => m[0])
     const pairs: [string, string][] = ['ink', 'soft', 'act', 'bad'].flatMap(f => [c.content!, c.panel!, c.raised!, ...frame].map((b): [string, string] => [c[f]!, b]))
-    pairs.push([c.actink!, c.act!], [c.actink!, c.acthover!], [c.markink!, c.mark!], [c.tipink!, c.tip!], [c.raised!, c.bad!], [c.bad!, c.badbg!], [c.soft!, c.line!], [c.act!, c.tint!])
+    pairs.push([c.actink!, c.act!], [c.actink!, c.acthover!], [c.markink!, c.mark!], [c.tipink!, c.tip!], [c.raised!, c.bad!], [c.bad!, c.badbg!], [c.soft!, c.line!], [c.act!, c.tint!], [c.inkkey!, c.panel!], [c.inktext!, c.panel!], [c.inknum!, c.panel!])
     for (const [a, b] of pairs) assert.ok(ratio(a, b) >= 4.5, `${a} trên ${b}: ${ratio(a, b).toFixed(2)}`)
     for (const b of [c.raised!, c.content!, c.panel!]) assert.ok(ratio(c.under!, b) >= 3, `viền ô nhập trên ${b}`)
   }

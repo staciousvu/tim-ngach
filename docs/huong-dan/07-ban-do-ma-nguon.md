@@ -66,7 +66,8 @@ E:\Tim-ngach
 | Bình luận | `Comments.tsx` | `youtube.ts` | bình luận |
 | Chia nhỏ ngách | `Split.tsx` | `split.ts` | tests/split.test.ts |
 | Chưa biết làm gì | `Spark.tsx` | `spark.ts` | tests/spark.test.ts |
-| Chat với AI | `Talk.tsx`, `Rich.tsx`, `Papers.tsx`, `Brain.tsx` | `assistant.ts`, `room.ts`, `guide.ts`, `rich.ts` | tests/assistant.test.ts |
+| Chat với AI | `Talk.tsx`, `Turn.tsx`, `AskBox.tsx`, `Rich.tsx`, `Papers.tsx`, `Brain.tsx` | `assistant.ts`, `room.ts`, `guide.ts`, `rich.ts`, `code.ts`, `typing.ts` | tests/assistant.test.ts, tests/chat.test.ts |
+| Lưu câu trả lời vào app | `Keep.tsx` | `pieces.ts` | tests/chat.test.ts |
 | Đính kèm tệp, khóa model chưa dùng được | `Papers.tsx`, `Brain.tsx`, `Swap.tsx` | `attach.ts`, `choice.ts`, `spare.ts` (`down`) | tests/attach.test.ts |
 | Về bạn | `Settings.tsx` (`Self`) | `prefs.ts` (`Me`), `assistant.ts` | tests/assistant.test.ts |
 | Cài đặt, key | `Settings.tsx`, `Row.tsx` | `prefs.ts`, `main.ts` | cá nhân hóa |
@@ -125,8 +126,11 @@ E:\Tim-ngach
 | `clock.ts` | Ước tính còn bao lâu nữa AI viết xong | `timeLeft`, `spanText` |
 | `spare.ts` | Đổi sang key dự phòng khi key đang dùng hết lượt | `Spares` |
 | `models.ts` | Model và giá của ba AI, lời báo khi key không dùng được model | `MODELS`, `DEFAULT_MODEL`, `modelOf`, `costOf` |
-| `assistant.ts` | Lời dặn trợ lý, chọn phần nào của người dùng được gửi, làm sạch cuộc trò chuyện | `prepare`, `reply`, `mine`, `cleanTalks` |
-| `room.ts` | Giữ các cuộc đang trả lời: hỏi, dừng, sửa, hai cuộc cùng lúc | `Room` |
+| `assistant.ts` | Lời dặn trợ lý, chọn phần nào của người dùng được gửi, làm sạch cuộc trò chuyện | `prepare`, `reply`, `mine`, `seek`, `versions`, `cleanTalks` |
+| `room.ts` | Giữ các cuộc đang trả lời: hỏi, dừng, sửa, ghim, đổi bản trả lời, hai cuộc cùng lúc | `Room` |
+| `typing.ts` | Đang gõ dở `/` hay `@`, điền chữ đã chọn, mục nào còn được nhắc | `typing`, `fill`, `named`, `mentions` |
+| `pieces.ts` | Tách câu trả lời thành từng ý tưởng, chọn cụm từ để quét | `pieces`, `phrases` |
+| `code.ts` | Tên ngôn ngữ và màu chữ của đoạn mã | `codeName`, `paint`, `looksCode` |
 | `guide.ts` | Tách tài liệu thành từng mục, chọn mục hợp với câu hỏi, tìm khi đang gõ dở | `GUIDES`, `readGuide`, `choose`, `helpTitle`, `lookup` |
 | `rich.ts` | Chữ AI viết thành đoạn, danh sách, bảng, nút mở trang | `blocks`, `plainOf`, `pageText` |
 | `attach.ts` | Kiểm tra tệp, AI nào đọc được loại nào, khuôn gửi của từng AI | `checkFile`, `takes`, `inText`, `MAX_BYTES` |
@@ -184,7 +188,8 @@ E:\Tim-ngach
 |---|---|
 | `ForYou.tsx`, `Search.tsx`, `Queue.tsx`, `Keywords.tsx`, `Durable.tsx`, `Follow.tsx`, `Stock.tsx`, `Saved.tsx`, `Ideas.tsx`, `ThumbTest.tsx`, `Settings.tsx` | Mỗi file một trang |
 | `Other.tsx` | Hai trang nhỏ: So nước, Soi kênh |
-| `Talk.tsx`, `Rich.tsx`, `Papers.tsx` | Trang Chat với AI, chữ trả lời đã định dạng, ảnh và tệp đính kèm |
+| `Talk.tsx`, `Turn.tsx`, `AskBox.tsx` | Trang Chat với AI, một lượt hỏi đáp `Exchange` và nút chỉ có hình `Tool`, ô nhắn tin có `/` và `@` cùng hộp Câu dặn mẫu |
+| `Keep.tsx`, `Rich.tsx`, `Papers.tsx` | Lưu câu trả lời vào app, chữ trả lời đã định dạng, ảnh và tệp đính kèm |
 | `Hints.tsx` | Ô gõ có danh sách gợi ý `HintInput` |
 | `Jump.tsx` | Hộp Đi nhanh `Jump` và phím tắt chung của app `useKeyboard` |
 | `Results.tsx`, `Channels.tsx`, `Titles.tsx` | Bảng kết quả dùng ở nhiều trang; menu ba chấm nằm ở `rowActions` |

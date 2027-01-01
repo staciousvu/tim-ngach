@@ -55,7 +55,7 @@ test('trợ lý: gửi kèm phần Về bạn và các câu trước, chữ củ
 })
 test('trợ lý: chữ hiện dần, trả lời hỏng thì báo', async () => {
   const seen: string[] = [], by = (raw: string): Asker => async (_s, _p, _f, _u, show) => { show?.(raw.slice(0, 20)); show?.(raw); return raw }, p = prepare({ ...base, ask: 'x' })
-  assert.equal(await reply(by('{"answer":"Dùng <b> & **đậm**\\n\\n\\n\\nxong"}'), p, t => seen.push(t)), 'Dùng <b> & **đậm**\n\nxong'); assert.equal(seen[0], 'Dùng <b>'.slice(0, seen[0]!.length)); assert.ok(seen.length === 2)
+  assert.deepEqual(await reply(by('{"answer":"Dùng <b> & **đậm**\\n\\n\\n\\nxong"}'), p, t => seen.push(t)), { say: 'Dùng <b> & **đậm**\n\nxong', next: [] }); assert.equal(seen[0], 'Dùng <b>'.slice(0, seen[0]!.length)); assert.ok(seen.length === 2)
   await assert.rejects(reply(by('{"answer":"  "}'), p), /Chưa trả lời được/); await assert.rejects(reply(null, p), /Chưa có key/); assert.equal(titleOf('  Làm sao\n để   tìm ngách? '), 'Làm sao để tìm ngách?'); assert.ok(titleOf('từ '.repeat(80)).length <= 61)
 })
 test('trình bày câu trả lời: đoạn, danh sách, chữ đậm, khối chép, bảng, nút mở trang; chữ viết dở không lộ ký hiệu', () => {
@@ -82,31 +82,31 @@ const seat = (f: Asker, x: Partial<Seat> = {}): Seat => ({ by: () => f, ai: 'gem
 const says = (s: string): Asker => async () => JSON.stringify({ answer: s })
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2]), DOC = new Uint8Array([0x50, 0x4b, 3, 4])
 test('phòng chat: câu hỏi được lưu ngay, trả lời xong thì lưu kèm tên model và thứ đã đọc, câu sau biết câu trước', async () => {
-  let now = T0; const s = new Store(':memory:'), r = new Room(s, () => now), t = r.put(null, '  làm sao chia nhỏ ngách  ', [], false); assert.deepEqual([t.title, t.list], ['làm sao chia nhỏ ngách', [{ ask: 'làm sao chia nhỏ ngách', say: '' }]]); assert.equal(s.talk(t.id)!.list.length, 1, 'tắt app giữa chừng thì câu hỏi vẫn còn')
+  let now = T0; const s = new Store(':memory:'), r = new Room(s, () => now), t = r.put(null, '  làm sao chia nhỏ ngách  ', [], null); assert.deepEqual([t.title, t.list], ['làm sao chia nhỏ ngách', [{ ask: 'làm sao chia nhỏ ngách', say: '' }]]); assert.equal(s.talk(t.id)!.list.length, 1, 'tắt app giữa chừng thì câu hỏi vẫn còn')
   now += 5; const shown: any[] = [], done = (await r.run(t.id, seat(async (_s, _p, _f, _n, show) => { show?.('{"answer":"Bấm'); return '{"answer":"Bấm **Chia nhỏ**"}' }), x => shown.push(x)))!
   assert.deepEqual([done.list[0]!.say, done.list[0]!.by, done.at], ['Bấm **Chia nhỏ**', 'Gemini Helium', T0 + 5]); assert.ok(done.list[0]!.read!.some(x => x.title === 'Chia nhỏ ngách')); assert.deepEqual(shown.map(x => x.text), ['', 'Bấm'], 'báo đã đọc gì trước khi có chữ'); assert.ok(shown[0].read.length); assert.deepEqual(s.talk(t.id), done)
-  let seen = ''; r.put(t.id, 'rồi sao nữa', [], false); await r.run(t.id, seat(async (_s, p) => { seen = p; return '{"answer":"xong"}' }), () => {}); assert.match(seen, /<hoi_truoc>[^]*Bấm \*\*Chia nhỏ\*\*/)
-  const e = r.put(t.id, 'câu đã sửa', [], true); assert.deepEqual(e.list.map(c => c.ask), ['làm sao chia nhỏ ngách', 'câu đã sửa']); assert.equal(e.list[1]!.say, '', 'sửa câu hỏi thì bỏ câu trả lời cũ')
-  assert.throws(() => r.put(t.id, '   ', [], false), /Nhập câu hỏi/); assert.throws(() => r.put(99, 'x', [], false), /đã bị xóa/); s.close()
+  let seen = ''; r.put(t.id, 'rồi sao nữa', [], null); await r.run(t.id, seat(async (_s, p) => { seen = p; return '{"answer":"xong"}' }), () => {}); assert.match(seen, /<hoi_truoc>[^]*Bấm \*\*Chia nhỏ\*\*/)
+  const e = r.put(t.id, 'câu đã sửa', [], 1); assert.deepEqual(e.list.map(c => c.ask), ['làm sao chia nhỏ ngách', 'câu đã sửa']); assert.equal(e.list[1]!.say, '', 'sửa câu hỏi thì bỏ câu trả lời cũ')
+  assert.throws(() => r.put(t.id, '   ', [], null), /Nhập câu hỏi/); assert.throws(() => r.put(99, 'x', [], null), /đã bị xóa/); s.close()
 })
 test('phòng chat: lỗi thì câu hỏi còn đó để hỏi lại, hỏi lại hỏng thì câu trả lời cũ không mất', async () => {
-  const s = new Store(':memory:'), r = new Room(s, () => T0), t = r.put(null, 'a', [], false), bad: Asker = async () => { throw new AppError('quota', 'hết lượt', 'ngay') }
+  const s = new Store(':memory:'), r = new Room(s, () => T0), t = r.put(null, 'a', [], null), bad: Asker = async () => { throw new AppError('quota', 'hết lượt', 'ngay') }
   await assert.rejects(r.run(t.id, seat(bad), () => {}), /hết lượt/); assert.equal(s.talk(t.id)!.list[0]!.say, ''); await r.run(t.id, seat(says('một')), () => {}); await assert.rejects(r.run(t.id, seat(bad), () => {})); assert.equal(s.talk(t.id)!.list[0]!.say, 'một')
   await r.run(t.id, seat(says('hai')), () => {}); assert.deepEqual(s.talk(t.id)!.list.map(c => c.say), ['hai']); s.close()
 })
 test('phòng chat: bấm Dừng giữ phần đã viết, chưa viết gì thì thôi, xóa cuộc đang trả lời thì không sống lại', async () => {
-  const s = new Store(':memory:'), r = new Room(s, () => T0), t = r.put(null, 'a', [], false); let cut = false
+  const s = new Store(':memory:'), r = new Room(s, () => T0), t = r.put(null, 'a', [], null); let cut = false
   const slow = (first: string) => seat(null!, { by: signal => (_s, _p, _f, _n, show) => new Promise((_, no) => { if (first) show?.(`{"answer":"${first}`); signal.addEventListener('abort', () => { cut = true; no(new Error('đứt')) }) }) })
   let p = r.run(t.id, slow('nửa chừng'), () => {}); await new Promise(r => setTimeout(r, 5)); assert.equal(r.busy(t.id), true); r.stop(t.id); assert.deepEqual({ say: (await p)!.list[0]!.say, cut: (await p)!.list[0]!.cut }, { say: 'nửa chừng', cut: true }); assert.ok(cut, 'phải ngắt cả lệnh đang gọi AI'); assert.equal(r.busy(t.id), false)
-  const u = r.put(null, 'b', [], false); p = r.run(u.id, slow(''), () => {}); await new Promise(r => setTimeout(r, 5)); r.stop(u.id); assert.equal((await p)!.list[0]!.say, '')
-  const v = r.put(null, 'c', [], false); p = r.run(v.id, slow('x'), () => {}); await new Promise(r => setTimeout(r, 5)); const back = r.drop(v.id); assert.equal(await p, null); assert.equal(s.talk(v.id), null); back(); assert.equal(s.talk(v.id)!.list[0]!.ask, 'c'); s.close()
+  const u = r.put(null, 'b', [], null); p = r.run(u.id, slow(''), () => {}); await new Promise(r => setTimeout(r, 5)); r.stop(u.id); assert.equal((await p)!.list[0]!.say, '')
+  const v = r.put(null, 'c', [], null); p = r.run(v.id, slow('x'), () => {}); await new Promise(r => setTimeout(r, 5)); const back = r.drop(v.id); assert.equal(await p, null); assert.equal(s.talk(v.id), null); back(); assert.equal(s.talk(v.id)!.list[0]!.ask, 'c'); s.close()
 })
 test('phòng chat: tệp đính kèm đi theo các câu sau cho tới khi bỏ ra, AI không đọc được loại tệp đó thì báo trước khi gửi', async () => {
   const s = new Store(':memory:'), r = new Room(s, () => T0), text = new TextEncoder().encode('lời thoại'), got: any[] = [], spy: Asker = async (_s, p, _f, _n, _h, files) => { got.push([p.includes('<tep ten="a.srt">\nlời thoại'), (files ?? []).map(f => [f.name, f.kind, f.mime, f.data])]); return '{"answer":"ok"}' }
-  const t = r.put(null, 'xem ảnh', [{ name: 'a.png', bytes: PNG }, { name: 'a.srt', bytes: text }], false); assert.deepEqual(t.keep!.map(f => [f.name, f.kind, f.size]), [['a.png', 'anh', 6], ['a.srt', 'chu', text.length]]); assert.deepEqual(t.list[0]!.files!.map(f => f.name), ['a.png', 'a.srt'])
+  const t = r.put(null, 'xem ảnh', [{ name: 'a.png', bytes: PNG }, { name: 'a.srt', bytes: text }], null); assert.deepEqual(t.keep!.map(f => [f.name, f.kind, f.size]), [['a.png', 'anh', 6], ['a.srt', 'chu', text.length]]); assert.deepEqual(t.list[0]!.files!.map(f => f.name), ['a.png', 'a.srt'])
   await r.run(t.id, seat(spy), () => {}); const img = ['a.png', 'anh', 'image/png', Buffer.from(PNG).toString('base64')]; assert.deepEqual(got.at(-1), [true, [img]])
-  const n = r.put(t.id, 'câu sau', t.keep!.map(f => f.id), false); assert.equal(n.list[1]!.files, undefined, 'tệp cũ không ghi lại ở câu sau'); await r.run(t.id, seat(spy), () => {}); assert.deepEqual(got.at(-1), [true, [img]])
-  r.put(t.id, 'bỏ ảnh', [t.keep![1]!.id], false); await r.run(t.id, seat(spy), () => {}); assert.deepEqual(got.at(-1), [true, []])
-  r.put(t.id, 'tệp Word', [{ name: 'a.docx', bytes: DOC }], false); const calls = got.length; await assert.rejects(r.run(t.id, seat(spy, { ai: 'claude', model: 'claude-opus-5-6' }), () => {}), (e: AppError) => e.rest === 'tep' && /Claude Opus 5\.6/.test(e.message)); assert.equal(got.length, calls)
-  const before = s.talks().length; assert.throws(() => r.put(null, 'x', [{ name: 'a.exe', bytes: PNG }], false), /chưa gửi được loại tệp này/); assert.throws(() => r.put(null, 'x', Array.from({ length: 11 }, () => ({ name: 'a.png', bytes: PNG })), false), /10 tệp/); const big = new Uint8Array(7 * 1024 * 1024); big.set(PNG); assert.throws(() => r.put(null, 'x', [{ name: 'a.png', bytes: big }, { name: 'b.png', bytes: big }], false), /12 MB/); assert.equal(s.talks().length, before, 'tệp hỏng thì không tạo cuộc trò chuyện trống'); s.close()
+  const n = r.put(t.id, 'câu sau', t.keep!.map(f => f.id), null); assert.equal(n.list[1]!.files, undefined, 'tệp cũ không ghi lại ở câu sau'); await r.run(t.id, seat(spy), () => {}); assert.deepEqual(got.at(-1), [true, [img]])
+  r.put(t.id, 'bỏ ảnh', [t.keep![1]!.id], null); await r.run(t.id, seat(spy), () => {}); assert.deepEqual(got.at(-1), [true, []])
+  r.put(t.id, 'tệp Word', [{ name: 'a.docx', bytes: DOC }], null); const calls = got.length; await assert.rejects(r.run(t.id, seat(spy, { ai: 'claude', model: 'claude-opus-5-6' }), () => {}), (e: AppError) => e.rest === 'tep' && /Claude Opus 5\.6/.test(e.message)); assert.equal(got.length, calls)
+  const before = s.talks().length; assert.throws(() => r.put(null, 'x', [{ name: 'a.exe', bytes: PNG }], null), /chưa gửi được loại tệp này/); assert.throws(() => r.put(null, 'x', Array.from({ length: 11 }, () => ({ name: 'a.png', bytes: PNG })), null), /10 tệp/); const big = new Uint8Array(7 * 1024 * 1024); big.set(PNG); assert.throws(() => r.put(null, 'x', [{ name: 'a.png', bytes: big }, { name: 'b.png', bytes: big }], null), /12 MB/); assert.equal(s.talks().length, before, 'tệp hỏng thì không tạo cuộc trò chuyện trống'); s.close()
 })
