@@ -2,6 +2,14 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.45.1
+- Chữ của app mặc định là SF Pro Display. Muốn đổi thì vào Cài đặt, Chung.
+- Máy chưa có phông này thì app vẫn chạy bằng Segoe UI và đề xuất cài một lần, có nút tải thẳng từ Apple.
+- Trang Từ khóa: khi chưa có AI xếp giúp, cụm không còn mang tên vô nghĩa như "born" hay "năm" mà theo nghề hoặc loại, ví dụ "actor", "ca sĩ".
+* The app now uses SF Pro Display by default. Change it in Settings, General.
+* Computers without this font keep using Segoe UI and get a one-time offer to install it, with a direct download from Apple.
+* Keywords page: without AI sorting, clusters are no longer named after filler words such as "born" but after a job or type, such as "actor" or "elections".
+
 ## 1.45.0
 - Trang Từ khóa làm lại để tìm ngách mới: chủ đề đang nóng gom thành cụm, từ rác tự ẩn, cụm vừa đang lên vừa bền đứng đầu.
 - Mỗi ngày AI chọn 3 ngách đáng xem kèm lý do và từ khóa. Giữ hoặc bỏ qua ngay tại chỗ, cũng có ở Dành cho bạn.

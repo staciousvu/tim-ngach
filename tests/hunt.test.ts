@@ -21,6 +21,14 @@ test('từ khóa: chủ đề nóng gộp bài Wikipedia với từ Google đang
   const c = hotClusters(l, [{ name: 'Thành phố mất tích', vi: 'Nơi bị chôn vùi', items: [1, 1, 9] }], [2]); assert.equal(c.length, 1); assert.equal(c[0]!.terms.length, 1)
   assert.equal(hotClusters(l).length, 2, 'chưa có AI thì mỗi chủ đề một cụm')
 })
+test('từ khóa: cụm đặt tên theo nghề hay loại, không theo năm sinh, quốc tịch hay một tiếng lẻ', () => {
+  const names = (l: [string, string][]) => hotClusters(l.map(([text, about]) => ({ text, about }))).filter(c => c.terms.length > 1).map(c => [c.name, c.terms.length])
+  assert.deepEqual(names([['Jensen Huang', 'Taiwanese-American business executive (born 1963)'], ['Robert Pattinson', 'English actor (born 1986)'], ['Russell Brand', 'English comedian and actor (born 1975)'], ['David Walliams', 'English comedian, writer and actor (born 1971)'], ['Jon Ossoff', 'American politician (born 1987)'], ['Nvidia', 'American multinational technology company']]), [['actor', 3]])
+  assert.deepEqual(names([['2026 United States elections', ''], ['2026 United States Senate elections', ''], ['2026 United States House of Representatives elections', '']]), [['elections', 3]])
+  assert.deepEqual(names([['A', 'deutscher Schauspieler (1982–2026)'], ['B', 'US-amerikanischer Schauspieler'], ['C', 'britischer Schauspieler'], ['D', 'deutscher Illustrator'], ['E', 'deutscher Offizier']]), [['Schauspieler', 3]])
+  assert.deepEqual(names([['Phi Nhung', 'ca sĩ người Việt Nam (1970–2021)'], ['Yim Si-wan', 'nam ca sĩ và diễn viên người Hàn Quốc'], ['Sơn Tùng', 'ca sĩ người Việt Nam (sinh năm 1994)'], ['Ma Ran Đô', 'diễn viên người Việt Nam (sinh 1997)']]), [['ca sĩ', 3]])
+  assert.deepEqual(names([['長野凌大', '日本の俳優'], ['金子大地', '日本の俳優 (1996-)'], ['作間龍斗', '日本のアイドル、俳優、タレント (2002-)'], ['関芳弘', '日本の政治家']]), [['俳優', 3]])
+})
 test('từ khóa: tín hiệu lên xuống so cùng kỳ, vừa lên vừa bền thì đứng đầu', () => {
   const up = signal('A', 'en', months(i => i > 90 ? 2000 : 1000)), flat = signal('B', 'en', months(() => 1000)), once = signal('C', 'en', months(i => i >= 40 && i < 46 ? 90_000 : 400)), young = signal('D', 'en', months(() => 500, 6))
   assert.equal(up.dir, 'len'); assert.equal(Math.round(up.change * 100), 100); assert.equal(flat.dir, 'ngang'); assert.equal(flat.kind, 'ben'); assert.equal(once.kind, 'bung'); assert.equal(young.dir, 'chua')

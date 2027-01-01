@@ -212,7 +212,7 @@ const helper = (job: string): By => { const c = chosen(); if (!c) throw new AppE
 const niche = (id: number): Niche => { const n = ctx.store.niche(id); if (!n) throw new AppError('notfound', tr('Ngách này đã bị xóa.')); return n }
 const detail = (id: number) => { ctx.store.purge(Date.now()); return { niche: niche(id), items: ctx.store.items(id), ideas: ideasOf(id) } }
 const EDITABLE = ['name', 'status', 'tags', 'notes', 'ideas', 'ratings', 'preset', 'weights', 'targetViews', 'rpmLow', 'rpmHigh', 'query', 'autoScan'] as const
-const LINKS = ['www.youtube.com', 'console.cloud.google.com', 'developers.google.com', 'support.google.com', 'policies.google.com', 'myaccount.google.com', 'platform.claude.com', 'platform.openai.com', 'aistudio.google.com', 'trends.google.com', 'www.google.com', 'github.com', ...LANGS.map(l => `${l}.wikipedia.org`)]
+const LINKS = ['www.youtube.com', 'console.cloud.google.com', 'developers.google.com', 'support.google.com', 'policies.google.com', 'myaccount.google.com', 'platform.claude.com', 'platform.openai.com', 'aistudio.google.com', 'trends.google.com', 'www.google.com', 'github.com', 'developer.apple.com', 'devimages-cdn.apple.com', 'www.7-zip.org', ...LANGS.map(l => `${l}.wikipedia.org`)]
 
 // Bản mới lấy từ trang phát hành trên GitHub (địa chỉ nằm trong package.json, mục publish). Bản chạy thử không tự cập nhật, trừ khi bài thử bật lên.
 function shelf(): Shelf | null {
@@ -859,6 +859,8 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   clearKey: (k: KeyName, at: unknown = 0) => { if (k === 'youtube') { storeKeys(k, []); open() } else if (k === 'cloud') storeKeys(k, []); else if (AIS.includes(k)) storeKeys(k, keysOf(k).filter((_, i) => i !== at)); return boot() },
   agree: () => { prefs.setSetting('dongy', JSON.stringify({ v: TERMS, at: Date.now() })); void runQueue(); setTimeout(daily, 15_000); return boot() },
   leave: () => { quitting = true; app.quit() },
+  /** Tắt hẳn rồi mở lại, để Windows đưa phông vừa cài cho app. Bỏ tham số chạy ẩn, không thì app mở lại mà không thấy cửa sổ. */
+  reopen: () => { app.relaunch({ args: process.argv.slice(1).filter(a => !HIDDEN.includes(a)) }); quitting = true; app.quit() },
   fault: (m: string) => faults.note('window', String(m), Date.now()),
   report: (said: string, s: Pick<Scene, 'page' | 'size' | 'zoom'>) => {
     const { ai, models } = personal(); return report(String(said ?? '').slice(0, 5000), { version: app.getVersion(), windows: process.getSystemVersion(), page: String(s?.page), size: String(s?.size), zoom: Number(s?.zoom) || 100, sample: ctx.sample, ai: AI_NAME[ai], model: modelOf(ai, models[ai]).name, hasKey: keysOf(ai).length > 0, faults: faults.list() })

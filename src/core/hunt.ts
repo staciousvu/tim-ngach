@@ -26,11 +26,24 @@ const COMMON = new Set('news video videos vlog live full new best top funny vira
 export function junk(text: string, names: ReadonlySet<string> = new Set()): boolean {
   const t = fold(text).replace(/^#/, ''), words = t.split(' '); return t.length < 2 || /^[\d\s.,/-]+$/.test(t) || names.has(t) || words.every(w => COMMON.has(w) || /^\d+$/.test(w))
 }
-const tokens = (s: string) => [...new Set([...seg.segment(s)].filter(x => x.isWordLike).map(x => x.segment).filter(w => w.length > 2 && !/^\d+$/.test(w) && !LINK.has(w.toLowerCase())))]
+/** Chữ có trong lời giải thích của rất nhiều bài nhưng không nói lên ngách nào, đã gộp dấu. */
+const BLAND = new Set('born died united states state kingdom series serie season episode former current upcoming first second third national international general name names list liste lista set part teil partie parte based known since between during several people person year years century siecle jahr jahre annee ano anos geboren nee nacido nacida nascido nascida ehemaliger ehemalige ancien ancienne wikimedia 日本 時代 中国 韓国 한국 대한민국 미국'.split(' '))
+/** Tên nước và quốc tịch ở các thứ tiếng app hỗ trợ: chủ đề chỉ chung quốc tịch thì không thành ngách. */
+const NATION = /^(ameri[ck]|estadounid|norteameric|brit(i|ann)|engl(and|ish|isch)|angla?is|ingles|scott?ish|irish|irland|welsh|deutsch|german[yi]?|aleman|allemand|franzos|francais|frances|france$|french|espan|spani|spain|ital[iy]|brasil|brazil|portug|mexi[ckq]|argentin|colombi|kolumb|japan|japon|[ck]orea|coree|chin(a|ese|ois|esisch)|taiwan|india(n|ns)?$|indien|indisch|austri|autrich|osterreich|ungar|hungar|hongr|russi|russe$|ukrain|turk(ey|ish|isch)|turc|turquie|polish|poland|polnisch|polonais|canad|kanad|austral|nigeri|belg)/
+/** Tiếng Việt viết rời từng tiếng, một tiếng lẻ thường không có nghĩa nên lấy từng cặp: "ca sĩ", "cầu thủ". */
+const VIET = /[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i, SPLIT = new Set('nguoi nam sinh mat thu lan cac nhung'.split(' ')), PAIRS = new Set(['viet nam', 'han quoc', 'trung quoc', 'nhat ban', 'thai lan', 'hoa ky', 'quoc gia', 'tri gia', 'nguyen van', 'nguyen thi', 'tran van', 'le van'])
+const wordy = (s: string) => [...seg.segment(s)].filter(x => x.isWordLike).map(x => x.segment), dull = (w: string) => /^\d+$/.test(w) || LINK.has(w.toLowerCase())
+const tokens = (s: string) => [...new Set(wordy(s).filter(w => w.length > 2 && !dull(w) && !BLAND.has(fold(w))))]
+/** Chữ để gom các chủ đề nóng. Phần trong ngoặc là năm sinh, năm mất hoặc loại bài nên bỏ. Chữ Hán, chữ Hàn thì hai chữ đã là một từ. */
+function labels(s: string): string[] {
+  const bare = s.replace(/[(（][^)）]*[)）]?/g, ' ')
+  if (VIET.test(bare)) return [...new Set(bare.split(/[,;:.–-]/).flatMap(part => { const w = wordy(part); return w.slice(1).flatMap((b, i) => { const a = w[i]!, pair = `${a} ${b}`; return [a, b].some(x => dull(x) || SPLIT.has(fold(x))) || PAIRS.has(fold(pair)) ? [] : [pair] }) }))]
+  return [...new Set(wordy(bare).filter(w => (w.length > 2 || /^[\p{Script=Han}\p{Script=Hangul}]{2}$/u.test(w)) && !dull(w) && !BLAND.has(fold(w)) && !BLAND.has(w) && !NATION.test(fold(w))))]
+}
 /** Gom các từ có chung một chữ. Chữ nào gom được nhiều từ nhất thì gom trước. least: ít nhất bao nhiêu từ mới thành cụm. Trả về các cụm và những từ còn lẻ. */
 export function bunch(terms: Term[], least = 2, full = false): { clusters: Cluster[]; rest: Term[] } {
   const by = new Map<string, { name: string; at: Set<number> }>()
-  terms.forEach((t, i) => { for (const w of tokens(full ? `${t.text} ${t.about ?? ''}` : t.text)) { const k = fold(w); if (COMMON.has(k)) continue; const g = by.get(k) ?? { name: w, at: new Set<number>() }; g.at.add(i); by.set(k, g) } })
+  terms.forEach((t, i) => { for (const w of full ? labels(`${t.text}, ${t.about ?? ''}`) : tokens(t.text)) { const k = fold(w); if (COMMON.has(k)) continue; const g = by.get(k) ?? { name: w, at: new Set<number>() }; g.at.add(i); by.set(k, g) } })
   const left = new Set(terms.keys()), clusters: Cluster[] = [], live = [...by.entries()].filter(([, g]) => g.at.size >= least)
   for (;;) {
     let top: [string, number[]] | null = null; for (const [k, g] of live) { const mine = [...g.at].filter(i => left.has(i)); if (mine.length >= least && (!top || mine.length > top[1].length)) top = [k, mine] }

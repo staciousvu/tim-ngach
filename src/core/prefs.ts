@@ -66,7 +66,7 @@ export function cleanPrefs(x: any): Prefs {
     // Trang mở đầu và Cài đặt luôn có trong menu, để không bao giờ mất đường quay lại.
     start, hidden: some(x?.hidden, PAGES, []).filter(p => p !== start && p !== 'caidat'),
     tell: { goal: yes(x?.tell?.goal, d.tell.goal), follow: yes(x?.tell?.follow, d.tell.follow), niche: yes(x?.tell?.niche, d.tell.niche), topic: yes(x?.tell?.topic, d.tell.topic), queue: yes(x?.tell?.queue, d.tell.queue), quiet: yes(x?.tell?.quiet, d.tell.quiet), from, to: to === from ? (from + 1) % 24 : to },
-    update: yes(x?.update, d.update), script: one(x?.script, ['doan', 'phut', 'song'] as const, d.script), ai: one(x?.ai, AIS, d.ai), models: cleanModels(x?.models), motion: yes(x?.motion, d.motion), cat: yes(x?.cat, d.cat), font: text(x?.font, 100).replace(/["\\;{}\p{Cc}]/gu, '').trim(), fontSize: one(x?.fontSize, FONT_SIZES, d.fontSize), tone: one(x?.tone, Object.keys(TONES) as Tone[], d.tone), into: one(x?.into, ['', ...TONGUES] as string[], d.into),
+    update: yes(x?.update, d.update), script: one(x?.script, ['doan', 'phut', 'song'] as const, d.script), ai: one(x?.ai, AIS, d.ai), models: cleanModels(x?.models), motion: yes(x?.motion, d.motion), cat: yes(x?.cat, d.cat), font: fontOf(text(x?.font, 100)), fontSize: one(x?.fontSize, FONT_SIZES, d.fontSize), tone: one(x?.tone, Object.keys(TONES) as Tone[], d.tone), into: one(x?.into, ['', ...TONGUES] as string[], d.into),
     me: { name: text(x?.me?.name, 60), about: text(x?.me?.about, 2000), how: text(x?.me?.how, 1000), read: yes(x?.me?.read, d.me.read) },
     asks: (Array.isArray(x?.asks) ? x.asks : []).map((a: any): Saying => ({ name: text(a?.name, 60).trim(), text: text(a?.text, 4000).trim() })).filter((a: Saying) => a.name && a.text).slice(0, MAX_SAYINGS), voice: cleanReading(x?.voice),
     clock: { on: yes(x?.clock?.on, d.clock.on), zone: one(x?.clock?.zone, ['', ...ZONES.map(z => z.id)], d.clock.zone), h12: yes(x?.clock?.h12, d.clock.h12) }, scene: { kind: one(x?.scene?.kind, Object.keys(SCENES) as SceneKind[], d.scene.kind), level: one(x?.scene?.level, Object.keys(LEVELS) as Level[], d.scene.level) }, banter: yes(x?.banter, d.banter),
@@ -95,6 +95,11 @@ export function newsText(u: Unseen, t: Pick<Tell, 'follow' | 'niche'> = { follow
 export const hasNews = (old: Unseen, now: Unseen, t: Tell) => (t.follow && now.follow > old.follow) || (t.niche && total(now) > total(old))
 
 export interface Box { x: number; y: number; width: number; height: number }
+/** Phông mặc định của app. Không kèm trong bộ cài vì Apple không cho phát lại, máy nào không có thì app dùng Segoe UI của Windows. */
+export const BASE_FONT = 'SF Pro Display'
+/** Có nên đề xuất cài phông mặc định không. Máy Mac có sẵn phông này của hệ thống nên không hỏi; đã nhắc rồi hoặc đã tự chọn phông khác thì thôi. */
+export const offerFont = (x: { font: string; has: boolean; mac: boolean; told: boolean }) => !x.font && !x.has && !x.mac && !x.told
+const fontOf = (x: string) => { const f = x.replace(/["\\;{}\p{Cc}]/gu, '').trim(); return f === BASE_FONT ? '' : f }
 /** Cỡ chữ tính theo px của chữ thường. 14 là mặc định; cỡ khác thì phóng cả cửa sổ theo cùng tỉ lệ, để nút và khoảng cách vừa với chữ. */
 export const FONT_SIZES: number[] = [12, 13, 14, 15, 16, 17, 18]
 export const zoomOf = (size: number) => size / 14

@@ -15,7 +15,7 @@
 
 ## Nguyên tắc
 
-- Theo phong cách Windows 11: nền khung chuyển màu nhẹ, vùng nội dung nổi lên, xanh dương cho hành động, chữ Segoe UI Variable có sẵn trong Windows.
+- Theo phong cách Windows 11: nền khung chuyển màu nhẹ, vùng nội dung nổi lên, xanh dương cho hành động, chữ SF Pro Display (`BASE_FONT` trong `prefs.ts`), máy Mac thì `-apple-system`, máy Windows không có thì Segoe UI Variable và `FontOffer` trong `Fonts.tsx` nhắc cài một lần. Không kèm phông vào bộ cài vì Apple không cho phát lại.
 - Không dùng thư viện giao diện. Toàn bộ kiểu dáng ở [`src/ui/style.css`](../../src/ui/style.css).
 - Ưu tiên thứ trình duyệt có sẵn: `select`, `dialog`, `details`, `popover`. App chạy trên Chromium đi kèm nên dùng được tính năng CSS mới.
 - Luôn thử cả nền sáng lẫn nền tối, cả tiếng Việt lẫn tiếng Anh, và cửa sổ nhỏ nhất 900 × 600.
@@ -40,7 +40,7 @@ Màu là biến CSS trong hai khối `:root`: khối đầu cho nền sáng, kh�
 
 Không viết mã màu thẳng trong phần khác của file. Thêm màu thì thêm vào cả hai khối.
 
-**Phông chữ** người dùng chọn nằm ở biến `--font`, `index.tsx` đặt trên thẻ `html`; để mặc định thì không có biến này và chữ là Segoe UI Variable. Viết `font:` cho chữ của app thì luôn bắt đầu bằng `var(--font,"Segoe UI Variable Text")`, có bài thử canh. Phông biểu tượng và phông mã nguồn không đổi theo.
+**Phông chữ** người dùng chọn nằm ở biến `--font`, `index.tsx` đặt trên thẻ `html`; để mặc định thì không có biến này và chữ là SF Pro Display, rồi tới Segoe UI Variable. Viết `font:` cho chữ của app thì luôn bắt đầu bằng `var(--font,"Segoe UI Variable Text")`, có bài thử canh. Phông biểu tượng và phông mã nguồn không đổi theo.
 
 **Cỡ chữ** không đổi số px trong `style.css`. App phóng cả cửa sổ theo tỉ lệ `cỡ chọn / 14` (`fitText` trong `main.ts`), nên nút, khoảng cách và thanh tiêu đề đi theo, bố cục giữ nguyên. Mức cửa sổ nhỏ nhất cũng nhân theo, vì vậy trang luôn còn ít nhất 900 × 600 để bày, trừ khi màn hình nhỏ hơn.
 

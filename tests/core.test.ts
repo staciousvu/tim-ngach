@@ -1,4 +1,4 @@
-import { cleanPrefs, DEFAULTS, FONT_SIZES, freshText, hasNews, isQuiet, least, monthsAgo, newsText, PAGES, place } from '../src/core/prefs.ts'
+import { cleanPrefs, DEFAULTS, FONT_SIZES, freshText, hasNews, isQuiet, least, monthsAgo, newsText, offerFont, PAGES, place } from '../src/core/prefs.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
@@ -977,12 +977,21 @@ const SHARED = '? acts aibox aibox-body alone asbtn ask askbar ava back bad bar 
 test('phông và cỡ chữ: có mặc định, giá trị lạ thì về mặc định, tên phông không chèn được gì vào kiểu dáng', () => {
   const d = cleanPrefs({}); assert.deepEqual([d.font, d.fontSize], ['', 14]); assert.ok(FONT_SIZES.includes(14)); assert.ok(FONT_SIZES.every((n, i) => !i || n > FONT_SIZES[i - 1]!))
   for (const bad of [99, '16', null, 14.5]) assert.equal(cleanPrefs({ fontSize: bad }).fontSize, 14); for (const n of FONT_SIZES) assert.equal(cleanPrefs({ fontSize: n }).fontSize, n)
-  assert.equal(cleanPrefs({ font: '  Be Vietnam Pro ' }).font, 'Be Vietnam Pro'); assert.equal(cleanPrefs({ font: 5 }).font, ''); assert.doesNotMatch(cleanPrefs({ font: 'a"; } body { x\\y\n' }).font, /["\\;{}\n]/); assert.ok(cleanPrefs({ font: 'x'.repeat(500) }).font.length <= 100)
+  assert.equal(cleanPrefs({ font: '  Be Vietnam Pro ' }).font, 'Be Vietnam Pro'); assert.equal(cleanPrefs({ font: 5 }).font, ''); assert.equal(cleanPrefs({ font: 'SF Pro Display' }).font, '', 'chọn đúng phông mặc định thì cũng là để mặc định'); assert.equal(cleanPrefs({ font: 'Segoe UI' }).font, 'Segoe UI'); assert.doesNotMatch(cleanPrefs({ font: 'a"; } body { x\\y\n' }).font, /["\\;{}\n]/); assert.ok(cleanPrefs({ font: 'x'.repeat(500) }).font.length <= 100)
+})
+test('đề xuất cài phông: chỉ khi máy Windows chưa có phông mặc định, chưa nhắc lần nào và đang để phông mặc định', () => {
+  const need = { font: '', has: false, mac: false, told: false }; assert.equal(offerFont(need), true)
+  for (const x of [{ has: true }, { mac: true }, { told: true }, { font: 'Verdana' }]) assert.equal(offerFont({ ...need, ...x }), false, JSON.stringify(x))
+})
+test('link viết thẳng trong giao diện đều mở được: tên miền phải nằm trong LINKS', () => {
+  const list = /const LINKS = \[([^\]]+)/.exec(readFileSync('src/main/main.ts', 'utf8'))![1]!, bad: string[] = []
+  for (const f of readdirSync('src/ui').filter(f => f.endsWith('.tsx'))) for (const [, host] of readFileSync('src/ui/' + f, 'utf8').matchAll(/(?:href="|web\(['`])https:\/\/([^/"'`$]+)/g)) if (!list.includes(`'${host}'`) && !host!.endsWith('wikipedia.org')) bad.push(f + ': ' + host)
+  assert.deepEqual(bad, [])
 })
 test('cỡ chữ lớn thì cửa sổ nhỏ nhất rộng ra theo, nhưng không quá màn hình', () => {
   const big = { x: 0, y: 0, width: 1920, height: 1040 }, lap = { x: 0, y: 0, width: 1366, height: 728 }
   assert.deepEqual(least(14, big), { width: 900, height: 600 }); assert.deepEqual(least(12, big), { width: 900, height: 600 }, 'chữ nhỏ không thu cửa sổ nhỏ hơn mức cũ'); assert.deepEqual(least(18, big), { width: 1157, height: 771 }); assert.deepEqual(least(18, lap), { width: 1157, height: 728 })
-  const all = css.replace(/\/\*[^]*?\*\//g, '').match(/font:[^;}]*"Segoe UI[^;}]*/g)!; assert.ok(all.length >= 4); for (const f of all) assert.match(f, /var\(--font,/, 'chữ của app phải theo phông người dùng chọn: ' + f)
+  const all = css.replace(/\/\*[^]*?\*\//g, '').match(/font:[^;}]*"Segoe UI[^;}]*/g)!; assert.ok(all.length >= 4); for (const f of all) assert.match(f, /var\(--font,"SF Pro Display",-apple-system,"Segoe UI Variable/, 'chữ của app phải theo phông người dùng chọn, rồi tới SF Pro Display, máy không có thì Segoe UI: ' + f)
 })
 test('kiểu dáng: tên lớp mới không trùng với tên trang khác đang dùng, để sửa trang này không làm lệch trang kia', () => {
   const where = new Map<string, Set<string>>(); for (const f of readdirSync('src/ui').filter(f => f.endsWith('.tsx'))) for (const m of readFileSync(`src/ui/${f}`, 'utf8').matchAll(/className=(?:"([^"]*)"|\{([^{}]*)\})/g)) for (const w of (m[1] ?? [...m[2]!.matchAll(/(?<![=!]= )'([^']*)'/g)].map(x => x[1]).join(' ')).split(/\s+/).filter(Boolean)) where.set(w, (where.get(w) ?? new Set()).add(f))

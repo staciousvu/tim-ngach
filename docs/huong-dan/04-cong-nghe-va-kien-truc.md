@@ -87,6 +87,7 @@ Tất cả nằm trong đối tượng `handlers` ở [`src/main/main.ts`](../..
 |---|---|---|
 | Chung | `boot` | Trạng thái ban đầu: có key nào, bản mẫu hay thật, lựa chọn cá nhân, số bản |
 | | `openLink` | Mở link ở trình duyệt. Chỉ `https` và chỉ các trang trong danh sách `LINKS` |
+| | `reopen` | Tắt hẳn app rồi mở lại, để nhận phông vừa cài |
 | Quét | `scan`, `more` | Quét, lấy trang tiếp. Tham số `'cu'` mở kết quả cũ, `'moi'` lấy số mới |
 | | `recents`, `dropRecent` | Các lần tìm gần đây, bỏ một lần |
 | | `known`, `titles` | Gợi ý khi gõ: các cụm có sẵn trong máy, tên bài Wikipedia (nhớ 300 câu hỏi gần nhất tới khi đóng app) |

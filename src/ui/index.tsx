@@ -42,6 +42,7 @@ import { Stock } from './Stock.tsx'
 import { TalkPage } from './Talk.tsx'
 import { ThumbTest } from './ThumbTest.tsx'
 import { UpdateButton, UpdateDialog } from './Update.tsx'
+import { FontOffer, shouldOffer } from './Fonts.tsx'
 import { Welcome } from './Welcome.tsx'
 import { WritePage } from './Write.tsx'
 import { locale, setLang, tr, trs } from '../core/lang.ts'
@@ -99,6 +100,7 @@ function App() {
   const undo = (b: Back) => { hush(); void run(async () => { await call('undo', b.id); await b.after?.(); reload(true); say(b.done) }) }
   const menu = useRef<HTMLElement>(null); useMotion(boot?.prefs.motion ?? true); useSlide(menu, '[aria-current]', boot && page + boot.prefs.lang); useEffect(() => { if (boot) document.documentElement.lang = boot.prefs.lang }, [boot?.prefs.lang])
   const font = boot?.prefs.font; useLayoutEffect(() => { const { style } = document.documentElement; if (font) style.setProperty('--font', `"${font}"`); else style.removeProperty('--font') }, [font])
+  const ready = !!boot?.agreed && boot.askedBackground, [offer, setOffer] = useState(false); useEffect(() => { if (ready && shouldOffer(font ?? '')) setOffer(true) }, [ready]) // qua màn hình chào rồi mới nhắc cài phông
   if (!boot) return null
   setLang(boot.prefs.lang) // trước khi vẽ bất cứ chữ nào, và mỗi lần đổi trong Cài đặt
   const fresh = !boot.agreed || !boot.askedBackground // chưa qua màn hình chào
@@ -128,6 +130,7 @@ function App() {
     <footer className="status"><span>{writing ? tr('Bấm một bước bên trái để xem lại hoặc sửa.') : near.length ? tr('Bấm Quay lại để về đúng chỗ vừa xem.') : result && page === 'tim' ? tr`Đã quét ${result.data.rows.length.toLocaleString(locale())} video.` : tr(HINT[page])}</span><p className="rights"><span>Copyright</span> {rights(Date.now())}<Verified /><small>v{boot.version}</small></p><button onClick={() => setTelling(true)}><Icon n="loi" />{tr('Báo lỗi')}</button></footer>
     <BasketHome full={page === 'tukhoa' && !over} />{boot.prefs.cat && <Helper news={news} wear={scene} topic={writing ? 'Viết kịch bản' : near.length ? 'Video tương tự' : helpTitle(page, part)} name={over || pageText(page, page === 'caidat' ? part : undefined)} />}
     {telling && <ReportDialog page={over || trs(PAGE_NAME[page])} onClose={() => setTelling(false)} />}
+    {offer && <FontOffer onClose={() => setOffer(false)} />}
     {jump && <Jump onClose={() => setJump(false)} />}
     {talk && <Comments video={talk} onClose={() => setTalk(null)} />}
     {script && <ScriptPanel key={script.id} video={script} onClose={() => setScript(null)} onOpen={() => ctx.web(`https://www.youtube.com/watch?v=${script.id}`)} onKey={k => { flushSync(() => setScript(null)); ctx.go('caidat', 'key', k) }} onWrite={id => { flushSync(() => setScript(null)); ctx.write(id) }} />}

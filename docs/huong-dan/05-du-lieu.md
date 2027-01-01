@@ -32,7 +32,7 @@ Ngoài thư mục đó:
 - Bản sao lưu: thư mục người dùng chọn.
 - Bản cập nhật đang tải: `%LOCALAPPDATA%\tim-ngach-youtube-updater`.
 
-Trong cửa sổ, giao diện nhớ vài thứ nhỏ bằng `localStorage`: `slim` (menu thu gọn), `grid` (dạng lưới), `wiki` (ngôn ngữ Wikipedia), `chude` (8 chủ đề xem gần đây), `sosanh` (các chủ đề trong thẻ So sánh), `bieudo` (khoảng thời gian và công tắc của biểu đồ), `ai:<việc>` (lần trước AI viết bao nhiêu chữ, mất bao lâu, để ước tính). `sessionStorage.told` giữ một câu báo qua lần tải lại trang sau khi khôi phục.
+Trong cửa sổ, giao diện nhớ vài thứ nhỏ bằng `localStorage`: `slim` (menu thu gọn), `phong` (đã nhắc cài phông), `grid` (dạng lưới), `wiki` (ngôn ngữ Wikipedia), `chude` (8 chủ đề xem gần đây), `sosanh` (các chủ đề trong thẻ So sánh), `bieudo` (khoảng thời gian và công tắc của biểu đồ), `ai:<việc>` (lần trước AI viết bao nhiêu chữ, mất bao lâu, để ước tính). `sessionStorage.told` giữ một câu báo qua lần tải lại trang sau khi khôi phục.
 
 ## Các bảng trong cơ sở dữ liệu
 
@@ -149,7 +149,7 @@ Kiểu `Prefs` trong [`src/core/prefs.ts`](../../src/core/prefs.ts). Đọc luô
 | `aim` | chưa đặt, hiện chuỗi | Mục tiêu tuần: `what` là đếm gì (`bai`, `ytuong`, `dang`), `n` là mấy cái (0 là chưa đặt), `chain` là hiện chuỗi ngày |
 | `clock` | bật, giờ của máy, 24 giờ | Đồng hồ trên thanh tiêu đề: `on`, `zone` (rỗng là giờ của máy), `h12` |
 | `scene` | tắt, vừa | Nền động: `kind` là cảnh, `level` là dày hay thưa |
-| `font` | rỗng | Phông chữ của app. Rỗng là Segoe UI có sẵn trong Windows. Dấu nháy, ngoặc nhọn và chấm phẩy bị bỏ đi vì tên phông được ghép vào kiểu dáng |
+| `font` | rỗng | Phông chữ của app. Rỗng là SF Pro Display, máy không có thì là Segoe UI của Windows. Chọn đúng SF Pro Display cũng lưu thành rỗng. Dấu nháy, ngoặc nhọn và chấm phẩy bị bỏ đi vì tên phông được ghép vào kiểu dáng |
 | `fontSize` | 14 | Cỡ chữ thường, 12 tới 18 |
 | `me` | trống, được đọc | Phần Về bạn: `name`, `about`, `how`, `read` là cho AI đọc ngách, ý tưởng, bài viết. Bản 1.33.0 tới 1.35.0 có thêm `size`, nay bỏ qua |
 
@@ -194,7 +194,7 @@ JSON, kiểu `Gift` trong [`src/core/gift.ts`](../../src/core/gift.ts). Tên fil
 
 ```
 {
-  app: "creator-manager-ngach", format: 1, version: "1.45.0", at: <mili giây>, by: <tên người gửi hoặc rỗng>,
+  app: "creator-manager-ngach", format: 1, version: "1.45.1", at: <mili giây>, by: <tên người gửi hoặc rỗng>,
   niche: { name, tags, query, notes, ideas, ratings, preset, weights },
   items: [["video", <mã>], ["channel", <mã>]],
   ideas: [{ title, notes, refs: [mã video] }]

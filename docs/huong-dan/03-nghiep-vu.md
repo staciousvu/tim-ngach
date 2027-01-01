@@ -226,6 +226,7 @@ Mã: [`src/core/hunt.ts`](../../src/core/hunt.ts), việc nhờ AI ở [`src/cor
 - **Đang lên hay xuống:** trung bình 3 tháng gần nhất so với 3 tháng cùng kỳ năm trước. Hơn 15% là lên, kém 15% là xuống.
 - **Bền hay bùng** dùng chung cách đọc với trang Độ bền chủ đề (`read` trong `lasting.ts`).
 - **Thứ tự cụm:** vừa đang lên vừa bền đứng đầu. Thứ hạng chỉ để xếp, không hiện thành điểm.
+- **Chưa có AI xếp giúp** thì chủ đề nóng gom theo chữ chung trong lời giải thích của Wikipedia, ít nhất 3 chủ đề mới thành cụm. Bỏ phần trong ngoặc (năm sinh, năm mất), quốc tịch và chữ quá chung như "born", "series". Tiếng Việt gom theo cặp tiếng, ví dụ "ca sĩ".
 - **Từ của lần quét YouTube** chỉ gom theo chữ chung, làm ngay trong máy. Không gửi cho AI.
 - **Nhắc từ bỏ quên:** lưu từ 7 ngày trở lên, chưa quét, chưa chờ, chưa vào ngách hay ý tưởng nào. Mỗi ngày một từ.
 

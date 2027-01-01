@@ -124,7 +124,7 @@ Bên trái là danh sách nhóm, bên phải là nội dung. Mọi lựa chọn 
 | Khởi động cùng Windows và chạy nền | Bật thì đóng cửa sổ là app thu về khay hệ thống. Muốn tắt hẳn: bấm chuột phải biểu tượng ở khay, chọn Thoát |
 | Màu nền | Theo Windows, Sáng, Tối |
 | Ngôn ngữ (Language) | Tiếng Việt hoặc English. Cả app đổi ngay, riêng ô chọn ngày đổi ở lần mở app sau |
-| Phông chữ | Chữ của cả app. Ban đầu là Segoe UI. Ô chọn có các phông quen dùng; bấm **Phông khác** để tìm trong mọi phông của máy, bấm phông nào là đổi ngay. Chỉ hiện phông có đủ dấu tiếng Việt |
+| Phông chữ | Chữ của cả app. Ban đầu là SF Pro Display, máy chưa có thì app dùng Segoe UI của Windows và đề xuất cài một lần: bấm **Tải phông** để tải thẳng file từ Apple, giải nén bằng 7-Zip, cài các file SF-Pro-Display rồi bấm **Mở lại app**. Bỏ qua thì vẫn cài sau được bằng nút **Cài SF Pro Display** ngay dưới dòng này. Ô chọn có các phông quen dùng; bấm **Phông khác** để tìm trong mọi phông của máy, bấm phông nào là đổi ngay. Chỉ hiện phông có đủ dấu tiếng Việt |
 | Cỡ chữ | Từ 12 tới 18, ban đầu là 14. Nút và khoảng cách to nhỏ theo chữ. Chọn cỡ lớn khi cửa sổ đang nhỏ thì cửa sổ tự rộng ra. Đã đổi phông hay cỡ thì có nút **Về phông và cỡ chữ mặc định** |
 | Hiệu ứng chuyển động | Tắt thì mọi thứ hiện ra ngay. Khi Windows tắt hiệu ứng thì app cũng tắt theo |
 | Mèo hỗ trợ ở góc màn hình | Tắt thì mèo biến mất khỏi mọi trang. Xem [Mèo hỗ trợ](02-su-dung.md#mèo-hỗ-trợ) |
