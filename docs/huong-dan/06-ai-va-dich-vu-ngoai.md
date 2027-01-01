@@ -84,6 +84,24 @@ Hàm `Asker` nhận thêm các tệp đã mã hóa base64. Tệp chữ thì app 
 - App đặt 12 MB cho cả câu hỏi: base64 làm dữ liệu phình thêm một phần ba, 12 MB thành 16 MB, vẫn dưới mức của Gemini.
 - Hãng từ chối tệp thì báo lỗi loại `tep`. Lỗi này không làm key phải nghỉ, chỉ khóa model đó với đúng các tệp đang đính kèm.
 
+### Tạo ảnh
+
+Mã: `drawChatgpt` trong `openai.ts`, `drawGemini` trong `gemini.ts`, tên và giá ở `BRUSH` trong `draw.ts`. Đọc từ trang của hai hãng ngày 1/1/2027.
+
+| | ChatGPT | Gemini |
+|---|---|---|
+| Model | `gpt-image-2.5-flare` | `gemini-nano-banana-3` |
+| Đường gọi | `images/generations`, có ảnh gốc thì `images/edits` | `interactions`, `response_format` kiểu `image` |
+| App xin | Mức vừa, JPEG, `1536x864`, `1024x1024` hoặc `1024x1536` | Cỡ 1K, JPEG, 16:9, 1:1 hoặc 2:3 |
+| Giá ước tính một ảnh | 0,0132 USD, vẽ xong thì tính lại theo số token | 0,0336 USD |
+| Mức miễn phí | Không | Không |
+
+- Model vẽ nghỉ riêng với model trả lời: key Gemini chưa bật thanh toán thì chỉ phần tạo ảnh bị khóa, chat vẫn dùng được.
+- OpenAI có thể đòi xác minh tài khoản trước khi cho tạo ảnh. Lỗi này thành loại `model`, không khóa phần chat.
+- Gemini gửi kèm vài bản nháp trong phần suy nghĩ (`thought`); app chỉ lấy ảnh ở `model_output`.
+- Hai hãng không ghi rõ dạng lỗi khi từ chối nội dung hay khi key miễn phí gọi model vẽ. App nhận ra các dạng đã biết, dạng lạ thì báo lỗi chung.
+- Không hiện ảnh dần: hãng trả ảnh một lần khi vẽ xong, nên thời gian còn lại được ước theo lần vẽ trước.
+
 ### Key dự phòng
 
 `Spares` trong `spare.ts` giữ thứ tự key và nhớ key nào đang nghỉ. Mọi lần hỏi AI đều đi qua `spares.use` hoặc `spares.asker` ở `main.ts`.
@@ -142,6 +160,7 @@ Tên, mã và giá nằm **một chỗ duy nhất**: `MODELS` trong [`src/core/m
 | Ý chính | Kịch bản của video, kèm mốc phút (tối đa 200.000 ký tự) | như trên |
 | Hỏi AI về kịch bản | Kịch bản như trên, câu hỏi (tối đa 1.000 ký tự) và bốn câu hỏi đáp gần nhất của video đó | như trên |
 | Chat với AI | Câu hỏi, các câu trước, phần Về bạn, mục hướng dẫn hợp với câu hỏi, số bản app, tên model, số ngách và ý tưởng đã lưu, đã có key YouTube hay chưa. Nếu được phép đọc và câu hỏi chạm tới việc làm kênh: tên ngách, ý tưởng; ghi chú, điểm tự chấm, bài viết của thứ được nhắc tới. Không được phép đọc thì chỉ gửi mục người dùng nhắc bằng `@`. Ảnh và tệp người dùng đính kèm | Từ khóa và lần quét của ngách, video mẫu, kênh, số liệu, tài liệu dán vào để viết bài |
+| Tạo ảnh | Lời tả và ảnh gốc, nếu có | Các câu trước, phần Về bạn, ngách, ý tưởng, số liệu |
 | Dịch từ khóa | Từ khóa hoặc tên thể loại, tên ngôn ngữ và nước | như trên |
 | Góp ý ngách | Tên ngách, trạng thái, nhãn, ghi chú, ý tưởng, điểm tự chấm. Người dùng xem trước rồi mới gửi | Lần quét, kênh, video, số liệu |
 | Dịch kịch bản | Các câu gốc trong kịch bản, tên tiếng cần dịch sang | Tên video, tên kênh, bản dịch các tiếng khác |
@@ -219,7 +238,7 @@ Mã: [`src/core/cloud.ts`](../../src/core/cloud.ts). Dùng giọng **Chirp 3 HD*
 
 Vài tháng một lần, hoặc khi có người báo hỏng:
 
-- [ ] Ba model còn dùng được không, giá có đổi không.
+- [ ] Ba model còn dùng được không, giá có đổi không. Hai model vẽ ảnh trong `BRUSH` cũng vậy.
 - [ ] Google có đổi `Api-Revision` hay cách gửi link YouTube không.
 - [ ] Mức miễn phí của Gemini còn đúng như câu chữ trong Cài đặt không.
 - [ ] Ba AI có đổi loại tệp hay cỡ tệp nhận được không (`takes`, `MAX_BYTES` trong `attach.ts`).

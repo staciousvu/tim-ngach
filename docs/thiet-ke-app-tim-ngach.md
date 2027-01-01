@@ -571,3 +571,16 @@ Mức miễn phí của Gemini cho mỗi model chỉ chừng 10 lượt mỗi ng
 - Tự đổi nguồn là ngoại lệ chỉ của giọng đọc. Có dòng nói rõ đang đọc bằng gì, và công tắc để tắt.
 - Google Cloud tính tiền khi quá mức miễn phí nên app dừng sớm ở 950.000 chữ. Key này không có key dự phòng.
 - Gửi lời đọc tới một nơi mới nên điều khoản được hỏi lại một lần.
+
+## Bổ sung 1.40.0: tạo ảnh trong trang Chat
+
+Người dùng nhắn nhờ vẽ mà AI chỉ trả lời bằng chữ. Người dùng chọn: làm ngay trong chat, vẽ bằng ChatGPT hoặc Gemini, báo giá trước, có nút tải về.
+
+- Nút **Tạo ảnh** luôn hiện cạnh ô nhắn tin, và có trong menu dấu cộng cùng ba việc khác, theo kiểu menu của các app chat quen thuộc: hình, tên, một dòng giải thích.
+- Dùng AI đang chọn. AI không vẽ được thì khóa, nói lý do và mời đổi; không tự đổi.
+- Lời mời đổi ghi tên AI thay vì tên model, vì model vẽ khác model trả lời.
+- Giá hiện trước khi gửi vì đây là phần đầu tiên của trang chat luôn tốn tiền, kể cả với người đang dùng Gemini miễn phí.
+- Chỗ trống đúng khổ ảnh trong lúc chờ, để ảnh hiện ra không làm nhảy trang.
+- Ảnh vừa vẽ tự thành ảnh gốc của câu sau, vì phần lớn lần nhắn tiếp là để sửa.
+- Chưa thử với key thật. Dạng lỗi của hai hãng lấy từ tài liệu, có chỗ tài liệu không ghi rõ.
+- Không làm: gửi thẳng ảnh sang Thử ảnh bìa, lời tả sẵn cho Google Flow.

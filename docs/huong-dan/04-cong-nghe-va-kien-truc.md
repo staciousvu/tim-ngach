@@ -113,10 +113,11 @@ Tất cả nằm trong đối tượng `handlers` ở [`src/main/main.ts`](../..
 | Bình luận | `comments` | |
 | Chat với AI | `talks`, `talk`, `renameTalk`, `pinTalk`, `deleteTalk` | Danh sách các cuộc trò chuyện, đọc một cuộc, đổi tên, ghim, xóa (hoàn tác được) |
 | | `findTalks` | Tìm trong tên và nội dung, trả về mã cuộc, lượt hỏi và đoạn chữ khớp |
-| | `chatPut` | Ghi câu hỏi, tệp và mục được nhắc, chưa gọi AI. Mã cuộc là `null` thì mở cuộc mới. Tham số thứ tư là số thứ tự câu hỏi cần sửa, `null` là câu mới. Trả về `{ talk, undo }`, mã hoàn tác là 0 khi không có gì để hoàn tác |
+| | `chatPut` | Ghi câu hỏi, tệp và mục được nhắc, chưa gọi AI. Mã cuộc là `null` thì mở cuộc mới. Tham số thứ tư là số thứ tự câu hỏi cần sửa, `null` là câu mới. Tham số cuối là khổ ảnh khi nhờ vẽ, `null` là hỏi bằng chữ. Trả về `{ talk, undo }`, mã hoàn tác là 0 khi không có gì để hoàn tác |
 | | `chatRun`, `chatStop` | Trả lời câu gần nhất, dừng giữa chừng. Mã việc `chat:<mã cuộc>`. `chatRun` nhận thêm `{ ai, model }` để dùng model khác cho riêng lượt này |
 | | `chatPick` | Chuyển sang bản trả lời khác của một câu |
-| | `chatHold`, `talkFile` | Giữ lại tệp nào cho câu sau, mở lại ảnh đã gửi |
+| | `chatHold`, `talkFile` | Giữ lại tệp nào cho câu sau, mở lại ảnh đã gửi hoặc đã vẽ |
+| | `artSave`, `artCopy` | Tải về và sao chép ảnh AI đã vẽ, theo mã tệp. Mở thư mục thì dùng chung `coverShow` |
 | | `wake` | Mở khóa mọi model đang nghỉ để thử lại |
 | AI gợi ý | `split`, `spark`, `sparkLast`, `pitch`, `pitched` | Chia nhỏ, gợi ý chủ đề, câu trả lời lần trước, 10 video, các video đã gợi ý |
 | Ngách | `niches`, `niche`, `createNiche`, `patchNiche`, `deleteNiche`, `addItems`, `removeItem`, `addAlert`, `deleteAlert`, `refreshNow`, `addNote` | `addItems` lưu một hay nhiều mục cùng loại. `addNote` nối chữ vào cuối ghi chú, trả về mã hoàn tác |

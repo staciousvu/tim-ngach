@@ -30,6 +30,8 @@ export async function callLive<T, P>(id: string, show: (part: P) => void, name: 
   const off = window.api.onAi((i, part) => { if (i === id) show(part) }); try { return await call<T>(name, ...a) } finally { off() }
 }
 export type { Page, SettingsPart }
+/** Số tiền nhỏ nhất app ghi ra là 0,01. */
+export const money = (n: number) => `${Math.max(n, 0.01).toLocaleString(locale(), { maximumFractionDigits: 2 })} USD`
 /** Cỡ tệp cho dễ đọc. */
 export const weight = (n: number) => n < 1_000_000 ? `${Math.max(1, Math.round(n / 1000)).toLocaleString(locale())} KB` : `${(n / 1_000_000).toLocaleString(locale(), { maximumFractionDigits: 1 })} MB`
 export type KeyKind = 'youtube' | Giver

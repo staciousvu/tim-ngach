@@ -35,7 +35,8 @@
 - Bài hướng dẫn trong khung của mèo hỗ trợ chỉ có tiếng Việt. App để tiếng Anh thì tên mục đổi sang tiếng Anh, nội dung vẫn tiếng Việt và có dòng báo.
 - Giao diện chỉ có tiếng Việt và tiếng Anh. Kịch bản của video và bài bạn tự viết thì dịch được sang 20 tiếng của 30 nước trong app.
 - AI viết kịch bản không tra mạng, chỉ viết theo trí nhớ và tài liệu bạn dán vào. Vì vậy mới có phần Chỗ cần kiểm tra.
-- Trợ lý chat không tra mạng, không xem số liệu YouTube trong app và không tự bấm gì giúp bạn. Claude không đọc được Word, Excel, PowerPoint.
+- Trợ lý chat không tra mạng, không xem số liệu YouTube trong app và không tự bấm gì giúp bạn. Claude không đọc được Word, Excel, PowerPoint và không tạo được ảnh.
+- Tạo ảnh luôn tốn tiền, cả ChatGPT lẫn Gemini đều không có mức miễn phí cho phần này. Giá app báo là ước tính.
 - App chỉ biết một model hết lượt sau khi model đó từ chối một lần, vì các hãng không cho hỏi trước số lượt còn lại.
 - Cửa sổ hẹp tới mức bảng phải cuộn ngang thì tên cột không đứng yên khi cuộn dọc. Dạng lưới không bị.
 
@@ -123,3 +124,4 @@ Chưa cái nào được duyệt để dựng. Trước khi làm phải hỏi l�
 | 1.37.0 | Nghe bản dịch bằng giọng AI khi video dừng, mỗi nhân vật một giọng, nút Lồng tiếng chỉ chỗ bật tiếng có sẵn của YouTube |
 | 1.38.0 | Giọng AI đọc theo video đang chạy, tắt tiếng gốc, tự nhanh chậm cho khớp |
 | 1.39.0 | Giọng đọc gộp nhiều đoạn một lượt, tự đổi nguồn khi hết lượt, giữ tiếng trên máy, thêm giọng Google Cloud |
+| 1.40.0 | Tạo và sửa ảnh trong trang Chat bằng ChatGPT hoặc Gemini, báo giá trước, menu dấu cộng ở ô nhắn tin |

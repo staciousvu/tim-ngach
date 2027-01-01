@@ -19,8 +19,8 @@ export async function openFile(f: File): Promise<Fresh> {
 }
 const LOOK: Record<Kind, IconName> = { anh: 'anh', pdf: 'pdf', chu: 'kichban', van: 'list' }
 const shots = new Map<number, Promise<string | null>>()
-/** Ảnh đã gửi, đọc lại từ máy. */
-function useShot(id: number | undefined, kind: Kind) {
+/** Một ảnh của cuộc trò chuyện, đọc lại từ máy. */
+export function useShot(id: number | undefined, kind: Kind) {
   const [src, setSrc] = useState<string | null>(null)
   useEffect(() => { if (id === undefined || kind !== 'anh') return; let on = true; const p = shots.get(id) ?? call<string | null>('talkFile', id).catch(() => null); shots.set(id, p); void p.then(s => { if (on) setSrc(s) }); return () => { on = false } }, [id, kind]); return src
 }

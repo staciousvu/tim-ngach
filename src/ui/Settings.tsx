@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import type { Summary } from '../core/backup.ts'
+import { BRUSH } from '../core/draw.ts'
 import { DEFAULT_MODEL, modelOf, MODELS } from '../core/models.ts'
 import { type Ai, AI_NAME, AIS, DEFAULTS, freshText, HOURS, type Me, MONTHS, type NewChannel, NOBODY, type Page, type Prefs, type Tell } from '../core/prefs.ts'
 import { speakerName } from '../core/voice.ts'
@@ -155,7 +156,9 @@ function Spoken({ open }: { open: boolean }) {
     <Row icon="loa" title={tr('Tiếng đã đọc')} note={tr('Giữ trên máy để nghe lại không tốn lượt. Nhiều nhất 1 GB, đầy thì app bỏ phần lâu không nghe.')}>{size !== null && <span className="muted">{weight(size)}</span>}<button disabled={!size} onClick={() => app.run(async () => { setSize(await call<number>('clearVoice')); app.toast(tr('Đã xóa tiếng đã đọc.')) })}><Icon n="del" />{tr('Xóa hết')}</button></Row></section>
 }
 const KEYS: Record<KeyKind, string> = { youtube: 'API key YouTube', gemini: 'API key Gemini', chatgpt: 'API key ChatGPT', claude: 'API key Claude', cloud: 'API key Google Cloud' }
-const restText = ({ why, until, model }: NonNullable<KeyState['rest']>, ai: Ai) => why === 'ngay' ? tr`Hết lượt hôm nay với ${speakerName(model) ?? modelOf(ai, model).name}. Dùng lại từ ${dateTime(until)}.` : why === 'phut' ? tr('Hỏi quá nhanh, đang nghỉ khoảng một phút.') : why === 'thang' ? tr`Hết phần miễn phí tháng này. Dùng lại từ ${dateTime(until)}.` : why === 'tien' ? tr('Hết tiền hoặc chưa bật thanh toán.') : why === 'model' ? tr`Chưa dùng được ${speakerName(model) ?? modelOf(ai, model).name}.` : tr('Bị từ chối. Kiểm tra lại key này trên trang lấy key.')
+/** Model đang nghỉ có thể là model giọng đọc hay model vẽ ảnh, không riêng model trả lời bằng chữ. */
+const nameOf = (ai: Ai, model: string) => speakerName(model) ?? (BRUSH[ai]?.id === model ? BRUSH[ai] : modelOf(ai, model)).name
+const restText = ({ why, until, model }: NonNullable<KeyState['rest']>, ai: Ai) => why === 'ngay' ? tr`Hết lượt hôm nay với ${nameOf(ai, model)}. Dùng lại từ ${dateTime(until)}.` : why === 'phut' ? tr('Hỏi quá nhanh, đang nghỉ khoảng một phút.') : why === 'thang' ? tr`Hết phần miễn phí tháng này. Dùng lại từ ${dateTime(until)}.` : why === 'tien' ? ai === 'gemini' && model === BRUSH.gemini!.id ? tr('Chưa tạo được ảnh vì key chưa bật thanh toán. Các việc khác vẫn dùng được.') : tr('Hết tiền hoặc chưa bật thanh toán.') : why === 'model' ? tr`Chưa dùng được ${nameOf(ai, model)}.` : tr('Bị từ chối. Kiểm tra lại key này trên trang lấy key.')
 /** Các key của một AI, theo thứ tự app sẽ dùng, và ô thêm key dự phòng. */
 function Ring({ ai, busy, page, more, form, onDrop }: { ai: Ai; busy: boolean; page: string; more: string; form: ReactNode; onDrop(at: number): void }) {
   const keys = useApp().boot.keys[ai], live = keys.findIndex(k => !k.rest), name = (i: number) => i ? tr`Key dự phòng ${i}` : tr('Key chính')

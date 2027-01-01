@@ -18,11 +18,10 @@ import type { Remote } from './Player.tsx'
 import { moving } from './motion.ts'
 import { Swap } from './Swap.tsx'
 import { Voices } from './Voices.tsx'
-import { type Boot, call, callLive, date, Dialog, dur, failed, fmt, Icon, type IconName, type KeyKind, useAi, useApp } from './lib.tsx'
+import { type Boot, call, callLive, date, Dialog, dur, failed, fmt, Icon, type IconName, type KeyKind, money, useAi, useApp } from './lib.tsx'
 import { lang, locale, tr } from '../core/lang.ts'
 import { trx } from './trx.ts'
 
-const money = (n: number) => `${Math.max(n, 0.01).toLocaleString(locale(), { maximumFractionDigits: 2 })} USD`
 const remain = (l: Line[], to: string) => parts(l, to).reduce((a, p) => a + p.length, 0)
 /** Dòng tên cột nằm đè lên đầu danh sách khi xem song ngữ: phần bị che không tính là đang thấy. */
 const lid = (e: HTMLElement) => e.querySelector<HTMLElement>('.names')?.offsetHeight ?? 0

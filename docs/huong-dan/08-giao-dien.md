@@ -71,7 +71,7 @@ Bài chạy app thật còn báo lỗi khi menu hay trang nào **tràn ngang**.
 - Ô đánh dấu (`checkbox`) để **chọn nhiều thứ**; công tắc (`Switch`, `Toggle`) để **bật tắt một việc**.
 - Hộp thoại dùng `Dialog` trong `lib.tsx`, hoặc `useModal` khi cần khung riêng.
 - Dòng trong Cài đặt dùng `Row` và `Toggle` trong `Row.tsx`.
-- Menu ba chấm dùng `Menu`, truyền danh sách `{icon, text, run}`. Thêm `icon` thì thành nút có hình và chữ, như **Tải về** ở hộp Kịch bản.
+- Menu ba chấm dùng `Menu`, truyền danh sách `{icon, text, run}`, thêm `note` thì có dòng giải thích mờ cạnh tên. Menu có thể nằm trong một `form` nên mọi nút của nó phải có `type="button"`, thiếu là bấm vào sẽ gửi luôn form đó. Thêm `icon` thì thành nút có hình và chữ, như **Tải về** ở hộp Kịch bản.
 - **Không đặt tên lớp `slim`** cho phần tử nào ngoài menu trái: `#root:has(.slim)` sẽ thu menu lại. Có bài thử canh giữ.
 - **Mỗi trang một tên lớp riêng.** `style.css` dùng chung cho cả app, nên đặt trùng tên là sửa trang này làm lệch trang kia. Bản 1.35.0 từng bị: lớp `tools` của trang Chat với AI kéo lệch hàng nút lọc ở Tìm ngách. Bài thử "tên lớp mới không trùng" báo đỏ khi một tên có ở hai file. Nếu cố ý dùng chung thì xem lại mọi chỗ đang dùng rồi thêm tên vào `SHARED` trong `tests/core.test.ts`.
 
@@ -99,7 +99,9 @@ Học cách xếp đặt quen thuộc của ChatGPT, Claude, Gemini nhưng dùng
 - Câu hỏi nằm trong khung bên phải, câu trả lời là chữ thường trên nền trang, không đóng khung, để đọc bài dài không mỏi.
 - Chữ AI viết **không bao giờ** đưa thẳng thành HTML. `blocks` trong `rich.ts` tách thành phần đã biết rồi React vẽ. Dấu chưa viết xong (chữ đậm, dòng bảng) thì ẩn cho tới khi đủ.
 - AI viết `[[mã trang]]` thì thành chữ xanh mở trang (`.jumpto`), không đóng khung để câu văn liền mạch. Mã lạ thì bỏ.
-- Nút phụ dưới câu trả lời và trong ô nhắn tin là `Tool`: chỉ có hình, bắt buộc có `title` và `aria-label`. Dấu ba chấm ở cột trái chỉ hiện khi rê chuột hoặc khi đi bằng phím Tab.
+- Ô nhắn tin có dấu cộng (`Menu` với `start`, mở thẳng mép trái) gom các việc thêm vào câu nhắn, và nút **Tạo ảnh** luôn hiện. Bật tạo ảnh thì có dòng báo giá `.drawbar` ở đầu ô.
+- Ảnh AI vẽ (`Picture` trong `Art.tsx`) và chỗ trống lúc chờ (`Canvas`) dùng chung một khổ, để ảnh hiện ra không làm nhảy trang. Vẽ xong mà ảnh cao quá màn hình thì trang dừng ở mép trên của ảnh.
+- Nút phụ dưới câu trả lời là `Tool`: chỉ có hình, bắt buộc có `title` và `aria-label`. Dấu ba chấm ở cột trái chỉ hiện khi rê chuột hoặc khi đi bằng phím Tab.
 - Đoạn mã dùng chữ đều nét và ba màu `--inkkey`, `--inktext`, `--inknum`. Đoạn chữ để chép thì giữ chữ thường, vì người dùng hay chép tiêu đề, mô tả chứ không chỉ chép mã.
 - Danh sách `/` và `@` mở phía trên ô nhắn tin, chừa bên phải cho con mèo. Con trỏ vẫn ở ô gõ, dòng đang chọn báo bằng `aria-activedescendant`.
 - Màn hình lúc chưa hỏi gì có ba câu gợi ý theo thứ người dùng đang có trong app và ba câu chuyện đời thường (`ANY` trong `Talk.tsx`), để thấy là hỏi gì cũng được.

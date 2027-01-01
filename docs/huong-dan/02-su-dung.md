@@ -6,7 +6,7 @@ Dành cho người dùng app. Tên nút viết đúng như trên màn hình ti�
 - [Quy trình gợi ý từ đầu tới cuối](#quy-trình-gợi-ý-từ-đầu-tới-cuối)
 - Khám phá: [Dành cho bạn](#dành-cho-bạn), [Tìm ngách](#tìm-ngách), [Danh sách chờ](#danh-sách-chờ), [Từ khóa](#từ-khóa), [Độ bền chủ đề](#độ-bền-chủ-đề), [So nước](#so-nước), [Soi kênh](#soi-kênh), [Kênh theo dõi](#kênh-theo-dõi), [Tìm trong kho](#tìm-trong-kho)
 - Quản lý: [Ngách đã lưu](#ngách-đã-lưu), [Ý tưởng video](#ý-tưởng-video), [Viết kịch bản](#viết-kịch-bản), [Thử ảnh bìa](#thử-ảnh-bìa)
-- Trợ lý: [Chat với AI](#chat-với-ai)
+- Trợ lý: [Chat với AI](#chat-với-ai), [Tạo ảnh bằng AI](#tạo-ảnh-bằng-ai)
 - Hộp và khung dùng chung: [bảng kết quả](#bảng-kết-quả-và-bộ-lọc), [dấu ba chấm](#dấu-ba-chấm-cạnh-mỗi-video), [xem ảnh bìa và video](#xem-ảnh-bìa-và-video), [kịch bản](#kịch-bản), [lồng tiếng](#lồng-tiếng-và-giọng-ai-đọc), [Video tương tự](#video-tương-tự), [bình luận](#đọc-bình-luận), [Chia nhỏ ngách](#chia-nhỏ-ngách), [Chưa biết làm gì](#chưa-biết-làm-gì-và-ghép-ngách), [10 video để làm](#10-video-để-làm)
 - Dùng cùng người khác: [Gửi ngách cho người khác](#gửi-ngách-cho-người-khác), [Báo lỗi hoặc góp ý](#báo-lỗi-hoặc-góp-ý)
 - Tìm nhanh và hỏi: [Mèo hỗ trợ](#mèo-hỗ-trợ), [Đi nhanh](#đi-nhanh), [Phím tắt](#phím-tắt)
@@ -364,7 +364,7 @@ Nút ở đáy menu trái, ngay trên Cài đặt. Nhắn tin với AI như ở 
 **Gõ nhanh trong ô nhắn tin**
 
 - **Gõ `@`** để nhắc đúng một ngách hay ý tưởng, chọn trong danh sách hiện ra. AI đọc mục đó, kể cả khi bạn đã tắt cho AI đọc ngách, ý tưởng.
-- **Gõ `/` ở đầu câu**, hoặc bấm hình tờ ghi chú, để chọn câu dặn mẫu. Có 6 câu sẵn. Bấm **Thêm, sửa câu dặn** để lưu câu của bạn, tối đa 50 câu.
+- **Gõ `/` ở đầu câu**, hoặc bấm dấu cộng rồi chọn **Câu dặn mẫu**. Có 6 câu sẵn. Bấm **Thêm, sửa câu dặn** để lưu câu của bạn, tối đa 50 câu.
 - Mũi tên để chọn, Enter để điền, Esc để đóng danh sách.
 
 **Nút Hỏi AI** có ở Ngách đã lưu, Ý tưởng video và Viết kịch bản. Bấm thì app mở trang này, viết sẵn câu hỏi có nhắc đúng mục đó. Bạn sửa lại rồi tự bấm **Gửi**.
@@ -379,7 +379,7 @@ Bấm tên model ở ngay ô nhắn tin. Đổi ở đây thì cả app dùng mo
 
 **Gửi ảnh và tệp**
 
-Bấm hình chiếc kẹp giấy, kéo thả vào trang, hoặc dán ảnh bằng Ctrl+V. Tối đa 10 tệp, cộng lại 12 MB cho một câu hỏi.
+Bấm dấu cộng ở góc trái ô nhắn tin rồi chọn **Thêm ảnh và tệp**, kéo thả vào trang, hoặc dán ảnh bằng Ctrl+V. Tối đa 10 tệp, cộng lại 12 MB cho một câu hỏi.
 
 | | Gemini | ChatGPT | Claude |
 |---|---|---|---|
@@ -394,7 +394,7 @@ Tệp đã thêm được gửi kèm mọi câu hỏi sau đó của cuộc trò
 
 **AI biết gì về bạn**
 
-- Hình con mắt ở ô nhắn tin: màu xanh là đang bật. Câu hỏi nói tới việc làm kênh thì AI biết tên các ngách, ý tưởng bạn đã lưu, và đọc ghi chú hoặc bài viết được nhắc tới. Câu hỏi chuyện khác thì app không gửi những thứ đó. AI chưa nhận ra bạn đang nói về ngách nào thì gõ `@` để chỉ đúng mục. Bấm để tắt, khi đó AI chỉ đọc mục bạn nhắc bằng `@`.
+- Bấm dấu cộng ở ô nhắn tin, dòng **Cho AI đọc ngách, ý tưởng** ghi đang bật hay đang tắt. Đang bật thì câu hỏi nói tới việc làm kênh thì AI biết tên các ngách, ý tưởng bạn đã lưu, và đọc ghi chú hoặc bài viết được nhắc tới. Câu hỏi chuyện khác thì app không gửi những thứ đó. AI chưa nhận ra bạn đang nói về ngách nào thì gõ `@` để chỉ đúng mục. Bấm dòng đó để tắt, khi đó AI chỉ đọc mục bạn nhắc bằng `@`.
 - AI không thấy view, sub, kênh hay video của YouTube trong app, nên không hỏi được kiểu "video nào nhiều view nhất". Câu đó thì xem thẳng ở trang Tìm ngách.
 - Tên bạn, kênh của bạn, cách bạn muốn được trả lời: ghi ở [Cài đặt, Về bạn](01-cai-dat-va-key.md#về-bạn).
 
@@ -406,6 +406,31 @@ Tệp đã thêm được gửi kèm mọi câu hỏi sau đó của cuộc trò
 - **Thu gọn danh sách** để khung chữ rộng hơn, bấm **Các cuộc trò chuyện** để mở lại. Cửa sổ nhỏ thì cột này tự thu vào nút đó.
 
 AI có thể trả lời sai. Chuyện tiền bạc, luật, chính sách YouTube thì kiểm tra lại ở nguồn gốc.
+
+## Tạo ảnh bằng AI
+
+Nằm ngay trong trang Chat với AI. Tả bằng lời, AI vẽ ra ảnh, rồi nhắn tiếp để sửa.
+
+1. Bấm nút **Tạo ảnh** ở ô nhắn tin, hoặc bấm dấu cộng rồi chọn **Tạo ảnh**. Gõ thẳng "vẽ cho tôi…" hay "tạo ảnh…" thì nút này tự bật.
+2. Xem dòng báo giá ở đầu ô nhắn tin: vẽ bằng model nào, khoảng bao nhiêu tiền một ảnh. Chọn khổ ảnh: ngang 16:9 như ảnh bìa YouTube, vuông, hoặc dọc.
+3. Tả ảnh rồi bấm gửi. Trong lúc chờ, app hiện từng bước và thời gian. Ảnh nhiều chi tiết có thể mất tới 2 phút.
+4. Ảnh hiện ra thì có **Tải ảnh**, **Sao chép ảnh**, **Sửa ảnh này**. Bấm vào ảnh để xem lớn. Ảnh tải về nằm trong thư mục Ảnh, Creator Manager, hoặc nơi bạn chọn ở **Nơi lưu file tải về** trong Cài đặt.
+
+**Sửa ảnh:** nhắn tiếp phần cần đổi, ví dụ "đổi nền thành ban đêm". AI vẽ tiếp từ tấm vừa xong, mỗi lần sửa tính tiền như một ảnh mới. Muốn một tấm mới hẳn thì bấm dấu × ở ảnh gốc trong ô nhắn tin. Muốn sửa ảnh của bạn thì thêm ảnh đó vào trước khi gửi.
+
+**Về chat thường:** bấm lại nút **Tạo ảnh**.
+
+| | ChatGPT | Gemini | Claude |
+|---|---|---|---|
+| Tạo ảnh | Có | Có | Không |
+| Vẽ bằng | GPT Image 2.5 | Nano Banana 3 | |
+| Giá một ảnh, tháng 1/2027 | Khoảng 0,013 USD | Khoảng 0,034 USD | |
+| Cần gì | Key đã nạp tiền | Key đã bật thanh toán, không có mức miễn phí | |
+
+- Gói ChatGPT Plus hay Gemini trả tiền trên web không dùng được ở đây, vì key tính tiền riêng.
+- Bật thanh toán cho key Gemini thì các việc khác dùng key đó cũng hết mức miễn phí. Muốn giữ phần miễn phí thì tạo ảnh bằng ChatGPT.
+- AI đang chọn không vẽ được thì app nói rõ lý do và hiện nút **Đổi sang …** hoặc **Thêm key ChatGPT**. App không tự đổi.
+- Ảnh nằm trong cuộc trò chuyện trên máy này. File sao lưu không có ảnh, nên tấm nào cần giữ thì tải về.
 
 ## Gửi ngách cho người khác
 

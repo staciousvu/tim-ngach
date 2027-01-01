@@ -84,7 +84,10 @@ Xem lời báo lỗi trong Cài đặt, Dữ liệu. Thường do thư mục đ�
 | Chat báo không đọc được tệp đính kèm | Claude không nhận Word, Excel, PowerPoint; có model không nhận một loại ảnh | Lưu tệp thành PDF rồi thêm lại, hoặc đổi sang model app đề xuất |
 | Tệp báo nặng quá | Quá 12 MB cho một câu hỏi | Bỏ bớt tệp, hoặc tách PDF ra từng phần |
 | Trợ lý chat nói sai tên nút hoặc không biết một tính năng | Câu hỏi chưa trúng mục hướng dẫn nào | Nhắc đúng tên trang trong câu hỏi, ví dụ "ở trang Độ bền chủ đề…" |
-| Trợ lý chat không biết ngách của tôi | Nút **Đọc ngách, ý tưởng** đang tắt, hoặc chưa nhắc đúng tên ngách | Bật nút đó và gõ tên ngách trong câu hỏi |
+| Trợ lý chat không biết ngách của tôi | **Cho AI đọc ngách, ý tưởng** đang tắt, hoặc chưa nhắc đúng tên ngách | Bấm dấu cộng ở ô nhắn tin để bật, và gõ tên ngách trong câu hỏi |
+| Tạo ảnh báo không có mức miễn phí | Key Gemini chưa bật thanh toán | Đổi sang ChatGPT, hoặc bật thanh toán trong Google AI Studio |
+| Tạo ảnh báo cần xác minh tài khoản | OpenAI đòi xác minh trước khi cho dùng model vẽ | Mở Settings, Organization trên trang OpenAI, bấm Verify, đợi vài phút rồi bấm **Vẽ lại** |
+| AI từ chối vẽ vì nội dung | Lời tả có người thật, nhân vật có bản quyền, cảnh bạo lực… | Viết lại lời tả. Cùng lời tả đó thì bấm Vẽ lại thường vẫn bị từ chối |
 
 ## Xem video và ảnh bìa
 

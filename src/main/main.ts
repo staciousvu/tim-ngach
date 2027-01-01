@@ -12,7 +12,8 @@ import { channelsToExcel, nichesToExcel, nicheToHtml, rowsToExcel } from '../cor
 import { type ChannelRow, type Filter, openFilter, packFilter, type StoredFilter } from '../core/filters.ts'
 import { change, type Change, cleanDraft, type Draft, fresh, loses, nextId, stale } from '../core/draft.ts'
 import { cleanIdea, stamp } from '../core/ideas.ts'
-import { askGemini, checkGemini, pullNext } from '../core/gemini.ts'
+import { BRUSH, type Painter, SHAPES } from '../core/draw.ts'
+import { askGemini, checkGemini, drawGemini, pullNext } from '../core/gemini.ts'
 import { type Gift, inside, open as openGift, type Parts, put, wrap } from '../core/gift.ts'
 import { GUIDES, readGuide, type Section } from '../core/guide.ts'
 import { Spares } from '../core/spare.ts'
@@ -20,7 +21,7 @@ import { checkCloud, FREE, Meter } from '../core/cloud.ts'
 import { recite } from '../core/recite.ts'
 import { Tapes } from '../core/tapes.ts'
 import { hintLang, type Known } from '../core/hints.ts'
-import { askChatgpt, checkChatgpt } from '../core/openai.ts'
+import { askChatgpt, checkChatgpt, drawChatgpt } from '../core/openai.ts'
 import { paced } from '../core/live.ts'
 import { type Adding, Room } from '../core/room.ts'
 import { modelOf, MODELS } from '../core/models.ts'
@@ -151,7 +152,7 @@ function fitText() {
   if (!win.isMaximized() && !win.isFullScreen() && (width > at.width || height > at.height)) win.setBounds({ width, height, x: Math.max(area.x, Math.min(at.x, area.x + area.width - width)), y: Math.max(area.y, Math.min(at.y, area.y + area.height - height)) })
 }
 /** Các model đang không dùng được, để trang chat không cho chọn và nói rõ vì sao. */
-const down = (): Down => Object.fromEntries(AIS.flatMap(ai => { const keys = keysOf(ai); return MODELS[ai].flatMap(m => { const r = spares.down(ai, m.id, keys); return r ? [[m.id, r]] : [] }) }).concat(VOICE_MODELS.flatMap(m => { const ai = giverOf(m.id), r = ai === 'cloud' && !meter.room('a') ? { why: 'thang' as const, until: nextMonth(Date.now()), model: m.id } : spares.down(ai, m.id, keysOf(ai)); return r ? [[m.id, r]] : [] })))
+const down = (): Down => Object.fromEntries(AIS.flatMap(ai => { const keys = keysOf(ai); return MODELS[ai].flatMap(m => { const r = spares.down(ai, m.id, keys); return r ? [[m.id, r]] : [] }).concat([BRUSH[ai]].flatMap(m => { const r = m && spares.down(ai, m.id, keys); return r ? [[m.id, r]] : [] })) }).concat(VOICE_MODELS.flatMap(m => { const ai = giverOf(m.id), r = ai === 'cloud' && !meter.room('a') ? { why: 'thang' as const, until: nextMonth(Date.now()), model: m.id } : spares.down(ai, m.id, keysOf(ai)); return r ? [[m.id, r]] : [] })))
 const boot = () => ({ sample: ctx.sample, hasClaude: !!getKey('claude'), hasGemini: !!getKey('gemini'), hasChatgpt: !!getKey('chatgpt'), hasCloud: !!getKey('cloud'), cloud: { used: meter.used(), free: FREE }, keys: Object.fromEntries([...AIS, 'cloud' as const].map(k => [k, keysOf(k).map(v => ({ tail: v.slice(-4), rest: spares.state(v) }))])), down: down(), agreed: consent(), background: background(), askedBackground: prefs.setting('background') !== null, theme: theme(), version: app.getVersion(), saveDir: saveDir(), prefs: personal() })
 /** Phần chạy nền nói cùng ngôn ngữ với giao diện. */
 const speak = () => { const l = personal().lang; if (l !== lang()) { setLang(l); trayMenu() } }
@@ -165,6 +166,11 @@ const chosen = (as?: Seat): { who: Ai; keys: string[]; model: string } | null =>
 const asker = (job: string, signal?: AbortSignal, as?: Seat): Asker | null => {
   const c = chosen(as), web = !signal ? http : ((u: any, o: any) => http(u, { ...o, signal: o?.signal ? AbortSignal.any([o.signal, signal]) : signal })) as typeof fetch
   return c && spares.asker(c.who, c.model, c.keys, (key, wait) => c.who === 'gemini' ? askGemini(key, web, wait, job, c.model) : c.who === 'chatgpt' ? askChatgpt(key, web, wait, job, c.model) : askClaude(key, web, c.model))
+}
+/** Cách nhờ vẽ ảnh bằng AI đang chọn. null: chưa có key, hoặc AI đó không tạo được ảnh. */
+const painter = (ai: Ai, signal: AbortSignal): Painter | null => {
+  const m = BRUSH[ai], keys = keysOf(ai), web = ((u: any, o: any) => http(u, { ...o, signal: AbortSignal.any([o.signal, signal]) })) as typeof fetch
+  return m && keys.length ? q => spares.use(ai, m.id, keys, (key, wait) => (ai === 'gemini' ? drawGemini : drawChatgpt)(key, q, web, wait)) : null
 }
 /** Tài liệu hướng dẫn đi kèm app, để trợ lý trả lời cách dùng. Chỉ đọc một lần. */
 let manual: Section[] | null = null
@@ -233,8 +239,10 @@ async function cover(id: string): Promise<Cover> {
   covers.set(id, c); if (covers.size > 12) covers.delete(covers.keys().next().value!)
   return c
 }
-async function saveCover(id: string): Promise<{ name: string; dir: string | null }> {
-  const c = await cover(id), own = saveDir(), dir = own ?? join(process.env.TIMNGACH_DATA ? dataDir : app.getPath('pictures'), 'Creator Manager'), name = safeName(ctx.store.video(id)?.title ?? '', id)
+const saveCover = async (id: string) => savePic(await cover(id), safeName(ctx.store.video(id)?.title ?? '', id))
+/** Ghi một ảnh vào nơi người dùng đã chọn. */
+function savePic(c: { bytes: Uint8Array; ext: string }, name: string): { name: string; dir: string | null } {
+  const own = saveDir(), dir = own ?? join(process.env.TIMNGACH_DATA ? dataDir : app.getPath('pictures'), 'Creator Manager')
   try {
     mkdirSync(dir, { recursive: true })
     for (let n = 1; ; n++) {
@@ -245,6 +253,9 @@ async function saveCover(id: string): Promise<{ name: string; dir: string | null
     }
   } catch { throw new AppError('other', own ? tr`Không ghi được ảnh vào ${own}. Kiểm tra ổ đĩa còn cắm và còn chỗ, hoặc đổi nơi lưu trong Cài đặt, Dữ liệu.` : tr('Không ghi được ảnh vào thư mục Ảnh\\Creator Manager. Kiểm tra ổ đĩa còn chỗ rồi thử lại.')) }
 }
+async function copyPic(bytes: Uint8Array): Promise<void> { const i = nativeImage.createFromBuffer(Buffer.from(bytes)); if (i.isEmpty()) throw new AppError('other', tr('Không sao chép được ảnh này. Bạn thử Tải ảnh.')); await clipboard.write([new ClipboardItem({ 'image/png': new Blob([new Uint8Array(i.toPNG())], { type: 'image/png' }) })]) }
+/** Một ảnh trong cuộc trò chuyện. */
+const artOf = (id: unknown) => { const f = prefs.talkFile(Number(id)); if (f?.kind !== 'anh') throw new AppError('notfound', tr('Ảnh này không còn trong máy.')); return { f, ext: f.mime === 'image/jpeg' ? 'jpg' : f.mime.split('/')[1]! } }
 async function importCsv(): Promise<number | null> {
   const r = await dialog.showOpenDialog(win!, { properties: ['openFile'], filters: [{ name: 'CSV', extensions: ['csv', 'tsv', 'txt'] }] })
   const file = r.filePaths[0]; if (r.canceled || !file) return null
@@ -441,13 +452,13 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   talks: () => prefs.talks().map(({ id, title, at, pin }) => ({ id, title, at, pin: !!pin, busy: room.busy(id) })),
   findTalks: (q: string) => seek(prefs.talks(), String(q).slice(0, 200)),
   talk: (id: number) => prefs.talk(Number(id)),
-  /** Ghi câu hỏi vào cuộc trò chuyện, chưa hỏi AI. id null: cuộc mới. files: số của tệp đã có, hoặc tệp vừa thêm. edit: sửa câu hỏi thứ mấy, các câu sau nó bị bỏ. refs: ngách và ý tưởng được nhắc bằng @. undo: mã để lấy lại phần vừa bỏ, 0 là không bỏ gì. */
-  chatPut: (id: number | null, ask: string, files: unknown, edit: unknown, refs: unknown): { talk: Talk; undo: number } => {
-    const old = id === null ? null : prefs.talk(Number(id)), at = Number.isInteger(edit) ? edit as number : null, talk = room.put(id === null ? null : Number(id), String(ask), (Array.isArray(files) ? files : []).flatMap((f): Adding[] => typeof f === 'number' ? [f] : f?.bytes instanceof Uint8Array ? [{ name: basename(String(f.name)), bytes: f.bytes }] : []), at, refsOf(refs))
+  /** Ghi câu hỏi vào cuộc trò chuyện, chưa hỏi AI. id null: cuộc mới. files: số của tệp đã có, hoặc tệp vừa thêm. edit: sửa câu hỏi thứ mấy, các câu sau nó bị bỏ. refs: ngách và ý tưởng được nhắc bằng @. draw: nhờ vẽ ảnh theo khổ này. undo: mã để lấy lại phần vừa bỏ, 0 là không bỏ gì. */
+  chatPut: (id: number | null, ask: string, files: unknown, edit: unknown, refs: unknown, draw: unknown): { talk: Talk; undo: number } => {
+    const old = id === null ? null : prefs.talk(Number(id)), at = Number.isInteger(edit) ? edit as number : null, talk = room.put(id === null ? null : Number(id), String(ask), (Array.isArray(files) ? files : []).flatMap((f): Adding[] => typeof f === 'number' ? [f] : f?.bytes instanceof Uint8Array ? [{ name: basename(String(f.name)), bytes: f.bytes }] : []), at, refsOf(refs), SHAPES.find(s => s === draw) ?? null)
     return { talk, undo: old && at !== null && (old.list[at]?.say || old.list.length > at + 1) ? undoable(() => { const now = prefs.talk(old.id); room.restore({ ...old, list: [...old.list, ...(now?.list.slice(at + 1) ?? [])] }) }) : 0 } // đã hỏi tiếp rồi mới hoàn tác thì giữ cả các câu mới
   },
   /** Trả lời câu hỏi gần nhất, viết tới đâu báo tới đó. Rời trang vẫn làm tiếp và vẫn lưu. null: cuộc trò chuyện đã bị xóa. as: model người dùng chọn cho riêng lần trả lời này, Cài đặt giữ nguyên. */
-  chatRun: (id: number, as: unknown) => { const { me, ...p } = personal(), want = seatOf(as), ai = want?.ai ?? p.ai, model = want?.model ?? p.models[ai], niches = ctx.store.niches(), ideas = ctx.store.ideas(); return room.run(Number(id), { by: signal => asker('trả lời', signal, want), ai, model, me, guide: guide(), have: mine(niches, ideas), facts: factsOf({ version: app.getVersion(), model: modelOf(ai, model).name, youtube: !ctx.sample, niches: niches.length, ideas: ideas.length }) }, live(`chat:${id}`)) },
+  chatRun: (id: number, as: unknown) => { const { me, ...p } = personal(), want = seatOf(as), ai = want?.ai ?? p.ai, model = want?.model ?? p.models[ai], niches = ctx.store.niches(), ideas = ctx.store.ideas(); return room.run(Number(id), { by: signal => asker('trả lời', signal, want), draw: signal => painter(ai, signal), ai, model, me, guide: guide(), have: mine(niches, ideas), facts: factsOf({ version: app.getVersion(), model: modelOf(ai, model).name, youtube: !ctx.sample, niches: niches.length, ideas: ideas.length }) }, live(`chat:${id}`)) },
   chatStop: (id: number) => room.stop(Number(id)),
   chatHold: (id: number, files: unknown) => room.hold(Number(id), Array.isArray(files) ? files.map(Number) : []),
   renameTalk: (id: number, title: string) => room.rename(Number(id), String(title)),
@@ -457,6 +468,9 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   deleteTalk: (id: number) => undoable(room.drop(Number(id))),
   /** Ảnh đã gửi trong cuộc trò chuyện, để hiện lại. Tệp khác thì null. */
   talkFile: (id: number) => { const f = prefs.talkFile(Number(id)); return f?.kind === 'anh' ? `data:${f.mime};base64,${Buffer.from(f.data).toString('base64')}` : null },
+  /** Tải một ảnh trong cuộc trò chuyện về máy, vào cùng chỗ với ảnh bìa. */
+  artSave: (id: number) => { const { f, ext } = artOf(id); return savePic({ bytes: f.data, ext }, safeName(f.name.replace(/\.[^.]+$/, ''), 'anh')) },
+  artCopy: (id: number) => copyPic(artOf(id).f.data),
   /** Người dùng vừa nạp tiền hay sửa key thì cho mọi model thử lại, không bắt đợi hết giờ nghỉ. */
   wake: () => { spares.wake(); return boot() },
   /** Ý tưởng mới lấy video này làm mẫu để học cách kể, sẵn sàng cho trang Viết kịch bản. */
@@ -480,7 +494,7 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   cover: async (id: string) => { const c = await cover(String(id)); return `data:${c.type};base64,${Buffer.from(c.bytes).toString('base64')}` },
   coverSave: (id: string) => saveCover(String(id)),
   coverShow: () => { if (!existsSync(lastCover)) throw new AppError('notfound', tr('Ảnh vừa tải không còn trong thư mục.')); shell.showItemInFolder(lastCover) },
-  coverCopy: async (id: string) => { const i = nativeImage.createFromBuffer(Buffer.from((await cover(String(id))).bytes)); if (i.isEmpty()) throw new AppError('other', tr('Không sao chép được ảnh này. Bạn thử Tải ảnh.')); await clipboard.write([new ClipboardItem({ 'image/png': new Blob([new Uint8Array(i.toPNG())], { type: 'image/png' }) })]) },
+  coverCopy: async (id: string) => copyPic((await cover(String(id))).bytes),
   script: (id: string) => ctx.store.script(videoId(id)),
   saveScript: (id: string, raw: string) => { const v = videoId(id), s: Script = { lines: readScript(String(raw).slice(0, 10_000_000), ctx.store.video(v)?.durationSec ?? 0), at: Date.now(), by: PASTED }; ctx.store.putScript(v, s); return s },
   /** Ghi chữ đang xem ra file, trả về tên file. tag: phần đang xem, ghi vào tên file để không trùng nhau. null là người dùng đã hủy. */

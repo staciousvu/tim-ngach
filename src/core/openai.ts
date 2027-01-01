@@ -1,6 +1,7 @@
 import type { Asker } from './ai.ts'
 import type { Wait } from './spare.ts'
 import { forChatgpt } from './attach.ts'
+import { BRUSH, type Brush, type Drawn, type Order, type Shape } from './draw.ts'
 import { costOf, DEFAULT_MODEL, type Model, modelOf, noFile } from './models.ts'
 import { AppError, type Rest } from './types.ts'
 import { tr } from './lang.ts'
@@ -11,7 +12,7 @@ const BASE = 'https://api.openai.com/v1', WAITS = [5_000, 30_000], QUIET = 300_0
 class Fault extends AppError { again: boolean; shape: boolean; constructor(code: AppError['code'], message: string, rest?: Rest, again = false, shape = false) { super(code, message, rest); this.again = again; this.shape = shape } }
 
 /** Đổi lỗi của OpenAI thành lời dễ hiểu. Không đưa lời gốc của họ ra vì trong đó có thể có một phần key. */
-function fault(status: number, code: string, type: string, job: string, m: Model): Fault {
+function fault(status: number, code: string, type: string, job: string, m: Pick<Model, 'name'>): Fault {
   if (status === 401 || code === 'invalid_api_key') return new Fault('key', tr('OpenAI không nhận key ChatGPT này. Kiểm tra lại trong Cài đặt.'), 'sai')
   if (code === 'unsupported_country_region_territory') return new Fault('key', tr('OpenAI chưa phục vụ ở nơi bạn đang kết nối. Nếu đang bật VPN thì tắt đi rồi thử lại.'))
   if (status === 403) return new Fault('key', tr('Key ChatGPT này chưa được phép dùng phần app cần. Tạo key mới, để đủ quyền, rồi thử lại.'), 'sai')
@@ -59,4 +60,23 @@ const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
 export const askChatgpt = (key: string, http: typeof fetch, wait: Wait = sleep, job = 'dịch', model?: string): Asker => async (system, prompt, schema, spent, show, files = []) => {
   const m = modelOf('chatgpt', model), body = { model: m.id, store: false, stream: true, max_output_tokens: 32_000, reasoning: { effort: 'low' }, instructions: system, input: files.length ? [{ role: 'user', content: [...files.map(forChatgpt), { type: 'input_text', text: prompt }] }] : prompt, text: { format: { type: 'json_schema', name: 'tra_loi', strict: true, schema } } }
   for (let tries = 0; ; tries++) try { return await listen(key, m, body, http, job, spent, show) } catch (e) { if (files.length && (e as Fault).shape) throw noFile(m); if (!(e as Fault).again || tries >= WAITS.length) throw e; await wait(WAITS[tries]!, e) }
+}
+const SIZE: Record<Shape, string> = { ngang: '1536x864', vuong: '1024x1024', doc: '1024x1536' }
+/** Lỗi riêng của phần vẽ ảnh. Key thiếu quyền vẽ thì vẫn chat được, nên chỉ cho model vẽ nghỉ chứ không coi là key hỏng. */
+function unpainted(status: number, e: any, m: Brush): Fault {
+  const code = String(e?.code ?? ''), type = String(e?.type ?? '')
+  if (/moderation|content_policy|safety/.test(code)) return new Fault('other', tr('ChatGPT từ chối vẽ ảnh này vì nội dung. Viết lại lời tả rồi thử lại.'))
+  if (status === 403 && code !== 'unsupported_country_region_territory') return /verif/i.test(String(e?.message ?? '')) ? new Fault('key', tr('OpenAI cần bạn xác minh tài khoản trước khi tạo ảnh. Mở trang Settings của OpenAI, phần Organization, bấm Verify rồi thử lại sau ít phút.'), 'model') : new Fault('key', tr('Key ChatGPT này chưa được phép tạo ảnh. Tạo key mới, để đủ quyền, rồi thử lại.'), 'model')
+  if (status === 404 || code === 'model_not_found') return new Fault('key', tr`Tài khoản OpenAI này chưa dùng được ${m.name}. Nạp tiền vào phần API rồi thử lại.`, 'model')
+  return fault(status, code, type, 'vẽ', m)
+}
+/** Vẽ một ảnh mới, hoặc vẽ tiếp từ các ảnh gửi kèm. Chỉ tự gửi lại khi OpenAI báo bận; rớt mạng giữa chừng thì thôi, vì có thể tấm đó đã bị tính tiền. */
+export async function drawChatgpt(key: string, { ask, shape, from }: Order, http: typeof fetch, wait: Wait = sleep): Promise<Drawn> {
+  const m = BRUSH.chatgpt!, body = { model: m.id, prompt: ask, n: 1, size: SIZE[shape], quality: 'medium', output_format: 'jpeg', output_compression: 95, ...(from.length && { images: from.map(f => ({ image_url: `data:${f.mime};base64,${f.data}` })) }) }
+  for (let tries = 0; ; tries++) try {
+    let r: Response, raw: string, j: any = null; try { r = await http(`${BASE}/images/${from.length ? 'edits' : 'generations'}`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(QUIET) }); raw = await r.text() } catch (e) { throw lost((e as Error)?.name === 'TimeoutError') }
+    try { j = JSON.parse(raw) } catch { /* không phải JSON thì dựa vào số lỗi */ } if (!r.ok) throw unpainted(r.status, j?.error, m)
+    const data = j?.data?.[0]?.b64_json, u = j?.usage; if (typeof data !== 'string' || !data) throw unpainted(0, null, m)
+    return { bytes: Uint8Array.from(Buffer.from(data, 'base64')), mime: 'image/jpeg', say: '', usd: u?.output_tokens ? ((u.input_tokens_details?.text_tokens ?? u.input_tokens ?? 0) * 5 + (u.input_tokens_details?.image_tokens ?? 0) * 8 + u.output_tokens * 30) / 1e6 : m.usd }
+  } catch (e) { if (!(e as Fault).again || tries >= WAITS.length) throw e; await wait(WAITS[tries]!, e) }
 }

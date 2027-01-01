@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { locked, type Now, type Why } from '../core/choice.ts'
+import { BRUSH } from '../core/draw.ts'
 import { DEFAULT_MODEL, type Model, modelOf, MODELS } from '../core/models.ts'
 import { type Ai, AI_NAME, AIS } from '../core/prefs.ts'
-import { type Boot, call, dateTime, Icon, useApp } from './lib.tsx'
+import { type Boot, call, dateTime, Icon, money, useApp } from './lib.tsx'
 import { tr } from '../core/lang.ts'
 
 /** Vì sao một model chưa chọn được, nói để người dùng biết phải làm gì. */
 export function whyText(why: Why, ai: Ai, until?: number): string {
-  return why === 'key' ? tr`Chưa có key ${AI_NAME[ai]}.` : why === 'tep' ? tr('Không đọc được tệp đang đính kèm.') : why === 'ngay' ? until ? tr`Hết lượt hôm nay. Dùng lại từ ${dateTime(until)}.` : tr('Hết lượt hôm nay.') : why === 'phut' ? tr('Hỏi quá nhanh, đang nghỉ khoảng một phút.') : why === 'tien' ? tr('Hết tiền hoặc chưa bật thanh toán.') : why === 'model' ? tr('Key của bạn chưa dùng được model này.') : tr`Key ${AI_NAME[ai]} bị từ chối.`
+  return why === 've' ? tr`${AI_NAME[ai]} không tạo được ảnh.` : why === 'chianh' ? tr('Tạo ảnh chỉ nhận tệp ảnh.') : why === 'key' ? tr`Chưa có key ${AI_NAME[ai]}.` : why === 'tep' ? tr('Không đọc được tệp đang đính kèm.') : why === 'ngay' ? until ? tr`Hết lượt hôm nay. Dùng lại từ ${dateTime(until)}.` : tr('Hết lượt hôm nay.') : why === 'phut' ? tr('Hỏi quá nhanh, đang nghỉ khoảng một phút.') : why === 'tien' ? tr('Hết tiền hoặc chưa bật thanh toán.') : why === 'model' ? tr('Key của bạn chưa dùng được model này.') : tr`Key ${AI_NAME[ai]} bị từ chối.`
 }
 const READS: Record<Ai, string> = { gemini: 'Đọc được ảnh, PDF, Word, Excel, PowerPoint và tệp chữ.', chatgpt: 'Đọc được ảnh, PDF, Word, Excel, PowerPoint và tệp chữ.', claude: 'Đọc được ảnh, PDF và tệp chữ. Không đọc được Word, Excel, PowerPoint.' }
 
@@ -28,7 +29,7 @@ export function Brain({ now, off, again }: { now: Now; off?: boolean; again?(ai:
   }
   const take = async (a: Ai, m: Model) => { setOpen(false); btn.current?.focus(); if (again) return again(a, m.id); if (a === ai && m.id === mine.id) return; setBusy(true); const b = await app.run(() => call<Boot>('setPrefs', { ai: a, models: { ...models, [a]: m.id } })); setBusy(false); if (b) app.setBoot(b) }
   const group = (a: Ai) => <div key={a} role="group" aria-label={AI_NAME[a]}><p><b>{AI_NAME[a]}</b><small>{tr(READS[a])}</small>{!now.has[a] && <button type="button" role="menuitem" onClick={() => { setOpen(false); app.go('caidat', 'key', a) }}><Icon n="chiakhoa" />{tr('Thêm key')}</button>}</p>
-    {MODELS[a].filter(m => !again || a !== ai || m.id !== mine.id).map(m => { const why = locked(now, a, m.id), on = a === ai && m.id === mine.id; return <button type="button" key={m.id} role={again ? 'menuitem' : 'menuitemradio'} aria-checked={again ? undefined : on} disabled={!!why} onClick={() => void take(a, m)}><Icon n={why ? 'lock' : on ? 'check' : 'ai'} /><span><span>{m.name}{m.id === DEFAULT_MODEL[a] && !why && <em>{tr('Nên dùng')}</em>}</span><small>{why ? whyText(why, a, now.down[m.id]?.until) : tr(m.note)}</small></span></button> })}</div>
+    {MODELS[a].filter(m => !again || a !== ai || m.id !== mine.id).map(m => { const why = locked(now, a, m.id), on = a === ai && m.id === mine.id; return <button type="button" key={m.id} role={again ? 'menuitem' : 'menuitemradio'} aria-checked={again ? undefined : on} disabled={!!why} onClick={() => void take(a, m)}><Icon n={why ? 'lock' : on ? 'check' : 'ai'} /><span><span>{m.name}{m.id === DEFAULT_MODEL[a] && !why && <em>{tr('Nên dùng')}</em>}</span><small>{why ? whyText(why, a, now.down[m.id]?.until) : now.draw ? tr`Tạo ảnh bằng ${BRUSH[a]!.name}, khoảng ${money(BRUSH[a]!.usd)} một ảnh.` : tr(m.note)}</small></span></button> })}</div>
   const why = locked(now, ai, mine.id), flip = () => { if (open || Date.now() - closed.current > 200) setOpen(!open) }
   return <>{again ? <button ref={btn} type="button" className="tool" disabled={off} aria-haspopup="menu" aria-expanded={open} aria-label={tr('Trả lời lại')} title={tr('Trả lời lại')} onClick={flip}><Icon n="refresh" /></button>
     : <button ref={btn} type="button" className="brain-btn" disabled={off || busy} aria-haspopup="menu" aria-expanded={open} aria-label={tr`Model đang trả lời: ${mine.name}. Bấm để đổi.`} title={tr('Đổi AI hoặc model')} onClick={flip}><Icon n={why ? 'lock' : 'ai'} /><span>{mine.name}</span><Icon n="up" /></button>}

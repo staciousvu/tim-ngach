@@ -2,6 +2,16 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.40.0
+- Tạo ảnh ngay trong trang Chat với AI: bấm Tạo ảnh, tả bằng lời rồi gửi. Nhắn tiếp để sửa tấm vừa vẽ.
+- Giá một ảnh hiện trước khi gửi. Vẽ xong có nút Tải ảnh, Sao chép ảnh, Sửa ảnh này, bấm vào ảnh để xem lớn.
+- Vẽ bằng ChatGPT hoặc Gemini, đúng AI bạn đang chọn. Cần key đã nạp tiền hoặc bật thanh toán. AI không vẽ được thì app nói lý do và mời đổi.
+- Ô nhắn tin có dấu cộng gom các việc hay dùng: thêm ảnh và tệp, tạo ảnh, câu dặn mẫu, cho AI đọc ngách và ý tưởng.
+* Create images right in the AI chat page: press Create image, describe it and send. Keep chatting to edit the image you just made.
+* The price per image shows before you send. Finished images have Download, Copy image and Edit this image, and you can click one to view it larger.
+* Images are made by ChatGPT or Gemini, whichever you have chosen. Your key needs credit or billing turned on. If an AI cannot draw, the app says why and offers a switch.
+* The message box has a plus button for common actions: add images and files, create an image, saved prompts, let AI read your niches and ideas.
+
 ## 1.39.0
 - Nghe bản dịch tốn ít lượt Gemini hơn nhiều: app xin tiếng nhiều đoạn trong một lượt thay vì mỗi đoạn một lượt.
 - Hết lượt thì app tự đọc tiếp bằng nguồn giọng khác và ghi rõ đang dùng nguồn nào. Tắt được ở Chọn giọng.

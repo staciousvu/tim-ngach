@@ -25,6 +25,14 @@ export function Peek({ r, rows, similar }: { r: Row; rows?: Row[]; similar?(v: V
   return v.thumb ? <button className="mini" aria-label={tr`Xem ảnh bìa: ${v.title}`} title={tr('Xem ảnh bìa')} onClick={() => app.cover(r, rows, { similar })}><img src={v.thumb} alt="" loading="lazy" /><Icon n="phongto" /></button> : <span className="mini"><span className="noimg" /></span>
 }
 
+/** Xem lớn một ảnh bất kỳ trên nền tối, dùng chung khung với ảnh bìa. ratio: khổ ảnh. tools: các nút ở thanh dưới. */
+export function Enlarge({ src, ratio, title, tools, note, onClose }: { src: string; ratio: string; title: string; tools: ReactNode; note: ReactNode; onClose(): void }) {
+  const ref = useRef<HTMLDialogElement>(null), [w, h] = ratio.split('/').map(Number) as [number, number]; useModal(ref, true)
+  return <dialog ref={ref} className="viewer" tabIndex={-1} aria-label={title} onCancel={e => { if (e.target === ref.current) { e.preventDefault(); onClose() } }} onMouseDown={e => { if (e.target === ref.current || (e.target as HTMLElement).dataset.close) onClose() }}>
+    <div className="stage" data-close="1"><button type="button" className="round shut" aria-label={tr('Đóng')} title={tr('Đóng (Esc)')} onClick={onClose}><Icon n="clear" /></button>
+      <div className="frame" data-close="1"><div className="sheet" style={{ aspectRatio: ratio, width: `min(1280px, calc(100cqw - 112px), ${100 * w / h}cqh)` }}><img src={src} alt={title} draggable={false} /></div></div></div>
+    <div className="cap"><p className="name">{title}</p></div><div className="kit plain" role="toolbar" aria-label={tr('Thao tác với ảnh')}>{tools}</div><div className="said">{note}</div></dialog>
+}
 export interface Showing extends ViewOptions { rows: Row[]; at: number }
 const STEPS = [1, 1.5, 2, 3, 4]
 /** Đọc điểm ảnh ngay trong app, lấy đúng phần 16:9 người xem thấy. */

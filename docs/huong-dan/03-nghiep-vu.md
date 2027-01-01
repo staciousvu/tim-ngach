@@ -328,6 +328,18 @@ Mã: [`assistant.ts`](../../src/core/assistant.ts), [`typing.ts`](../../src/core
 - **Tách câu trả lời thành ý tưởng:** có từ 2 mục trở lên trong danh sách hoặc các đề mục thì tách. Không thì lưu cả câu vào ghi chú của một ý tưởng.
 - Hỏi ở đây tốn lượt của AI như mọi tính năng khác. Người dùng bấm Gửi thì mới gọi, không có gì tự chạy.
 
+### Tạo ảnh
+
+Mã: [`draw.ts`](../../src/core/draw.ts), phần `paint` trong [`room.ts`](../../src/core/room.ts).
+
+- **Dùng đúng AI đang chọn.** Mỗi AI có một model vẽ riêng (`BRUSH`), đổi model trả lời của cùng AI không đổi model vẽ. Claude không vẽ được nên bị khóa.
+- **Báo giá trước khi gửi.** Giá là ước tính cho một ảnh ở cỡ app xin. Vẽ xong thì ghi lại số tiền tấm đó hết khoảng bao nhiêu.
+- **Tự bật khi câu mở đầu là lời nhờ vẽ** (`wantsArt`), ví dụ "vẽ cho tôi", "tạo ảnh". Nhận nhầm là người dùng mất tiền, nên câu chỉ nhắc tới ảnh, hoặc nhờ vẽ bảng, biểu đồ, sơ đồ thì không bật.
+- **Chỉ gửi lời tả và ảnh gốc.** Không gửi các câu trước, ngách, ý tưởng hay phần Về bạn.
+- **Nhắn tiếp là sửa:** ảnh vừa vẽ thay mọi tệp đang gửi kèm và thành ảnh gốc của câu sau. Vẽ lại thì dùng đúng ảnh gốc của lần trước.
+- **Đề xuất đổi** lúc tạo ảnh: mỗi AI một nút, ChatGPT đứng trước vì key Gemini miễn phí không vẽ được. Không còn AI nào thì mời thêm key ChatGPT.
+- Bấm **Dừng** thì app bỏ kết quả, nhưng hãng có thể vẫn tính tiền tấm đang vẽ.
+
 ## Sao lưu
 
 Mã: [`src/core/backup.ts`](../../src/core/backup.ts).

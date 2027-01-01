@@ -68,6 +68,7 @@ E:\Tim-ngach
 | Chia nhỏ ngách | `Split.tsx` | `split.ts` | tests/split.test.ts |
 | Chưa biết làm gì | `Spark.tsx` | `spark.ts` | tests/spark.test.ts |
 | Chat với AI | `Talk.tsx`, `Turn.tsx`, `AskBox.tsx`, `Rich.tsx`, `Papers.tsx`, `Brain.tsx` | `assistant.ts`, `room.ts`, `guide.ts`, `rich.ts`, `code.ts`, `typing.ts` | tests/assistant.test.ts, tests/chat.test.ts |
+| Tạo ảnh | `Art.tsx`, `Talk.tsx`, `Turn.tsx` | `draw.ts`, `room.ts` (`paint`), `openai.ts`, `gemini.ts` | tests/draw.test.ts |
 | Lưu câu trả lời vào app | `Keep.tsx` | `pieces.ts` | tests/chat.test.ts |
 | Đính kèm tệp, khóa model chưa dùng được | `Papers.tsx`, `Brain.tsx`, `Swap.tsx` | `attach.ts`, `choice.ts`, `spare.ts` (`down`) | tests/attach.test.ts |
 | Về bạn | `Settings.tsx` (`Self`) | `prefs.ts` (`Me`), `assistant.ts` | tests/assistant.test.ts |
@@ -144,6 +145,7 @@ E:\Tim-ngach
 | `rich.ts` | Chữ AI viết thành đoạn, danh sách, bảng, nút mở trang | `blocks`, `plainOf`, `pageText` |
 | `attach.ts` | Kiểm tra tệp, AI nào đọc được loại nào, khuôn gửi của từng AI | `checkFile`, `takes`, `inText`, `MAX_BYTES` |
 | `choice.ts` | Model nào đang khóa và vì sao, đề xuất model nào | `locked`, `offers`, `advice` |
+| `draw.ts` | AI nào vẽ bằng model nào, giá, khổ ảnh, câu nào là nhờ vẽ | `BRUSH`, `SHAPES`, `RATIO`, `wantsArt` |
 | `live.ts` | Đọc JSON viết dở, gửi thưa ra | `loose`, `paced` |
 | `prefs.ts` | Lựa chọn cá nhân, chọn AI, giờ yên tĩnh, chỗ đặt cửa sổ | `cleanPrefs`, `DEFAULTS`, `writer`, `isQuiet`, `place` |
 | `backup.ts` | Gói và mở file sao lưu | `pack`, `unpack`, `tooOld` |
@@ -199,6 +201,7 @@ E:\Tim-ngach
 | `Other.tsx` | Hai trang nhỏ: So nước, Soi kênh |
 | `Talk.tsx`, `Turn.tsx`, `AskBox.tsx` | Trang Chat với AI, một lượt hỏi đáp `Exchange` và nút chỉ có hình `Tool`, ô nhắn tin có `/` và `@` cùng hộp Câu dặn mẫu |
 | `Keep.tsx`, `Rich.tsx`, `Papers.tsx` | Lưu câu trả lời vào app, chữ trả lời đã định dạng, ảnh và tệp đính kèm |
+| `Art.tsx` | Ảnh AI đã vẽ cùng các nút của nó, chỗ trống trong lúc chờ. Khung xem lớn là `Enlarge` trong `Cover.tsx` |
 | `Hints.tsx` | Ô gõ có danh sách gợi ý `HintInput` |
 | `Jump.tsx` | Hộp Đi nhanh `Jump` và phím tắt chung của app `useKeyboard` |
 | `Results.tsx`, `Channels.tsx`, `Titles.tsx` | Bảng kết quả dùng ở nhiều trang; menu ba chấm nằm ở `rowActions` |
