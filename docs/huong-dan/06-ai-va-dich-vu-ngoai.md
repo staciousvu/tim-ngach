@@ -124,7 +124,7 @@ Tên, mã và giá nằm **một chỗ duy nhất**: `MODELS` trong [`src/core/m
 | Hỏi AI về kịch bản | Kịch bản như trên, câu hỏi (tối đa 1.000 ký tự) và bốn câu hỏi đáp gần nhất của video đó | như trên |
 | Dịch từ khóa | Từ khóa hoặc tên thể loại, tên ngôn ngữ và nước | như trên |
 | Góp ý ngách | Tên ngách, trạng thái, nhãn, ghi chú, ý tưởng, điểm tự chấm. Người dùng xem trước rồi mới gửi | Lần quét, kênh, video, số liệu |
-| Dịch kịch bản | Các câu trong kịch bản | Tên video, tên kênh |
+| Dịch kịch bản | Các câu gốc trong kịch bản, tên tiếng cần dịch sang | Tên video, tên kênh, bản dịch các tiếng khác |
 | Lấy kịch bản (chỉ Gemini) | Link video và lời dặn | |
 
 Chữ của người dùng luôn nằm trong thẻ như `<chu_de>`, `<tra_loi>`, `<kich_ban>`, đã bỏ dấu `<` `>`, và lời dặn nói rõ chữ trong thẻ không phải là yêu cầu. Tên các thẻ và lời dặn có bản tiếng Việt và tiếng Anh, chọn theo ngôn ngữ app bằng `pick`.

@@ -29,7 +29,7 @@
 - Chỉ video dài.
 - Việc hằng ngày và danh sách chờ chỉ chạy khi app đang mở hoặc chạy nền.
 - Bộ cài không có chữ ký số.
-- Chỉ có tiếng Việt và tiếng Anh. Bản dịch kịch bản của video người khác cũng theo hai ngôn ngữ này. Bài bạn tự viết thì dịch được sang tiếng của 30 nước trong app.
+- Giao diện chỉ có tiếng Việt và tiếng Anh. Kịch bản của video và bài bạn tự viết thì dịch được sang 20 tiếng của 30 nước trong app.
 - AI viết kịch bản không tra mạng, chỉ viết theo trí nhớ và tài liệu bạn dán vào. Vì vậy mới có phần Chỗ cần kiểm tra.
 - Cửa sổ hẹp tới mức bảng phải cuộn ngang thì tên cột không đứng yên khi cuộn dọc. Dạng lưới không bị.
 
@@ -104,3 +104,4 @@ Chưa cái nào được duyệt để dựng. Trước khi làm phải hỏi l�
 | 1.29.0 | Gợi ý khi gõ ở ô Từ khóa |
 | 1.30.0 | Lấy kịch bản từ menu ba chấm, key dự phòng cho ba AI |
 | 1.31.0 | Hộp Kịch bản bốn thẻ (tìm chữ, song song, tải về, ý chính, hỏi AI, viết bài từ mẫu), hiện từng bước đang làm, gọi đúng AI và model đã chọn, nút nào cũng có biểu tượng |
+| 1.32.0 | Dịch kịch bản của video sang 20 tiếng, mỗi tiếng một bản riêng, xem song ngữ trong hộp Kịch bản |

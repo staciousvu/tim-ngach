@@ -870,8 +870,8 @@ test('kịch bản kiểu đoạn văn: theo chỗ Gemini ngắt ý, trừ khi g
 })
 test('kịch bản kiểu đoạn văn: ghép thành bài để sao chép, có cả bản dịch', () => {
   const s = [{ at: 0, text: 'Mở đầu', head: true as const }, { at: 1, text: 'One two.', vi: 'Một hai.' }, { at: 2, text: 'Three', vi: 'Ba' }, { at: 3, text: 'Next', head: true as const, vi: 'Phần sau' }, { at: 4, text: 'four.' }]
-  assert.equal(prose(s, false), 'Mở đầu\n\nOne two. Three\n\nNext\n\nfour.'); assert.equal(prose(s, true), 'Mở đầu\n\nMột hai. Ba\n\nPhần sau\n\nfour.')
-  assert.equal(prose([{ at: 0, text: '昔々、' }, { at: 1, text: '山の中に。' }, { at: 2, text: 'OK' }], false), '昔々、山の中に。 OK', 'chữ Nhật, Trung không chèn dấu cách')
+  assert.equal(prose(s, ''), 'Mở đầu\n\nOne two. Three\n\nNext\n\nfour.'); assert.equal(prose(s, 'vi'), 'Mở đầu\n\nMột hai. Ba\n\nPhần sau\n\nfour.')
+  assert.equal(prose([{ at: 0, text: '昔々、' }, { at: 1, text: '山の中に。' }, { at: 2, text: 'OK' }], ''), '昔々、山の中に。 OK', 'chữ Nhật, Trung không chèn dấu cách')
 })
 test('hiệu ứng chuyển động: mặc định bật, tắt thì nhớ là tắt', () => { assert.equal(cleanPrefs({}).motion, true); assert.equal(cleanPrefs({ motion: false }).motion, false); assert.equal(cleanPrefs({ motion: 'x' }).motion, true) })
 test('hiệu ứng chuyển động: luật tắt phủ hết các phần vẽ riêng của trình duyệt', () => {

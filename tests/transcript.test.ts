@@ -6,9 +6,11 @@ import { Store } from '../src/core/db.ts'
 import { hunt, spots } from '../src/core/find.ts'
 import { setLang } from '../src/core/lang.ts'
 import { cleanPrefs } from '../src/core/prefs.ts'
-import type { Line } from '../src/core/script.ts'
+import { aim, cleanLines, guessUsd, isIn, type Line, meant, parts } from '../src/core/script.ts'
 import { asText, sizeOf, srt } from '../src/core/subtitle.ts'
-import type { Asker } from '../src/core/ai.ts'
+import { type Asker, translateNext } from '../src/core/ai.ts'
+import { COUNTRIES } from '../src/core/places.ts'
+import { TONGUES, tongueName } from '../src/core/tongue.ts'
 
 const cut = (s: string, q: string) => spots(s, q).map(([a, b]) => s.slice(a, b))
 test('tìm chữ: gõ không dấu khớp cả chữ có dấu, gõ có dấu thì đúng dấu', () => {
@@ -29,23 +31,23 @@ test('tìm trong cả bài: cụm từ vắt qua hai câu vẫn thấy, bản g�
 const LINES: Line[] = [{ at: 0, text: 'Rome was rich.', vi: 'La Mã từng giàu.' }, { at: 3, text: 'Then it fell.', vi: 'Rồi nó sụp.' }, { at: 60, text: 'The end', head: true }, { at: 60, text: 'Nobody noticed.' }]
 const marks = (s: string) => s.split('\r\n').filter(l => l.includes('-->'))
 test('phụ đề: đúng khuôn .srt, không lấy tên phân cảnh, câu chưa dịch thì giữ bản gốc', () => {
-  const s = srt(LINES, true, 90); assert.match(s, /^1\r\n00:00:00,000 --> 00:00:0\d,\d{3}\r\nLa Mã từng giàu\.\r\n\r\n2\r\n00:00:03,000 --> /); assert.ok(s.includes('Nobody noticed.') && !s.includes('The end')); assert.match(srt(LINES, false, 90), /Rome was rich\./)
+  const s = srt(LINES, 'vi', 90); assert.match(s, /^1\r\n00:00:00,000 --> 00:00:0\d,\d{3}\r\nLa Mã từng giàu\.\r\n\r\n2\r\n00:00:03,000 --> /); assert.ok(s.includes('Nobody noticed.') && !s.includes('The end')); assert.match(srt(LINES, '', 90), /Rome was rich\./)
 })
 test('phụ đề: câu dài được chia nhỏ, giờ luôn tăng, không chồng nhau và không vượt quá video', () => {
-  const long = Array.from({ length: 60 }, (_, i) => `word${i}`).join(' '), lines: Line[] = [{ at: 10, text: long }, { at: 10, text: 'Same second.' }, { at: 30, text: 'Last words of this video are here.' }], s = srt(lines, false, 31)
+  const long = Array.from({ length: 60 }, (_, i) => `word${i}`).join(' '), lines: Line[] = [{ at: 10, text: long }, { at: 10, text: 'Same second.' }, { at: 30, text: 'Last words of this video are here.' }], s = srt(lines, '', 31)
   const ms = (t: string) => { const [h, m, x] = t.split(':'); return (+h! * 60 + +m!) * 60_000 + Number(x!.replace(',', '')) }, all = marks(s).map(l => l.split(' --> ').map(ms) as [number, number])
   assert.ok(all.length > 5); for (const [i, [a, b]] of all.entries()) { assert.ok(b > a, `dòng ${i}`); if (i) assert.ok(a >= all[i - 1]![1], `dòng ${i} chồng lên dòng trước`) } assert.ok(all.at(-1)![1] <= 31_000); assert.equal(all[0]![0], 10_000)
   const rows = s.split('\r\n').filter(l => /[a-z]/.test(l)); assert.ok(rows.every(r => r.length <= 42), 'mỗi dòng tối đa 42 chữ cái'); assert.equal(rows.join(' '), `${long} Same second. Last words of this video are here.`, 'không mất chữ nào')
-  assert.ok(srt([{ at: 0, text: 'あ'.repeat(100) }], false, 60).split('\r\n').filter(l => l.startsWith('あ')).every(r => r.length <= 21), 'chữ rộng thì một nửa')
+  assert.ok(srt([{ at: 0, text: 'あ'.repeat(100) }], '', 60).split('\r\n').filter(l => l.startsWith('あ')).every(r => r.length <= 21), 'chữ rộng thì một nửa')
 })
 test('lưu thành chữ: giống kiểu đang xem', () => {
-  assert.equal(asText(LINES, 'doan', true), 'La Mã từng giàu. Rồi nó sụp.\n\nThe end\n\nNobody noticed.'); assert.equal(asText(LINES, 'phut', false), '0:00 Rome was rich.\n0:03 Then it fell.\n\nThe end\n1:00 Nobody noticed.')
-  assert.equal(asText(LINES, 'phut', true), '0:00 Rome was rich.\nLa Mã từng giàu.\n0:03 Then it fell.\nRồi nó sụp.\n\nThe end\n1:00 Nobody noticed.'); assert.equal(asText(LINES, 'song', true), 'Rome was rich. Then it fell.\nLa Mã từng giàu. Rồi nó sụp.\n\nThe end\n\nNobody noticed.')
+  assert.equal(asText(LINES, 'doan', 'vi'), 'La Mã từng giàu. Rồi nó sụp.\n\nThe end\n\nNobody noticed.'); assert.equal(asText(LINES, 'phut', ''), '0:00 Rome was rich.\n0:03 Then it fell.\n\nThe end\n1:00 Nobody noticed.')
+  assert.equal(asText(LINES, 'phut', 'vi'), '0:00 Rome was rich.\nLa Mã từng giàu.\n0:03 Then it fell.\nRồi nó sụp.\n\nThe end\n1:00 Nobody noticed.'); assert.equal(asText(LINES, 'song', 'vi'), 'Rome was rich. Then it fell.\nLa Mã từng giàu. Rồi nó sụp.\n\nThe end\n\nNobody noticed.')
 })
 test('dòng thông tin: số chữ và thời gian đọc theo bản đang xem', () => {
   const l = (text: string, n: number): Line[] => Array.from({ length: n }, (_, i) => ({ at: i, text, vi: 'một hai ba bốn' }))
-  assert.deepEqual(sizeOf(l('the war and you', 300), false), { words: 1200, minutes: 8 }); assert.deepEqual(sizeOf(l('the war and you', 300), true), { words: 1200, minutes: 6 })
-  assert.equal(sizeOf([{ at: 0, text: 'ローマ帝国の歴史は長い' }], false).minutes, null, 'tiếng app không biết tốc độ đọc thì không đoán'); assert.ok(sizeOf([{ at: 0, text: 'ローマ帝国の歴史は長い' }], false).words > 3)
+  assert.deepEqual(sizeOf(l('the war and you', 300), ''), { words: 1200, minutes: 8 }); assert.deepEqual(sizeOf(l('the war and you', 300), 'vi'), { words: 1200, minutes: 6 })
+  assert.equal(sizeOf([{ at: 0, text: 'ローマ帝国の歴史は長い' }], '').minutes, null, 'tiếng app không biết tốc độ đọc thì không đoán'); assert.ok(sizeOf([{ at: 0, text: 'ローマ帝国の歴史は長い' }], '').words > 3)
 })
 
 const said = (x: unknown): { by: Asker; asked: { system: string; prompt: string }[] } => { const asked: { system: string; prompt: string }[] = []; return { asked, by: async (system, prompt, _s, _u, show) => { asked.push({ system, prompt }); const t = JSON.stringify(x); show?.(t.slice(0, t.length >> 1)); return t } } }
@@ -74,3 +76,33 @@ test('kho: nhớ model đã lấy, ý chính và hỏi đáp; đi theo bản sao
   t.dropScript('v1'); assert.equal(t.points('v1'), null); assert.deepEqual(t.chats('v1'), []); assert.equal(t.script('v1'), null); s.close(); t.close()
 })
 test('kiểu xem song song được nhớ', () => { assert.equal(cleanPrefs({ script: 'song' }).script, 'song'); assert.equal(cleanPrefs({ script: 'x' }).script, 'doan') })
+
+const V = 'aaaaaaaaaaa', EN: Line[] = [{ at: 0, text: 'The war and the king of all that was there.' }, { at: 4, text: 'It is what you have and you do not know it.' }]
+test('dịch sang tiếng khác: danh sách đủ tiếng của mọi nước trong app, tên viết theo ngôn ngữ app', () => {
+  assert.deepEqual([...TONGUES].sort(), [...new Set(COUNTRIES.map(c => c.lang))].sort()); assert.equal(tongueName('ja'), 'Tiếng Nhật'); setLang('en'); assert.equal(tongueName('vi'), 'Vietnamese'); setLang('vi')
+})
+test('dịch sang tiếng khác: mỗi tiếng giữ một bản riêng, câu hỏi nói rõ tiếng cần dịch', async () => {
+  const s = new Store(':memory:'), seen: { system: string; prompt: string; schema: any }[] = [], shown: Record<number, string>[] = []
+  const by = (key: string): Asker => async (system, prompt, schema, _spent, show) => { seen.push({ system, prompt, schema }); const t = JSON.stringify({ lines: [0, 1].map(n => ({ n, [key]: `${key} ${n}` })) }); show?.(t); return t }
+  s.putScript(V, { lines: EN, at: 1 }); await translateNext(s, by('vi'), V); await translateNext(s, by('ja'), V, undefined, x => shown.push(x), 'ja'); const r = await translateNext(s, by('zh-Hant'), V, undefined, undefined, 'zh-Hant')
+  assert.deepEqual(s.script(V)!.lines.map(l => [l.vi, l.ja, l['zh-Hant']]), [['vi 0', 'ja 0', 'zh-Hant 0'], ['vi 1', 'ja 1', 'zh-Hant 1']]); assert.deepEqual(r.script, s.script(V)); assert.deepEqual(shown.at(-1), { 0: 'ja 0' })
+  assert.match(seen[0]!.system, /tiếng Việt/); assert.match(seen[1]!.system, /tiếng Nhật/); assert.doesNotMatch(seen[1]!.system, /tiếng Việt/); assert.deepEqual(seen[1]!.schema.properties.lines.items.required, ['n', 'ja']); assert.ok(seen.every(x => !x.prompt.includes('vi 0')), 'chỉ gửi bản gốc')
+  setLang('en'); s.putScript(V, { lines: EN, at: 2 }); await translateNext(s, by('vi'), V, undefined, undefined, 'vi'); assert.match(seen.at(-1)!.system, /into Vietnamese/); setLang('vi'); s.close()
+})
+test('dịch sang tiếng khác: đếm câu còn thiếu, báo giá, lưu file đều theo tiếng đang chọn', () => {
+  const l: Line[] = [{ at: 0, text: 'Hello there.', vi: 'Chào bạn.', ja: 'こんにちは。' }, { at: 2, text: 'Good night.', vi: 'Ngủ ngon.' }]
+  assert.deepEqual(parts(l, 'vi'), []); assert.deepEqual(parts(l, 'ja'), [[1]]); assert.deepEqual(parts(l, 'ko'), [[0, 1]]); assert.equal(guessUsd(l, 'vi'), 0); assert.ok(guessUsd(l, 'ko') > guessUsd(l, 'ja')); assert.equal(meant(l[0]!, 'ja'), 'こんにちは。'); assert.equal(meant(l[0]!), 'Chào bạn.')
+  assert.equal(asText(l, 'song', 'ja'), 'Hello there. Good night.\nこんにちは。'); assert.match(srt(l, 'ja', 9), /こんにちは。[^]*Good night\./); assert.equal(sizeOf(l, 'ja').minutes, null); assert.equal(sizeOf(l, 'vi').words, 4)
+  const thai: Line[] = [{ at: 0, text: 'x', th: 'สงครามครั้งนี้กินเวลายาวนานกว่าที่ใครจะคาดคิดและทำให้ทั้งสองฝ่ายหมดแรงก่อนที่จะมีผู้ชนะ' }]; assert.ok(srt(thai, 'th', 20).split('\r\n').every(r => r.length <= 42), 'chữ Thái viết liền vẫn phải xuống dòng'); assert.ok(sizeOf(thai, 'th').words > 5)
+})
+test('dịch sang tiếng khác: tiếng chọn sẵn không bao giờ là tiếng của chính video', () => {
+  const viet: Line[] = [{ at: 0, text: 'Đế chế sụp đổ vì những cuộc chiến kéo dài và lòng người đã mỏi.' }], jap: Line[] = [{ at: 0, text: 'これは歴史の話です。みんなで見ましょう。' }]
+  assert.equal(aim(EN, ''), 'vi'); assert.equal(aim(viet, ''), 'en'); assert.equal(aim(EN, 'ja'), 'ja'); assert.equal(aim(jap, 'ja'), 'vi', 'video tiếng Nhật thì không dịch sang tiếng Nhật')
+  setLang('en'); assert.equal(aim(EN, ''), 'vi', 'app tiếng Anh, video tiếng Anh vẫn phải dịch được'); assert.equal(aim(viet, ''), 'en'); assert.equal(aim(EN.map(l => ({ ...l, ko: 'x' })), ''), 'ko', 'đã có bản dịch thì mở bản đó'); setLang('vi')
+  const both = EN.map(l => ({ ...l, ko: 'x', ja: 'y' })); assert.equal(aim(EN.map(l => ({ ...l, ko: 'x' })), 'ja'), 'ko', 'đã dịch sang tiếng khác thì mở bản có sẵn, không mời dịch lại'); assert.equal(aim(both, 'ja'), 'ja')
+  assert.ok(isIn(EN, 'en') && isIn(viet, 'vi') && isIn(jap, 'ja')); assert.ok(!isIn(EN, 'vi') && !isIn(EN, 'de') && !isIn([], 'en') && !isIn([], 'ja'))
+})
+test('dịch sang tiếng khác: nhớ tiếng đã chọn, sao lưu giữ mọi bản dịch, bỏ mã lạ', () => {
+  assert.equal(cleanPrefs({}).into, ''); assert.equal(cleanPrefs({ into: 'ja' }).into, 'ja'); assert.equal(cleanPrefs({ into: 'xx' }).into, '')
+  assert.deepEqual(cleanLines([{ at: 0, text: 'Hi', vi: 'Chào', ja: ' やあ ', 'zh-Hant': '嗨', xx: 'lạ', de: 5 }]), [{ at: 0, text: 'Hi', vi: 'Chào', ja: 'やあ', 'zh-Hant': '嗨' }])
+})

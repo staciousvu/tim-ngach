@@ -2,6 +2,14 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.32.0
+- Dịch kịch bản của video sang 20 tiếng, chọn ở ô Dịch sang trong hộp Kịch bản. Video tiếng gì cũng dịch được, kể cả khi cùng tiếng với app.
+- Xem song ngữ: bản gốc bên trái, bản dịch bên phải. Chưa có bản dịch thì cột bên phải có sẵn nút để dịch.
+- Mỗi tiếng giữ một bản dịch riêng, đổi qua lại là xem ngay, không gửi AI lần nữa. Phụ đề tải về theo đúng tiếng đang chọn.
+* Translate a video's transcript into 20 languages with Translate into in the Transcript window. It works for any video, even when it is in the same language as the app.
+* Bilingual view: the original on the left, the translation on the right. If there is no translation yet, the right column has a button to make one.
+* Each language keeps its own translation, so you can switch back and forth without asking the AI again. Subtitles download in the language you picked.
+
 ## 1.31.0
 - Hộp Kịch bản có bốn thẻ: Toàn bài, Ý chính, Cách kể và Hỏi AI. Bấm mốc phút là nhảy tới đúng đoạn đó.
 - Tìm chữ trong kịch bản, xem song song bản gốc và bản dịch, tải về file chữ hoặc file phụ đề.

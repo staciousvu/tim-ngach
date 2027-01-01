@@ -466,3 +466,12 @@ Chủ app hay hết lượt key Gemini và muốn nhập thêm key để app t�
 - Song song chỉ có ở hộp lớn và khi mở rộng: ô cạnh video quá hẹp cho hai cột.
 - Ở cửa sổ nhỏ, ô cạnh video rút nút còn biểu tượng để chừa chỗ cho chữ.
 - Trong lúc chờ thì hiện từng bước thật app đang làm, theo ý chủ app muốn thấy app "đang làm gì".
+
+## Bổ sung 1.32.0: dịch kịch bản sang nhiều tiếng, xem song ngữ
+
+- Lỗi gặp thật: app để tiếng Anh, video cũng tiếng Anh thì app tưởng không cần dịch và giấu cả nút dịch lẫn kiểu xem hai cột.
+- Ô **Dịch sang** cạnh bốn thẻ, kiểu ô chọn và nút **Dịch** giống trang Viết kịch bản. Danh sách là tiếng của mọi nước trong app, trừ tiếng của chính video.
+- Mỗi tiếng giữ một bản ngay trong từng câu, cùng chỗ với `vi` và `en` cũ, nên không phải đổi bảng dữ liệu và sao lưu có sẵn.
+- **Song song** đổi tên thành **Song ngữ** và luôn hiện ở hộp lớn. Chưa có bản dịch thì bản gốc vẫn đọc được, cột bên kia mời dịch.
+- Video đã có bản dịch thì mở bản đó, không tự dịch thêm khi người dùng đổi tiếng ở video khác.
+- Đổi kiểu xem thì vẫn đứng đúng câu đang đọc, không bị dòng tên cột che.

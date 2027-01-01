@@ -256,7 +256,9 @@ Mã: [`src/core/wiki.ts`](../../src/core/wiki.ts). Lượt đọc Wikipedia là 
 - Gemini từ chối một đoạn thì ghi "Gemini không chép đoạn này" và đi tiếp.
 - Người dùng dán kịch bản trong lúc app đang lấy thì giữ bản đã dán.
 - Kịch bản không theo hạn 30 ngày: đó là chữ do người dùng dán vào hoặc AI chép lại, không phải số liệu của YouTube Data API.
-- Dịch: ba phần một lượt, xong phần nào lưu phần đó. Kịch bản đã là ngôn ngữ của app thì không mời dịch.
+- Dịch: ba phần một lượt, xong phần nào lưu phần đó. Dịch được sang 20 tiếng (tiếng của mọi nước trong app), mỗi tiếng một bản riêng.
+- Tiếng chọn sẵn để dịch: bản dịch đã có, rồi tới tiếng dịch lần trước, rồi tới ngôn ngữ của app. Không bao giờ chọn sẵn tiếng của chính video. App chỉ nhận ra video tiếng Việt, Anh, Nhật, Hàn, Thái; tiếng khác mà dịch sang chính nó thì báo kịch bản vốn đã là tiếng đó.
+- Tự dịch luôn chỉ khi AI miễn phí, video khác tiếng cần dịch và chưa có bản dịch nào. Người dùng chỉ đổi ô chọn tiếng thì chưa gửi gì, phải bấm **Dịch**.
 - Ý chính, Cách kể, Hỏi AI: miễn phí thì mở thẻ là làm, tính tiền thì đợi bấm. Kết quả lưu theo video, xóa kịch bản thì xóa theo.
 - AI chỉ trả lời dựa trên kịch bản; kịch bản không nói tới thì phải nói là không có. Mốc phút quá độ dài video thì không thành nút bấm.
 - Ước tính thời gian đọc thành tiếng chỉ dành cho lời kể, không phải độ dài video.

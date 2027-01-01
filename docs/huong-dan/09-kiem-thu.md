@@ -66,7 +66,7 @@ node --test --test-name-pattern="danh sách chờ" "tests/*.test.ts"
 | `live.test.ts` | Đọc JSON viết dở, chữ hiện dần |
 | `spare.test.ts` | Key dự phòng: khi nào đổi key, khi nào quay về, lỗi nào không đổi |
 | `clock.test.ts` | Ước tính còn bao lâu nữa thì xong |
-| `transcript.test.ts` | Tìm chữ, file chữ, file phụ đề, đếm chữ, ý chính, hỏi đáp, sao lưu các phần đó |
+| `transcript.test.ts` | Dịch sang nhiều tiếng, tìm chữ, file chữ, file phụ đề, đếm chữ, ý chính, hỏi đáp, sao lưu các phần đó |
 | `openai.test.ts` | ChatGPT: lỗi, thử lại, tính tiền, không lộ key |
 | `models.test.ts` | Chọn model: mã lạ về mặc định, tính tiền, lời báo khi key không dùng được |
 | `spark.test.ts`, `split.test.ts`, `pitch.test.ts` | Gợi ý chủ đề, chia nhỏ ngách, 10 video |
@@ -94,7 +94,7 @@ Chỉ chạy một phần:
 |---|---|---|
 | (không thêm) | Cả app, tiếng Việt | `e2e.mjs` |
 | `--kich-ban` | Xem video, kịch bản, dịch | `e2e-video.mjs` |
-| `--lay-kich-ban` | Hộp Lấy kịch bản ở menu ba chấm: chữ hiện dần, cuộn theo, đóng giữa chừng, hết lượt, tìm chữ, song song, tải về, ý chính, hỏi AI, viết bài từ mẫu, tiếng Anh | `e2e-lay-kich-ban.mjs` |
+| `--lay-kich-ban` | Hộp Lấy kịch bản ở menu ba chấm: chữ hiện dần, cuộn theo, đóng giữa chừng, hết lượt, tìm chữ, song ngữ, dịch sang tiếng khác, tải về, ý chính, hỏi AI, viết bài từ mẫu, tiếng Anh | `e2e-lay-kich-ban.mjs` |
 | `--key` | Key dự phòng: thêm, trùng, tự chuyển khi hết lượt, xóa | `e2e-key.mjs` |
 | `--giao-dien` | Ô chọn, ô đánh dấu, công tắc | `e2e-nut.mjs` |
 | `--chia-nho` | Chia nhỏ ngách, chữ hiện dần | `e2e-chia.mjs`, `e2e-ai.mjs` |

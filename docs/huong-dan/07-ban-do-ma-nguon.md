@@ -101,7 +101,8 @@ E:\Tim-ngach
 | `ideas.ts` | Bốn bước của ý tưởng, ngày đăng | `STAGES`, `cleanIdea`, `stamp` |
 | `cover.ts` | Tải ảnh bìa, tên file an toàn, thư mục lưu, tả điểm ảnh | `fetchCover`, `saveFolder`, `look`, `lookLines` |
 | `player.ts` | Địa chỉ trình phát, đọc lời báo của trình phát | `playerUrl`, `hear`, `playerFault` |
-| `script.ts` | Đọc kịch bản dán vào, chia đoạn, ước tính tiền dịch | `readScript`, `paragraphs`, `parts`, `guessUsd` |
+| `script.ts` | Đọc kịch bản dán vào, chia đoạn, ước tính tiền dịch, nhận ra tiếng của video và chọn sẵn tiếng để dịch | `readScript`, `paragraphs`, `parts`, `guessUsd`, `isIn`, `aim` |
+| `tongue.ts` | Các tiếng dịch sang được và tên của chúng | `TONGUES`, `tongue`, `tongueName` |
 | `ai.ts` | Claude, dịch từ khóa, dịch kịch bản, góp ý ngách, kiểu `Asker` | `askClaude`, `translate`, `translateNext`, `aiPrompt`, `askAi` |
 | `gemini.ts` | Gemini và lấy kịch bản | `askGemini`, `pullNext`, `checkGemini` |
 | `openai.ts` | ChatGPT | `askChatgpt`, `checkChatgpt` |

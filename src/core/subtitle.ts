@@ -1,15 +1,14 @@
 import { minutesOf } from './draft.ts'
-import { lang } from './lang.ts'
-import { clock, gap, isEnglish, isNative, isVietnamese, type Line, meant, paragraphs, prose, weigh, wording } from './script.ts'
+import { clock, gap, isEnglish, isVietnamese, type Line, meant, paragraphs, prose, weigh, wording } from './script.ts'
 import type { Prefs } from './prefs.ts'
 
-const shown = (l: Line, own: boolean) => own && meant(l) || wording(l)
-/** Cả bài thành chữ, giống kiểu đang xem: đoạn văn, theo phút (kèm bản dịch ở dòng dưới), hoặc từng đoạn gốc rồi tới đoạn dịch. own: đang xem bản dịch. */
-export function asText(lines: Line[], view: Prefs['script'], own: boolean): string {
-  if (view === 'doan') return prose(lines, own)
-  if (view === 'phut') return lines.map(l => `${l.head ? '\n' : clock(l.at) + ' '}${wording(l)}${own && meant(l) && meant(l) !== wording(l) ? '\n' + meant(l) : ''}`).join('\n').trim()
+const shown = (l: Line, to: string) => to && meant(l, to) || wording(l)
+/** Cả bài thành chữ, giống kiểu đang xem: đoạn văn, theo phút (kèm bản dịch ở dòng dưới), hoặc từng đoạn gốc rồi tới đoạn dịch. to: tiếng của bản dịch đang xem, rỗng là bản gốc. */
+export function asText(lines: Line[], view: Prefs['script'], to: string): string {
+  if (view === 'doan') return prose(lines, to)
+  if (view === 'phut') return lines.map(l => `${l.head ? '\n' : clock(l.at) + ' '}${wording(l)}${to && meant(l, to) && meant(l, to) !== wording(l) ? '\n' + meant(l, to) : ''}`).join('\n').trim()
   const join = (l: string[]) => l.length ? l.reduce((a, t) => a + gap(a, t) + t) : ''
-  return paragraphs(lines).map(p => { const a = join(p.lines.map(wording)), b = join(p.lines.flatMap(l => meant(l) ?? [])); return b && b !== a ? `${a}\n${b}` : a }).join('\n\n')
+  return paragraphs(lines).map(p => { const a = join(p.lines.map(wording)), b = join(p.lines.flatMap(l => meant(l, to) ?? [])); return b && b !== a ? `${a}\n${b}` : a }).join('\n\n')
 }
 
 /** Một dòng phụ đề dài tối đa bằng này, chữ Nhật, Trung tính gấp đôi. Mỗi lần hiện hai dòng. */
@@ -25,11 +24,11 @@ function rows(text: string): string[] {
 }
 const stamp = (ms: number) => `${[ms / 3_600_000, ms / 60_000 % 60, ms / 1000 % 60].map(n => String(Math.floor(n)).padStart(2, '0')).join(':')},${String(ms % 1000).padStart(3, '0')}`
 /** File phụ đề .srt. Kịch bản chỉ có giây bắt đầu của mỗi câu, nên giờ của từng dòng được chia theo độ dài chữ. seconds: độ dài video. */
-export function srt(lines: Line[], own: boolean, seconds: number): string {
+export function srt(lines: Line[], to: string, seconds: number): string {
   const groups: { at: number; cues: string[][] }[] = []
   for (const l of lines) {
     if (l.head) continue
-    const r = rows(shown(l, own)), cues = Array.from({ length: Math.ceil(r.length / 2) }, (_, i) => r.slice(i * 2, i * 2 + 2)), last = groups.at(-1)
+    const r = rows(shown(l, to)), cues = Array.from({ length: Math.ceil(r.length / 2) }, (_, i) => r.slice(i * 2, i * 2 + 2)), last = groups.at(-1)
     if (last && l.at <= last.at) last.cues.push(...cues); else groups.push({ at: l.at, cues }) // nhiều câu cùng một giây thì chia nhau khoảng đó
   }
   const size = (c: string[]) => Math.max(1, c.reduce((a, r) => a + weigh(r), 0)); let n = 0
@@ -41,8 +40,8 @@ export function srt(lines: Line[], own: boolean, seconds: number): string {
 
 const JOINED = /[\u0e00-\u0eff\u1780-\u17ff\u3040-\u30ff\u3400-\u9fff]/
 /** Số chữ và số phút đọc thành tiếng của bản đang xem. Tiếng mà app chưa biết tốc độ đọc thì minutes là null. */
-export function sizeOf(lines: Line[], own: boolean): { words: number; minutes: number | null } {
-  const text = lines.map(l => shown(l, own)).join(' '), tongue = own || isNative(lines) ? lang() : isEnglish(lines) ? 'en' : isVietnamese(lines) ? 'vi' : '', m = minutesOf(text, tongue)
+export function sizeOf(lines: Line[], to: string): { words: number; minutes: number | null } {
+  const text = lines.map(l => shown(l, to)).join(' '), tongue = to ? to : isEnglish(lines) ? 'en' : isVietnamese(lines) ? 'vi' : '', m = minutesOf(text, tongue)
   const words = JOINED.test(text) ? [...new Intl.Segmenter(undefined, { granularity: 'word' }).segment(text)].filter(s => s.isWordLike).length : text.match(/\S+/g)?.length ?? 0
   return { words, minutes: m === null ? null : Math.max(1, m) }
 }

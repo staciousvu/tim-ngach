@@ -57,7 +57,7 @@ Cả ba file `.db` dùng chung một lược đồ (`SCHEMA` trong [`src/core/db
 | `keyword` | id, text, country, at | Từ khóa đã lưu |
 | `follow` | channel, at | Kênh theo dõi, chỉ giữ mã kênh |
 | `queue` | id, json | Danh sách chờ |
-| `script` | video, json, at | Kịch bản: mảng các câu `{at, text, vi, en, p, head}` |
+| `script` | video, json, at | Kịch bản: mảng các câu `{at, text, p, head}`, kèm bản dịch theo mã tiếng trong `TONGUES`: `vi`, `en`, `ja`, `zh-Hant`… Bản app trước 1.32.0 chỉ hiện `vi` và `en`, các tiếng khác vẫn nằm yên |
 | `telling` | video, json, at | Cách kể của một video, kiểu `Telling` trong `telling.ts` |
 | `script_until` | video, sec | Mới lấy tới giây nào. Không có dòng nghĩa là đã đủ |
 | `script_by` | video, model | Model đã chép kịch bản, `tay` là người dùng dán vào. Kịch bản lấy trước bản này thì không có dòng |
@@ -118,10 +118,11 @@ Kiểu `Prefs` trong [`src/core/prefs.ts`](../../src/core/prefs.ts). Đọc luô
 | `hidden` | trống | Trang ẩn khỏi menu. Trang mở đầu và Cài đặt không bao giờ bị ẩn |
 | `tell` | mốc, kênh, ngách đều bật; yên tĩnh tắt, 22 đến 7 | Thông báo |
 | `update` | bật | Tự kiểm tra bản mới |
-| `script` | `doan` | Xem kịch bản theo đoạn văn, hoặc `phut` |
+| `script` | `doan` | Xem kịch bản theo đoạn văn, hoặc `phut` (theo phút), `song` (song ngữ) |
 | `ai` | `gemini` | AI đã chọn |
 | `models` | model Nên dùng của từng AI | Model đã chọn, riêng cho từng AI. Mã lạ thì về mặc định |
 | `tone` | `ke` | Giọng kể chọn lần trước khi viết kịch bản |
+| `into` | rỗng | Tiếng chọn lần trước khi dịch kịch bản của video. Rỗng là theo ngôn ngữ của app |
 | `motion` | bật | Hiệu ứng chuyển động |
 
 ## Hạn 30 ngày

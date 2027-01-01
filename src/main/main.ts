@@ -38,6 +38,7 @@ import { articleUrl, LANGS, lastMonth, type Month, read, type Title, type Topic,
 import { clean } from '../core/words.ts'
 import { YouTubeApi, type YouTube } from '../core/youtube.ts'
 import { lang, locale, setLang, tr } from '../core/lang.ts'
+import { TONGUES } from '../core/tongue.ts'
 
 const dataDir = process.env.TIMNGACH_DATA || join(app.getPath('appData'), 'TimNgach')
 mkdirSync(dataDir, { recursive: true })
@@ -419,7 +420,7 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
     const v = videoId(id), keys = keysOf('gemini'), store = ctx.store; if (!isVideoId(v)) throw new AppError('input', tr('Video mẫu không có kịch bản thật.')); if (!keys.length) throw new AppError('key', tr('Chưa có API key Gemini. Thêm key trong Cài đặt.'))
     const p = pulling.get(v) ?? spares.use('gemini', model, keys, (key, wait) => pullNext(store, key, v, store.video(v)?.durationSec ?? 0, http, { model, wait, tell: lines => win?.webContents.send('script', v, lines) })).finally(() => pulling.delete(v)); pulling.set(v, p); return p
   },
-  translateScript: (id: string) => { const ai = helper('dịch'), v = videoId(id), p = turning.get(v) ?? translateNext(ctx.store, ai, v, http, live(`dich:${v}`)).finally(() => turning.delete(v)); turning.set(v, p); return p },
+  translateScript: (id: string, into: unknown) => { const ai = helper('dịch'), v = videoId(id), to = TONGUES.find(t => t === into) ?? lang(), k = `${v}:${to}`, p = turning.get(k) ?? translateNext(ctx.store, ai, v, http, live(`dich:${k}`), to).finally(() => turning.delete(k)); turning.set(k, p); return p },
   /** Chia nhỏ một chủ đề. Đang hỏi dở thì đợi chung, để đóng rồi mở lại hộp không hỏi hai lần. */
   split: (path: unknown, country: string, more: boolean) => {
     const where = COUNTRIES.some(c => c.code === country) ? country : ANY, id = splitId(path, where, more === true)
