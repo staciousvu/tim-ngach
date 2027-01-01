@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
-import { type Ai, AI_NAME, AIS } from '../core/prefs.ts'
+import { type Ai, AI_NAME, AIS, GIVER_NAME } from '../core/prefs.ts'
 import { KeySteps } from './KeySteps.tsx'
 import { type Boot, call, Icon, type IconName, type KeyKind, useApp } from './lib.tsx'
 import { Rules, Sent } from './Privacy.tsx'
@@ -35,7 +35,7 @@ export function Welcome({ onDone }: { onDone(next?: () => void): void }) {
 }
 /** Một bước nhập key: cách lấy, ô dán, và lối đi tiếp khi chưa muốn nhập. */
 function KeyStep({ kind, has, title, lead, skip, note, onBack, onNext, children }: { kind: KeyKind; has: boolean; title: string; lead: string; skip: string; note?: string; onBack?(): void; onNext(): void; children?: ReactNode }) {
-  const name = kind === 'youtube' ? 'YouTube' : AI_NAME[kind]
+  const name = kind === 'youtube' ? 'YouTube' : GIVER_NAME[kind]
   return <><h1 tabIndex={-1}>{title}</h1><p className="muted">{lead}</p>{children}
     <section className="opt-body alone">{has ? <p className="done"><Icon n="check" />{tr`Đã có key ${name}, mã hóa trên máy này.`}</p> : <><h2>{tr`Cách lấy key ${name}`}</h2><KeySteps kind={kind} /><KeyForm key={kind} kind={kind} name={name} /></>}</section>
     {!has && note && <p className="muted">{note}</p>}

@@ -8,5 +8,5 @@ export function Dub({ ready, onListen, onKey }: { ready: boolean; onListen(): vo
     <ol><li>{trx`Phát video, rồi bấm ${<b>{tr('hình bánh răng')}</b>} ở góc dưới bên phải.`}</li><li>{trx`Chọn ${<b>{tr('Bản âm thanh')}</b>} (Audio track).`}</li><li>{tr('Chọn tiếng bạn muốn nghe.')}</li></ol>
     <p className="muted">{tr('Không thấy dòng này là video chưa có tiếng lồng.')}</p><hr />
     <h2>{tr('Giọng AI đọc bản dịch')}</h2><p className="when">{tr('Video vẫn chạy, tiếng gốc tắt, giọng AI đọc bản dịch và tự nhanh chậm cho khớp.')}</p>
-    {ready ? <button className="primary" onClick={onListen}><Icon n="loa" />{tr('Nghe bản dịch')}</button> : <><p className="muted">{tr('Giọng đọc dùng key Gemini, có mức miễn phí.')}</p><button className="primary" onClick={onKey}><Icon n="chiakhoa" />{tr('Thêm key Gemini')}</button></>}</aside>
+    {ready ? <button className="primary" onClick={onListen}><Icon n="loa" />{tr('Nghe bản dịch')}</button> : <><p className="muted">{tr('Giọng đọc dùng key Gemini hoặc Google Cloud, đều có mức miễn phí.')}</p><button className="primary" onClick={onKey}><Icon n="chiakhoa" />{tr('Thêm key Gemini')}</button></>}</aside>
 }

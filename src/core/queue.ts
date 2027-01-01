@@ -10,6 +10,10 @@ export function nextReset(now: number): number {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' }).formatToParts(now).map(x => [x.type, Number(x.value)]))
   return now + (86_400 - p.hour! * 3600 - p.minute! * 60 - p.second! + 120) * 1000
 }
+/** Phần miễn phí của tháng mở lại vào đầu tháng, cũng theo giờ California. Nhảy từng ngày cho tới khi sang tháng. */
+export function nextMonth(now: number): number { const m = monthOf(now); let t = now; while (monthOf(t) === m) t = nextReset(t); return t }
+/** Tháng theo giờ California, viết kiểu 2027-01. */
+export const monthOf = (now: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit' }).format(now).slice(0, 7)
 export function cleanQuery(q: Query): Query {
   const terms = Object.fromEntries([ANY, ...COUNTRIES.map(c => c.code)].map(c => [c, String(q?.terms?.[c] ?? '').trim().replace(/\s+/g, ' ').slice(0, 200)] as const).filter(([, t]) => t))
   const durations = LENGTHS.filter(d => q?.durations?.includes(d))

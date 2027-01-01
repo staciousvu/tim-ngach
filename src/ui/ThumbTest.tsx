@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { matcher, sortRows } from '../core/filters.ts'
 import type { Niche, NicheItem, Query, Row, ScanResult, Video } from '../core/types.ts'
-import { call, date, dur, fmt, Icon, useApp } from './lib.tsx'
+import { call, date, dur, fmt, Icon, useApp, weight } from './lib.tsx'
 import { locale, tr } from '../core/lang.ts'
 
 interface Pic { id: number; src: string; w: number; h: number; size: number; name: string }
@@ -14,7 +14,6 @@ async function open(f: File, id: number): Promise<Pic> {
   c.width = Math.max(1, Math.round(b.width * k)); c.height = Math.max(1, Math.round(b.height * k)); c.getContext('2d')!.drawImage(b, 0, 0, c.width, c.height)
   return { id, src: c.toDataURL('image/jpeg', 0.92), w: b.width, h: b.height, size: f.size, name: f.name }
 }
-const weight = (n: number) => n < 1_000_000 ? `${Math.max(1, Math.round(n / 1000)).toLocaleString(locale())} KB` : `${(n / 1_000_000).toLocaleString(locale(), { maximumFractionDigits: 1 })} MB`
 
 export function ThumbTest({ on, result, target }: { on: boolean; result: { data: ScanResult; query: Query | null } | null; target: { text: string; seq: number } | null }) {
   const app = useApp(), [title, setTitle] = useState(''), [pics, setPics] = useState<Pic[]>([]), [cur, setCur] = useState(0), [kind, setKind] = useState<Kind>('lon'), [spot, setSpot] = useState(1), [skip, setSkip] = useState(0), [text, setText] = useState('')

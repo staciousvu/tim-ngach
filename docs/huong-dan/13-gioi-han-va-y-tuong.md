@@ -52,6 +52,7 @@ Những chỗ có thể hỏng mà không do ai sửa mã:
 | `node:sqlite` | Còn mới trong Node | Bài thử hỏng sau khi lên bản Electron |
 | Mức miễn phí của Gemini | Google đổi chính sách | Hết lượt sớm hơn trước |
 | Giọng đọc của Gemini | Google đổi model hoặc cách gọi | Bấm Nghe bản dịch thì đoạn nào cũng báo lỗi |
+| Giọng đọc của Google Cloud | Google đổi giá, mức miễn phí, hoặc không nhận API key thường | Lưu key thì báo bị từ chối, hoặc bị tính tiền sớm hơn |
 | Chữ "Bản âm thanh" trong trình phát | YouTube đổi tên mục đó | Hướng dẫn ở khung Lồng tiếng không khớp với màn hình |
 
 ## Ý tưởng đã nêu, chưa làm
@@ -121,3 +122,4 @@ Chưa cái nào được duyệt để dựng. Trước khi làm phải hỏi l�
 | 1.36.0 | Sửa lệch nút ở Tìm ngách, chat trả lời mọi chủ đề, AI tự chọn độ dài, đổi phông chữ và cỡ chữ |
 | 1.37.0 | Nghe bản dịch bằng giọng AI khi video dừng, mỗi nhân vật một giọng, nút Lồng tiếng chỉ chỗ bật tiếng có sẵn của YouTube |
 | 1.38.0 | Giọng AI đọc theo video đang chạy, tắt tiếng gốc, tự nhanh chậm cho khớp |
+| 1.39.0 | Giọng đọc gộp nhiều đoạn một lượt, tự đổi nguồn khi hết lượt, giữ tiếng trên máy, thêm giọng Google Cloud |

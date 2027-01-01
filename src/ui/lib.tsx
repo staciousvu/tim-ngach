@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { ANY, countryName } from '../core/places.ts'
 import { modelOf } from '../core/models.ts'
-import { type Ai, AI_NAME, PAGE_NAME, PAID, type Page, PART_NAME, type Prefs, type SettingsPart, writer } from '../core/prefs.ts'
+import { type Ai, AI_NAME, type Giver, PAGE_NAME, PAID, type Page, PART_NAME, type Prefs, type SettingsPart, writer } from '../core/prefs.ts'
 import type { Line } from '../core/script.ts'
 import type { Ref } from '../core/typing.ts'
 import type { ItemKind, Query, QueueStatus, Rest, Row, Unseen, Video } from '../core/types.ts'
@@ -14,7 +14,7 @@ import { dayText, dayTime, lang, locale, tr } from '../core/lang.ts'
 
 /** Một key AI đã lưu, theo thứ tự dùng. tail: bốn ký tự cuối để nhận ra key. rest: đang nghỉ vì sao, null là dùng được. */
 export interface KeyState { tail: string; rest: Resting | null }
-export interface Boot { sample: boolean; hasClaude: boolean; hasGemini: boolean; hasChatgpt: boolean; keys: Record<Ai, KeyState[]>; down: Down; agreed: boolean; background: boolean; askedBackground: boolean; theme: string; version: string; saveDir: string | null; prefs: Prefs }
+export interface Boot { sample: boolean; hasClaude: boolean; hasGemini: boolean; hasChatgpt: boolean; hasCloud: boolean; cloud: { used: number; free: number }; keys: Record<Giver, KeyState[]>; down: Down; agreed: boolean; background: boolean; askedBackground: boolean; theme: string; version: string; saveDir: string | null; prefs: Prefs }
 declare global { interface Window { api: { call(name: string, ...a: unknown[]): Promise<any>; onChanged(f: (m: string | null) => void): void; onUpdate(f: (s: UpdateStatus) => void): void; onKey(f: (m: Moved | null) => void): void; onQueue(f: () => void): void; onScript(f: (video: string, lines: Line[]) => void): void; onAi(f: (id: string, part: any) => void): () => void; onLeavePlayer(f: () => void): void; onGo(f: (p: Page) => void): void } } }
 /** Câu báo lỗi nào là tại key hay model thì nhớ loại lỗi, để chỗ hiện câu đó kèm được nút đổi model (Swap.tsx). Các trang chỉ giữ câu chữ. */
 const troubles = new Map<string, Rest>()
@@ -30,7 +30,9 @@ export async function callLive<T, P>(id: string, show: (part: P) => void, name: 
   const off = window.api.onAi((i, part) => { if (i === id) show(part) }); try { return await call<T>(name, ...a) } finally { off() }
 }
 export type { Page, SettingsPart }
-export type KeyKind = 'youtube' | Ai
+/** Cỡ tệp cho dễ đọc. */
+export const weight = (n: number) => n < 1_000_000 ? `${Math.max(1, Math.round(n / 1000)).toLocaleString(locale())} KB` : `${(n / 1_000_000).toLocaleString(locale(), { maximumFractionDigits: 1 })} MB`
+export type KeyKind = 'youtube' | Giver
 const group = (title: string, ...pages: Page[]) => ({ title, items: pages.map((p): [Page, string] => [p, PAGE_NAME[p]]) })
 /** Các trang trong menu. Nhóm không tên nằm ở đáy, cửa sổ nhỏ cũng luôn thấy. Tên là tiếng Việt, chỗ hiện ra thì tra bằng trs. */
 export const NAV = [group('Khám phá', 'danhcho', 'tim', 'hangcho', 'tukhoa', 'doben', 'nuoc', 'kenh', 'theodoi', 'kho'), group('Quản lý', 'luu', 'ytuong', 'thuanh'), group('', 'hoi', 'caidat')]

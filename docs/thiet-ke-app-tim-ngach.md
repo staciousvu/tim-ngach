@@ -560,3 +560,14 @@ Bản 1.37.0 bắt video dừng trong lúc đọc. Người dùng muốn video v
 - Người xem bấm phát lúc video đang chờ thì cho chạy luôn, có tiếng thì giọng vào đúng chỗ.
 - Giữ cách cũ thành một lựa chọn, vì vẫn cần khi mở rộng kịch bản hoặc nghe trong hộp không có video.
 - Bộ giữ nhịp tách riêng khỏi giao diện để thử được mọi tình huống (quảng cáo, mạng nghẽn, tua, xem nhanh) bằng đồng hồ giả.
+
+## Bổ sung 1.39.0: giọng đọc không còn hết lượt sau một phút
+
+Mức miễn phí của Gemini cho mỗi model chỉ chừng 10 lượt mỗi ngày, mà bản 1.38.0 xin mỗi đoạn ngắn một lượt: video 12 phút cần 101 lượt. Người dùng chọn gộp lượt, thêm giọng Google Cloud, và cho app tự xoay giữa các nguồn.
+
+- Gộp nhiều đoạn vào một lượt rồi tự cắt. Google tính theo lượt nên đây là chỗ tiết kiệm nhiều nhất: 101 còn 8 lượt khi chạy giả lập.
+- Chỗ cắt dựa vào dấu câu so với quãng im, không chỉ tìm quãng im dài, vì chỗ nghỉ giữa hai câu dài ngang chỗ nghỉ giữa hai đoạn. Cách đầu tiên cắt sai khoảng 18%.
+- Giữ tiếng trên máy theo giọng và lời, không theo nguồn, nên nguồn nào đọc cũng dùng lại được.
+- Tự đổi nguồn là ngoại lệ chỉ của giọng đọc. Có dòng nói rõ đang đọc bằng gì, và công tắc để tắt.
+- Google Cloud tính tiền khi quá mức miễn phí nên app dừng sớm ở 950.000 chữ. Key này không có key dự phòng.
+- Gửi lời đọc tới một nơi mới nên điều khoản được hỏi lại một lần.

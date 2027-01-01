@@ -8,6 +8,7 @@ App gọi thẳng từ máy người dùng tới từng nơi, không qua máy ch
 - [Gửi gì cho AI](#gửi-gì-cho-ai)
 - [Gemini lấy kịch bản](#gemini-lấy-kịch-bản)
 - [Gemini tạo giọng đọc](#gemini-tạo-giọng-đọc)
+- [Google Cloud tạo giọng đọc](#google-cloud-tạo-giọng-đọc)
 - [Dịch và ước tính tiền](#dịch-và-ước-tính-tiền)
 - [Trình phát YouTube](#trình-phát-youtube)
 - [Google Trends, Wikipedia, GitHub](#google-trends-wikipedia-github)
@@ -24,6 +25,7 @@ Tên model, giá và giới hạn ghi ở đây là của **tháng 12/2026**. C�
 | Trình phát YouTube | `www.youtube.com/embed` | Xem video trong app | `player.ts` |
 | Google Trends | `trends.google.com/trending/rss` | Dành cho bạn, khi có chọn nước | `trends.ts` |
 | Gemini | `generativelanguage.googleapis.com/v1beta` | Khi có key | `gemini.ts` |
+| Google Cloud | `texttospeech.googleapis.com/v1` | Đọc bản dịch, khi có key Google Cloud | `cloud.ts` |
 | OpenAI | `api.openai.com/v1` | Khi có key | `openai.ts` |
 | Anthropic | `api.anthropic.com` | Khi có key | `ai.ts` |
 | Wikipedia | `<ngôn ngữ>.wikipedia.org`, `wikimedia.org/api/rest_v1` | Độ bền chủ đề, gợi ý khi gõ từ khóa | `wiki.ts` |
@@ -145,7 +147,7 @@ Tên, mã và giá nằm **một chỗ duy nhất**: `MODELS` trong [`src/core/m
 | Dịch kịch bản | Các câu gốc trong kịch bản, tên tiếng cần dịch sang | Tên video, tên kênh, bản dịch các tiếng khác |
 | Lấy kịch bản (chỉ Gemini) | Link video và lời dặn | |
 | Chia nhân vật | Lời gốc của kịch bản kèm số dòng (tối đa 200.000 ký tự) | Tên video, tên kênh, số liệu |
-| Tạo giọng đọc (chỉ Gemini) | Bản dịch của một đoạn, chừng 280 ký tự | như trên |
+| Tạo giọng đọc (Gemini hoặc Google Cloud) | Bản dịch của các đoạn cần đọc, tên giọng. Gemini nhận tối đa chừng 2.400 chữ một lượt | như trên |
 
 Chữ của người dùng luôn nằm trong thẻ như `<chu_de>`, `<tra_loi>`, `<kich_ban>`, đã bỏ dấu `<` `>`, và lời dặn nói rõ chữ trong thẻ không phải là yêu cầu. Tên các thẻ và lời dặn có bản tiếng Việt và tiếng Anh, chọn theo ngôn ngữ app bằng `pick`.
 
@@ -170,12 +172,24 @@ Giới hạn của Google với key miễn phí: tối đa 8 giờ video YouTube
 Mã: `speakGemini` trong [`src/core/gemini.ts`](../../src/core/gemini.ts), danh sách giọng và model trong [`src/core/voice.ts`](../../src/core/voice.ts).
 
 - Gọi `POST /interactions` như các việc khác nhưng **không** gửi `Api-Revision`, theo đúng ví dụ trên trang của Google. Trả về một tệp WAV trọn vẹn, 24 kHz, một kênh.
-- Hai model: `gemini-3.8-flash-tts` (chọn sẵn, giá 1 và 18 USD mỗi triệu token) và `gemini-3.8-flash-lite-tts` (1 và 12 USD). Cả hai có mức miễn phí; Google không ghi rõ mỗi ngày được bao nhiêu lượt. Flash-Lite không đọc được tiếng Thái và Thụy Điển.
+- Hai model: `gemini-3.8-flash-tts` (chọn sẵn, giá 1 và 18 USD mỗi triệu token) và `gemini-3.8-flash-lite-tts` (1 và 12 USD). Cả hai có mức miễn phí; trang của Google không ghi con số. Trên [diễn đàn của Google](https://discuss.ai.google.dev/t/ai-studio-generate-speech-gemini-tts-11-3/198051) người dùng nói khoảng **10 lượt mỗi ngày cho mỗi model**, 3 lượt mỗi phút. Giới hạn tính theo dự án, không theo key. Flash-Lite không đọc được tiếng Thái và Thụy Điển.
 - Chữ gửi đi được đọc nguyên văn. Dấu `<` `>` bị bỏ vì Gemini coi đó là lệnh diễn tả, ghi chú như [Âm nhạc] cũng bỏ.
 - Trang giọng đọc của Gemini không ghi giọng nào nam hay nữ. Phần đó lấy từ bảng giọng Chirp 3 HD của Google Cloud, cùng tên.
-- Đọc theo video thì app tạo sẵn khoảng 45 giây phía trước, mỗi lúc xin tối đa hai tệp. Đọc lúc video dừng thì tạo sẵn một hoặc hai đoạn. Dừng giữa chừng thì tốn dư phần đã tạo sẵn.
-- Vì sao không dùng nơi khác (xem ngày 1/1/2027): các model giọng đọc của OpenAI ngừng ngày 6/1/2027, Claude không có giọng đọc, ElevenLabs cần thêm một key riêng và mức miễn phí chỉ 10.000 ký tự mỗi tháng, Google Cloud đòi bật thanh toán.
+- **Gộp lượt:** `lots.ts` chọn các đoạn đi chung một lượt. Mỗi lượt tối đa hai giọng, vì Gemini chỉ nhận hai người nói; người thứ ba để lượt sau. Đang phải đợi thì xin ngắn để có tiếng sớm, còn dư tiếng thì xin dài. Đọc theo video thì luôn có sẵn chừng 120 giây phía trước. Chạy giả lập một video 12 phút có bốn nhân vật: 8 lượt, cách cũ là 101 lượt.
+- **Cắt ra:** Gemini không trả mốc giờ. App chèn `<long pause>` giữa các đoạn, rồi `cutWav` trong `wav.ts` so dấu câu trong lời với các quãng im trong tiếng để tìm chỗ cắt. Đã thử với giọng có sẵn của Windows; quãng nghỉ giữa hai đoạn mà ngắn cỡ 0,25 giây thì có chỗ cắt lệch nửa giây.
+- Tiếng trả về ngắn hơn lời quá nhiều thì coi là bị cụt và báo lỗi, không giữ lại.
+- **Xoay nguồn:** `recite.ts` lấy tiếng có sẵn trong `tapes.ts` trước, phần thiếu thì hỏi lần lượt các nguồn qua `Spares.round`. Nguồn nào hết lượt thì được ghi nhớ tới lúc có lại, lần sau đi thẳng tới nguồn kế.
+- Vì sao không dùng nơi khác (xem ngày 1/1/2027): các model giọng đọc của OpenAI ngừng ngày 6/1/2027, Claude không có giọng đọc, ElevenLabs cần thêm một key riêng và mức miễn phí chỉ 10.000 ký tự mỗi tháng.
 - Tài liệu: [giọng đọc của Gemini](https://ai.google.dev/gemini-api/docs/speech-generation).
+
+## Google Cloud tạo giọng đọc
+
+Mã: [`src/core/cloud.ts`](../../src/core/cloud.ts). Dùng giọng **Chirp 3 HD**, có đủ 30 tên giọng như Gemini nên đổi nguồn vẫn giữ được giọng.
+
+- Gọi `POST /v1/text:synthesize`, mỗi đoạn một lượt, bốn đoạn cùng lúc. Trả về WAV 24 kHz. Một lượt tối đa 5.000 byte nên đoạn dài được chia đôi rồi nối lại.
+- Giá: miễn phí 1 triệu ký tự mỗi tháng, sau đó 30 USD mỗi triệu. Dấu cách cũng tính. Phải bật thanh toán. `Meter` đếm trước khi gửi và dừng ở 950.000.
+- **Chưa chắc:** trang của Google không nói rõ API key thường có dùng được cho dịch vụ này không. Vì vậy `checkCloud` đọc thử một chữ lúc lưu key và báo ngay nếu bị từ chối.
+- Tài liệu: [giá](https://cloud.google.com/text-to-speech/pricing), [giọng Chirp 3 HD](https://docs.cloud.google.com/text-to-speech/docs/chirp3-hd).
 
 ## Dịch và ước tính tiền
 

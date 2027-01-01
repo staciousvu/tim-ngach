@@ -30,6 +30,9 @@ export interface Prefs { lang: Lang; scan: ScanOptions; fresh: NewChannel; start
 export const AIS = ['gemini', 'chatgpt', 'claude'] as const
 export type Ai = typeof AIS[number]
 export const AI_NAME: Record<Ai, string> = { gemini: 'Gemini', chatgpt: 'ChatGPT', claude: 'Claude' }
+/** Nơi cấp key cho một việc nhờ tới AI. cloud: Google Cloud, chỉ dùng cho giọng đọc nên không nằm trong danh sách AI để chọn. */
+export type Giver = Ai | 'cloud'
+export const GIVER_NAME: Record<Giver, string> = { ...AI_NAME, cloud: 'Google Cloud' }
 /** Bên tính tiền theo lượt dùng. Gemini có mức miễn phí nên không nằm ở đây. */
 export const PAID: Partial<Record<Ai, string>> = { chatgpt: 'OpenAI', claude: 'Anthropic' }
 /** AI sẽ làm việc: đúng AI đã chọn. Chưa có key của nó thì không có AI nào, app không tự sang AI khác. */

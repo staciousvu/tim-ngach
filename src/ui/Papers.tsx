@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { type Att, checkFile, type Kind, kindOf, MAX_BYTES } from '../core/attach.ts'
 import { AppError } from '../core/types.ts'
-import { call, Icon, type IconName } from './lib.tsx'
+import { call, Icon, type IconName, weight } from './lib.tsx'
 import { locale, tr } from '../core/lang.ts'
 
 /** Tệp vừa thêm, chưa gửi. thumb: ảnh nhỏ để nhìn. */
@@ -18,7 +18,6 @@ export async function openFile(f: File): Promise<Fresh> {
   return { key: ++seq, name, kind: checkFile(name, bytes).kind, size: bytes.length, bytes, thumb }
 }
 const LOOK: Record<Kind, IconName> = { anh: 'anh', pdf: 'pdf', chu: 'kichban', van: 'list' }
-const weight = (n: number) => n < 1_000_000 ? `${Math.max(1, Math.round(n / 1000)).toLocaleString(locale())} KB` : `${(n / 1_000_000).toLocaleString(locale(), { maximumFractionDigits: 1 })} MB`
 const shots = new Map<number, Promise<string | null>>()
 /** Ảnh đã gửi, đọc lại từ máy. */
 function useShot(id: number | undefined, kind: Kind) {

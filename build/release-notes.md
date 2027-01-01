@@ -2,6 +2,18 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.39.0
+- Nghe bản dịch tốn ít lượt Gemini hơn nhiều: app xin tiếng nhiều đoạn trong một lượt thay vì mỗi đoạn một lượt.
+- Hết lượt thì app tự đọc tiếp bằng nguồn giọng khác và ghi rõ đang dùng nguồn nào. Tắt được ở Chọn giọng.
+- Tiếng đã đọc được giữ trên máy, nghe lại không tốn lượt. Xem dung lượng và xóa ở Cài đặt, API key.
+- Thêm được key Google Cloud cho giọng đọc, miễn phí 1 triệu chữ mỗi tháng. Google đòi bật thanh toán; app dừng ở 950.000 chữ.
+- App hỏi lại điều khoản một lần, vì lời đọc có thể được gửi tới Google Cloud nếu bạn thêm key đó.
+* Listening uses far fewer Gemini requests: the app asks for many parts at once instead of one request per part.
+* When a voice source runs out, the app keeps reading with another one and tells you which. You can turn this off in Choose voices.
+* Audio is kept on this PC, so listening again costs nothing. See its size and delete it in Settings, API key.
+* You can add a Google Cloud key for voices, with 1 million free characters a month. Google requires billing to be on; the app stops at 950,000.
+* The app asks you to accept the terms once more, because the words to read may go to Google Cloud if you add that key.
+
 ## 1.38.0
 - Nghe bản dịch trong lúc video vẫn chạy: tiếng gốc tắt, giọng AI tự đọc nhanh hay chậm cho khớp với video.
 - Dừng, phát hay tua ở đâu thì giọng cũng đi theo. Bấm vào một câu thì video và giọng cùng nhảy tới câu đó.

@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import './style.css'
 import type { Niche, Query, QueueStatus, ScanResult, Unseen, Video } from '../core/types.ts'
 import { helpTitle } from '../core/guide.ts'
-import { AI_NAME, PAGE_NAME } from '../core/prefs.ts'
+import { GIVER_NAME, PAGE_NAME } from '../core/prefs.ts'
 import { pageText } from '../core/rich.ts'
 import type { Ref } from '../core/typing.ts'
 import type { UpdateStatus } from '../core/update.ts'
@@ -68,7 +68,7 @@ function App() {
   useEffect(() => { reload(); window.api.onGo(open); window.api.onChanged(m => { reload(true); if (m) say(m) }); const told = sessionStorage.told; if (told) { sessionStorage.removeItem('told'); say(told) }
     window.api.onKey(m => { reload(); if (!m || m.why === 'phut') return
       const tell = () => document.querySelector('dialog[open]') ? void setTimeout(tell, 400) : say( // hộp thoại đang mở che mất dòng báo, nên đợi đóng hộp
-        m.why === 'ngay' ? tr`Một key ${AI_NAME[m.ai]} đã hết lượt hôm nay. App đang dùng key dự phòng ${m.to}.` : m.why === 'tien' ? tr`Một key ${AI_NAME[m.ai]} đã hết tiền hoặc chưa bật thanh toán. App đang dùng key dự phòng ${m.to}.` : m.why === 'model' ? tr`Một key ${AI_NAME[m.ai]} chưa dùng được model đang chọn. App đang dùng key dự phòng ${m.to}.` : tr`Một key ${AI_NAME[m.ai]} bị từ chối. App đang dùng key dự phòng ${m.to}.`); tell() })
+        m.why === 'ngay' ? tr`Một key ${GIVER_NAME[m.ai]} đã hết lượt hôm nay. App đang dùng key dự phòng ${m.to}.` : m.why === 'tien' ? tr`Một key ${GIVER_NAME[m.ai]} đã hết tiền hoặc chưa bật thanh toán. App đang dùng key dự phòng ${m.to}.` : m.why === 'model' ? tr`Một key ${GIVER_NAME[m.ai]} chưa dùng được model đang chọn. App đang dùng key dự phòng ${m.to}.` : tr`Một key ${GIVER_NAME[m.ai]} bị từ chối. App đang dùng key dự phòng ${m.to}.`); tell() })
     window.addEventListener('error', e => void call('fault', e.message).catch(() => {})); window.addEventListener('unhandledrejection', e => void call('fault', String(e.reason)).catch(() => {}))
     window.api.onUpdate(s => { setUpdate(s); if (s.state !== 'ready') setAsking(false) }); void run(async () => { const r = await call<{ status: UpdateStatus; said: string | null }>('update'); setUpdate(r.status); if (r.said) say(r.said) }) }, [])
   const readQueue = useCallback(() => { void run(async () => setQueue(await call('queue'))) }, [run])

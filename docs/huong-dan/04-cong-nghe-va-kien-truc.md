@@ -107,7 +107,9 @@ Tất cả nằm trong đối tượng `handlers` ở [`src/main/main.ts`](../..
 | | `exportScript` | Lưu file `.txt` hoặc `.srt`, trả về tên file, `null` là người dùng bấm hủy |
 | | `retell` | Tạo ý tưởng mới lấy video này làm mẫu, trả về mã ý tưởng |
 | Giọng đọc | `cast`, `findCast`, `saveCast` | Ai nói câu nào: đọc bản đã có, nhờ AI chia (mã việc `vai:<video>`), lưu giọng người dùng chọn |
-| | `sayAloud` | Đọc một đoạn thành tiếng bằng Gemini, trả về nguyên tệp WAV. Không lưu xuống đĩa |
+| | `sayAll` | Đọc nhiều đoạn thành tiếng, trả về mỗi đoạn một tệp WAV và tên nguồn vừa đọc. Đoạn có sẵn trên máy thì không hỏi Google |
+| | `spoken` | Đoạn nào đã có tiếng trên máy |
+| | `voiceRoom`, `clearVoice` | Tiếng đã đọc chiếm bao nhiêu chỗ, và xóa hết |
 | Bình luận | `comments` | |
 | Chat với AI | `talks`, `talk`, `renameTalk`, `pinTalk`, `deleteTalk` | Danh sách các cuộc trò chuyện, đọc một cuộc, đổi tên, ghim, xóa (hoàn tác được) |
 | | `findTalks` | Tìm trong tên và nội dung, trả về mã cuộc, lượt hỏi và đoạn chữ khớp |

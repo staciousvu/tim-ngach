@@ -65,6 +65,10 @@ Xem lời báo lỗi trong Cài đặt, Dữ liệu. Thường do thư mục đ�
 | "Gemini không đọc được video này" | Video riêng tư, không công khai, hoặc Google đổi cách gọi | Thử một video công khai khác. Mọi video đều hỏng thì xem [file 6](06-ai-va-dich-vu-ngoai.md#gemini-lấy-kịch-bản) |
 | "Gemini không chép đoạn này" | Google từ chối đoạn đó | Dán phần đó bằng tay nếu cần |
 | "Gemini không đọc được đoạn này" | Google từ chối đoạn đó, hoặc trả về rỗng | Bấm **Thử lại**, hoặc bấm sang đoạn sau |
+| "… tạm hết lượt, đang đọc bằng …" | Nguồn giọng đang chọn hết lượt miễn phí trong ngày, app đã tự đổi | Không cần làm gì. Không muốn tự đổi thì tắt ở **Chọn giọng** |
+| "Mọi nguồn giọng đều chưa dùng được" | Cả Gemini lẫn Google Cloud (nếu có key) đều hết lượt | Đợi tới giờ ghi trong lời báo, hoặc [thêm key Google Cloud](01-cai-dat-va-key.md#key-google-cloud-cho-giọng-đọc). Video đã nghe rồi vẫn nghe lại được |
+| "Dự án Google Cloud của key này chưa bật thanh toán" và các câu tương tự lúc lưu key | Thiếu một bước khi tạo key | Làm theo lời báo. Vừa bật xong thì đợi vài phút |
+| Nghe bản dịch thì chữ bị cắt sang đoạn bên cạnh | Gemini đọc liền, không nghỉ đủ lâu giữa hai đoạn | Chọn nguồn Google Cloud ở **Chọn giọng** vì nguồn đó đọc từng đoạn riêng, rồi xóa **Tiếng đã đọc** trong Cài đặt |
 | Nghe bản dịch thì hai người bị lẫn giọng | AI đoán ai nói dựa vào chữ | Bấm hình micro, **Chia lại nhân vật**, hoặc tắt **Mỗi nhân vật một giọng** |
 | Đang nghe thì giọng AI tự tắt | Mục **Đọc theo video đang chạy** đang tắt mà video vừa được phát | Bấm **Chọn giọng**, bật lại mục đó, rồi bấm **Nghe bản dịch** |
 | Giọng AI sớm hoặc muộn hơn hình vài giây | Kịch bản do Gemini lấy, giây của từng câu là ước tính | Xóa kịch bản rồi dán bản chép lời từ YouTube, bản đó có giây thật |

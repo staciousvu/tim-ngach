@@ -288,7 +288,7 @@ Muốn nghe video nước ngoài bằng tiếng của mình thì có hai cách. 
 2. Chọn **Bản âm thanh** (Audio track).
 3. Chọn tiếng muốn nghe. Không thấy dòng này là video chưa có tiếng lồng.
 
-**Cách 2, giọng AI đọc bản dịch.** Video vẫn chạy, tiếng gốc tắt, giọng AI đọc bản dịch và tự nhanh chậm cho khớp với video. Câu đang đọc sáng lên. Cần [key Gemini](01-cai-dat-va-key.md#lấy-key-ai), dù bạn chọn AI nào cho các việc khác.
+**Cách 2, giọng AI đọc bản dịch.** Video vẫn chạy, tiếng gốc tắt, giọng AI đọc bản dịch và tự nhanh chậm cho khớp với video. Câu đang đọc sáng lên. Cần [key Gemini](01-cai-dat-va-key.md#lấy-key-ai) hoặc [key Google Cloud](01-cai-dat-va-key.md#key-google-cloud-cho-giọng-đọc), dù bạn chọn AI nào cho các việc khác.
 
 - Bấm **Nghe bản dịch** ở khung Lồng tiếng, cạnh kịch bản, hoặc trong hộp **Lấy kịch bản**. Chưa dịch thì nút ghi **Dịch rồi nghe**: app dịch trước rồi tự đọc. Video đứng chờ tới khi có giọng rồi tự chạy.
 - App dùng lại kịch bản và bản dịch đã lưu. Lần đầu nghe một video, AI bạn chọn xem ai nói câu nào để chia giọng, kết quả được lưu lại.
@@ -299,7 +299,9 @@ Muốn nghe video nước ngoài bằng tiếng của mình thì có hai cách. 
 - **Muốn video dừng trong lúc đọc:** bấm **Chọn giọng**, tắt **Đọc theo video đang chạy**. Khi đó có thêm ô tốc độ và nút xem video từ câu đang đọc; bấm phát video thì giọng AI tắt. Mở rộng kịch bản, hoặc nghe trong hộp **Lấy kịch bản**, cũng đọc theo cách này.
 - **Chọn giọng** (hình micro): 30 giọng, **Nghe thử** bằng chính lời của nhân vật. Giọng của người nói nhiều nhất được nhớ cho các video sau cùng tiếng. Tắt **Mỗi nhân vật một giọng** thì cả bài một giọng.
 - Đọc hết bài hoặc tắt giọng thì tiếng gốc tự bật lại.
-- Tiếng đã đọc chỉ giữ trong lúc khung còn mở. Đóng rồi mở lại thì phải tạo lại, tốn lượt Gemini lần nữa.
+- Tiếng đã đọc được giữ trên máy. Nghe lại cùng video, cùng giọng thì không tốn lượt nào.
+- **Hết lượt thì app tự đổi nguồn giọng:** Gemini Flash, rồi Gemini Flash-Lite, rồi Google Cloud nếu có key. Giọng giữ nguyên tên nên nghe gần giống. Thanh nghe ghi rõ nguồn nào hết lượt và đang đọc bằng nguồn nào. Chỉ riêng giọng đọc tự đổi như vậy.
+- Không muốn tự đổi: bấm **Chọn giọng**, tắt **Tự đổi nguồn khi hết lượt**. Khi đó hết lượt thì app dừng và có nút **Đổi sang …** để bạn tự quyết. Chọn nguồn dùng trước ở **Nguồn giọng**, cùng hộp đó.
 
 ## Video tương tự
 

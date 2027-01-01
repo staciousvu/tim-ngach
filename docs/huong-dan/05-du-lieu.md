@@ -19,7 +19,8 @@ Thư mục `%APPDATA%\TimNgach` (thường là `C:\Users\<tên>\AppData\Roaming\
 | `data.db` | Dữ liệu khi có key YouTube thật |
 | `mau.db` | Dữ liệu khi chạy bản mẫu. Không bao giờ trộn với `data.db` |
 | `prefs.db` | Phần dùng chung cho cả hai: lựa chọn cá nhân, bộ lọc đã lưu, file CSV đã nhập, số Wikipedia, kết quả AI đã nhớ, các cuộc trò chuyện với AI |
-| `keys.json` | Bốn key chính: `youtube`, `gemini`, `chatgpt`, `claude`, và `duphong` chứa các key dự phòng của từng AI. Key chính nằm đúng chỗ cũ nên bản app trước 1.30 vẫn đọc được. Mã hóa bằng tài khoản Windows, chép sang máy khác không dùng được |
+| `keys.json` | Bốn key chính: `youtube`, `gemini`, `chatgpt`, `claude`, thêm `cloud` là key Google Cloud cho giọng đọc, và `duphong` chứa các key dự phòng của từng AI. Key chính nằm đúng chỗ cũ nên bản app trước 1.30 vẫn đọc được. Mã hóa bằng tài khoản Windows, chép sang máy khác không dùng được |
+| `tieng\` | Tiếng đã đọc, mỗi đoạn một tệp `.wav`, tên là mã băm của giọng và lời. Nhiều nhất 1 GB, đầy thì bỏ tệp lâu không nghe. Xóa được, chỉ tốn lượt đọc lại. Không vào bản sao lưu |
 | `truoc-khi-khoi-phuc.json` | Dữ liệu trước lần khôi phục gần nhất |
 | `*.db-wal`, `*.db-shm` | File phụ của SQLite. **Đừng xóa khi app đang mở** |
 | `Local State` | Của Chromium, có chứa khóa để giải mã `keys.json`. **Xóa file này là mất key** |
@@ -104,6 +105,7 @@ Bảng `wiki` xóa hết dòng của tháng cũ mỗi khi ghi dòng của tháng
 | `cuaso` | prefs | Chỗ và cỡ cửa sổ, đang phóng to hay không |
 | `chobao` | prefs | Thông báo đang giữ trong giờ yên tĩnh |
 | `phienban` | prefs | Bản app lần mở trước, để báo "Đã cập nhật" một lần |
+| `giongcloud` | prefs | Số chữ đã gửi Google Cloud trong tháng, tính tháng theo giờ California. Không vào bản sao lưu |
 | `goiy` | prefs | Câu trả lời lần trước ở hộp Chưa biết làm gì |
 | `lastDaily` | data | Ngày đã cập nhật gần nhất theo giờ máy. Tháng và ngày một chữ số thì không thêm số 0, ví dụ `2027-1-5` |
 | `vuasoi` | data, mau | Mã của các kênh vừa soi, mới nhất đứng trước. Không có trong file sao lưu |
@@ -128,7 +130,7 @@ Kiểu `Prefs` trong [`src/core/prefs.ts`](../../src/core/prefs.ts). Đọc luô
 | `models` | model Nên dùng của từng AI | Model đã chọn, riêng cho từng AI. Mã lạ thì về mặc định |
 | `tone` | `ke` | Giọng kể chọn lần trước khi viết kịch bản |
 | `into` | rỗng | Tiếng chọn lần trước khi dịch kịch bản của video. Rỗng là theo ngôn ngữ của app |
-| `voice` | Gemini 3.8 Flash TTS, đọc theo video, tốc độ 1, mỗi nhân vật một giọng | Giọng đọc: `model`, `along` (đọc theo video đang chạy), `speed` (chỉ dùng khi video dừng), `many`, và `by` là giọng quen dùng của từng tiếng |
+| `voice` | Gemini 3.8 Flash TTS, tự đổi nguồn, đọc theo video, tốc độ 1, mỗi nhân vật một giọng | Giọng đọc: `model` (nguồn dùng trước), `turn` (tự đổi nguồn khi hết lượt), `along` (đọc theo video đang chạy), `speed` (chỉ dùng khi video dừng), `many`, và `by` là giọng quen dùng của từng tiếng |
 | `motion` | bật | Hiệu ứng chuyển động |
 | `cat` | bật | Mèo hỗ trợ ở góc màn hình |
 | `font` | rỗng | Phông chữ của app. Rỗng là Segoe UI có sẵn trong Windows. Dấu nháy, ngoặc nhọn và chấm phẩy bị bỏ đi vì tên phông được ghép vào kiểu dáng |
@@ -176,7 +178,7 @@ JSON, kiểu `Gift` trong [`src/core/gift.ts`](../../src/core/gift.ts). Tên fil
 
 ```
 {
-  app: "creator-manager-ngach", format: 1, version: "1.38.0", at: <mili giây>, by: <tên người gửi hoặc rỗng>,
+  app: "creator-manager-ngach", format: 1, version: "1.39.0", at: <mili giây>, by: <tên người gửi hoặc rỗng>,
   niche: { name, tags, query, notes, ideas, ratings, preset, weights },
   items: [["video", <mã>], ["channel", <mã>]],
   ideas: [{ title, notes, refs: [mã video] }]

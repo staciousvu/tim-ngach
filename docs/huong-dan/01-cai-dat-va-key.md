@@ -86,6 +86,17 @@ Mỗi AI thêm được nhiều key. Vào **Cài đặt**, nhóm **API key**, m�
 - **Với Gemini:** Google tính giới hạn theo dự án, không theo key, nên key cùng một dự án hết lượt cùng lúc. Điều khoản của Google cũng [không cho tìm cách lách giới hạn](https://developers.google.com/terms), và họ có quyền khóa key nếu cho là vi phạm. Cách đúng luật là dùng key dự phòng của một dự án có bật thanh toán: hết phần miễn phí thì mới sang key trả tiền.
 - **Với ChatGPT, Claude:** các key cùng tài khoản thường dùng chung tiền, nên hết tiền thì hết cùng lúc.
 
+### Key Google Cloud cho giọng đọc
+
+Không bắt buộc. Chỉ dùng để đọc bản dịch thành tiếng, khi Gemini hết lượt miễn phí trong ngày. Miễn phí 1 triệu chữ mỗi tháng, chừng 80 video dài 12 phút. Trong app: **Cài đặt**, nhóm **API key**, mục **Giọng đọc**, có từng bước kèm link.
+
+1. Mở Google Cloud, tạo **một dự án mới chỉ để đọc**. Đừng dùng chung dự án với key Gemini: bật thanh toán cho dự án đó thì Gemini cũng hết miễn phí.
+2. Nối dự án với một tài khoản thanh toán. Google đòi bước này kể cả khi bạn chỉ dùng phần miễn phí, và thường hỏi thẻ.
+3. Bật **Cloud Text-to-Speech API** cho dự án đó.
+4. Tạo API key, giới hạn key cho Cloud Text-to-Speech API, dán vào app. App đọc thử một chữ ngay lúc lưu, không được thì nói rõ vì sao.
+
+Quá 1 triệu chữ thì Google **tính tiền**, 30 USD cho mỗi triệu chữ tiếp theo. App đếm số chữ đã gửi và tự dừng ở 950.000, nhưng không biết phần bạn dùng key này ở nơi khác. Muốn chắc hơn thì đặt ngân sách và cảnh báo trong trang thanh toán của Google Cloud.
+
 ### Chọn model
 
 Ngay dưới ô chọn AI là mục **Model của …**. Bấm vào để mở danh sách, chọn một dòng là xong. Mỗi AI nhớ model riêng.
@@ -145,7 +156,7 @@ Gõ xong là được lưu. **Xóa phần Về bạn** đưa mọi ô về trố
 
 ### API key
 
-Thêm, xóa key, thêm key dự phòng, chọn AI và model, như các phần ở trên.
+Thêm, xóa key, thêm key dự phòng, chọn AI và model, như các phần ở trên. Mục **Giọng đọc** có key Google Cloud, số chữ đã đọc trong tháng, và **Tiếng đã đọc** đang giữ trên máy (nhiều nhất 1 GB, bấm **Xóa hết** để dọn).
 
 ### Dữ liệu
 

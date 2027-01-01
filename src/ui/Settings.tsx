@@ -5,7 +5,7 @@ import { type Ai, AI_NAME, AIS, DEFAULTS, freshText, HOURS, type Me, MONTHS, typ
 import { speakerName } from '../core/voice.ts'
 import { Options } from './Options.tsx'
 import { Version } from './Update.tsx'
-import { type Boot, call, date, dateTime, Dialog, fmt, Icon, type KeyKind, type KeyState, Link, NAV, Num, PARTS, type SettingsPart, useAi, useApp } from './lib.tsx'
+import { type Boot, call, date, dateTime, Dialog, fmt, Icon, type KeyKind, type KeyState, Link, NAV, Num, PARTS, type SettingsPart, useAi, useApp, weight } from './lib.tsx'
 import { KeySteps } from './KeySteps.tsx'
 import { FontRows } from './Fonts.tsx'
 import { useSlide } from './motion.ts'
@@ -142,10 +142,20 @@ function Keys({ need }: { need: KeyKind | null }) {
         about={<><p>{tr`Key này dùng tiền riêng của phần API, phải nạp trước, ít nhất 5 USD. Có gói ChatGPT Plus rồi vẫn phải nạp. Giá tùy model: ${modelOf('chatgpt', p.models.chatgpt).name} là $${modelOf('chatgpt', p.models.chatgpt).sent} mỗi triệu token gửi đi và $${modelOf('chatgpt', p.models.chatgpt).back} mỗi triệu token trả về (tháng 12/2026).`}</p>
           <p>{tr('App chỉ gửi từ khóa, tên nước, những gì bạn chọn trong hộp, câu cần dịch, hoặc ghi chú bạn đã xem trước khi xin góp ý. Theo OpenAI, nội dung gửi qua API mặc định không dùng để huấn luyện và được giữ tối đa 30 ngày để chống lạm dụng.')}</p></>} />
       <KeyCard kind="claude" page="https://platform.claude.com/settings/keys" more={tr('Các key cùng một tài khoản thường dùng chung tiền và giới hạn, nên hết tiền thì hết cùng lúc.')} has={has.claude} open={open('claude')} seek={need === 'claude'} note={tr(NOTES.claude)}
-        about={<p>{tr`Anthropic tính phí theo lượt dùng; ${modelOf('claude', p.models.claude).name} giá $${modelOf('claude', p.models.claude).sent} mỗi triệu token gửi đi và $${modelOf('claude', p.models.claude).back} mỗi triệu token trả về (tháng 12/2026), và cần lưu dữ liệu 30 ngày phía Anthropic. App chỉ gửi từ khóa, tên nước, những gì bạn chọn trong hộp, câu cần dịch, hoặc ghi chú bạn đã xem trước khi xin góp ý.`}</p>} /></section></>
+        about={<p>{tr`Anthropic tính phí theo lượt dùng; ${modelOf('claude', p.models.claude).name} giá $${modelOf('claude', p.models.claude).sent} mỗi triệu token gửi đi và $${modelOf('claude', p.models.claude).back} mỗi triệu token trả về (tháng 12/2026), và cần lưu dữ liệu 30 ngày phía Anthropic. App chỉ gửi từ khóa, tên nước, những gì bạn chọn trong hộp, câu cần dịch, hoặc ghi chú bạn đã xem trước khi xin góp ý.`}</p>} /></section>
+    <Spoken open={need === 'cloud'} /></>
 }
-const KEYS: Record<KeyKind, string> = { youtube: 'API key YouTube', gemini: 'API key Gemini', chatgpt: 'API key ChatGPT', claude: 'API key Claude' }
-const restText = ({ why, until, model }: NonNullable<KeyState['rest']>, ai: Ai) => why === 'ngay' ? tr`Hết lượt hôm nay với ${speakerName(model) ?? modelOf(ai, model).name}. Dùng lại từ ${dateTime(until)}.` : why === 'phut' ? tr('Hỏi quá nhanh, đang nghỉ khoảng một phút.') : why === 'tien' ? tr('Hết tiền hoặc chưa bật thanh toán.') : why === 'model' ? tr`Chưa dùng được ${speakerName(model) ?? modelOf(ai, model).name}.` : tr('Bị từ chối. Kiểm tra lại key này trên trang lấy key.')
+/** Key Google Cloud cho giọng đọc, và chỗ dọn tiếng đã giữ trên máy. */
+function Spoken({ open }: { open: boolean }) {
+  const app = useApp(), { hasCloud, cloud, keys } = app.boot, [size, setSize] = useState<number | null>(null), rest = keys.cloud[0]?.rest
+  useEffect(() => { void app.run(async () => { setSize(await call<number>('voiceRoom')); app.setBoot(await call<Boot>('boot')) }) }, [])
+  return <section><h3>{tr('Giọng đọc')}</h3>
+    <KeyCard kind="cloud" has={hasCloud} open={open} seek={open} note={hasCloud ? tr`Tháng này đã đọc ${fmt(cloud.used)} trong ${fmt(cloud.free)} chữ miễn phí.` : tr('Không bắt buộc. Miễn phí 1 triệu chữ mỗi tháng, chừng 80 video dài 12 phút.')}
+      about={<>{rest && <p className="wrong">{restText(rest, 'gemini')}</p>}<p>{tr('Quá 1 triệu chữ thì Google tự tính 30 USD cho mỗi triệu chữ tiếp theo. App đếm số chữ đã gửi và dừng ở 950.000, nhưng không biết được phần bạn dùng key này ở nơi khác.')}</p><p>{tr('App chỉ gửi lời cần đọc và tên giọng. Khi bạn lưu key, app đọc thử một chữ để biết key dùng được chưa.')}</p></>} />
+    <Row icon="loa" title={tr('Tiếng đã đọc')} note={tr('Giữ trên máy để nghe lại không tốn lượt. Nhiều nhất 1 GB, đầy thì app bỏ phần lâu không nghe.')}>{size !== null && <span className="muted">{weight(size)}</span>}<button disabled={!size} onClick={() => app.run(async () => { setSize(await call<number>('clearVoice')); app.toast(tr('Đã xóa tiếng đã đọc.')) })}><Icon n="del" />{tr('Xóa hết')}</button></Row></section>
+}
+const KEYS: Record<KeyKind, string> = { youtube: 'API key YouTube', gemini: 'API key Gemini', chatgpt: 'API key ChatGPT', claude: 'API key Claude', cloud: 'API key Google Cloud' }
+const restText = ({ why, until, model }: NonNullable<KeyState['rest']>, ai: Ai) => why === 'ngay' ? tr`Hết lượt hôm nay với ${speakerName(model) ?? modelOf(ai, model).name}. Dùng lại từ ${dateTime(until)}.` : why === 'phut' ? tr('Hỏi quá nhanh, đang nghỉ khoảng một phút.') : why === 'thang' ? tr`Hết phần miễn phí tháng này. Dùng lại từ ${dateTime(until)}.` : why === 'tien' ? tr('Hết tiền hoặc chưa bật thanh toán.') : why === 'model' ? tr`Chưa dùng được ${speakerName(model) ?? modelOf(ai, model).name}.` : tr('Bị từ chối. Kiểm tra lại key này trên trang lấy key.')
 /** Các key của một AI, theo thứ tự app sẽ dùng, và ô thêm key dự phòng. */
 function Ring({ ai, busy, page, more, form, onDrop }: { ai: Ai; busy: boolean; page: string; more: string; form: ReactNode; onDrop(at: number): void }) {
   const keys = useApp().boot.keys[ai], live = keys.findIndex(k => !k.rest), name = (i: number) => i ? tr`Key dự phòng ${i}` : tr('Key chính')
@@ -159,7 +169,7 @@ function KeyCard({ kind, has, open, seek, note, about, page, more }: { kind: Key
   useEffect(() => { if (open) setOn(true) }, [open])
   useEffect(() => { if (seek) { box.current?.scrollIntoView({ block: 'center' }); box.current?.querySelector('input')?.focus({ preventScroll: true }) } }, [seek])
   const act = async (f: () => Promise<Boot>, msg: string) => { setBusy(true); const b = await app.run(f); setBusy(false); if (b) { setV(''); app.setBoot(b); app.toast(msg) } }
-  const ai = kind === 'youtube' ? null : kind, keys = ai ? app.boot.keys[ai] : [], stuck = keys.length > 0 && keys.every(k => k.rest), label = has && ai ? tr`API key ${AI_NAME[ai]} dự phòng` : tr(KEYS[kind])
+  const ai = kind === 'youtube' || kind === 'cloud' ? null : kind, keys = kind === 'youtube' ? [] : app.boot.keys[kind], stuck = keys.length > 0 && keys.every(k => k.rest), label = has && ai ? tr`API key ${AI_NAME[ai]} dự phòng` : tr(KEYS[kind])
   const form = <form className="join" onSubmit={e => { e.preventDefault(); if (v.trim()) void act(() => call('setKey', kind, v), has ? tr('Đã thêm key dự phòng.') : tr('Đã lưu key.')) }}><input type="password" autoComplete="off" aria-label={label} value={v} onChange={e => setV(e.target.value)} placeholder={tr('Dán API key vào đây')} /><button className={has ? undefined : 'primary'} disabled={!v.trim() || busy}><Icon n={has ? 'add' : 'save'} />{busy ? tr('Đang kiểm tra…') : has ? tr('Thêm key') : tr('Lưu key')}</button></form>
   return <details className="opt-more" ref={box} open={on} onToggle={e => setOn(e.currentTarget.open)}>
     <summary><Icon n={kind === 'youtube' ? 'phim' : 'chiakhoa'} /><span className="opt-text"><span>{tr(KEYS[kind])}</span><small>{note}</small></span><span className={stuck ? 'state-key bad' : has ? 'state-key on' : 'state-key'}>{has && !stuck && <Icon n="check" />}{stuck ? tr('Tạm chưa dùng được') : keys.length > 1 ? tr`Đã có ${keys.length} key` : has ? tr('Đã có key') : tr('Chưa có key')}</span><Icon n="down" /></summary>

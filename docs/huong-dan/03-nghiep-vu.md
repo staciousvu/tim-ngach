@@ -278,9 +278,12 @@ Mã: [`src/core/wiki.ts`](../../src/core/wiki.ts). Lượt đọc Wikipedia là 
 - **Video là nhịp chính, giọng theo sau.** Mỗi đoạn đọc nhanh hay chậm (0,9x tới 1,6x) để vừa hết lúc video sang câu sau. Giọng lố quá 2 giây, hoặc chưa tạo xong tiếng, thì video mới chờ.
 - **Trước khi chia sẻ app cho người khác phải xem lại mục này.** Đối chiếu với chính sách của YouTube về tiếng của video (mục III.I.7).
 - App không tự chọn được tiếng lồng có sẵn: trình phát nhúng không có lệnh nào cho việc đó, nên chỉ hướng dẫn người dùng bấm.
-- Mỗi đoạn đọc là một tệp tiếng riêng (khoảng 20 giây, không trộn hai người nói, không đọc liền qua chỗ người nói nghỉ trên 4 giây khi đọc theo video), nên chữ đang sáng luôn đúng với lời đang nghe.
+- Mỗi đoạn đọc là một tệp tiếng riêng sau khi cắt (khoảng 20 giây, không trộn hai người nói, không đọc liền qua chỗ người nói nghỉ trên 4 giây khi đọc theo video), nên chữ đang sáng luôn đúng với lời đang nghe.
 - Người nói nhiều nhất dùng giọng quen của tiếng đó nếu hợp nam nữ; những người còn lại được gán giọng khác nhau. Không chia được nhân vật thì vẫn đọc bằng một giọng và nói rõ vì sao.
-- Giọng đọc luôn dùng key Gemini vì hai AI kia không có giọng đọc dùng được. Chia nhân vật thì do AI người dùng chọn.
+- Giọng đọc dùng key Gemini hoặc Google Cloud vì hai AI kia không có giọng đọc dùng được. Chia nhân vật thì do AI người dùng chọn.
+- **Giọng đọc là việc duy nhất được tự đổi nguồn** khi hết lượt, theo yêu cầu của chủ app. Mọi việc khác vẫn gọi đúng AI đã chọn. Lúc nào cũng phải nói đang đọc bằng nguồn nào, và phải có chỗ tắt việc tự đổi.
+- Google tính mức miễn phí của Gemini theo **số lượt**, không theo độ dài, nên app gộp nhiều đoạn vào một lượt rồi cắt ra. Tiếng đã đọc giữ trên máy để không xin lại.
+- Google Cloud tính theo **số chữ** và tự tính tiền khi quá mức, nên app đếm trước khi gửi và dừng ở 950.000 chữ mỗi tháng, kể cả khi lượt đó hỏng.
 - **Viết bài từ mẫu này** chỉ chép cách kể sang bài mới, không chép lời. Người dùng phải tự đặt tên video.
 
 ## Gợi ý 10 video, viết kịch bản

@@ -62,7 +62,7 @@ E:\Tim-ngach
 | Xem ảnh bìa, phân tích ảnh | `Cover.tsx` | `cover.ts` | ảnh bìa, phân tích ảnh |
 | Xem video trong app | `Player.tsx`, `Cover.tsx` | `player.ts` | trình phát |
 | Kịch bản cạnh video và hộp Lấy kịch bản | `Script.tsx` (`film` hoặc `onClose`), `Lines.tsx`, `Digest.tsx`, `Results.tsx` (`rowActions`) | `script.ts`, `gemini.ts`, `ai.ts`, `digest.ts`, `find.ts`, `subtitle.ts` | kịch bản, Gemini, tests/transcript.test.ts |
-| Lồng tiếng, giọng AI đọc bản dịch | `Dub.tsx`, `Listen.tsx`, `Voices.tsx`, `Script.tsx` | `voice.ts`, `sync.ts`, `gemini.ts` (`speakGemini`), `player.ts` | tests/voice.test.ts, tests/sync.test.ts |
+| Lồng tiếng, giọng AI đọc bản dịch | `Dub.tsx`, `Listen.tsx`, `Voices.tsx`, `Script.tsx` | `voice.ts`, `sync.ts`, `recite.ts`, `lots.ts`, `wav.ts`, `tapes.ts`, `cloud.ts`, `gemini.ts` (`speakGemini`), `player.ts` | tests/voice.test.ts, tests/sync.test.ts, tests/lots.test.ts, tests/recite.test.ts, tests/cloud.test.ts |
 | Video tương tự | `Similar.tsx` | `similar.ts` | video tương tự |
 | Bình luận | `Comments.tsx` | `youtube.ts` | bình luận |
 | Chia nhỏ ngách | `Split.tsx` | `split.ts` | tests/split.test.ts |
@@ -124,7 +124,12 @@ E:\Tim-ngach
 | `telling.ts` | Phân tích cách kể của một video | `tellingOf`, `cleanTelling` |
 | `digest.ts` | Ý chính và hỏi đáp về kịch bản, tách mốc phút để làm nút bấm | `pointsOf`, `answerOf`, `times` |
 | `sync.ts` | Giữ giọng AI đi cùng video đang chạy: chỗ của từng đoạn, tốc độ đọc, lúc nào video phải chờ | `Pacer`, `slots`, `fit`, `partAt` |
-| `voice.ts` | Giọng đọc: 30 giọng, hai model, chia bản dịch thành đoạn để đọc, nhờ AI xem ai nói câu nào | `VOICES`, `stretches`, `castOf`, `voicesOf` |
+| `voice.ts` | Giọng đọc: 30 giọng, ba nguồn và thứ tự đổi nguồn, chia bản dịch thành đoạn để đọc, nhờ AI xem ai nói câu nào | `VOICES`, `VOICE_MODELS`, `mouths`, `stretches`, `castOf`, `voicesOf` |
+| `recite.ts` | Đọc nhiều đoạn thành tiếng: lấy tiếng có sẵn, phần thiếu thì hỏi lần lượt các nguồn | `recite` |
+| `lots.ts` | Chọn các đoạn đi chung một lượt để tốn ít lượt nhất | `lot`, `needed`, `AHEAD` |
+| `wav.ts` | Ghép, nối và cắt tệp tiếng | `toWav`, `joinWav`, `cutWav` |
+| `tapes.ts` | Giữ tiếng đã đọc trên máy | `Tapes` |
+| `cloud.ts` | Giọng đọc của Google Cloud, đếm số chữ đã gửi | `speakCloud`, `checkCloud`, `Meter` |
 | `find.ts` | Tìm chữ trong kịch bản, không cần dấu, qua được chỗ nối hai câu | `spots`, `hunt` |
 | `subtitle.ts` | Kịch bản thành file chữ, file phụ đề, đếm chữ và thời gian đọc | `asText`, `srt`, `sizeOf` |
 | `clock.ts` | Ước tính còn bao lâu nữa AI viết xong | `timeLeft`, `spanText` |

@@ -12,10 +12,13 @@ import { channelsToExcel, nichesToExcel, nicheToHtml, rowsToExcel } from '../cor
 import { type ChannelRow, type Filter, openFilter, packFilter, type StoredFilter } from '../core/filters.ts'
 import { change, type Change, cleanDraft, type Draft, fresh, loses, nextId, stale } from '../core/draft.ts'
 import { cleanIdea, stamp } from '../core/ideas.ts'
-import { askGemini, checkGemini, pullNext, speakGemini } from '../core/gemini.ts'
+import { askGemini, checkGemini, pullNext } from '../core/gemini.ts'
 import { type Gift, inside, open as openGift, type Parts, put, wrap } from '../core/gift.ts'
 import { GUIDES, readGuide, type Section } from '../core/guide.ts'
 import { Spares } from '../core/spare.ts'
+import { checkCloud, FREE, Meter } from '../core/cloud.ts'
+import { recite } from '../core/recite.ts'
+import { Tapes } from '../core/tapes.ts'
 import { hintLang, type Known } from '../core/hints.ts'
 import { askChatgpt, checkChatgpt } from '../core/openai.ts'
 import { paced } from '../core/live.ts'
@@ -26,12 +29,12 @@ import { type Ask, cleanAsk, type Spark, sparked, sparkId, sparkNext, type Way }
 import { type Pitch, pitched, pitchId, pitchNext } from '../core/pitch.ts'
 import { type Branch, splitId, splitNext } from '../core/split.ts'
 import { tellingOf } from '../core/telling.ts'
-import { castOf, cleanCast, voiceModel, VOICES } from '../core/voice.ts'
+import { castOf, cleanCast, giverOf, type Spoken, VOICE_MODELS } from '../core/voice.ts'
 import { type How, translateDraft, writeOpenings, writeOutline, writePart } from '../core/write.ts'
 import { APP_REFERER, isVideoId, PLAYER } from '../core/player.ts'
 import { refresh, runDaily } from '../core/monitor.ts'
 import { SampleYouTube } from '../core/sample.ts'
-import { cleanQuery, Queue } from '../core/queue.ts'
+import { cleanQuery, nextMonth, Queue } from '../core/queue.ts'
 import { answerOf, type Chat, pointsOf } from '../core/digest.ts'
 import { PASTED, readScript, type Script } from '../core/script.ts'
 import { HOUR, Service } from '../core/service.ts'
@@ -39,7 +42,7 @@ import { refsOf } from '../core/typing.ts'
 import { AppError, type ForYouPrefs, type Idea, type ItemKind, type Metric, type Niche, type Query, type Row } from '../core/types.ts'
 import { category, categoryId, catTerm, DEFAULT_CATS, isGap, langOf, type Translated } from '../core/categories.ts'
 import { ANY, COUNTRIES } from '../core/places.ts'
-import { type Ai, AI_NAME, AIS, cleanPrefs, DAYS, hasNews, isQuiet, least, linkModel, newsText, type Page, place, type Prefs, zoomOf } from '../core/prefs.ts'
+import { type Ai, AI_NAME, AIS, cleanPrefs, DAYS, type Giver, hasNews, isQuiet, least, linkModel, newsText, type Page, place, type Prefs, zoomOf } from '../core/prefs.ts'
 import { fetchTrends, type Trend } from '../core/trends.ts'
 import { Faults, report, type Scene } from '../core/report.ts'
 import { agreed, TERMS } from '../core/terms.ts'
@@ -48,7 +51,7 @@ import { articleUrl, LANGS, lastMonth, type Month, read, type Title, type Topic,
 import { clean } from '../core/words.ts'
 import { YouTubeApi, type YouTube } from '../core/youtube.ts'
 import { lang, locale, setLang, tr } from '../core/lang.ts'
-import { TONGUES } from '../core/tongue.ts'
+import { type Tongue, TONGUES } from '../core/tongue.ts'
 
 const dataDir = process.env.TIMNGACH_DATA || join(app.getPath('appData'), 'TimNgach')
 mkdirSync(dataDir, { recursive: true })
@@ -64,22 +67,26 @@ app.setAppUserModelId(installed ? 'vn.timngach.app' : 'vn.timngach.thu')
 // Không gửi kèm cookie: trình phát YouTube trong app có thể để lại cookie, các lệnh hỏi số liệu không cần tới.
 // Giao diện tiếng nào thì cũng hỏi các dịch vụ bằng tiếng Anh như trước, để dữ liệu trả về không đổi
 const http = ((u: any, o: any) => { const headers = new Headers(o?.headers); headers.set('Accept-Language', 'en-US'); return net.fetch(u, { ...o, headers, credentials: 'omit' }) }) as typeof fetch
-type KeyName = 'youtube' | Ai
+type KeyName = 'youtube' | Giver
 const keyFile = join(dataDir, 'keys.json')
 /** Key chính nằm đúng chỗ cũ để bản app cũ vẫn đọc được, key dự phòng nằm riêng trong duphong. */
-type Locked = Partial<Record<KeyName, string>> & { duphong?: Partial<Record<Ai, string[]>> }
+type Locked = Partial<Record<KeyName, string>> & { duphong?: Partial<Record<Giver, string[]>> }
 const readKeys = (): Locked => { try { return JSON.parse(readFileSync(keyFile, 'utf8')) } catch { return {} } }
 const unlock = (v: string | undefined): string | null => { try { return v ? safeStorage.decryptString(Buffer.from(v, 'base64')) : null } catch { return null } }
 /** Key chính rồi tới các key dự phòng, theo thứ tự thêm vào. */
-const keysOf = (k: Ai): string[] => { const all = readKeys(), more = all.duphong?.[k]; return [all[k], ...(Array.isArray(more) ? more : [])].flatMap(v => unlock(v) ?? []) }
+const keysOf = (k: Giver): string[] => { const all = readKeys(), more = all.duphong?.[k]; return [all[k], ...(Array.isArray(more) ? more : [])].flatMap(v => unlock(v) ?? []) }
 const getKey = (k: KeyName): string | null => k === 'youtube' ? unlock(readKeys().youtube) : keysOf(k)[0] ?? null
 function storeKeys(k: KeyName, list: string[]) {
   const all = readKeys(); if (list.length && !safeStorage.isEncryptionAvailable()) throw new AppError('other', tr('Windows không mã hóa được key trên máy này nên app không lưu key.'))
   const [first, ...more] = list.map(v => safeStorage.encryptString(v).toString('base64')); if (first) all[k] = first; else delete all[k]
-  if (k !== 'youtube') all.duphong = { ...all.duphong, [k]: more }
+  if (k !== 'youtube' && k !== 'cloud') all.duphong = { ...all.duphong, [k]: more }
   writeFileSync(keyFile, JSON.stringify(all))
 }
 const spares = new Spares(Date.now, m => win?.webContents.send('key', m))
+/** Tiếng đã đọc, giữ nhiều nhất 1 GB, chừng sáu tiếng nghe. */
+const tapes = new Tapes(join(dataDir, 'tieng'), 1e9)
+/** Số chữ đã gửi cho Google Cloud tháng này. */
+const meter = new Meter({ get: () => prefs.setting('giongcloud'), set: v => prefs.setSetting('giongcloud', v) })
 
 // Dữ liệu mẫu và dữ liệu thật nằm ở hai file riêng, không bao giờ trộn vào nhau.
 interface Ctx { sample: boolean; store: Store; yt: YouTube; service: Service; queue: Queue }
@@ -144,8 +151,8 @@ function fitText() {
   if (!win.isMaximized() && !win.isFullScreen() && (width > at.width || height > at.height)) win.setBounds({ width, height, x: Math.max(area.x, Math.min(at.x, area.x + area.width - width)), y: Math.max(area.y, Math.min(at.y, area.y + area.height - height)) })
 }
 /** Các model đang không dùng được, để trang chat không cho chọn và nói rõ vì sao. */
-const down = (): Down => Object.fromEntries(AIS.flatMap(ai => { const keys = keysOf(ai); return MODELS[ai].flatMap(m => { const r = spares.down(ai, m.id, keys); return r ? [[m.id, r]] : [] }) }))
-const boot = () => ({ sample: ctx.sample, hasClaude: !!getKey('claude'), hasGemini: !!getKey('gemini'), hasChatgpt: !!getKey('chatgpt'), keys: Object.fromEntries(AIS.map(k => [k, keysOf(k).map(v => ({ tail: v.slice(-4), rest: spares.state(v) }))])), down: down(), agreed: consent(), background: background(), askedBackground: prefs.setting('background') !== null, theme: theme(), version: app.getVersion(), saveDir: saveDir(), prefs: personal() })
+const down = (): Down => Object.fromEntries(AIS.flatMap(ai => { const keys = keysOf(ai); return MODELS[ai].flatMap(m => { const r = spares.down(ai, m.id, keys); return r ? [[m.id, r]] : [] }) }).concat(VOICE_MODELS.flatMap(m => { const ai = giverOf(m.id), r = ai === 'cloud' && !meter.room('a') ? { why: 'thang' as const, until: nextMonth(Date.now()), model: m.id } : spares.down(ai, m.id, keysOf(ai)); return r ? [[m.id, r]] : [] })))
+const boot = () => ({ sample: ctx.sample, hasClaude: !!getKey('claude'), hasGemini: !!getKey('gemini'), hasChatgpt: !!getKey('chatgpt'), hasCloud: !!getKey('cloud'), cloud: { used: meter.used(), free: FREE }, keys: Object.fromEntries([...AIS, 'cloud' as const].map(k => [k, keysOf(k).map(v => ({ tail: v.slice(-4), rest: spares.state(v) }))])), down: down(), agreed: consent(), background: background(), askedBackground: prefs.setting('background') !== null, theme: theme(), version: app.getVersion(), saveDir: saveDir(), prefs: personal() })
 /** Phần chạy nền nói cùng ngôn ngữ với giao diện. */
 const speak = () => { const l = personal().lang; if (l !== lang()) { setLang(l); trayMenu() } }
 const personal = (): Prefs => { try { return cleanPrefs(JSON.parse(prefs.setting('canhan') ?? '{}')) } catch { return cleanPrefs({}) } }
@@ -490,11 +497,12 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   /** Ai nói câu nào, do AI đang chọn xem từ kịch bản. */
   findCast: (id: string, again: unknown) => { const v = videoId(id), had = ctx.store.cast(v); return had && again !== true ? had : share(`vai:${v}`, async () => { const store = ctx.store, c = await castOf(asker('chia nhân vật'), store.script(v)?.lines ?? [], live(`vai:${v}`)); if (store === ctx.store && store.script(v)) store.putCast(v, c); return c }) },
   saveCast: (id: string, x: unknown) => { const v = videoId(id), c = cleanCast(x, ctx.store.script(v)?.lines.length ?? 0); if (!c) throw new AppError('input', tr('Kịch bản vừa đổi. Tắt giọng đọc rồi bật lại.')); ctx.store.putCast(v, c) },
-  /** Đọc một đoạn thành tiếng. Chỉ Gemini có giọng đọc dùng được trong app, nên việc này luôn dùng key Gemini dù bạn chọn AI nào cho các việc khác. */
-  sayAloud: (text: string, voice: string, model: string): Promise<Uint8Array> => {
-    const said = String(text).trim().slice(0, 5000), m = voiceModel(String(model)), keys = keysOf('gemini'); if (!said || !VOICES.some(x => x.id === voice)) throw new AppError('input', tr('Không có gì để đọc.')); if (!keys.length) throw new AppError('key', tr('Chưa có API key Gemini. Thêm key trong Cài đặt.'))
-    return spares.use('gemini', m.id, keys, (key, wait) => speakGemini(key, said, voice, m.id, http, wait))
-  },
+  /** Đọc nhiều đoạn thành tiếng trong một lượt, trả về mỗi đoạn một tệp. Đoạn nào có sẵn trên máy thì lấy ra dùng. Việc này chỉ dùng key Gemini hoặc Google Cloud, dù bạn chọn AI nào cho các việc khác. by: nguồn nào vừa đọc, rỗng là có sẵn. */
+  sayAll: (parts: Spoken[], to: string, model: string): Promise<{ clips: Uint8Array[]; by: string }> => share(`tieng:${to} ${model} ${JSON.stringify(parts)}`, () => recite({ tapes, meter, spares, http, keys: keysOf, turn: () => personal().voice.turn }, parts, (TONGUES as readonly string[]).includes(to) ? to as Tongue : 'en', String(model))),
+  /** Đoạn nào đã có tiếng trên máy. */
+  spoken: (parts: Spoken[]): boolean[] => (Array.isArray(parts) ? parts : []).slice(0, 5000).map(p => tapes.has(String(p?.text ?? '').trim().slice(0, 5000), String(p?.voice))),
+  voiceRoom: () => tapes.size(),
+  clearVoice: () => { tapes.clear(); return tapes.size() },
   /** Chia nhỏ một chủ đề. Đang hỏi dở thì đợi chung, để đóng rồi mở lại hộp không hỏi hai lần. */
   split: (path: unknown, country: string, more: boolean) => {
     const where = COUNTRIES.some(c => c.code === country) ? country : ANY, id = splitId(path, where, more === true)
@@ -616,16 +624,17 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   backupRestore: restore,
   setKey: async (k: KeyName, value: string) => {
     const v = String(value).trim()
-    if (k !== 'youtube' && !AIS.includes(k)) throw new AppError('input', tr('Loại key không đúng.'))
+    if (k !== 'youtube' && k !== 'cloud' && !AIS.includes(k)) throw new AppError('input', tr('Loại key không đúng.'))
     if (!/^[\x21-\x7e]{20,}$/.test(v)) throw new AppError('input', tr('Key này không đúng dạng. Sao chép lại toàn bộ key.'))
     if (k !== 'youtube' && keysOf(k).includes(v)) throw new AppError('input', tr('Key này đã có trong danh sách rồi.'))
     if (k === 'youtube') await new YouTubeApi(v, http).check()
     if (k === 'gemini') await checkGemini(v, http)
+    if (k === 'cloud') { meter.add('OK'); await checkCloud(v, http) }
     if (k === 'chatgpt') await checkChatgpt(v, http, personal().models.chatgpt)
-    storeKeys(k, k === 'youtube' ? [v] : [...keysOf(k).filter(x => x !== v), v]); spares.forget(v); if (k === 'youtube') { open(); if (!ctx.queue.paused) ctx.queue.pause(false); void runQueue() } return boot()
+    storeKeys(k, k === 'youtube' || k === 'cloud' ? [v] : [...keysOf(k).filter(x => x !== v), v]); spares.forget(v); if (k === 'youtube') { open(); if (!ctx.queue.paused) ctx.queue.pause(false); void runQueue() } return boot()
   },
   /** at: thứ tự của key cần xóa, 0 là key chính. Xóa key chính thì key dự phòng đầu tiên lên thay. */
-  clearKey: (k: KeyName, at: unknown = 0) => { if (k === 'youtube') { storeKeys(k, []); open() } else if (AIS.includes(k)) storeKeys(k, keysOf(k).filter((_, i) => i !== at)); return boot() },
+  clearKey: (k: KeyName, at: unknown = 0) => { if (k === 'youtube') { storeKeys(k, []); open() } else if (k === 'cloud') storeKeys(k, []); else if (AIS.includes(k)) storeKeys(k, keysOf(k).filter((_, i) => i !== at)); return boot() },
   agree: () => { prefs.setSetting('dongy', JSON.stringify({ v: TERMS, at: Date.now() })); void runQueue(); setTimeout(daily, 15_000); return boot() },
   leave: () => { quitting = true; app.quit() },
   fault: (m: string) => faults.note('window', String(m), Date.now()),

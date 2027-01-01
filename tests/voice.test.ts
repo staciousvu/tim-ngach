@@ -29,7 +29,7 @@ test('danh sách giọng: đủ 30 giọng, không trùng, có cả nam lẫn n�
 
 test('lựa chọn giọng đọc: giữ cái hợp lệ, cái sai về mặc định', () => {
   const d = DEFAULTS.voice; assert.deepEqual(cleanReading(undefined), d); assert.deepEqual(cleanPrefs({}).voice, d); assert.deepEqual([d.speed, d.many, d.by], [1, true, {}])
-  const mine = { model: VOICE_MODELS[1]!.id, speed: 1.25, many: false, along: false, by: { vi: 'Puck', ja: 'Kore' } }; assert.ok(SPEEDS.includes(1.25)); assert.deepEqual(cleanPrefs(JSON.parse(JSON.stringify({ voice: mine }))).voice, mine)
+  const mine = { model: VOICE_MODELS[1]!.id, speed: 1.25, many: false, along: false, turn: false, by: { vi: 'Puck', ja: 'Kore' } }; assert.ok(SPEEDS.includes(1.25)); assert.deepEqual(cleanPrefs(JSON.parse(JSON.stringify({ voice: mine }))).voice, mine)
   assert.deepEqual(cleanReading({ model: 'x', speed: 9, many: 'có', by: { vi: 'Ai đó', xx: 'Kore', en: 'Kore' } }), { ...d, by: { en: 'Kore' } })
 })
 
@@ -76,12 +76,12 @@ test('nhân vật đã lưu: sai khuôn thì bỏ, giọng lạ thì bỏ giọn
 const wav = Buffer.from('RIFF....WAVEfmt '), spoke = (data: unknown = wav.toString('base64')) => new Response(JSON.stringify({ status: 'completed', steps: [{ type: 'thought' }, { type: 'model_output', content: [{ type: 'audio', mime_type: 'audio/wav', data }] }] }))
 test('xin Gemini đọc một đoạn: đúng khuôn trong tài liệu, nhận về âm thanh', async () => {
   const sent: { url: string; body: any; head: any }[] = [], http = (async (url: string, o: any) => { sent.push({ url, body: JSON.parse(o.body), head: o.headers }); return spoke() }) as unknown as typeof fetch
-  const got = await speakGemini('khoa', 'Xin chào.', 'Kore', VOICE_MODELS[0]!.id, http); assert.deepEqual(Buffer.from(got), wav); const { url, body, head } = sent[0]!
+  const got = await speakGemini('khoa', [{ text: 'Xin chào.', voice: 'Kore' }], VOICE_MODELS[0]!.id, http); assert.deepEqual(got.map(b => Buffer.from(b)), [wav]); const { url, body, head } = sent[0]!
   assert.equal(url, 'https://generativelanguage.googleapis.com/v1beta/interactions'); assert.equal(head['x-goog-api-key'], 'khoa'); assert.equal(body.model, 'gemini-3.8-flash-tts'); assert.deepEqual(body.response_format, { type: 'audio' }); assert.deepEqual(body.generation_config, { speech_config: [{ voice: 'Kore' }] })
   assert.equal(body.input[0].type, 'user_input'); assert.equal(body.input[0].content[0].text, 'Xin chào.'); assert.equal(body.input[0].content[0].annotations[0].type, 'speech_metadata'); assert.equal(body.store, false)
 })
 test('Gemini không đọc được: đợi rồi thử lại khi bận, nói đúng lỗi, không lộ key', async () => {
-  const wrong = (status: number, code: string, message = 'x khoa-bi-mat') => new Response(JSON.stringify({ error: { code, message } }), { status }), run = (f: (n: number) => Response, waits: number[] = []) => { let n = 0; return speakGemini('khoa-bi-mat', 'a', 'Kore', 'x', (async () => f(++n)) as unknown as typeof fetch, async ms => { waits.push(ms) }) }
+  const wrong = (status: number, code: string, message = 'x khoa-bi-mat') => new Response(JSON.stringify({ error: { code, message } }), { status }), run = (f: (n: number) => Response, waits: number[] = []) => { let n = 0; return speakGemini('khoa-bi-mat', [{ text: 'a', voice: 'Kore' }], 'x', (async () => f(++n)) as unknown as typeof fetch, async ms => { waits.push(ms) }) }
   const waits: number[] = []; assert.ok(await run(n => n < 3 ? wrong(503, 'unavailable') : spoke(), waits)); assert.equal(waits.length, 2)
   for (const [f, want, rest] of [[() => wrong(429, 'quota_exceeded'), /hết lượt của hôm nay/, 'ngay'], [() => wrong(404, 'not_found'), /chưa dùng được Gemini 3\.8 Flash TTS/, 'model'], [() => wrong(400, 'safety'), /không đọc được đoạn này/, undefined], [() => wrong(400, 'invalid_request'), /không đọc được đoạn này/, undefined], [() => spoke(''), /không đọc được đoạn này/, undefined], [() => wrong(401, 'x'), /không nhận key Gemini/, 'sai']] as const)
     await assert.rejects(run(f), (e: any) => { assert.match(e.message, want); assert.equal(e.rest, rest); assert.ok(!e.message.includes('khoa-bi-mat') && !/video/.test(e.message)); return true })

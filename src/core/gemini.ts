@@ -7,7 +7,9 @@ import { type Line, type Script, sentences, SKIPPED, weigh } from './script.ts'
 import { AppError, type Rest } from './types.ts'
 import { dayTime, tr } from './lang.ts'
 import { nextReset } from './queue.ts'
-import { voiceModel } from './voice.ts'
+import { type Spoken, voiceModel } from './voice.ts'
+import { cutWav } from './wav.ts'
+import { wavSeconds } from './sync.ts'
 
 /** Google cho gửi thẳng link video YouTube công khai cho Gemini. Đây là đường chính thức, app không đụng vào trang YouTube. Mọi ví dụ của Google đều dùng Gemini Helium, không nói rõ model khác có nhận link không. */
 const BASE = 'https://generativelanguage.googleapis.com/v1beta'
@@ -75,16 +77,24 @@ export const askGemini = (key: string, http: typeof fetch, wait: Wait = sleep, j
   }
 }
 
-/** Nhờ Gemini đọc thành tiếng một đoạn, nhận về một tệp WAV. Gemini đọc đúng chữ được gửi, cách đọc nằm riêng ở style. Trang giọng đọc của Google không dùng Api-Revision nên ở đây cũng không gửi. */
-export async function speakGemini(key: string, text: string, voice: string, model: string, http: typeof fetch, wait: Wait = sleep): Promise<Uint8Array<ArrayBuffer>> {
+/** Lệnh bảo Gemini nghỉ một lúc, đặt giữa hai đoạn để app tìm ra chỗ cắt. */
+const REST = '<long pause>'
+/** Không ai đọc một chữ cái nhanh hơn chừng này giây. Tiếng ngắn hơn thế nghĩa là bị cụt. */
+const HASTY = 0.03
+/** Nhờ Gemini đọc thành tiếng nhiều đoạn trong một lượt, tối đa hai giọng, nhận về mỗi đoạn một tệp WAV. Gemini đọc đúng chữ được gửi, cách đọc nằm riêng ở style. Trang giọng đọc của Google không dùng Api-Revision nên ở đây cũng không gửi. */
+export async function speakGemini(key: string, parts: Spoken[], model: string, http: typeof fetch, wait: Wait = sleep): Promise<Uint8Array<ArrayBuffer>[]> {
   const m = voiceModel(model), mute = () => new AppError('other', tr('Gemini không đọc được đoạn này. Thử lại, hoặc bấm sang đoạn sau.'))
-  const body = { model: m.id, store: false, input: [{ type: 'user_input', content: [{ type: 'text', text, annotations: [{ type: 'speech_metadata', style: 'natural and clear' }] }] }], response_format: { type: 'audio' }, generation_config: { speech_config: [{ voice }] } }
+  const cast = [...new Set(parts.map(p => p.voice))], many = cast.length > 1, size = parts.reduce((a, p) => a + weigh(p.text), 0), say = (text: string, speaker?: string) => ({ type: 'text', text, annotations: [{ type: 'speech_metadata', ...(speaker && { speaker }), style: 'natural and clear' }] })
+  const content = many ? parts.map((p, i) => say(i + 1 < parts.length ? `${p.text} ${REST}` : p.text, p.voice)) : [say(parts.map(p => p.text).join(` ${REST} `))]
+  const body = { model: m.id, store: false, input: [{ type: 'user_input', content }], response_format: { type: 'audio' }, generation_config: { speech_config: many ? { speakers: cast.map(voice => ({ speaker: voice, voice })) } : [{ voice: cast[0] }] } }
   for (let tries = 0; ;) {
     try {
-      let r: Response, raw: string; try { r = await http(`${BASE}/interactions`, { method: 'POST', headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(120_000) }); raw = await r.text() } catch (e) { throw lost((e as Error)?.name === 'TimeoutError') }
+      let r: Response, raw: string; try { r = await http(`${BASE}/interactions`, { method: 'POST', headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(120_000 + size * 50) }); raw = await r.text() } catch (e) { throw lost((e as Error)?.name === 'TimeoutError') }
       const data = (unwrap(r.ok, r.status, raw, key).steps ?? []).filter((s: any) => s?.type === 'model_output').flatMap((s: any) => s.content ?? []).findLast((c: any) => c?.type === 'audio')?.data
       if (typeof data !== 'string' || !data) throw { kind: 'shape', error: mute() } satisfies Fault
-      return Uint8Array.from(Buffer.from(data, 'base64'))
+      const whole = Uint8Array.from(Buffer.from(data, 'base64')); if (parts.length < 2) return [whole]
+      if (wavSeconds(whole) < size * HASTY) throw { kind: 'shape', error: mute() } satisfies Fault // thiếu hẳn phần sau
+      try { return cutWav(whole, parts.map(p => p.text)) } catch { throw { kind: 'shape', error: mute() } satisfies Fault }
     } catch (e) {
       const f = e as Fault; if (f.none) throw new AppError('key', tr`Key này chưa dùng được ${m.name}. Chọn model khác trong phần Giọng đọc.`, 'model')
       if (f.kind === 'busy' && tries < WAITS.length) { await wait(WAITS[tries++]!, f.error); continue }

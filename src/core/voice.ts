@@ -19,10 +19,13 @@ export const VOICES: Voice[] = [
 ]
 /** Giọng nghe trẻ nhất, dùng cho trẻ em. Gemini không có giọng trẻ em thật. */
 const YOUNG = ['Leda', 'Puck', 'Laomedeia', 'Fenrir', 'Zephyr']
-/** Model tạo giọng. sent, back: đô la cho mỗi triệu token, giá tháng 1/2027. Cả hai có mức miễn phí, chỉ gọi được bằng key Gemini. */
+/** Nguồn giọng của Google Cloud, dùng key riêng. */
+export const CLOUD = 'chirp-3-hd'
+/** Các nguồn tạo giọng, theo thứ tự app xoay tua. sent, back: đô la cho mỗi triệu token, giá tháng 1/2027; riêng Google Cloud tính theo chữ nên để 0. Hai nguồn đầu có mức miễn phí, dùng key Gemini. */
 export const VOICE_MODELS: Model[] = [
   { id: 'gemini-3.8-flash-tts', name: 'Gemini 3.8 Flash TTS', note: 'Đọc hay nhất, đủ mọi tiếng.', sent: 1, back: 18, free: true },
   { id: 'gemini-3.8-flash-lite-tts', name: 'Gemini 3.8 Flash-Lite TTS', note: 'Rẻ hơn, ít tiếng hơn.', sent: 1, back: 12, free: true },
+  { id: CLOUD, name: 'Google Cloud Chirp 3 HD', note: 'Miễn phí 1 triệu chữ mỗi tháng, cần key Google Cloud.', sent: 0, back: 0, free: true },
 ]
 export const voiceModel = (id?: string): Model => VOICE_MODELS.find(m => m.id === id) ?? VOICE_MODELS[0]!
 /** Tên của model giọng đọc, không phải model giọng đọc thì không có. */
@@ -30,12 +33,17 @@ export const speakerName = (id: string) => VOICE_MODELS.find(m => m.id === id)?.
 /** Model này không đọc được tiếng này. Các tiếng còn lại của app thì cả hai model đều đọc được. */
 export const hoarse = (m: Model, to: string) => m.id === 'gemini-3.8-flash-lite-tts' && ['th', 'sv'].includes(to)
 
-/** Cách nghe đã chọn. along: đọc theo video đang chạy, tắt đi thì video dừng trong lúc đọc. speed: chỉ dùng khi video dừng. many: mỗi nhân vật một giọng. by: giọng quen dùng của từng tiếng. */
-export interface Reading { model: string; speed: number; many: boolean; along: boolean; by: Partial<Record<Tongue, string>> }
+/** Nguồn này dùng key của ai. */
+export const giverOf = (id: string) => id === CLOUD ? 'cloud' as const : 'gemini' as const
+/** Các nguồn sẽ thử, theo thứ tự: nguồn đã chọn trước, rồi tới các nguồn khác nếu cho xoay tua. has: nguồn đó đã có key chưa. */
+export const mouths = (model: string, to: string, turn: boolean, has: (id: string) => boolean): string[] => [voiceModel(model), ...VOICE_MODELS.filter(m => turn && m.id !== voiceModel(model).id)].filter(m => has(m.id) && !hoarse(m, to)).map(m => m.id)
+
+/** Cách nghe đã chọn. turn: nguồn này hết lượt thì tự sang nguồn kế. along: đọc theo video đang chạy, tắt đi thì video dừng trong lúc đọc. speed: chỉ dùng khi video dừng. many: mỗi nhân vật một giọng. by: giọng quen dùng của từng tiếng. */
+export interface Reading { model: string; speed: number; many: boolean; along: boolean; turn: boolean; by: Partial<Record<Tongue, string>> }
 export const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2]
-export const READING: Reading = { model: VOICE_MODELS[0]!.id, speed: 1, many: true, along: true, by: {} }
+export const READING: Reading = { model: VOICE_MODELS[0]!.id, speed: 1, many: true, along: true, turn: true, by: {} }
 const known = (v: unknown): v is string => VOICES.some(x => x.id === v)
-export const cleanReading = (x: any): Reading => ({ model: voiceModel(x?.model).id, speed: SPEEDS.includes(x?.speed) ? x.speed : READING.speed, many: typeof x?.many === 'boolean' ? x.many : READING.many, along: typeof x?.along === 'boolean' ? x.along : READING.along, by: Object.fromEntries(TONGUES.flatMap(t => known(x?.by?.[t]) ? [[t, x.by[t]]] : [])) })
+export const cleanReading = (x: any): Reading => ({ model: voiceModel(x?.model).id, speed: SPEEDS.includes(x?.speed) ? x.speed : READING.speed, many: typeof x?.many === 'boolean' ? x.many : READING.many, along: typeof x?.along === 'boolean' ? x.along : READING.along, turn: typeof x?.turn === 'boolean' ? x.turn : READING.turn, by: Object.fromEntries(TONGUES.flatMap(t => known(x?.by?.[t]) ? [[t, x.by[t]]] : [])) })
 
 /** Một người nói trong video. voice: giọng bạn tự chọn cho người này, không có thì app gán. */
 export interface Person { name: string; kind: Kind; voice?: string }
@@ -59,6 +67,8 @@ export function voicesOf(c: Cast | null, main: string | undefined): string[] {
   return set.map((v, i) => { if (v) return v; const { kind } = c.people[i]!, all = VOICES.map(x => x.id), l = kind === 'be' ? [...YOUNG, ...all] : kind ? VOICES.filter(x => x.kind === kind).map(x => x.id) : all, got = l.find(x => !used.has(x)) ?? l[i % l.length]!; used.add(got); return got })
 }
 
+/** Lời cần đọc và giọng đọc nó. */
+export interface Spoken { text: string; voice: string }
 /** Một đoạn đọc liền một hơi bằng một giọng. from, len: các dòng của kịch bản nằm trong đoạn này. */
 export interface Stretch { from: number; len: number; text: string; who: number }
 /** Độ dài của một đoạn, chừng hai mươi giây. Ngắn thì chữ đang sáng sát với lời đang nghe, dài thì đỡ tốn lượt gọi Gemini. */
