@@ -131,6 +131,7 @@ Lệnh nào cũng phải tự kiểm tra tham số, vì giao diện có thể g�
 | `ai` | `onAi` | AI viết thêm chữ, hoặc lần quét sang nước khác (mã việc `quet:…`). Kèm mã việc và phần đã có |
 | `script` | `onScript` | Gemini chép thêm kịch bản |
 | `update` | `onUpdate` | Trạng thái cập nhật app |
+| `key` | `onKey` | Vừa chuyển sang key dự phòng nào và vì sao, hoặc rỗng khi chỉ có tình trạng key thay đổi |
 | `go` | `onGo` | Bấm vào thông báo Windows, mở trang tương ứng |
 | `leavePlayer` | `onLeavePlayer` | Bấm Esc khi con trỏ đang ở trong trình phát YouTube |
 

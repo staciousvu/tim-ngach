@@ -18,7 +18,7 @@ Thư mục `%APPDATA%\TimNgach` (thường là `C:\Users\<tên>\AppData\Roaming\
 | `data.db` | Dữ liệu khi có key YouTube thật |
 | `mau.db` | Dữ liệu khi chạy bản mẫu. Không bao giờ trộn với `data.db` |
 | `prefs.db` | Phần dùng chung cho cả hai: lựa chọn cá nhân, bộ lọc đã lưu, file CSV đã nhập, số Wikipedia, kết quả AI đã nhớ |
-| `keys.json` | Bốn key: `youtube`, `gemini`, `chatgpt`, `claude`. Mã hóa bằng tài khoản Windows, chép sang máy khác không dùng được |
+| `keys.json` | Bốn key chính: `youtube`, `gemini`, `chatgpt`, `claude`, và `duphong` chứa các key dự phòng của từng AI. Key chính nằm đúng chỗ cũ nên bản app trước 1.30 vẫn đọc được. Mã hóa bằng tài khoản Windows, chép sang máy khác không dùng được |
 | `truoc-khi-khoi-phuc.json` | Dữ liệu trước lần khôi phục gần nhất |
 | `*.db-wal`, `*.db-shm` | File phụ của SQLite. **Đừng xóa khi app đang mở** |
 | `Local State` | Của Chromium, có chứa khóa để giải mã `keys.json`. **Xóa file này là mất key** |

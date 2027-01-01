@@ -61,6 +61,16 @@ Các bước:
 
 Ở nhóm API key có ô **AI dùng trong app** để chọn AI làm việc. AI đã chọn mà chưa có key thì app tạm dùng AI khác đã có key, theo thứ tự Gemini, ChatGPT, Claude, và ghi rõ điều đó.
 
+### Thêm key dự phòng
+
+Mỗi AI thêm được nhiều key. Vào **Cài đặt**, nhóm **API key**, mở ô của AI đó, dán key vào phần **Thêm key dự phòng**. Key YouTube không có phần này, vì YouTube cấm dùng nhiều dự án để có thêm hạn mức.
+
+- App dùng key chính trước. Key đó hết lượt, hết tiền hoặc bị từ chối thì app chuyển ngay sang key kế tiếp trong cùng lần bấm, rồi báo cho bạn. Key chính dùng lại được thì app quay về key chính.
+- Danh sách ghi bốn ký tự cuối của từng key và tình trạng: **Đang dùng**, **Chờ sẵn**, hết lượt tới mấy giờ, hết tiền hay bị từ chối.
+- Xóa key chính thì key dự phòng đầu tiên lên thay.
+- **Với Gemini:** Google tính giới hạn theo dự án, không theo key, nên key cùng một dự án hết lượt cùng lúc. Điều khoản của Google cũng [không cho tìm cách lách giới hạn](https://developers.google.com/terms), và họ có quyền khóa key nếu cho là vi phạm. Cách đúng luật là dùng key dự phòng của một dự án có bật thanh toán: hết phần miễn phí thì mới sang key trả tiền.
+- **Với ChatGPT, Claude:** các key cùng tài khoản thường dùng chung tiền, nên hết tiền thì hết cùng lúc.
+
 ### Chọn model
 
 Ngay dưới ô chọn AI là mục **Model của …**. Bấm vào để mở danh sách, chọn một dòng là xong. Mỗi AI nhớ model riêng.
@@ -104,7 +114,7 @@ Bên trái là danh sách nhóm, bên phải là nội dung. Mọi lựa chọn 
 
 ### API key
 
-Thêm, xóa key, chọn AI và model, như hai phần ở trên.
+Thêm, xóa key, thêm key dự phòng, chọn AI và model, như các phần ở trên.
 
 ### Dữ liệu
 

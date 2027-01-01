@@ -60,6 +60,7 @@ Mục **Chấm điểm tự động** trong Cài đặt chỉ có lời giải t
 - **Bỏ phần ghi chú theo phút trong khung xem video.** Đã làm rồi bỏ theo yêu cầu, không đưa lại.
 - **Giao diện kiểu Windows 11**, chữ tiếng Việt thường ngày, không thuật ngữ. Mọi lời báo lỗi phải nói cách xử lý.
 - **App không tự đóng để cập nhật.** Chỉ cài khi người dùng bấm.
+- **Key dự phòng** chỉ có cho ba AI, không có cho YouTube: chính sách của YouTube cấm dùng nhiều dự án để có thêm hạn mức. Điều khoản API chung của Google (mục 2.d, áp dụng cho cả Gemini) cũng cấm lách giới hạn, nên app khuyên dùng key dự phòng của dự án có bật thanh toán và không hướng dẫn gom nhiều key miễn phí.
 - **Kịch bản tự lấy** khi mở ô Kịch bản và đã có key Gemini; vẫn giữ cách dán tay.
 - **AI tính tiền thì hỏi trước**, AI miễn phí thì tự chạy.
 - **Viết kịch bản: AI viết từng đoạn, người dùng duyệt.** Không có nút làm một phát ra cả video.
@@ -248,7 +249,8 @@ Mã: [`src/core/wiki.ts`](../../src/core/wiki.ts). Lượt đọc Wikipedia là 
 ## Kịch bản
 
 - Lấy bằng Gemini, vì Google cho gửi link video công khai cho Gemini. API của YouTube chỉ cho chủ kênh tải phụ đề của mình.
-- **Một câu hỏi cho cả video.** Đọc bản chép có sẵn trước; không có thì mới nghe tiếng; cuối cùng là cả hình nhưng lấy rất thưa.
+- **Bảo Gemini lấy kịch bản, không bảo nó xem hay nghe video.** Chủ app chốt điều này ngày 1/1/2027. Lời dặn ngắn, chỉ thêm cách trình bày để app tách được đoạn và mốc phút.
+- **Một câu hỏi cho cả video.** Đọc bản chép có sẵn trước; video không có bản chép thì Gemini mới phải nghe tiếng, nên lâu hơn; cuối cùng là cả hình nhưng lấy rất thưa.
 - Bị cắt, rớt mạng thì giữ phần đã có và ghi đã tới giây nào. Lần sau lấy tiếp từ đó.
 - Gemini từ chối một đoạn thì ghi "Gemini không chép đoạn này" và đi tiếp.
 - Người dùng dán kịch bản trong lúc app đang lấy thì giữ bản đã dán.

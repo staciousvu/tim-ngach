@@ -116,7 +116,7 @@ Danh sách này không phải gợi ý trong ô tìm của YouTube, vì YouTube 
 
 ## Dấu ba chấm cạnh mỗi video
 
-Tìm video tương tự, Đọc bình luận, Xem video, Xem ảnh bìa, Lưu thành ý tưởng, Soi kênh này, Theo dõi kênh này, Mở trên YouTube, và Bỏ dấu đã xem nếu video đã xem. Nút **Lưu** bên cạnh dùng để cất video hoặc kênh vào một ngách.
+Tìm video tương tự, Đọc bình luận, [Lấy kịch bản](#kịch-bản), Xem video, Xem ảnh bìa, Lưu thành ý tưởng, Soi kênh này, Theo dõi kênh này, Mở trên YouTube, và Bỏ dấu đã xem nếu video đã xem. Nút **Lưu** bên cạnh dùng để cất video hoặc kênh vào một ngách.
 
 ## Danh sách chờ
 
@@ -235,12 +235,18 @@ Rê chuột lên ảnh video, bấm **Xem ảnh** hoặc **Xem video**. Trong kh
 
 ## Kịch bản
 
-Mở video trong app rồi bấm **Kịch bản**.
+Có hai cách mở:
+
+- **Nhanh nhất:** bấm dấu ba chấm cạnh video, chọn **Lấy kịch bản**. Hộp lớn hiện ra và app gửi ngay.
+- Đang xem video trong app thì bấm **Kịch bản**, lời nằm cạnh video và chạy theo lời đang nói.
+
+Hai chỗ dùng chung một bản đã lưu, lấy ở đâu cũng được.
 
 - **Có key Gemini:** app tự gửi link cho Gemini, chữ hiện dần thành bài văn. Bản tiếng nước ngoài được dịch luôn nếu AI đang dùng miễn phí; AI tính tiền thì app hiện số tiền ước tính và đợi bạn bấm.
+- Trong hộp, trang tự đi theo chữ mới; kéo lên đọc phần trên thì trang đứng yên. Viết xong thì về đầu bài.
 - **Dừng** được giữa chừng, **Lấy tiếp** từ chỗ dở. Đóng khung rồi mở lại không tốn thêm lượt.
-- **Đoạn văn** để đọc liền mạch, **Theo phút** để dò mốc. Bấm một câu thì video nhảy tới câu đó.
-- **Bản gốc**, **Bản dịch**, **Mở rộng** (video tạm dừng), **Sao chép**, **Xóa** (bấm hai lần).
+- **Đoạn văn** để đọc liền mạch, **Theo phút** để dò mốc. Đang xem video thì bấm một câu là video nhảy tới câu đó.
+- **Bản gốc**, **Bản dịch**, **Mở rộng** (khi nằm cạnh video, video tạm dừng), **Sao chép**, **Xóa** (bấm hai lần).
 - **Không có key Gemini:** trên YouTube bấm "…thêm", rồi "Bản chép lời", Ctrl+A, Ctrl+C, quay lại app dán vào ô. App tự lọc lấy phần lời.
 
 **Phân tích cách kể:** khi video đã có kịch bản, nút này cho biết video mở đầu thế nào, gồm những phần gì, giữ người xem ở phút nào và bạn học được gì. Bấm **Xem lại kịch bản** để quay về. Kết quả được giữ lại, và dùng được làm video mẫu ở [Viết kịch bản](#viết-kịch-bản).

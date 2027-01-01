@@ -4,13 +4,16 @@ import { modelOf } from '../core/models.ts'
 import { type Ai, AI_NAME, PAID, type Page, type Prefs, writer } from '../core/prefs.ts'
 import type { Line } from '../core/script.ts'
 import type { ItemKind, Query, QueueStatus, Row, Unseen, Video } from '../core/types.ts'
+import type { Moved, Resting } from '../core/spare.ts'
 import type { UpdateStatus } from '../core/update.ts'
 import { useModal } from './motion.ts'
 import type { PitchReq } from './Pitch.tsx'
 import { dayText, lang, locale, tr } from '../core/lang.ts'
 
-export interface Boot { sample: boolean; hasClaude: boolean; hasGemini: boolean; hasChatgpt: boolean; background: boolean; askedBackground: boolean; theme: string; version: string; saveDir: string | null; prefs: Prefs }
-declare global { interface Window { api: { call(name: string, ...a: unknown[]): Promise<any>; onChanged(f: (m: string | null) => void): void; onUpdate(f: (s: UpdateStatus) => void): void; onQueue(f: () => void): void; onScript(f: (video: string, lines: Line[]) => void): void; onAi(f: (id: string, part: any) => void): () => void; onLeavePlayer(f: () => void): void; onGo(f: (p: Page) => void): void } } }
+/** Một key AI đã lưu, theo thứ tự dùng. tail: bốn ký tự cuối để nhận ra key. rest: đang nghỉ vì sao, null là dùng được. */
+export interface KeyState { tail: string; rest: Resting | null }
+export interface Boot { sample: boolean; hasClaude: boolean; hasGemini: boolean; hasChatgpt: boolean; keys: Record<Ai, KeyState[]>; background: boolean; askedBackground: boolean; theme: string; version: string; saveDir: string | null; prefs: Prefs }
+declare global { interface Window { api: { call(name: string, ...a: unknown[]): Promise<any>; onChanged(f: (m: string | null) => void): void; onUpdate(f: (s: UpdateStatus) => void): void; onKey(f: (m: Moved | null) => void): void; onQueue(f: () => void): void; onScript(f: (video: string, lines: Line[]) => void): void; onAi(f: (id: string, part: any) => void): () => void; onLeavePlayer(f: () => void): void; onGo(f: (p: Page) => void): void } } }
 export async function call<T = void>(name: string, ...a: unknown[]): Promise<T> {
   const r = await window.api.call(name, ...a)
   if (!r.ok) throw new Error(r.message)
@@ -49,6 +52,8 @@ export interface AppCtx {
   /** Các kênh đang theo dõi. */
   follows: string[]; setFollows(l: string[]): void; follow(id: string, title: string): void
   comments(v: Pick<Video, 'id' | 'title'>): void
+  /** Mở hộp Kịch bản của một video, chưa có thì nhờ Gemini lấy ngay. */
+  script(v: Video): void
   openNiche(id: number): void; openChannel(id: string): void; /** small: lọc sẵn kênh mới, nhỏ, view cao. */ openQuery(q: Query, old?: boolean, small?: boolean): void
   /** Mở hộp Chưa biết làm gì ở Tìm ngách. */
   spark(): void

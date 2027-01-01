@@ -1,22 +1,23 @@
 import type { Asker } from './ai.ts'
+import type { Wait } from './spare.ts'
 import { costOf, DEFAULT_MODEL, type Model, modelOf } from './models.ts'
-import { AppError } from './types.ts'
+import { AppError, type Rest } from './types.ts'
 import { tr } from './lang.ts'
 
 export const GPT_MODEL = DEFAULT_MODEL.chatgpt
 const BASE = 'https://api.openai.com/v1', WAITS = [5_000, 30_000], QUIET = 300_000
 /** again: đợi một lát rồi thử lại thì có thể được. */
-class Fault extends AppError { again: boolean; constructor(code: AppError['code'], message: string, again = false) { super(code, message); this.again = again } }
+class Fault extends AppError { again: boolean; constructor(code: AppError['code'], message: string, rest?: Rest, again = false) { super(code, message, rest); this.again = again } }
 
 /** Đổi lỗi của OpenAI thành lời dễ hiểu. Không đưa lời gốc của họ ra vì trong đó có thể có một phần key. */
 function fault(status: number, code: string, type: string, job: string, m: Model): Fault {
-  if (status === 401 || code === 'invalid_api_key') return new Fault('key', tr('OpenAI không nhận key ChatGPT này. Kiểm tra lại trong Cài đặt.'))
+  if (status === 401 || code === 'invalid_api_key') return new Fault('key', tr('OpenAI không nhận key ChatGPT này. Kiểm tra lại trong Cài đặt.'), 'sai')
   if (code === 'unsupported_country_region_territory') return new Fault('key', tr('OpenAI chưa phục vụ ở nơi bạn đang kết nối. Nếu đang bật VPN thì tắt đi rồi thử lại.'))
-  if (status === 403) return new Fault('key', tr('Key ChatGPT này chưa được phép dùng phần app cần. Tạo key mới, để đủ quyền, rồi thử lại.'))
-  if (status === 404 || code === 'model_not_found') return new Fault('key', tr`Tài khoản OpenAI này chưa dùng được ${m.name}. Nạp tiền vào phần API, hoặc chọn model khác trong Cài đặt.`)
-  if (/spend_limit|usage_limit/.test(code)) return new Fault('quota', tr('Tài khoản OpenAI đã chạm mức chi tối đa. Nâng mức này trong trang Limits của OpenAI.'))
-  if (code === 'credit_balance_exhausted' || [code, type].includes('insufficient_quota')) return new Fault('quota', tr('Tài khoản OpenAI chưa có tiền hoặc đã hết tiền. Nạp thêm trong trang Billing. Gói ChatGPT Plus không gồm tiền dùng API.'))
-  if ([408, 409, 429].includes(status) || status >= 500 || /rate_limit|slow_down|server_|overloaded|timeout/.test(code)) return new Fault('slow', tr('ChatGPT đang bận. Đợi một lát rồi thử lại.'), true)
+  if (status === 403) return new Fault('key', tr('Key ChatGPT này chưa được phép dùng phần app cần. Tạo key mới, để đủ quyền, rồi thử lại.'), 'sai')
+  if (status === 404 || code === 'model_not_found') return new Fault('key', tr`Tài khoản OpenAI này chưa dùng được ${m.name}. Nạp tiền vào phần API, hoặc chọn model khác trong Cài đặt.`, 'sai')
+  if (/spend_limit|usage_limit/.test(code)) return new Fault('quota', tr('Tài khoản OpenAI đã chạm mức chi tối đa. Nâng mức này trong trang Limits của OpenAI.'), 'tien')
+  if (code === 'credit_balance_exhausted' || [code, type].includes('insufficient_quota')) return new Fault('quota', tr('Tài khoản OpenAI chưa có tiền hoặc đã hết tiền. Nạp thêm trong trang Billing. Gói ChatGPT Plus không gồm tiền dùng API.'), 'tien')
+  if ([408, 409, 429].includes(status) || status >= 500 || /rate_limit|slow_down|server_|overloaded|timeout/.test(code)) return new Fault('slow', tr('ChatGPT đang bận. Đợi một lát rồi thử lại.'), status === 429 || /rate_limit|slow_down/.test(code) ? 'phut' : undefined, true)
   return new Fault('other', status && status !== 400 ? tr`ChatGPT trả về lỗi ${status}. Thử lại sau.` : tr`ChatGPT không ${tr(job)} được phần này. Thử lại.`)
 }
 const lost = (late = false) => new Fault('network', late ? tr('ChatGPT trả lời quá lâu. Thử lại.') : tr('Mất kết nối tới ChatGPT. Kiểm tra mạng rồi thử lại.'))
@@ -54,7 +55,7 @@ async function listen(key: string, m: Model, body: object, http: typeof fetch, j
 }
 const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
 /** Hỏi ChatGPT, nhận về JSON theo khuôn. Dùng thay được cho askGemini và askClaude. job là tên việc đang nhờ, để lời báo lỗi nói đúng việc đó. */
-export const askChatgpt = (key: string, http: typeof fetch, wait = sleep, job = 'dịch', model?: string): Asker => async (system, prompt, schema, spent, show) => {
+export const askChatgpt = (key: string, http: typeof fetch, wait: Wait = sleep, job = 'dịch', model?: string): Asker => async (system, prompt, schema, spent, show) => {
   const m = modelOf('chatgpt', model), body = { model: m.id, store: false, stream: true, max_output_tokens: 32_000, reasoning: { effort: 'low' }, instructions: system, input: prompt, text: { format: { type: 'json_schema', name: 'tra_loi', strict: true, schema } } }
-  for (let tries = 0; ; tries++) try { return await listen(key, m, body, http, job, spent, show) } catch (e) { if (!(e as Fault).again || tries >= WAITS.length) throw e; await wait(WAITS[tries]!) }
+  for (let tries = 0; ; tries++) try { return await listen(key, m, body, http, job, spent, show) } catch (e) { if (!(e as Fault).again || tries >= WAITS.length) throw e; await wait(WAITS[tries]!, e) }
 }

@@ -102,3 +102,4 @@ Chưa cái nào được duyệt để dựng. Trước khi làm phải hỏi l�
 | 1.27.0 | Ô tìm thu gọn, bộ lọc và tên cột đứng yên, dấu Đã lưu và Đã xem, Tìm gần đây, khung chờ, chọn nhiều video, Hoàn tác, menu sắp lại, ô Đi nhanh và phím tắt, kênh vừa soi |
 | 1.28.0 | Gợi ý 10 video, Viết kịch bản, Phân tích cách kể, chọn model cho từng AI |
 | 1.29.0 | Gợi ý khi gõ ở ô Từ khóa |
+| 1.30.0 | Lấy kịch bản từ menu ba chấm, key dự phòng cho ba AI |

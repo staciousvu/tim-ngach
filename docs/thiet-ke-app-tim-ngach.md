@@ -431,3 +431,21 @@ Các chỗ sửa cho hợp lý:
 - Cụm trong máy được đọc một lần khi con trỏ vào ô rồi lọc ngay trong cửa sổ, nên gõ tới đâu ra tới đó. Chỉ Wikipedia là phải chờ mạng.
 - Danh sách nằm đè lên nút Quét, giống YouTube. Bài chạy thử app tự đóng danh sách khi cần bấm thứ nằm bên dưới.
 - Bài thử: `node tests/e2e.mjs --go-tu`.
+
+## Bổ sung 1.30.0: Lấy kịch bản từ menu ba chấm
+
+- Người dùng muốn lấy kịch bản ngay ở danh sách, không phải mở video trước. Mục **Lấy kịch bản** nằm trong menu ba chấm của mọi danh sách video, kể cả video mẫu trong Ý tưởng.
+- Dùng lại `ScriptPanel`: có `film` thì nằm cạnh trình phát, có `onClose` thì thành hộp riêng. Nhờ vậy dịch, sao chép, kiểu xem, phân tích cách kể và cách dán tay giống nhau ở hai chỗ.
+- **Chữ hiện dần** bằng đường có sẵn (`onScript`). Hộp cuộn theo chữ mới, người dùng kéo lên thì thôi cuộn.
+- **Câu gửi cho Gemini rút còn một câu lấy kịch bản.** Người dùng không muốn app bảo Gemini "xem video rồi đọc". Yêu cầu đầu tiên vốn đã chỉ xin bản chép (`content_layers: transcript`); nghe tiếng là đường lùi khi video không có bản chép.
+- Đóng hộp giữa chừng thì phần đang trả lời vẫn được lưu, mở lại thấy tiếp, không gửi câu hỏi thứ hai.
+- Bài thử: `node tests/e2e.mjs --lay-kich-ban`.
+
+## Bổ sung 1.30.0: key dự phòng cho ba AI
+
+Chủ app hay hết lượt key Gemini và muốn nhập thêm key để app tự chuyển.
+
+- Mỗi AI có một key chính và nhiều key dự phòng, dùng lần lượt theo thứ tự thêm vào. Không chia đều câu hỏi cho các key: dùng hết key chính rồi mới sang key kế, để key trả tiền chỉ bị dùng khi cần.
+- Chuyển ngay trong lần bấm đó, người dùng không phải bấm lại. Chỉ báo đã chuyển khi key mới trả lời được, và đợi đóng hộp thoại rồi mới báo.
+- Không làm cho key YouTube vì chính sách của YouTube cấm. Điều khoản API chung của Google cũng cấm lách giới hạn, nên phần thêm key Gemini ghi rõ nên dùng key của dự án có bật thanh toán.
+- Key chính giữ nguyên chỗ cũ trong `keys.json` để quay về bản app cũ vẫn dùng được.

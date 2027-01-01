@@ -4,7 +4,7 @@ import { DEFAULT_MODEL, modelOf, MODELS } from '../core/models.ts'
 import { type Ai, AI_NAME, AIS, DEFAULTS, freshText, HOURS, MONTHS, type NewChannel, type Page, type Prefs, type Tell } from '../core/prefs.ts'
 import { Options } from './Options.tsx'
 import { Version } from './Update.tsx'
-import { type Boot, call, date, dateTime, Dialog, fmt, Icon, type KeyKind, Link, NAV, Num, PARTS, type SettingsPart, useAi, useApp } from './lib.tsx'
+import { type Boot, call, date, dateTime, Dialog, fmt, Icon, type KeyKind, type KeyState, Link, NAV, Num, PARTS, type SettingsPart, useAi, useApp } from './lib.tsx'
 import { useSlide } from './motion.ts'
 import { Row, Toggle } from './Row.tsx'
 import { type Lang, LANG_NAME, lang, locale, tr, trs } from '../core/lang.ts'
@@ -93,6 +93,8 @@ function Models({ ai }: { ai: Ai }) {
 }
 function Keys({ need }: { need: KeyKind | null }) {
   const { boot: b } = useApp(), { p, save } = usePrefs(), { who, name } = useAi(), has = { gemini: b.hasGemini, chatgpt: b.hasChatgpt, claude: b.hasClaude }, want = p.ai, [picked, setPicked] = useState(false)
+  const app = useApp(), wake = Math.min(...Object.values(b.keys).flat().map(k => k.rest?.until ?? Infinity))
+  useEffect(() => { if (wake === Infinity) return; const t = setTimeout(() => void call<Boot>('boot').then(app.setBoot), Math.max(1000, wake - Date.now() + 500)); return () => clearTimeout(t) }, [wake]) // tới lúc key dùng lại được thì dòng tình trạng tự đổi
   const open = (k: Ai) => need === k || (want === k && !has[k] && (picked || (need !== 'youtube' && (k !== 'gemini' || !b.sample)))) // vừa chọn AI thì mở ô key của nó; mới vào trang mà còn dữ liệu mẫu thì mở key YouTube trước
   return <>
     <section><h3>YouTube</h3>
@@ -107,34 +109,43 @@ function Keys({ need }: { need: KeyKind | null }) {
         <select aria-label={tr('AI dùng trong app')} value={want} onChange={e => { setPicked(true); save({ ai: e.target.value as Ai }) }}>{AIS.map(k => <option key={k} value={k}>{AI_NAME[k]}</option>)}</select></Row>
       <Models ai={want} />
       {want !== 'gemini' && <p className="muted">{tr`Riêng việc tự lấy kịch bản từ video luôn dùng Gemini, vì ${AI_NAME[want]} không nhận link YouTube.${b.hasGemini ? '' : tr(' Muốn app tự lấy thì thêm cả key Gemini.')}`}</p>}
-      <KeyCard kind="gemini" has={has.gemini} open={open('gemini')} seek={need === 'gemini'} note={tr(NOTES.gemini)}
+      <KeyCard kind="gemini" page="https://aistudio.google.com/api-keys" more={tr('Google tính giới hạn theo dự án và không cho dùng nhiều key để lách giới hạn. Vì vậy key dự phòng nên thuộc một dự án có bật thanh toán; key cùng dự án thì hết lượt cùng lúc.')} has={has.gemini} open={open('gemini')} seek={need === 'gemini'} note={tr(NOTES.gemini)}
         about={<><p>{tr('Mở ô Kịch bản là app tự lấy lời nói trong video thành bài văn liền mạch. App chỉ gửi cho Google link video và lời dặn lấy kịch bản. Các việc khác chỉ gửi từ khóa, tên nước, những gì bạn chọn trong hộp, câu cần dịch, hoặc ghi chú bạn đã xem trước khi xin góp ý.')}</p>
           <p>{tr('Key miễn phí cho tối đa 8 giờ video YouTube mỗi ngày, và Google có thể dùng nội dung gửi lên để cải thiện sản phẩm của họ. Việc lấy kịch bản Google còn đang thử nghiệm nên mức miễn phí có thể đổi; dự án của key có bật thanh toán thì Google tính tiền.')}</p></>}>
         <li>{trx`Mở ${<Link href="https://aistudio.google.com/api-keys">Google AI Studio</Link>}, đăng nhập bằng tài khoản Google và đồng ý điều khoản.`}</li>
         <li>{tr('Bấm Create API key. Nếu được hỏi dự án, chọn tạo dự án mới.')}</li>
         <li>{tr('Sao chép key rồi dán vào ô trên. Key này khác key YouTube.')}</li></KeyCard>
-      <KeyCard kind="chatgpt" has={has.chatgpt} open={open('chatgpt')} seek={need === 'chatgpt'} note={tr(NOTES.chatgpt)}
+      <KeyCard kind="chatgpt" page="https://platform.openai.com/settings/organization/api-keys" more={tr('Các key cùng một tài khoản thường dùng chung tiền và giới hạn, nên hết tiền thì hết cùng lúc.')} has={has.chatgpt} open={open('chatgpt')} seek={need === 'chatgpt'} note={tr(NOTES.chatgpt)}
         about={<><p>{tr`Key này dùng tiền riêng của phần API, phải nạp trước, ít nhất 5 USD. Có gói ChatGPT Plus rồi vẫn phải nạp. Giá tùy model: ${modelOf('chatgpt', p.models.chatgpt).name} là $${modelOf('chatgpt', p.models.chatgpt).sent} mỗi triệu token gửi đi và $${modelOf('chatgpt', p.models.chatgpt).back} mỗi triệu token trả về (tháng 12/2026).`}</p>
           <p>{tr('App chỉ gửi từ khóa, tên nước, những gì bạn chọn trong hộp, câu cần dịch, hoặc ghi chú bạn đã xem trước khi xin góp ý. Theo OpenAI, nội dung gửi qua API mặc định không dùng để huấn luyện và được giữ tối đa 30 ngày để chống lạm dụng.')}</p></>}>
         <li>{trx`Mở trang ${<Link href="https://platform.openai.com/settings/organization/billing/overview">{tr('Billing của OpenAI')}</Link>}, đăng nhập và nạp tiền.`}</li>
         <li>{trx`Mở trang ${<Link href="https://platform.openai.com/settings/organization/api-keys">API keys</Link>}, bấm Create new secret key.`}</li>
         <li>{tr('Sao chép key ngay vì trang đó chỉ hiện một lần, rồi dán vào ô trên.')}</li></KeyCard>
-      <KeyCard kind="claude" has={has.claude} open={open('claude')} seek={need === 'claude'} note={tr(NOTES.claude)}
+      <KeyCard kind="claude" page="https://platform.claude.com/settings/keys" more={tr('Các key cùng một tài khoản thường dùng chung tiền và giới hạn, nên hết tiền thì hết cùng lúc.')} has={has.claude} open={open('claude')} seek={need === 'claude'} note={tr(NOTES.claude)}
         about={<p>{tr`Anthropic tính phí theo lượt dùng; ${modelOf('claude', p.models.claude).name} giá $${modelOf('claude', p.models.claude).sent} mỗi triệu token gửi đi và $${modelOf('claude', p.models.claude).back} mỗi triệu token trả về (tháng 12/2026), và cần lưu dữ liệu 30 ngày phía Anthropic. App chỉ gửi từ khóa, tên nước, những gì bạn chọn trong hộp, câu cần dịch, hoặc ghi chú bạn đã xem trước khi xin góp ý.`}</p>}>
         <li>{trx`Mở ${<Link href="https://platform.claude.com/settings/keys">Claude Console</Link>}, đăng nhập và tạo một key.`}</li>
         <li>{tr('Sao chép key rồi dán vào ô trên.')}</li></KeyCard></section></>
 }
 const KEYS: Record<KeyKind, string> = { youtube: 'API key YouTube', gemini: 'API key Gemini', chatgpt: 'API key ChatGPT', claude: 'API key Claude' }
-/** Một key: dòng tóm tắt luôn thấy, bấm vào thì mở ra ô nhập và cách lấy. open đổi thì mở hoặc đóng theo. seek: cuộn tới và đặt con trỏ vào ô nhập. */
-function KeyCard({ kind, has, open, seek, note, about, children }: { kind: KeyKind; has: boolean; open: boolean; seek: boolean; note: string; about: ReactNode; children: ReactNode }) {
+const restText = ({ why, until, model }: NonNullable<KeyState['rest']>, ai: Ai) => why === 'ngay' ? tr`Hết lượt hôm nay với ${modelOf(ai, model).name}. Dùng lại từ ${dateTime(until)}.` : why === 'phut' ? tr('Hỏi quá nhanh, đang nghỉ khoảng một phút.') : why === 'tien' ? tr('Hết tiền hoặc chưa bật thanh toán.') : tr('Bị từ chối. Kiểm tra lại key này trên trang lấy key.')
+/** Các key của một AI, theo thứ tự app sẽ dùng, và ô thêm key dự phòng. */
+function Ring({ ai, busy, page, more, form, onDrop }: { ai: Ai; busy: boolean; page: string; more: string; form: ReactNode; onDrop(at: number): void }) {
+  const keys = useApp().boot.keys[ai], live = keys.findIndex(k => !k.rest), name = (i: number) => i ? tr`Key dự phòng ${i}` : tr('Key chính')
+  return <><ul className="ring">{keys.map((k, i) => <li key={k.tail + i}><span className="opt-text"><span>{name(i)} <code>…{k.tail}</code></span><small className={k.rest ? 'wrong' : undefined}>{k.rest ? restText(k.rest, ai) : i === live ? tr('Đang dùng') : tr('Chờ sẵn')}</small></span><button disabled={busy} aria-label={tr`Xóa key: ${name(i)}`} onClick={() => onDrop(i)}>{tr('Xóa key')}</button></li>)}</ul>
+    <p className="muted">{tr('Đã lưu key, mã hóa trên máy này.')}</p>
+    <div className="spare"><h4>{tr('Thêm key dự phòng')}</h4><p>{tr('Key đang dùng hết lượt hoặc bị từ chối thì app tự chuyển sang key kế tiếp. Key chính dùng lại được thì app quay về key chính.')}</p>{form}<p className="muted">{more} <Link href={page}>{tr('Mở trang lấy key')}</Link></p></div></>
+}
+/** Một key: dòng tóm tắt luôn thấy, bấm vào thì mở ra ô nhập và cách lấy. open đổi thì mở hoặc đóng theo. seek: cuộn tới và đặt con trỏ vào ô nhập. page, more: nơi lấy key và lời dặn khi thêm key dự phòng; key YouTube không có, vì YouTube cấm dùng nhiều dự án để có thêm hạn mức. */
+function KeyCard({ kind, has, open, seek, note, about, page, more, children }: { kind: KeyKind; page?: string; more?: string; has: boolean; open: boolean; seek: boolean; note: string; about: ReactNode; children: ReactNode }) {
   const app = useApp(), [v, setV] = useState(''), [busy, setBusy] = useState(false), [on, setOn] = useState(open), box = useRef<HTMLDetailsElement>(null)
   useEffect(() => { if (open) setOn(true) }, [open])
   useEffect(() => { if (seek) { box.current?.scrollIntoView({ block: 'center' }); box.current?.querySelector('input')?.focus({ preventScroll: true }) } }, [seek])
   const act = async (f: () => Promise<Boot>, msg: string) => { setBusy(true); const b = await app.run(f); setBusy(false); if (b) { setV(''); app.setBoot(b); app.toast(msg) } }
+  const ai = kind === 'youtube' ? null : kind, keys = ai ? app.boot.keys[ai] : [], stuck = keys.length > 0 && keys.every(k => k.rest), label = has && ai ? tr`API key ${AI_NAME[ai]} dự phòng` : tr(KEYS[kind])
+  const form = <form className="join" onSubmit={e => { e.preventDefault(); if (v.trim()) void act(() => call('setKey', kind, v), has ? tr('Đã thêm key dự phòng.') : tr('Đã lưu key.')) }}><input type="password" autoComplete="off" aria-label={label} value={v} onChange={e => setV(e.target.value)} placeholder={tr('Dán API key vào đây')} /><button className={has ? undefined : 'primary'} disabled={!v.trim() || busy}>{busy ? tr('Đang kiểm tra…') : has ? tr('Thêm key') : tr('Lưu key')}</button></form>
   return <details className="opt-more" ref={box} open={on} onToggle={e => setOn(e.currentTarget.open)}>
-    <summary><Icon n={kind === 'youtube' ? 'phim' : 'chiakhoa'} /><span className="opt-text"><span>{tr(KEYS[kind])}</span><small>{note}</small></span><span className={has ? 'state-key on' : 'state-key'}>{has && <Icon n="check" />}{has ? tr('Đã có key') : tr('Chưa có key')}</span><Icon n="down" /></summary>
-    <div className="opt-body">{has ? <p className="keyed"><span>{tr('Đã lưu key, mã hóa trên máy này.')}</span><button disabled={busy} onClick={() => act(() => call('clearKey', kind), tr('Đã xóa key.'))}>{tr('Xóa key')}</button></p>
-      : <form className="join" onSubmit={e => { e.preventDefault(); if (v.trim()) void act(() => call('setKey', kind, v), tr('Đã lưu key.')) }}><input type="password" autoComplete="off" aria-label={tr(KEYS[kind])} value={v} onChange={e => setV(e.target.value)} placeholder={tr('Dán API key vào đây')} /><button className="primary" disabled={!v.trim() || busy}>{busy ? tr('Đang kiểm tra…') : tr('Lưu key')}</button></form>}
+    <summary><Icon n={kind === 'youtube' ? 'phim' : 'chiakhoa'} /><span className="opt-text"><span>{tr(KEYS[kind])}</span><small>{note}</small></span><span className={stuck ? 'state-key bad' : has ? 'state-key on' : 'state-key'}>{has && !stuck && <Icon n="check" />}{stuck ? tr('Tạm chưa dùng được') : keys.length > 1 ? tr`Đã có ${keys.length} key` : has ? tr('Đã có key') : tr('Chưa có key')}</span><Icon n="down" /></summary>
+    <div className="opt-body">{has && ai ? <Ring ai={ai} busy={busy} page={page!} more={more!} form={form} onDrop={at => void act(() => call('clearKey', ai, at), tr('Đã xóa key.'))} /> : has ? <p className="keyed"><span>{tr('Đã lưu key, mã hóa trên máy này.')}</span><button disabled={busy} onClick={() => act(() => call('clearKey', kind), tr('Đã xóa key.'))}>{tr('Xóa key')}</button></p> : form}
       {!has && <div><h4>{tr('Cách lấy key')}</h4><ol>{children}</ol></div>}{about}</div></details>
 }
 type Backups = { dir: string | null; last: number | null; error: string | null; keep: number; found: string[]; undo: boolean }

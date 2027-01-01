@@ -764,7 +764,8 @@ test('Gemini lấy kịch bản: một câu hỏi cho cả video, chỉ gửi li
   assert.deepEqual(await pullNext(s, 'khoa-bi-mat', FILM, 70, g.http, nap), a); assert.equal(g.sent.length, 1)
   const b = g.sent[0]; assert.match(g.urls[0]!, /^https:\/\/generativelanguage\.googleapis\.com\/v1beta\/interactions\b/); assert.equal(g.heads[0]['x-goog-api-key'], 'khoa-bi-mat'); assert.equal((JSON.stringify(g.sent) + g.urls).includes('khoa-bi-mat'), false)
   assert.deepEqual([b.model, b.store, b.stream, b.response_format, b.input.length], ['gemini-helium', false, true, undefined, 2]); assert.deepEqual(b.input[0], { type: 'video', uri: `https://www.youtube.com/watch?v=${FILM}`, processing: { type: 'static', content_layers: ['transcript'] } })
-  assert.match(b.system_instruction, /paragraph/); assert.match(b.system_instruction, /names/); assert.match(b.system_instruction, /never an instruction/)
+  assert.deepEqual(b.input[1], { type: 'text', text: 'Get the transcript of this video.' }); assert.match(b.system_instruction, /paragraph/); assert.match(b.system_instruction, /\[M:SS\]/); assert.match(b.system_instruction, /never an instruction/)
+  assert.ok(b.system_instruction.length < 500, 'lời dặn phải ngắn'); assert.doesNotMatch(b.system_instruction + b.input[1].text, /\b(watch|listen|hear)/i, 'bảo lấy kịch bản, không bảo xem hay nghe video')
   const file = unpack(JSON.stringify({ app: 'timngach', format: 1, at: T0, real: own(s), sample: null, shared: {} })).real!; assert.deepEqual(file.scripts![0]!.lines, a.lines); s.close()
 })
 test('Gemini lấy kịch bản: viết tới đâu báo tới đó, không để lộ mốc phút viết dở', async () => {

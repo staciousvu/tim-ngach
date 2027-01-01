@@ -1,7 +1,9 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import './style.css'
 import type { Niche, Query, QueueStatus, ScanResult, Unseen, Video } from '../core/types.ts'
+import { AI_NAME } from '../core/prefs.ts'
 import type { UpdateStatus } from '../core/update.ts'
 import { Comments } from './Comments.tsx'
 import { type Showing, Viewer } from './Cover.tsx'
@@ -19,6 +21,7 @@ import { PitchDialog, type PitchReq } from './Pitch.tsx'
 import { QueuePage } from './Queue.tsx'
 import { Saved } from './Saved.tsx'
 import { type Preset, Search } from './Search.tsx'
+import { ScriptPanel } from './Script.tsx'
 import { Settings } from './Settings.tsx'
 import { type Near, SimilarPage } from './Similar.tsx'
 import { Stock } from './Stock.tsx'
@@ -37,7 +40,7 @@ type Back = { id: number; done: string; after?(): unknown }
 function App() {
   const [boot, setBoot] = useState<Boot | null>(null), [page, setPage] = useState<Page>('danhcho'), [part, setPart] = useState<SettingsPart>('chung'), [need, setNeed] = useState<KeyKind | null>(null), [toast, setToast] = useState<{ m: string; bad: boolean; n: number; out?: boolean; back?: Back } | null>(null), [changed, setChanged] = useState(0)
   const [result, setResult] = useState<{ data: ScanResult; query: Query | null; seq: number } | null>(null), [target, setTarget] = useState<{ id: string; seq: number } | null>(null), [preset, setPreset] = useState<Preset | null>(null)
-  const [follows, setFollows] = useState<string[]>([]), [talk, setTalk] = useState<Pick<Video, 'id' | 'title'> | null>(null)
+  const [follows, setFollows] = useState<string[]>([]), [talk, setTalk] = useState<Pick<Video, 'id' | 'title'> | null>(null), [script, setScript] = useState<Video | null>(null)
   const [topic, setTopic] = useState<{ text: string; seq: number } | null>(null), [thumb, setThumb] = useState<{ text: string; seq: number } | null>(null), [ideaId, setIdeaId] = useState<number | null>(null), [nicheId, setNicheId] = useState<number | null>(null), [jump, setJump] = useState(false)
   const [queue, setQueue] = useState<QueueStatus | null>(null), [idea, setIdea] = useState<IdeaReq | null>(null)
   const [unseen, setUnseen] = useState<Unseen>({ follow: 0, niches: {} }), [marks, setMarks] = useState<{ saved: AppCtx['saved']; seen: AppCtx['seen'] }>({ saved: {}, seen: new Set() })
@@ -55,6 +58,9 @@ function App() {
   const open = (p: Page) => { setNear([]); setWriting(null); setNeed(null); setPage(p) }, back = () => { const from = near.at(-1)?.from; setNear(l => l.slice(0, -1)); requestAnimationFrame(() => { if (from instanceof HTMLElement) from.focus({ preventScroll: true }) }) }
   const stop = () => { const from = writing?.from; setWriting(null); setChanged(c => c + 1); requestAnimationFrame(() => { if (from instanceof HTMLElement && from.isConnected) from.focus({ preventScroll: true }) }) }
   useEffect(() => { reload(); window.api.onGo(open); window.api.onChanged(m => { reload(true); if (m) say(m) }); const told = sessionStorage.told; if (told) { sessionStorage.removeItem('told'); say(told) }
+    window.api.onKey(m => { reload(); if (!m || m.why === 'phut') return
+      const tell = () => document.querySelector('dialog[open]') ? void setTimeout(tell, 400) : say( // hộp thoại đang mở che mất dòng báo, nên đợi đóng hộp
+        m.why === 'ngay' ? tr`Một key ${AI_NAME[m.ai]} đã hết lượt hôm nay. App đang dùng key dự phòng ${m.to}.` : m.why === 'tien' ? tr`Một key ${AI_NAME[m.ai]} đã hết tiền hoặc chưa bật thanh toán. App đang dùng key dự phòng ${m.to}.` : tr`Một key ${AI_NAME[m.ai]} bị từ chối. App đang dùng key dự phòng ${m.to}.`); tell() })
     window.api.onUpdate(s => { setUpdate(s); if (s.state !== 'ready') setAsking(false) }); void run(async () => { const r = await call<{ status: UpdateStatus; said: string | null }>('update'); setUpdate(r.status); if (r.said) say(r.said) }) }, [])
   const readQueue = useCallback(() => { void run(async () => setQueue(await call('queue'))) }, [run])
   useEffect(() => window.api.onQueue(readQueue), [])
@@ -72,7 +78,7 @@ function App() {
   setLang(boot.prefs.lang) // trước khi vẽ bất cứ chữ nào, và mỗi lần đổi trong Cài đặt
   const change = (b: Boot) => { if (b.sample !== boot.sample) { setResult(null); setTarget(null); setPreset(null); setChanged(c => c + 1) } setBoot(b) }
   const ctx: AppCtx = { boot, setBoot: change, reload, update, askUpdate: () => setAsking(true), unseen, readUnseen, go: (p, x, k) => { if (x) setPart(x); open(p); setNeed(k ?? null) }, toast: say, undo: (m, id, done, after) => say(m, false, id ? { id, done, after } : undefined), run, changed,
-    follows, setFollows, comments: setTalk, follow: (id, title) => { const on = !follows.includes(id); void run(async () => { setFollows(await call('follow', id, on)); say(on ? tr`Đã theo dõi ${title}.` : tr`Đã bỏ theo dõi ${title}.`) }) },
+    follows, setFollows, comments: setTalk, script: setScript, follow: (id, title) => { const on = !follows.includes(id); void run(async () => { setFollows(await call('follow', id, on)); say(on ? tr`Đã theo dõi ${title}.` : tr`Đã bỏ theo dõi ${title}.`) }) },
     ...marks, see, web: href => { void call('openLink', href); const id = /^https:\/\/www\.youtube\.com\/watch\?v=([\w-]+)$/.exec(href)?.[1]; if (id) see(id) },
     save: (x, q = null, saved) => setSaving({ items: [x].flat(), q, saved }), openNiche: id => { setNicheId(id); open('luu') }, openChannel: id => { setTarget({ id, seq: ++seq.current }); open('kenh') }, openQuery: (q, old, small) => { setPreset({ q, old, small, seq: ++seq.current }); open('tim') }, spark: () => { setPreset({ spark: true, seq: ++seq.current }); open('tim') },
     similar: (video, country) => { const from = document.activeElement; setNear(l => [...l.slice(-9), { seq: ++seq.current, video, country, from }]) }, covered: near.length > 0 || !!writing, write: id => { hush(); setWriting({ id, seq: ++seq.current, from: document.activeElement }) }, pitch: o => setPitch({ ...o, seq: ++seq.current }), cover: (r, rows = [r], o = {}) => { const list = [...new Map(rows.filter(x => x.video.thumb).map(x => [x.video.id, x])).values()], at = list.findIndex(x => x.video.id === r.video.id); if (at < 0) return setShowing({ rows: [r], at: 0, ...o }); list[at] = r; setShowing({ rows: list, at, ...o }) }, idea: (v, saved) => setIdea({ videos: [v].flat(), saved }), openIdea: id => { setIdeaId(id); open('ytuong') }, topic: text => { setTopic({ text, seq: ++seq.current }); open('doben') }, tryThumb: text => { setThumb({ text, seq: ++seq.current }); open('thuanh') }, queue, enqueue: async list => { const n = await run(() => call<number>('queueAdd', list)); if (n === undefined) return false; say(n ? tr`Đã thêm ${n} mục vào danh sách chờ.` : tr('Các mục này đã có trong danh sách chờ.')); return true },
@@ -93,6 +99,7 @@ function App() {
     <footer className="status"><span>{writing ? tr('Bấm một bước bên trái để xem lại hoặc sửa.') : near.length ? tr('Bấm Quay lại để về đúng chỗ vừa xem.') : result && page === 'tim' ? tr`Đã quét ${result.data.rows.length.toLocaleString(locale())} video.` : tr(HINT[page])}</span></footer>
     {jump && <Jump onClose={() => setJump(false)} />}
     {talk && <Comments video={talk} onClose={() => setTalk(null)} />}
+    {script && <ScriptPanel key={script.id} video={script} onClose={() => setScript(null)} onOpen={() => ctx.web(`https://www.youtube.com/watch?v=${script.id}`)} onKey={k => { flushSync(() => setScript(null)); ctx.go('caidat', 'key', k) }} />}
     {pitch && <PitchDialog key={pitch.seq} req={pitch} onClose={() => setPitch(null)} />}
     {idea && <IdeaDialog {...idea} onClose={() => setIdea(null)} />}
     {asking && update?.state === 'ready' && <UpdateDialog u={update} onClose={() => setAsking(false)} />}

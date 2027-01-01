@@ -49,7 +49,8 @@ Xem lời báo lỗi trong Cài đặt, Dữ liệu. Thường do thư mục đ�
 | Thấy | Nguyên nhân | Cách xử lý |
 |---|---|---|
 | "Google không nhận key Gemini này" ngay sau khi tạo | Key mới cần khoảng một phút | Đợi rồi thử lại |
-| "Key Gemini đã hết lượt của hôm nay" | Hết mức miễn phí trong ngày | Đợi ngày mai, hoặc dán kịch bản bằng tay |
+| "Key Gemini đã hết lượt của hôm nay" | Hết mức miễn phí trong ngày | Đợi ngày mai, dán kịch bản bằng tay, hoặc [thêm key dự phòng](01-cai-dat-va-key.md#thêm-key-dự-phòng) |
+| "Cả … key Gemini đều chưa dùng được" | Mọi key của AI đó đều hết lượt, hết tiền hoặc bị từ chối | Mở Cài đặt, API key để xem từng key bị gì. Key cùng một dự án thì hết lượt cùng lúc |
 | "Gemini không đọc được video này" | Video riêng tư, không công khai, hoặc Google đổi cách gọi | Thử một video công khai khác. Mọi video đều hỏng thì xem [file 6](06-ai-va-dich-vu-ngoai.md#gemini-lấy-kịch-bản) |
 | "Gemini không chép đoạn này" | Google từ chối đoạn đó | Dán phần đó bằng tay nếu cần |
 | Mốc phút lệch vài giây | Giây từng câu là ước theo độ dài chữ | Đúng thiết kế |

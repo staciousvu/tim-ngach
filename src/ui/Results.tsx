@@ -22,6 +22,7 @@ export const followAction = (app: AppCtx, id: string, title: string): Action => 
 export const rowActions = (app: AppCtx, r: Row, hideCountry = false, rows?: Row[]): Action[] => [
   { icon: 'tim', text: tr('Tìm video tương tự'), run: () => app.similar(r.video, places(r)[0] ?? '') },
   { icon: 'binhluan', text: tr('Đọc bình luận'), run: () => app.comments(r.video) },
+  { icon: 'kichban', text: tr('Lấy kịch bản'), run: () => app.script(r.video) },
   { icon: 'play', text: tr('Xem video'), run: () => app.cover(r, rows, { film: true }) },
   ...(r.video.thumb ? [{ icon: 'anh', text: tr('Xem ảnh bìa'), run: () => app.cover(r, rows) } as Action] : []),
   { icon: 'ytuong', text: tr('Lưu thành ý tưởng'), run: () => app.idea(r.video) },

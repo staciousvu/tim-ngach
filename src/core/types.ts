@@ -73,7 +73,9 @@ export interface NicheItem {
   previous: { value: number | null; at: number } | null; alerts: Alert[]
 }
 export type ErrorCode = 'key' | 'quota' | 'slow' | 'network' | 'notfound' | 'input' | 'other'
+/** Lỗi nằm ở chính key đang dùng, đổi key khác thì có thể được. phut: quá nhanh, đợi một phút. ngay: hết lượt hôm nay. tien: hết tiền hoặc chưa bật thanh toán. sai: bị từ chối. */
+export type Rest = 'phut' | 'ngay' | 'tien' | 'sai'
 export class AppError extends Error {
-  code: ErrorCode
-  constructor(code: ErrorCode, message: string) { super(message); this.code = code }
+  code: ErrorCode; rest?: Rest
+  constructor(code: ErrorCode, message: string, rest?: Rest) { super(message); this.code = code; if (rest) this.rest = rest }
 }

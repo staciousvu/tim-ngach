@@ -61,12 +61,13 @@ E:\Tim-ngach
 | Thử ảnh bìa | `ThumbTest.tsx` | | |
 | Xem ảnh bìa, phân tích ảnh | `Cover.tsx` | `cover.ts` | ảnh bìa, phân tích ảnh |
 | Xem video trong app | `Player.tsx`, `Cover.tsx` | `player.ts` | trình phát |
-| Kịch bản | `Script.tsx` | `script.ts`, `gemini.ts`, `ai.ts` | kịch bản, Gemini |
+| Kịch bản cạnh video và hộp Lấy kịch bản | `Script.tsx` (`film` hoặc `onClose`), `Results.tsx` (`rowActions`) | `script.ts`, `gemini.ts`, `ai.ts` | kịch bản, Gemini |
 | Video tương tự | `Similar.tsx` | `similar.ts` | video tương tự |
 | Bình luận | `Comments.tsx` | `youtube.ts` | bình luận |
 | Chia nhỏ ngách | `Split.tsx` | `split.ts` | tests/split.test.ts |
 | Chưa biết làm gì | `Spark.tsx` | `spark.ts` | tests/spark.test.ts |
 | Cài đặt, key | `Settings.tsx`, `Row.tsx` | `prefs.ts`, `main.ts` | cá nhân hóa |
+| Key và key dự phòng | `Settings.tsx` (`KeyCard`, `Ring`) | `spare.ts` | tests/spare.test.ts |
 | Chọn model | `Settings.tsx` (`Models`) | `models.ts` | tests/models.test.ts |
 | Nơi lưu file tải về | `Settings.tsx` (`Downloads`), `Cover.tsx` | `cover.ts` (`saveFolder`), `main.ts` (`saveDir`, `pickSaveDir`, `save`, `saveCover`) | nơi lưu file tải về |
 | Sao lưu | `Settings.tsx` | `backup.ts`, `main.ts` | sao lưu |
@@ -110,6 +111,7 @@ E:\Tim-ngach
 | `draft.ts` | Bài đang viết: các bước, mọi thay đổi, chỗ cần kiểm tra, phần cần dịch lại | `change`, `cleanDraft`, `checks`, `stale`, `whole`, `resume` |
 | `write.ts` | Lời dặn AI khi viết và dịch bài | `writeOpenings`, `writeOutline`, `writePart`, `translateDraft` |
 | `telling.ts` | Phân tích cách kể của một video | `tellingOf`, `cleanTelling` |
+| `spare.ts` | Đổi sang key dự phòng khi key đang dùng hết lượt | `Spares` |
 | `models.ts` | Model và giá của ba AI, lời báo khi key không dùng được model | `MODELS`, `DEFAULT_MODEL`, `modelOf`, `costOf` |
 | `live.ts` | Đọc JSON viết dở, gửi thưa ra | `loose`, `paced` |
 | `prefs.ts` | Lựa chọn cá nhân, chọn AI, giờ yên tĩnh, chỗ đặt cửa sổ | `cleanPrefs`, `DEFAULTS`, `writer`, `isQuiet`, `place` |
@@ -121,12 +123,12 @@ E:\Tim-ngach
 
 ## src/main
 
-`preload.ts` chỉ 12 dòng: đưa `window.api` sang giao diện.
+`preload.ts` chỉ 14 dòng: đưa `window.api` sang giao diện.
 
 `main.ts` theo thứ tự từ trên xuống:
 
 1. Thư mục dữ liệu, ngôn ngữ lúc mở, mã ứng dụng Windows, khóa một phiên.
-2. `http`, đọc và ghi key (`getKey`, `storeKey`).
+2. `http`, đọc và ghi key (`getKey`, `storeKeys`).
 3. `ctx` và `open()`: mở đúng kho dữ liệu, tạo `Service` và `Queue`.
 4. Các hàm phụ: thể loại đã dịch, việc AI đang chạy, chạy nền, màu nền, chọn AI (`chosen`, `asker`, `helper`).
 5. `EDITABLE` (trường của ngách được phép sửa), `LINKS` (trang được phép mở).

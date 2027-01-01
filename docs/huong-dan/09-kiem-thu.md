@@ -64,6 +64,7 @@ node --test --test-name-pattern="danh sách chờ" "tests/*.test.ts"
 | `core.test.ts` | Quét, bộ nhớ, lọc, danh sách chờ, video mới, sao lưu, kịch bản, Gemini, cập nhật, và các quy tắc giao diện trong `style.css` |
 | `lang.test.ts` | Đủ bản dịch, không sót chữ Việt, đúng chỗ điền |
 | `live.test.ts` | Đọc JSON viết dở, chữ hiện dần |
+| `spare.test.ts` | Key dự phòng: khi nào đổi key, khi nào quay về, lỗi nào không đổi |
 | `openai.test.ts` | ChatGPT: lỗi, thử lại, tính tiền, không lộ key |
 | `models.test.ts` | Chọn model: mã lạ về mặc định, tính tiền, lời báo khi key không dùng được |
 | `spark.test.ts`, `split.test.ts`, `pitch.test.ts` | Gợi ý chủ đề, chia nhỏ ngách, 10 video |
@@ -91,6 +92,8 @@ Chỉ chạy một phần:
 |---|---|---|
 | (không thêm) | Cả app, tiếng Việt | `e2e.mjs` |
 | `--kich-ban` | Xem video, kịch bản, dịch | `e2e-video.mjs` |
+| `--lay-kich-ban` | Hộp Lấy kịch bản ở menu ba chấm: chữ hiện dần, cuộn theo, đóng giữa chừng, hết lượt | `e2e-lay-kich-ban.mjs` |
+| `--key` | Key dự phòng: thêm, trùng, tự chuyển khi hết lượt, xóa | `e2e-key.mjs` |
 | `--giao-dien` | Ô chọn, ô đánh dấu, công tắc | `e2e-nut.mjs` |
 | `--chia-nho` | Chia nhỏ ngách, chữ hiện dần | `e2e-chia.mjs`, `e2e-ai.mjs` |
 | `--goi-y` | Chưa biết làm gì, Ghép ngách | `e2e-goi-y.mjs` |
@@ -140,11 +143,11 @@ node tests/update.mjs
 | Vừa sửa | Chạy thêm |
 |---|---|
 | Quét, bộ lọc, danh sách chờ, kênh, ngách, ý tưởng, thử ảnh bìa, sao lưu | `node tests/e2e.mjs` |
-| Xem video, kịch bản | `--kich-ban` |
+| Xem video, kịch bản | `--kich-ban` và `--lay-kich-ban`, vì chung `Script.tsx` |
 | Chia nhỏ, AI hiện dần | `--chia-nho` |
 | Gợi ý chủ đề | `--goi-y` |
 | 10 video, Viết kịch bản, chọn model | `--viet` |
-| Cài đặt, key, chọn AI | `--cai-dat` |
+| Cài đặt, key, chọn AI | `--cai-dat` và `--key` |
 | Nơi lưu, tải ảnh, xuất file | `--tai-ve` |
 | Gợi ý khi gõ từ khóa | `--go-tu`, và `--ket-qua` vì chung trang |
 | Trang kết quả, Đã lưu, Đã xem | `--ket-qua` |

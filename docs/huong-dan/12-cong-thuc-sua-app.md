@@ -125,7 +125,7 @@ Rồi:
 
 ## Thêm một AI mới
 
-1. File mới trong `src/core`, có hàm trả về `Asker`, và hàm thử key. Lấy `openai.ts` làm mẫu.
+1. File mới trong `src/core`, có hàm trả về `Asker`, và hàm thử key. Lấy `openai.ts` làm mẫu. Lỗi tại key thì ghi `rest` để app biết đường [đổi sang key dự phòng](06-ai-va-dich-vu-ngoai.md#key-dự-phòng).
 2. `src/core/prefs.ts`: thêm vào `AIS`, `AI_NAME`, và `PAID` nếu tính tiền.
 3. `src/main/main.ts`: `chosen`, `asker`, `helper`, `setKey`, `boot`, và tên miền vào `LINKS`.
 4. `src/ui/lib.tsx`: `Boot`, `KeyKind`, `useAi`.

@@ -63,6 +63,27 @@ Cả ba được gói thành cùng một dạng hàm `Asker` (khai báo trong `a
 
 **Chọn AI nào:** `writer()` trong `prefs.ts` lấy AI đã chọn; chưa có key thì lấy AI đầu tiên có key theo thứ tự Gemini, ChatGPT, Claude.
 
+### Key dự phòng
+
+`Spares` trong `spare.ts` giữ thứ tự key và nhớ key nào đang nghỉ. Mọi lần hỏi AI đều đi qua `spares.use` hoặc `spares.asker` ở `main.ts`.
+
+Lỗi nào tại chính key thì `AppError` có thêm `rest`, và chỉ những lỗi này mới đổi key:
+
+| `rest` | Nghĩa | Key nghỉ tới |
+|---|---|---|
+| `phut` | Hỏi quá nhanh | Một phút sau |
+| `ngay` | Hết lượt trong ngày | Nửa đêm giờ California |
+| `tien` | Hết tiền, chưa bật thanh toán | Một giờ sau |
+| `sai` | Bị từ chối, chưa dùng được model đó | Mười phút sau |
+
+- Mất mạng, máy chủ quá tải, nội dung bị từ chối thì không đổi key, vì key nào cũng gặp đúng lỗi ấy.
+- Còn key khác thì không ngồi đợi key đang bận. Key cuối cùng mới đợi 5 rồi 30 giây như trước.
+- Nghỉ tính riêng từng model, vì Google đếm lượt theo model.
+- Mọi key đều đang nghỉ thì vẫn thử lại hết, key sắp dùng được thử trước. Nhờ vậy vừa nạp tiền là dùng được ngay.
+- Chỉ nhớ trong lúc app mở. Mở lại app thì thử từ key chính.
+- Lấy kịch bản đang dở mà hết lượt thì key kế lấy tiếp từ chỗ đó.
+- Giao diện chỉ nhận bốn ký tự cuối của key.
+
 ### Các model chọn được
 
 Tên, mã và giá nằm **một chỗ duy nhất**: `MODELS` trong [`src/core/models.ts`](../../src/core/models.ts). Màn hình chọn model, tiền đã tốn và lời báo lỗi đều đọc từ đó.
@@ -108,7 +129,7 @@ Bài thử `nội dung gửi AI không chứa từ khóa hay dữ liệu YouTube
 
 Mã: `pullNext` trong [`src/core/gemini.ts`](../../src/core/gemini.ts).
 
-1. Gửi một câu hỏi duy nhất kèm link video công khai.
+1. Gửi link video công khai kèm đúng một câu: `Get the transcript of this video.` Lời dặn hệ thống (`PROMPT`) dài bốn dòng: chép đủ từng chữ, giữ nguyên ngôn ngữ, chia đoạn có mốc phút, không có lời thì trả `[NONE]`.
 2. Thử lần lượt bốn kiểu đọc video (`LAYERS`): bản chép có sẵn; tiếng kèm bản chép; chỉ tiếng; cả hình nhưng lấy rất thưa. Kiểu nào Google báo không nhận, hoặc video không có bản chép, thì chuyển sang kiểu sau.
 3. Gemini viết thành đoạn văn, mỗi đoạn mở đầu bằng mốc `[M:SS]`. App tách thành câu; giây của từng câu là **ước theo độ dài chữ**.
 4. Mốc vô lý (lùi lại, vượt độ dài video) thì bỏ, không đảo thứ tự câu.

@@ -2,6 +2,14 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.30.0
+- Lấy kịch bản ngay từ danh sách: bấm dấu ba chấm cạnh video, chọn Lấy kịch bản. Chữ hiện dần trong một hộp lớn, xong thì dịch hoặc sao chép được luôn.
+- Thêm được nhiều key cho Gemini, ChatGPT và Claude trong Cài đặt, nhóm API key. Key đang dùng hết lượt thì app tự chuyển sang key kế, có lượt lại thì quay về.
+- Danh sách key cho biết key nào đang dùng, key nào hết lượt và mấy giờ dùng lại được.
+* Get a transcript straight from any list: open the three-dot menu next to a video and pick Get transcript. The text appears live in a large window, ready to translate or copy.
+* Add several keys for Gemini, ChatGPT and Claude in Settings, under API keys. When the key in use runs out, the app moves to the next one, and goes back once it works again.
+* The key list shows which key is in use, which one has run out and when it works again.
+
 ## 1.29.0
 - Ô Từ khóa ở Tìm ngách gợi ý ngay khi bạn gõ: từ đã tìm, từ đã lưu, thẻ của các video app đã gặp và tên trên Wikipedia. Mỗi dòng ghi rõ lấy từ đâu.
 - Gõ sai chính tả vẫn đoán được tên đúng, gõ không dấu vẫn ra từ có dấu.
