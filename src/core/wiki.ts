@@ -9,6 +9,8 @@ export interface Topic { lang: string; title: string; about: string }
 export interface Title { title: string; about: string; was?: string }
 /** Một tháng: 'YYYY-MM' và số lượt người đọc. */
 export type Month = [string, number]
+/** Một bài tra ở Wikidata. names, about: theo tiếng, chỉ có vi và en. at: tên bài ở từng thứ tiếng app hỗ trợ. */
+export interface Known { title: string; names: Record<string, string>; about: Record<string, string>; at: Record<string, string> }
 
 const NAMES: Record<string, string> = { en: 'Tiếng Anh', vi: 'Tiếng Việt', de: 'Tiếng Đức', fr: 'Tiếng Pháp', es: 'Tiếng Tây Ban Nha', pt: 'Tiếng Bồ Đào Nha', it: 'Tiếng Ý', nl: 'Tiếng Hà Lan', sv: 'Tiếng Thụy Điển', no: 'Tiếng Na Uy', da: 'Tiếng Đan Mạch', pl: 'Tiếng Ba Lan', ja: 'Tiếng Nhật', ko: 'Tiếng Hàn', zh: 'Tiếng Trung', hi: 'Tiếng Hindi', id: 'Tiếng Indonesia', th: 'Tiếng Thái', tr: 'Tiếng Thổ Nhĩ Kỳ', ar: 'Tiếng Ả Rập' }
 export const LANGS = Object.keys(NAMES)
@@ -103,11 +105,29 @@ export class Wiki {
   }
   /** Các chủ đề đang lên ở một ngôn ngữ trong tháng vừa qua, kèm một dòng giải thích từng bài. */
   async rising(lang: string, now: number): Promise<{ month: string; list: (Rise & { about: string })[] }> {
-    const month = lastMonth(now), top = async (m: string): Promise<Top[]> => ((await this.get(`https://wikimedia.org/api/rest_v1/metrics/pageviews/top/${lang}.wikipedia/all-access/${m.replace('-', '/')}/all-days`))?.items?.[0]?.articles ?? []).map((a: any): Top => [String(a.article), Number(a.views) || 0])
-    const info = (await this.query(lang, { meta: 'siteinfo', siprop: 'general|namespaces' }))?.query, site: Site = { main: String(info?.general?.mainpage ?? ''), spaces: Object.values(info?.namespaces ?? {}).flatMap((n: any) => [n.name, n.canonical]).filter(Boolean) }
-    const list = rising(await top(month), await top(step(month, -1)), await top(step(month, -12)), site); if (!list.length) return { month, list: [] }
+    const { month, list } = await this.lifts(lang, now, 30); if (!list.length) return { month, list: [] }
     const said = await this.query(lang, { titles: list.map(r => r.title).join('|'), prop: 'description' }).catch(() => null), about = new Map<string, string>(((said?.query?.pages ?? []) as any[]).map(p => [String(p.title), String(p.description ?? '')]))
     return { month, list: list.map(r => ({ ...r, about: about.get(r.title) ?? '' })) }
+  }
+  /** Như trên nhưng chưa kèm lời giải thích, lấy được danh sách dài để còn lọc. */
+  async lifts(lang: string, now: number, most: number): Promise<{ month: string; list: Rise[] }> {
+    const month = lastMonth(now), top = async (m: string): Promise<Top[]> => ((await this.get(`https://wikimedia.org/api/rest_v1/metrics/pageviews/top/${lang}.wikipedia/all-access/${m.replace('-', '/')}/all-days`))?.items?.[0]?.articles ?? []).map((a: any): Top => [String(a.article), Number(a.views) || 0])
+    const info = (await this.query(lang, { meta: 'siteinfo', siprop: 'general|namespaces' }))?.query, site: Site = { main: String(info?.general?.mainpage ?? ''), spaces: Object.values(info?.namespaces ?? {}).flatMap((n: any) => [n.name, n.canonical]).filter(Boolean) }
+    return { month, list: rising(await top(month), await top(step(month, -1)), await top(step(month, -12)), site, most) }
+  }
+  /** Tên thật của từng bài: theo trang chuyển hướng và cách viết hoa của Wikipedia. Tên không có bài thì bỏ. */
+  async real(lang: string, titles: string[]): Promise<Record<string, string>> {
+    if (!titles.length) return {}; const r = (await this.query(lang, { titles: titles.slice(0, 50).join('|'), redirects: '1' }))?.query, hop = new Map<string, string>([...r?.normalized ?? [], ...r?.redirects ?? []].map((x: any) => [String(x.from), String(x.to)])), have = new Set(((r?.pages ?? []) as any[]).filter(p => !p.missing && !p.invalid).map(p => String(p.title)))
+    return Object.fromEntries(titles.flatMap(t => { let at = t; for (let n = 0; n < 4 && hop.has(at); n++) at = hop.get(at)!; return have.has(at) ? [[t, at]] : [] }))
+  }
+  /** Tra nhiều bài một lượt ở Wikidata: tên và lời giải thích tiếng Việt, tiếng Anh, cùng tên bài ở các thứ tiếng khác. Bài không có thì bỏ. */
+  async known(lang: string, titles: string[]): Promise<Known[]> {
+    if (!LANGS.includes(lang)) throw new AppError('input', tr('Chọn một ngôn ngữ trong danh sách.')); const out: Known[] = [], said = (x: any): Record<string, string> => Object.fromEntries(Object.entries(x ?? {}).map(([l, v]: [string, any]) => [l, String(v.value)]))
+    for (let i = 0; i < titles.length; i += 50) {
+      const r = await this.get(`https://www.wikidata.org/w/api.php?${new URLSearchParams({ action: 'wbgetentities', sites: `${lang}wiki`, titles: titles.slice(i, i + 50).join('|'), props: 'labels|descriptions|sitelinks', languages: 'vi|en', sitefilter: LANGS.map(l => `${l}wiki`).join('|'), format: 'json', formatversion: '2' })}`)
+      for (const e of Object.values(r?.entities ?? {}) as any[]) { const at = Object.fromEntries(LANGS.flatMap(l => { const t = e.sitelinks?.[`${l}wiki`]?.title; return t ? [[l, String(t)]] : [] })); if (at[lang]) out.push({ title: at[lang], names: said(e.labels), about: said(e.descriptions), at }) }
+    }
+    return out
   }
   private async series(path: string, now: number): Promise<Month[]> {
     const last = lastMonth(now), day = new Date(Date.UTC(+last.slice(0, 4), +last.slice(5), 0)).getUTCDate()

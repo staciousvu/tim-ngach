@@ -58,8 +58,9 @@ import { noteOf, topicToExcel, topicToHtml } from '../core/topicsheet.ts'
 import { cleanWatched, look, MAX_WATCHED, sameTopic, turned, watch, type Watched } from '../core/topics.ts'
 import { clean, type Keyword } from '../core/words.ts'
 import { cleanHeld, fold, forgotten, type Held, hotTerms, type Nudged, signal, type Signal, type Term, trailsOf } from '../core/hunt.ts'
-import { bestLand, cleanPicked, clues, fits, groupOf, hotIn, type Land, landOf, lastWide, MAX_PICKED, type Picked, pickedFor, dailyOf, tonguesFor, worthy } from '../core/lands.ts'
-import { askLand, type Deep, type LandAnswer, type LandJob, landKey } from '../core/landai.ts'
+import { cleanSeen, homeLand, hotHere, type Idea as LandIdea, ideaOf, type Own as OwnLand, ownLands, pastLooks, putSeen, type Seen, tellable, withAi } from '../core/landstart.ts'
+import { bestLand, cleanPicked, clues, fits, groupOf, hotIn, type Land, landOf, lastWide, MAX_PICKED, type Picked, pickedFor, dailyOf, tonguesFor } from '../core/lands.ts'
+import { askLand, askTopics, type Hint, TOPICS_KEY, type Deep, type LandAnswer, type LandJob, landKey, type Overview } from '../core/landai.ts'
 import { fetchMarkets, type Market } from '../core/market.ts'
 import { askHunt, type Find, type Found, type Gloss, type HuntAnswer, type HuntAsk, type HuntJob, huntKey, placesFor } from '../core/huntai.ts'
 import { YouTubeApi, type YouTube } from '../core/youtube.ts'
@@ -367,11 +368,26 @@ const topicOf = (t: any): Topic => { const title = clean(String(t?.title ?? ''))
 const everywhere = (t: Topic) => kept(`noi:${t.lang}:${t.title}`, () => wiki.others({ ...t, about: '' }), v => v.length > 0)
 async function landRead(t: Topic): Promise<Land | null> { try { const d = await topicReads(t); return landOf(d.topic, d.months, d.total) } catch (e) { if (e instanceof AppError && e.code === 'notfound') return null; throw e } }
 /** undefined: chưa lấy được số. Hỏng thì lần sau hỏi lại, không chặn phần còn lại của trang. */
-const marketOf = async (country: string): Promise<Market | null | undefined> => { try { return (await kept('sucmua', () => share('sucmua', () => fetchMarkets(http)), v => Object.keys(v).length > 20))[country] ?? null } catch { return undefined } }
+const marketOf = async (country: string): Promise<Market | null | undefined> => { try { return (await allMarkets())[country] ?? null } catch { return undefined } }
+const allMarkets = () => kept('sucmua', () => share('sucmua', () => fetchMarkets(http)), v => Object.keys(v).length > 20)
 const pickedLands = (): Picked[] => { const l = cleanPicked(parsed(prefs.setting('chotnuoc'), [])), names = new Map(ctx.store.niches().map(n => [n.id, n.name])); return l.map(p => names.get(p.niche) === p.name ? p : { ...p, niche: 0 }) }
 const setPickedLands = (l: Picked[]) => prefs.setSetting('chotnuoc', JSON.stringify(l.slice(0, MAX_PICKED)))
 /** Câu trả lời của AI về các nước, nhớ trong tháng vì số liệu mỗi tháng đổi một lần. */
 const landSaid = (): { month: string; got: Record<string, LandAnswer> } => { const month = lastMonth(Date.now()), d = parsed<{ month?: string; got?: Record<string, LandAnswer> }>(prefs.setting('nuocai'), {}); return { month, got: d.month === month ? d.got ?? {} : {} } }
+/** Bài đang được đọc nhiều lên ở một thứ tiếng mà kể được lâu. Chỉ giữ những bài qua được bộ lọc nên nhẹ. */
+const storiesIn = (lang: string) => share(`kelau:${lang}`, () => kept(`kelau:${lang}`, async () => { const r = await wiki.lifts(lang, Date.now(), 150), known = (await wiki.known(lang, r.list.map(x => x.title))).filter(tellable), ok = new Set(known.map(k => k.title)); return { month: r.month, rise: r.list.filter(x => ok.has(x.title)), known } }, v => v.rise.length > 0))
+/** Các chủ đề đã đem so, mới nhất đứng đầu. */
+const seenLands = (): Seen[] => { const s = prefs.setting('nuocxem'), { got } = landSaid(); return s ? withAi(cleanSeen(parsed(s, [])), t => (got[landKey('chon', { topic: `${t.lang}:${t.title}` })] as Overview | undefined)?.picks.map(p => p.lang)) : pastLooks(got) }
+const myLands = () => ({ picked: pickedLands(), often: personal().scan.countries, niches: ctx.store.niches(), recents: ctx.store.recents() })
+/** Chủ đề AI chọn hôm nay, mỗi tiếng của app một danh sách. had: các chủ đề đã gợi ý, để hôm sau không lặp. */
+interface TopicsSaid { day: string; got: Record<string, LandIdea[]>; had: string[] }
+const topicsSaid = (): TopicsSaid => { const d = parsed<Partial<TopicsSaid>>(prefs.setting('nuocgoi'), {}), day = dayOf(Date.now()); return { day, got: d.day === day ? d.got ?? {} : {}, had: Array.isArray(d.had) ? d.had.map(String) : [] } }
+/** Tìm bài thật cho từng chủ đề AI nghĩ ra. Tên bài viết lệch thì tìm bài gần nhất, không ra thì bỏ chủ đề đó. */
+async function groundTopics(l: Hint[]): Promise<LandIdea[]> {
+  const real = await wiki.real('en', l.map(h => h.wiki)); for (const h of l) if (!real[h.wiki]) { const t = (await wiki.search(h.wiki, 'en').catch(() => []))[0]; if (t) real[h.wiki] = t.title }
+  const known = new Map((await wiki.known('en', [...new Set(Object.values(real))])).map(k => [k.title, k])), seen = new Set<string>()
+  return l.flatMap(h => { const i = ideaOf(h, known.get(real[h.wiki] ?? '')); if (!i || seen.has(i.en)) return []; seen.add(i.en); return [i] })
+}
 /** Số liệu mở của một nước để gửi cho AI và để ghi lại lúc chốt. Không có số của YouTube. */
 async function landFacts(land: Land | null, lang: string, country: string, names: string[], google: boolean) {
   const list = google ? await trends(country).catch(() => undefined) : undefined; return clues(land, { country, lang, market: await marketOf(country), hot: list && hotIn(names, list), room: null, now: Date.now() }).filter(c => c.id !== 'cho' && (google || c.id !== 'google'))
@@ -802,11 +818,29 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
     return { id: base.id, name: base.name, undo: undoable(() => { setPickedLands(was); if (ids.length) q.remove(ids); for (const i of ideas) store.deleteIdea(i); if (seen) setWatched(watched().filter(w => !sameTopic(w, seen!))); store.deleteKeywords(mine); if (old) store.saveNiche(old); else store.deleteNiche(base.id) }) }
   },
   landDrop: (t: Topic) => { const was = pickedLands(); setPickedLands(was.filter(p => !pickedFor([p], topicOf(t)).length)); return undoable(() => setPickedLands(was)) },
-  /** Vài chủ đề đáng so, mỗi ngày một lượt khác: đang được đọc nhiều lên và có bài ở nhiều thứ tiếng. */
-  landIdeas: async (): Promise<{ topic: Topic; langs: number; times: number }[]> => {
-    const up = (await risingOf('en')).list.filter(worthy), out: { topic: Topic; langs: number; times: number }[] = []
-    for (const r of dailyOf(up, Math.floor(Date.now() / DAY), 8)) { if (out.length >= 4) break; const topic = { lang: 'en', title: r.title, about: r.about }, l = (await everywhere(topic)).filter(x => groupOf(x.lang, []).length); if (l.length >= 6) out.push({ topic, langs: l.length, times: r.times }) } return out
+  /** Vài chủ đề đáng so do app tự chọn, mỗi ngày một lượt khác: đang được đọc nhiều lên và có bài ở nhiều thứ tiếng. */
+  landIdeas: async (): Promise<LandIdea[]> => {
+    const out: LandIdea[] = [], day = Math.floor(Date.now() / DAY); let bad: unknown = null
+    for (const lang of new Set([wikiLang(homeLand(myLands()) || 'US'), 'en', 'de', 'ja'])) { if (out.length >= 6) break; try { const up = await storiesIn(lang); for (const { at: _, least: _l, ...h } of dailyOf(hotHere(up.rise, up.known, 99).filter(h => h.langs >= 6 && !out.some(o => o.name === h.name)), day, Math.min(4, 6 - out.length))) out.push({ ...h, why: '', lands: [lang] }) } catch (e) { bad ??= e } }
+    if (!out.length && bad) throw bad; return out
   },
+  /** Nhờ AI chọn chủ đề đáng so theo phần Về bạn và các bài đang lên. again: true thì hỏi lại, 'nho' thì chỉ đọc câu đã có. */
+  landTopics: (again: unknown): Promise<LandIdea[]> | LandIdea[] | null => {
+    const key = lang(); if (again !== true) { const had = topicsSaid().got[key]; if (had || again === 'nho') return had ?? null }
+    return share(TOPICS_KEY(), async () => {
+      const me = personal().me, mine = myLands(), ups = await Promise.all([...new Set([wikiLang(homeLand(mine) || 'US'), 'en'])].map(l => storiesIn(l).then(u => hotHere(u.rise, u.known, 20), () => [])))
+      const hints = await askTopics(asker('gợi ý'), { up: ups.flat(), about: me.about, niches: me.read ? mine.niches.map(n => n.name) : [], had: [...new Set([...topicsSaid().had, ...seenLands().map(s => s.topic.title), ...mine.picked.map(p => p.topic.title)])] }, live(TOPICS_KEY())), got = await groundTopics(hints); if (!got.length) throw new AppError('other', tr('Wikipedia chưa có bài cho các chủ đề AI vừa chọn. Thử lại để AI chọn chủ đề khác.'))
+      const d = topicsSaid(); prefs.setSetting('nuocgoi', JSON.stringify({ day: d.day, got: { ...d.got, [key]: got }, had: [...new Set([...got.map(g => g.name), ...d.had])].slice(0, 60) })); return got
+    })
+  },
+  /** Bản đồ lúc mới vào trang: thu nhập và người dùng mạng của mọi nước, nước nào dính tới bạn, nên mở sẵn nước nào. */
+  landMarkets: () => allMarkets(),
+  landOwn: (): { own: Record<string, OwnLand>; home: string } => { const x = myLands(); return { own: ownLands(x), home: homeLand(x) } },
+  /** Chuyện đang được đọc nhiều lên ở một nước, và ba từ đang lên trên Google Trends. */
+  landHot: async (country: string) => { const c = nation(country), [up, google] = await Promise.all([storiesIn(wikiLang(c)), trends(c).catch(() => [])]); return { month: up.month, list: hotHere(up.rise, up.known), google: google.slice(0, 3).map(t => t.text) } },
+  landSeen: seenLands,
+  landSaw: (topic: Topic, langs: string[], ai: unknown) => { const l = putSeen(seenLands(), { topic: topicOf(topic), at: Date.now(), langs: cleanSeen([{ topic, langs }])[0]?.langs ?? [], ai: ai === true }); prefs.setSetting('nuocxem', JSON.stringify(l)) },
+  landForget: (topic: Topic) => { const was = seenLands(), t = topicOf(topic); prefs.setSetting('nuocxem', JSON.stringify(was.filter(s => s.topic.lang !== t.lang || s.topic.title !== t.title))); return undoable(() => prefs.setSetting('nuocxem', JSON.stringify(was))) },
   trails: (words: string[]) => trailsOf((Array.isArray(words) ? words : []).map(String).slice(0, 1000), placesNow()),
   /** Bỏ từ rác, hoặc lấy lại. Từ đã bỏ thì lần sau tự ẩn. */
   hideWords: (words: string[], on: unknown) => { const was = hiddenWords(), mine = (Array.isArray(words) ? words : []).map(w => fold(String(w))).filter(Boolean), put = (l: string[]) => ctx.store.setSetting('tubo', JSON.stringify(l.slice(-800))); put(on === false ? mine.length ? was.filter(w => !mine.includes(w)) : [] : [...new Set([...was, ...mine])]); return { hidden: hiddenWords(), undo: undoable(() => put(was)) } },

@@ -84,7 +84,7 @@ test('mọi câu app hiện ra đều có bản tiếng Anh', () => {
 /** Chữ Việt để nguyên có chủ đích: lời dặn AI bản tiếng Việt, và chữ app dò trong trang YouTube tiếng Việt. Nước, thể loại, bảng từ có bản hai thứ tiếng ngay trong file của chúng. assistant.ts chỉ có lời dặn AI, guide.ts chỉ có từ để dò trong tài liệu. */
 const KEPT: Record<string, RegExp> = { 'core/assistant.ts': /^/, 'core/guide.ts': /^/, 'core/ai.ts': /^(Bạn |<tu_khoa>|- \{0\} \(người xem ở)/, 'core/lang.ts': /^nhiều$/, 'ui/Ideas.tsx': /^bước$/, 'ui/Saved.tsx': /^bước$/, 'core/script.ts': /^(giờ|phút|giây|0\\s.*)$/, 'core/wiki.ts': /^tháng \{0\}\/\{1\}$/, 'core/spark.ts': /^(Gợi ý 10|Bạn giúp|\{0\} (Dựa|Ghép))/, 'core/split.ts': /^Bạn giúp/, 'core/todayai.ts': /^(Bạn giúp|Mỗi ý gồm|- keyword:|\n|\\nKhông nêu|\{0\}(\n|\\n))/, 'core/digest.ts': /^Bạn (giúp|tóm tắt)/, 'core/pitch.ts': /^Bạn giúp/, 'core/telling.ts': /^Bạn chỉ cho/,
   'core/advice.ts': /^(\s*Số lượt đọc là của Wikipedia|Bạn giúp một|App đã tính|Thẻ <so_lieu>|Lượt đọc của một chủ đề vọt|Đưa ra 8 video)/, 'ui/Chart.tsx': /^tháng \{0\}$/,
-  'core/lands.ts': /^(tháng \{0\}|Xin chào|Olá)$/, 'core/landai.ts': /^(\s*Chỉ dựa vào số trong thẻ|Bạn giúp một|\{0\}\s*(Thẻ <so_lieu>|Xét chủ đề))/,
+  'core/lands.ts': /^(tháng \{0\}|Xin chào|Olá)$/, 'core/landai.ts': /^(\s*(Chỉ dựa vào số trong thẻ|Không nêu số view)|Bạn giúp một|\{0\}\s*(Thẻ <(so_lieu|dang_len)>|Xét chủ đề))/,
   'core/huntai.ts': /^(\s*(Không nêu số view|Mỗi từ khóa gồm)|Bạn giúp một|\{0\}\s*(Thẻ <dang_nong>|Giải nghĩa từ|Mở rộng chủ đề))/,
   'core/queueai.ts': /^(\s*(Không nêu số lượt|Mỗi từ khóa gồm)|\{0\}\s*(Thẻ <|Từ khóa trong thẻ)|Bạn (giúp một|chuyển từ khóa))/,
   'core/voice.ts': /^Bạn đọc kịch bản của một video/,

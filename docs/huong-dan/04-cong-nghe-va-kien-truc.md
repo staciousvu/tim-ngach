@@ -103,7 +103,10 @@ Tất cả nằm trong đối tượng `handlers` ở [`src/main/main.ts`](../..
 | | `gauge`, `spread`, `trails` | Đo một từ bằng Wikipedia; bài đó ở các thứ tiếng khác; từng từ đã đi tới đâu trong app |
 | So nước | `landFind`, `landList`, `land` | Tìm chủ đề; các thứ tiếng có bài; số nhiều năm của một thứ tiếng |
 | | `landMore`, `landRows` | Sức mua và Google Trends của một nước; video đã quét có sẵn trong máy của từng nước |
-| | `landIdeas`, `landLast` | Chủ đề đáng so trong ngày; lần quét gần nhất có từ hai nước |
+| | `landIdeas`, `landLast` | Chủ đề đáng so app tự chọn trong ngày; lần quét gần nhất có từ hai nước |
+| | `landTopics` | Nhờ AI chọn 6 chủ đề đáng so, trả lời dần, nhớ tới hết ngày |
+| | `landMarkets`, `landOwn`, `landHot` | Trang đầu: sức mua mọi nước; nước nào dính tới bạn; chuyện đang lên ở một nước |
+| | `landSeen`, `landSaw`, `landForget` | Các chủ đề đã so: đọc, ghi lại, bỏ một dòng |
 | | `landAsk` | Nhờ AI chọn nước hoặc xét kỹ một nước, trả lời dần |
 | | `landPicked`, `landPick`, `landDrop` | Nước đã chốt: đọc, chốt (kèm ngách, ý tưởng, theo dõi, danh sách chờ), bỏ chốt |
 | | `basket`, `setBasket`, `basketDo` | Rổ từ khóa, và việc làm với cả rổ: `quet`, `cat` |

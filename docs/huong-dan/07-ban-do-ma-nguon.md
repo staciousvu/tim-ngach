@@ -49,7 +49,7 @@ E:\Tim-ngach
 | Từ khóa, file CSV | `Keywords.tsx` (trang, tab Của bạn), `Hunt.tsx` (Khám phá), `Probe.tsx` (thẻ xem kỹ), `Picks.tsx` (ba ngách), `NicheDialog.tsx` | `hunt.ts`, `huntai.ts`, `words.ts`, `csv.ts` | tests/hunt.test.ts, gợi ý từ khóa, CSV |
 | Rổ từ khóa | `Basket.tsx` | `hunt.ts` (`cleanHeld`, `pickable`), `main.ts` (`basketDo`) | tests/hunt.test.ts |
 | Độ bền chủ đề | `Durable.tsx` (trang đầu), `Topic.tsx` (một chủ đề), `TopicTabs.tsx` (sáu thẻ), `Advice.tsx` (nhờ AI), `Chart.tsx` | `wiki.ts`, `lasting.ts`, `rising.ts`, `topics.ts`, `advice.ts`, `topicsheet.ts` | tests/lasting.test.ts, tests/topics.test.ts |
-| So nước | `Lands.tsx` (trang), `LandMap.tsx` (bản đồ, bảng xếp), `LandCard.tsx` (thẻ nước), `Duel.tsx` (hai nước cạnh nhau), `LandPick.tsx` (hộp chốt), `landstore.ts` | `lands.ts`, `landai.ts`, `market.ts`, `worldmap.ts` | tests/lands.test.ts |
+| So nước | `Lands.tsx` (trang), `LandStart.tsx` (lúc chưa gõ gì), `LandMap.tsx` (bản đồ, bảng xếp), `LandCard.tsx` (thẻ nước), `Duel.tsx` (hai nước cạnh nhau), `LandPick.tsx` (hộp chốt), `landstore.ts` | `lands.ts`, `landai.ts`, `market.ts`, `worldmap.ts` | tests/lands.test.ts |
 | Soi kênh | `Other.tsx`, `Channels.tsx` (`ChannelCard`) | `service.ts`, `db.ts` (`peeks`) | soi kênh, kênh vừa soi |
 | Ô Đi nhanh, Ctrl+K, Ctrl+F | `Jump.tsx` | `filters.ts` (`byName`) | ô Đi nhanh |
 | Chấm điểm tự động (đang khóa) | `Settings.tsx` (`Locked`) | | trang Chấm điểm tự động |
@@ -110,7 +110,8 @@ E:\Tim-ngach
 | `hunt.ts` | Phần tính của trang Từ khóa: gom cụm, lọc từ rác, tín hiệu lên hay xuống, từ đã đi tới đâu, từ bị bỏ quên, rổ | `hotTerms`, `hotClusters`, `bunch`, `signal`, `rank`, `trailsOf`, `forgotten` |
 | `huntai.ts` | Ba việc nhờ AI ở trang Từ khóa: chọn ngách và gom cụm, giải nghĩa, mở rộng | `askHunt`, `huntKey`, `WAYS` |
 | `lands.ts` | Phần tính của trang So nước: nhóm nước theo tiếng, mức quan tâm, sáu điều cần biết, nước đáng xem nhất, nước đã chốt, câu chào | `landOf`, `levels`, `clues`, `bestLand`, `room`, `pickedFor` |
-| `landai.ts` | Hai việc nhờ AI ở So nước: chọn nước và xét kỹ một nước | `askLand`, `landKey` |
+| `landstart.ts` | Trang đầu của So nước: màu bản đồ, chuyện đang lên ở một nước, chủ đề đáng so, các lần so gần đây, nước mở sẵn | `hotHere`, `marketRanks`, `ownLands`, `ideaOf`, `leanSaid` |
+| `landai.ts` | Ba việc nhờ AI ở So nước: chọn chủ đề đáng so, chọn nước và xét kỹ một nước | `askTopics`, `askLand`, `landKey` |
 | `market.ts` | Dân số, người dùng internet, thu nhập bình quân của Ngân hàng Thế giới | `fetchMarkets` |
 | `worldmap.ts` | Bản đồ chấm tròn và chỗ đặt lá cờ. File này do máy tạo, đừng sửa tay phần số | `dots`, `spread`, `SPOT` |
 | `queueai.ts` | Năm việc nhờ AI ở Danh sách chờ | `askQueue`, `queueKey` |
@@ -231,7 +232,7 @@ E:\Tim-ngach
 | `Asking.tsx` | Một câu hỏi AI chữ về dần, dùng chung cho Danh sách chờ và Dành cho bạn (`useAsking`, `AskState`, `AskButton`) |
 | `QueueAdd.tsx`, `QueueRow.tsx`, `QueueEdit.tsx`, `QueueMerged.tsx`, `QueueAi.tsx` | Các phần của trang Danh sách chờ: khung thêm từ khóa, một mục, hộp sửa, bảng gộp, phần nhờ AI dùng chung |
 | `Other.tsx` | Trang Soi kênh |
-| `Lands.tsx`, `LandMap.tsx`, `LandCard.tsx`, `LandPick.tsx`, `Duel.tsx` | Các phần của trang So nước |
+| `Lands.tsx`, `LandStart.tsx`, `LandMap.tsx`, `LandCard.tsx`, `LandPick.tsx`, `Duel.tsx` | Các phần của trang So nước |
 | `landstore.ts` | Chủ đề đang so, nằm ngoài trang nên sang trang khác vẫn đọc tiếp. Có cả mũ của mèo (`wearHat`) |
 | `Perch.tsx` | Mèo chạy từ góc tới một chỗ trên trang, dùng ở Từ khóa và So nước |
 | `Guard.tsx` | Chắn lỗi hiển thị: bọc từng trang, mèo và cả app. Trang mới thêm vào `index.tsx` cũng phải bọc |

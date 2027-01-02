@@ -282,11 +282,21 @@ Phần nét đứt trên biểu đồ chỉ là ước đoán: lặp lại mùa 
 Bạn có một chủ đề và muốn biết nên làm ở nước nào. Gõ chủ đề, tiếng Việt cũng được, rồi bấm **So các nước**. App tự tìm bài về chủ đề đó ở từng thứ tiếng trên Wikipedia và đọc số nhiều năm.
 
 - **Lấy từ có sẵn:** chọn ngay một từ trong rổ, một ngách hoặc một ý tưởng đã lưu.
-- **Chủ đề đáng so hôm nay:** vài chủ đề đang được đọc nhiều lên và có bài ở nhiều thứ tiếng, mỗi ngày một loạt.
 - **Ý tôi là chủ đề khác:** một chữ có nhiều nghĩa thì chọn lại nghĩa đúng ở đây.
 - **Lần quét gần nhất:** nếu bạn đã quét từ hai nước trở lên ở Tìm ngách, video của chúng hiện sẵn cạnh nhau, tắt mở lại app vẫn còn.
 
 Ở Từ khóa và Độ bền chủ đề cũng có nút **So các nước**, bấm là sang đây với đúng chủ đề đó.
+
+### Khi chưa gõ gì
+
+Vào trang là có sẵn số để xem:
+
+- **Bản đồ** tô màu theo **Sức mua**, **Người dùng mạng** hoặc **Của bạn** (nước đã chốt, hay quét, có ngách, từng quét).
+- **Thẻ nước** ở bên phải mở sẵn nước bạn quét nhiều nhất. Bấm một lá cờ để đổi nước. Thẻ cho biết thu nhập bình quân, số người dùng mạng, nước đó đứng thứ mấy, và các chuyện **đang được đọc nhiều lên ở đây**. Bấm **So** để so chuyện đó giữa các nước.
+- **Chủ đề đáng so hôm nay:** AI chọn 6 chủ đề theo phần Về bạn và các bài đang lên trên Wikipedia, kèm lý do, đường lên xuống nhiều năm và nước nên xem trước. Nước nên xem trước là AI đoán, bấm vào chủ đề thì app mới đọc số thật. AI miễn phí tự chọn mỗi ngày một lần, AI tính tiền thì đợi bạn bấm **Nhờ AI chọn**. Chưa có AI thì app tự chọn từ các bài đang lên.
+- **Bạn so gần đây:** 12 chủ đề gần nhất bạn đã so và nước được nghiêng về lúc đó. **Xem lại** mở lại chủ đề, **Chốt nước** mở lại rồi hiện luôn hộp chốt.
+
+Mèo chạy tới nước bạn quét nhiều nhất và kể một chuyện đang lên ở đó.
 
 ### Bản đồ và bảng xếp nước
 
@@ -327,7 +337,7 @@ Bấm **Chốt** ở thẻ nước. Hộp thoại đã điền sẵn lý do củ
 - **Lưu ba video làm thử** vào Ý tưởng video.
 - **Quét luôn từ khóa này** qua Danh sách chờ.
 
-Lỡ tay thì bấm **Hoàn tác**, mọi thứ vừa tạo được gỡ cùng lúc. Nước đã chốt có lá cờ xanh trên bản đồ và nằm ở đầu trang So nước khi chưa gõ gì.
+Lỡ tay thì bấm **Hoàn tác**, mọi thứ vừa tạo được gỡ cùng lúc. Nước đã chốt có lá cờ xanh trên bản đồ và nằm ở trang So nước khi chưa gõ gì, chọn **Của bạn** thì bản đồ tô cả các nước đó.
 
 ## Soi kênh
 

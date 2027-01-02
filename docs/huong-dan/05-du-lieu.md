@@ -80,7 +80,7 @@ Cả ba file `.db` dùng chung một lược đồ (`SCHEMA` trong [`src/core/db
 | Bảng | Cột | Ý nghĩa |
 |---|---|---|
 | `imported` | id, name, source, at, json | File CSV đã nhập |
-| `wiki` | key, month, json | Bộ nhớ theo tháng. Khóa `bai:`, `tong:`, `tieng:`, `gan:`, `len:` là Wikipedia; `khuyen:` là câu AI trả lời ở Độ bền chủ đề; `chia:` là Chia nhỏ ngách; `goiy:` là Chưa biết làm gì; `muoi:` là 10 video để làm |
+| `wiki` | key, month, json | Bộ nhớ theo tháng. Khóa `bai:`, `tong:`, `tieng:`, `gan:`, `len:`, `kelau:`, `noi:`, `timbai:` là Wikipedia; `sucmua` là Ngân hàng Thế giới; `khuyen:` là câu AI trả lời ở Độ bền chủ đề; `chia:` là Chia nhỏ ngách; `goiy:` là Chưa biết làm gì; `muoi:` là 10 video để làm |
 | `setting` | k, v | Các lựa chọn, xem dưới |
 | `talk` | id, json | Cuộc trò chuyện với AI, kiểu `Talk` trong `assistant.ts`: tên, lúc hỏi gần nhất, các lượt hỏi đáp, `keep` là các tệp còn gửi kèm, `pin` là đã ghim, `auto` là tên do AI đặt. Mỗi lượt có câu hỏi, `refs` (mục được nhắc bằng `@`), câu trả lời đang hiện kèm model, số mili giây, ba câu hỏi tiếp; `alts` và `spot` giữ các bản trả lời khác. Lượt nhờ vẽ có thêm `draw` (khổ ảnh, mã các ảnh gốc) và `art` (mã tệp ảnh đã vẽ, số tiền); bản sao lưu chỉ giữ khổ ảnh và số tiền. Không tự xóa |
 | `talk_file` | id, talk, name, kind, mime, data | Ảnh và tệp đã đính kèm. Xóa cuộc trò chuyện thì xóa theo, hoàn tác thì lấy lại đủ. Không vào bản sao lưu vì nặng |
@@ -122,6 +122,8 @@ Bảng `wiki` xóa hết dòng của tháng cũ mỗi khi ghi dòng của tháng
 | `nhactu` | data, mau | Từ đang được nhắc trong ngày và lần bấm Giữ gần nhất của từng từ |
 | `chotnuoc` | data, mau | Nước đã chốt cho từng chủ đề: từ khóa, ngách giữ lý do, nước dự phòng, các con số lúc chốt. Có trong file sao lưu |
 | `nuocai` | data, mau | Câu trả lời của AI về các nước trong tháng này, sang tháng thì bỏ |
+| `nuocxem` | data, mau | 12 chủ đề so gần nhất: lúc nào, nghiêng về nước nào, do AI hay app chọn. Có trong file sao lưu |
+| `nuocgoi` | data, mau | Chủ đề đáng so AI chọn trong ngày: `{day, got, had}`. `had` giữ 60 tên đã gợi ý để không lặp |
 | `thay` | data, mau | Mã đã hiện ở lần xem trước của từng danh sách, để gắn nhãn Mới. Giữ 30 ngày |
 | `hangcho.dung` | data, mau | `1` là đang tạm dừng danh sách chờ |
 | `hangcho.doi` | data, mau | `{until, message}`: đang đợi tới lúc nào và vì sao |
@@ -196,7 +198,7 @@ JSON, kiểu `Gift` trong [`src/core/gift.ts`](../../src/core/gift.ts). Tên fil
 
 ```
 {
-  app: "creator-manager-ngach", format: 1, version: "1.46.1", at: <mili giây>, by: <tên người gửi hoặc rỗng>,
+  app: "creator-manager-ngach", format: 1, version: "1.47.0", at: <mili giây>, by: <tên người gửi hoặc rỗng>,
   niche: { name, tags, query, notes, ideas, ratings, preset, weights },
   items: [["video", <mã>], ["channel", <mã>]],
   ideas: [{ title, notes, refs: [mã video] }]

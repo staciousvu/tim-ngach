@@ -24,6 +24,7 @@ Tên model, giá và giới hạn ghi ở đây là của **tháng 12/2026**. C�
 | Ảnh YouTube | `i.ytimg.com`, `*.ggpht.com` | Hiện ảnh bìa và ảnh kênh | `cover.ts`, CSP |
 | Trình phát YouTube | `www.youtube.com/embed` | Xem video trong app | `player.ts` |
 | Google Trends | `trends.google.com/trending/rss` | Dành cho bạn, khi có chọn nước | `trends.ts` |
+| Wikidata | `www.wikidata.org/w/api.php` | So nước: tên, lời giải thích và các thứ tiếng có bài | `wiki.ts` |
 | Ngân hàng Thế giới | `api.worldbank.org/v2` | So nước, mỗi tháng một lần | `market.ts` |
 | Gemini | `generativelanguage.googleapis.com/v1beta` | Khi có key | `gemini.ts` |
 | Google Cloud | `texttospeech.googleapis.com/v1` | Đọc bản dịch, khi có key Google Cloud | `cloud.ts` |
@@ -158,7 +159,7 @@ Tên, mã và giá nằm **một chỗ duy nhất**: `MODELS` trong [`src/core/m
 | Nhờ AI ở Độ bền chủ đề | Tên chủ đề, ngôn ngữ, số của Wikipedia và điểm app đã tính. Gợi ý video thì thêm tên các ý tưởng đã lưu để khỏi trùng | Mọi thứ lấy từ YouTube |
 | Nhờ AI ở Dành cho bạn | Câu hỏi hoặc từ cần giải nghĩa, phần Về bạn, từ đang lên của Google Trends kèm tựa tin, tên chủ đề trên Wikipedia, tên nước. Thêm tên ngách và tên ý tưởng nếu được đọc | Tên kênh, tên video, view, sub, mọi thứ lấy từ YouTube |
 | Nhờ AI ở Từ khóa | Chủ đề đang nóng của Google Trends và Wikipedia, chủ đề người dùng gõ, từ đã lưu khi nhờ xếp bộ, phần Về bạn, tên nước. Thêm tên ngách nếu được đọc | Từ lấy từ thẻ và tiêu đề video, kết quả quét, mọi thứ lấy từ YouTube |
-| Nhờ AI ở So nước | Chủ đề, tên nước, số của Wikipedia, Google Trends và Ngân hàng Thế giới, phần Về bạn | Video, kênh và mọi con số của YouTube. Câu "Kênh mới còn cửa không?" dựa vào YouTube nên không gửi |
+| Nhờ AI ở So nước | Chủ đề, tên nước, số của Wikipedia, Google Trends và Ngân hàng Thế giới, phần Về bạn. Chọn chủ đề đáng so thì gửi tên các bài đang lên, tên chủ đề đã gợi ý hoặc đã so, thêm tên ngách nếu được đọc | Video, kênh và mọi con số của YouTube. Câu "Kênh mới còn cửa không?" dựa vào YouTube nên không gửi |
 | Nhờ AI ở Danh sách chờ | Điều người dùng gõ, các từ khóa trong danh sách hoặc trong nhóm, tên nước và tên ngôn ngữ | Số video tìm được, kết quả quét, mọi thứ lấy từ YouTube |
 | Viết kịch bản | Tên video, góc kể, điều muốn nói, giọng, độ dài, tài liệu người dùng dán vào (tối đa 60.000 ký tự), dàn ý, phần cuối của đoạn trước, cách kể của video mẫu | Lời của video mẫu, số liệu, thẻ |
 | Dịch bài đã viết | Tên video và các đoạn chưa dịch, khoảng 6.000 ký tự một lượt | như trên |

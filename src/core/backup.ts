@@ -7,6 +7,7 @@ import { COUNTRIES } from './places.ts'
 import { cleanPrefs } from './prefs.ts'
 import { cleanQuery } from './queue.ts'
 import { cleanPicked } from './lands.ts'
+import { cleanSeen } from './landstart.ts'
 import { cleanWatched } from './topics.ts'
 import { cleanJournal } from './today.ts'
 import { CHECKLIST, PRESETS, STATUS } from './review.ts'
@@ -25,7 +26,7 @@ export interface Shared { settings: Record<string, string>; files: { name: strin
 /** real: phần làm với key thật. sample: phần làm trong bản mẫu. null: máy chưa có phần đó. */
 export interface Backup { app: 'timngach'; format: 1; version: string; at: number; real: Own | null; sample: Own | null; shared: Shared }
 /** Các lựa chọn được đem theo. Chạy nền và thư mục sao lưu là chuyện riêng của từng máy nên không đem theo. */
-const CARRY = ['filters', 'danhcho', 'dich', 'theme', 'canhan', 'chudetheo', 'chotnuoc', 'mauquet', 'nhatky']
+const CARRY = ['filters', 'danhcho', 'dich', 'theme', 'canhan', 'chudetheo', 'chotnuoc', 'nuocxem', 'mauquet', 'nhatky']
 
 export const own = (s: Store): Own => ({
   niches: s.niches(), items: s.links(), alerts: s.allAlerts().map(({ id: _, ...a }) => a), keywords: s.keywords().map(({ id: _, ...k }) => k).reverse(),
@@ -77,6 +78,7 @@ function cleanSettings(s: any): Record<string, string> {
   const m = cleanKits(json('mauquet')); if (m.length) o.mauquet = JSON.stringify(m)
   const w = cleanWatched(json('chudetheo')); if (w.length) o.chudetheo = JSON.stringify(w)
   const l = cleanPicked(json('chotnuoc')); if (l.length) o.chotnuoc = JSON.stringify(l)
+  const g = cleanSeen(json('nuocxem')); if (g.length) o.nuocxem = JSON.stringify(g)
   return o
 }
 /** Đọc file sao lưu, bỏ phần không hợp lệ. File có thể bị sửa tay hoặc hỏng một phần. */

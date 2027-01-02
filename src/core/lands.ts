@@ -43,7 +43,8 @@ export function room(rows: Row[], country: string, now: number): Room | null {
   const l = rows.filter(r => r.country === country).sort((a, b) => (b.video.views ?? 0) - (a.video.views ?? 0))
   return l.length ? { all: l.length, small: l.filter(r => r.channel?.subs != null && r.channel.subs < SMALL), young: l.filter(r => r.channel && now - Date.parse(r.channel.createdAt) < YOUNG) } : null
 }
-const low = (s: string) => s.replace(/^./, c => c.toLowerCase()), num = (v: number, digits = 0) => v.toLocaleString(locale(), { maximumFractionDigits: digits }), million = (v: number) => tr`${num(v / 1e6, v < 1e7 ? 1 : 0)} triệu`
+const low = (s: string) => s.replace(/^./, c => c.toLowerCase())
+export const num = (v: number, digits = 0) => v.toLocaleString(locale(), { maximumFractionDigits: digits }), million = (v: number) => tr`${num(v / 1e6, v < 1e7 ? 1 : 0)} triệu`
 const dayShort = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(locale(), mine() === 'vi' ? { day: 'numeric', month: 'numeric', timeZone: 'UTC' } : { day: 'numeric', month: 'short', timeZone: 'UTC' }), monthNames = (l: number[]) => mine() === 'vi' ? `tháng ${l.join(', ')}` : l.map(m => new Date(Date.UTC(2024, m - 1, 15)).toLocaleDateString(locale(), { month: 'long', timeZone: 'UTC' })).join(', ')
 const DAY = 86_400_000, daysTo = (d: string, now: number) => Math.ceil((Date.parse(`${d}T00:00:00Z`) - now) / DAY)
 /** Ngày cuối nên đăng của đợt đang mở, hoặc đợt sắp tới. */
@@ -80,9 +81,13 @@ export function tonguesFor(text: string, often: string[]): string[] {
 export const fits = (text: string, l: Pick<Topic, 'title'>[]) => { const q = fold(text), t = fold(l[0]?.title ?? ''); return !!q && !!t && (t.includes(q) || q.includes(t)) }
 /** Mỗi ngày bắt đầu từ một chỗ khác trong danh sách. day: số ngày. */
 export const dailyOf = <T>(l: T[], day: number, n: number): T[] => l.length ? Array.from({ length: Math.min(l.length, n) }, (_, i) => l[(day * n + i) % l.length]!) : []
-const PASSING = /\b(born|died|\d{4}\s?[–-]\s?\d{4}|films?|movies?|albums?|songs?|singers?|rappers?|bands?|actors?|actress|comedians?|players?|footballers?|boxers?|wrestlers?|politicians?|president|presenter|youtuber|influencer|tele(vision|novela)|series|seasons?|episode|tournaments?|championships?|competitions?|contest|elections?|club|team|websites?|company|app|software|video game|disambiguation|same term|list of)\b/i
-/** Chủ đề kể được lâu, tính theo lời giải thích tiếng Anh: bỏ người nổi tiếng, phim, trận đấu, công ty và bài không có lời giải thích. */
-export const worthy = (t: Pick<Topic, 'title' | 'about'>) => t.about.length > 6 && !PASSING.test(t.about) && !/^(list|deaths|index) /i.test(t.title) && !/\b(19|20)\d\d\b/.test(t.title)
+const PASSING = /\b(films?|movies?|albums?|songs?|bands?|(girl|boy|idol|musical|pop|music) groups?|tele(vision|novela)|series|seasons?|episode|character|tournaments?|championships?|competitions?|contest|elections?|club|team|websites?|online|internet|encyclopedia|google|company|app|software|games?|casino|gambling|bookmaker|betting|domain|repository|theorem|hypothesis|conjecture|statement about|protocol|programming|chatbot|letter of|wikimedia|disambiguation|same term|list of|political|electoral|parliament|legislature|congress|franchise|novels?|books?|media|bank|pay-per-view|martial arts|sexual|rape|porn\w*)\b/i
+/** Nghề và vai của người đang nổi. Người xưa thì vẫn kể được. */
+const FAMOUS = /\b(born|died|\(\d{4}\s?[–-]\s?\d{4}\)|singers?|rappers?|musicians?|actors?|actress|comedians?|players?|footballers?|boxers?|wrestlers?|skaters?|swimmers?|racing driver|coach|politicians?|president|presenter|minister|governor|senator|lawyer|youtuber|influencer|idols?|executive|business(man|woman|person|people)|entrepreneurs?|novelists?|writers?|authors?|journalists?|mangaka|manga artist|director|producer|first lady|wife|spouse|economist|activist|CEO|(co-)?founder|mayor|representative|officer|guitarist|conductor|model$|jurist|judge|personality|competitor|athlete|tarento)\b/i
+/** Người mất trước năm 1950, hoặc lời giải thích nói rõ là thời xưa. */
+const LONG_AGO = /\(?\b(c\. ?)?\d{3,4}\s?[–-]\s?(c\. ?)?(\d{3}|1[0-8]\d\d|19[0-4]\d)\b\)?|\b(ancient|medieval|BCE?|1?\d(st|nd|rd|th)[ -]century)\b/i
+/** Chuyện kể được lâu, làm được nhiều tập. Người nổi tiếng, phim mới, trận đấu và trang web chỉ đông vài tuần. */
+export const worthy = (t: Pick<Topic, 'title' | 'about'>) => t.about.length > 6 && !PASSING.test(t.about) && (LONG_AGO.test(t.about) || !FAMOUS.test(t.about)) && !/^(list|deaths|index) /i.test(t.title) && !/\b(19|20)\d\d\b/.test(t.title)
 
 /** Lần quét gần nhất có video ở từ hai nước trở lên. kept: kết quả còn lưu trong máy. */
 export function lastWide(recents: Recent[], kept: (q: Query) => ScanResult | null | undefined): { data: ScanResult; query: Query } | null {

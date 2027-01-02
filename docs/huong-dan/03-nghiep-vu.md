@@ -240,6 +240,14 @@ Mã: [`src/core/lands.ts`](../../src/core/lands.ts), việc nhờ AI ở [`src/c
 - **Sức mua** lấy từ Ngân hàng Thế giới (CC BY 4.0), lấy lại mỗi tháng. App không nêu số tiền kiếm được.
 - **Chốt nước** ghi lý do và các con số vào ghi chú của ngách, bỏ chốt thì ngách vẫn còn.
 
+Lúc chưa gõ gì, mã ở [`src/core/landstart.ts`](../../src/core/landstart.ts):
+
+- **Màu bản đồ** chia 5 mức như mức quan tâm: kém nước đứng đầu một nửa thì tụt một mức. Sức mua là thu nhập bình quân một người, người dùng mạng là số dân nhân tỷ lệ dùng internet.
+- **Đang được đọc nhiều lên ở một nước** lấy 150 bài lên mạnh nhất tháng của Wikipedia ở thứ tiếng nước đó, rồi bỏ người đang nổi, phim, thể thao, đảng phái, công ty, trang web. Người mất trước năm 1950 thì giữ. Bài phải có ở ít nhất 3 thứ tiếng để còn có cái mà so.
+- **Bộ lọc** đọc lời giải thích tiếng Anh của Wikidata, vì bài ở thứ tiếng nào cũng có. Muốn chặn thêm loại nào thì thêm chữ vào `PASSING` hoặc `FAMOUS` trong `lands.ts`.
+- **Chủ đề AI chọn** chỉ hiện khi tìm ra bài Wikipedia thật. Nước nên xem trước mà chưa có bài thì bỏ khỏi thẻ.
+- **Nước mở sẵn** là nước có mặt trong nhiều lần quét nhất, rồi tới nước hay quét, rồi tới nước đã chốt.
+
 ## Video tương tự
 
 Mã: [`src/core/similar.ts`](../../src/core/similar.ts). API không còn cho xem video liên quan, nên app tìm theo chữ:

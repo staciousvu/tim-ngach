@@ -2,6 +2,20 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.47.0
+- So nước vào là có số để xem: bản đồ tô sẵn theo sức mua, người dùng mạng hoặc các nước của bạn.
+- Bấm một nước để biết thu nhập, số người dùng mạng và chuyện gì đang được đọc nhiều lên ở đó.
+- AI chọn 6 chủ đề đáng so theo phần Về bạn, kèm lý do, đường lên xuống và nước nên xem trước. Chữ hiện dần.
+- Bạn so gần đây: xem lại các chủ đề đã so và chốt nước ngay từ đó.
+- Mèo chạy tới nước bạn quét nhiều nhất, kể một chuyện đang lên ở đó.
+- Gợi ý chủ đề không còn trang web, định lý hay người đang nổi.
+* Compare countries now opens with data: the map is coloured by buying power, internet users or your own countries.
+* Click a country to see its income, internet users and which topics are being read more there.
+* AI picks 6 topics worth comparing from About you, with a reason, a trend line and countries to look at first. Text appears as it is written.
+* Your recent comparisons: reopen a topic you compared and choose a country from there.
+* The cat runs to the country you scan most and tells you about a topic rising there.
+* Suggested topics no longer include websites, theorems or current celebrities.
+
 ## 1.46.1
 - Sửa lỗi app trắng màn hình ở So nước và Từ khóa, xảy ra lúc mèo chạy về chỗ cũ.
 - Từ nay một trang hỏng thì chỉ trang đó báo lỗi, có nút mở lại. Các trang khác vẫn dùng bình thường.

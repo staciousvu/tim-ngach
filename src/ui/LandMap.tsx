@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
+import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { lasting, moveText, rank } from '../core/hunt.ts'
 import { groupName, groupOf, type Land, type Picked, TONGUE_LANDS } from '../core/lands.ts'
 import { countryName } from '../core/places.ts'
@@ -16,15 +16,24 @@ export const levelText = (n: number | undefined) => n === undefined ? tr('Đang 
 /** Đã hỏi Wikipedia xong mà tiếng này không có bài. */
 export const missing = (s: LandState, lang: string) => s.list.length > 0 && !s.list.some(t => t.lang === lang)
 
-/** Bản đồ chấm tròn. Mỗi thứ tiếng một ghim, mở nhóm nào thì các nước trong nhóm đó hiện đủ. Màu theo mức quan tâm. */
-export function LandMap({ s, level, often, picked, best, pick }: { s: LandState; level: Record<string, number>; often: string[]; picked: Picked | undefined; /** Nước mèo chạy tới. */ best: string; pick(country: string, lang: string): void }) {
-  const box = useRef<HTMLDivElement>(null), [w, setW] = useState(620); useEffect(() => { const o = new ResizeObserver(([e]) => setW(Math.max(280, Math.floor(e!.contentRect.width)))); o.observe(box.current!); return () => o.disconnect() }, [])
-  const pins = useMemo(() => spread(TONGUE_LANDS.flatMap(g => { const l = groupOf(g.lang, often); return (g.lang === s.lang ? l : l.slice(0, 1)).map(code => ({ code, lang: g.lang, x: SPOT[code]![0] + .5, y: SPOT[code]![1] + .5 })) }), GAP / w * COLS, COLS, LINES), [s.lang, often.join(), w])
+/** Một ghim trên bản đồ. what: nước này thế nào, đọc được cả khi không nhìn màu. perch: mèo chạy tới ghim này, mỗi mã một lần. */
+export interface Dot { code: string; level: number | undefined; what: string; on: boolean; none?: boolean; wait?: boolean; settled?: boolean; perch?: string; run(): void }
+/** Bản đồ chấm tròn, dùng cho lúc mới vào trang và lúc đang so một chủ đề. shade: màu của từng nước. lit: nước đang xem thì chấm to hơn. Ghim đứng trước ít bị đẩy lệch hơn. */
+export function Atlas({ pins, shade, lit, children }: { pins: Dot[]; shade(code: string): number | undefined; lit(code: string): boolean; /** Chú thích màu. */ children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null), [w, setW] = useState(620), codes = pins.map(p => p.code).join(); useEffect(() => { const o = new ResizeObserver(([e]) => setW(Math.max(280, Math.floor(e!.contentRect.width)))); o.observe(box.current!); return () => o.disconnect() }, [])
+  const at = useMemo(() => spread(codes.split(',').filter(Boolean).map(code => ({ code, x: SPOT[code]![0] + .5, y: SPOT[code]![1] + .5 })), GAP / w * COLS, COLS, LINES), [codes, w])
   return <figure className="atlas"><div ref={box} style={{ aspectRatio: `${COLS}/${LINES}` }}>
-    <svg viewBox={`0 0 ${COLS} ${LINES}`} aria-hidden="true">{LAND.map(([code, d]) => <path key={code} d={d} data-level={code ? level[wikiLang(code)] : undefined} data-on={!!code && wikiLang(code) === s.lang || undefined} />)}</svg>
-    {pins.map(p => { const land = s.lands[p.lang], on = p.code === s.country, none = missing(s, p.lang), what = none ? tr('chưa có bài') : land ? `${levelText(level[p.lang])}, ${moveText(land.sig)}` : tr('Đang đọc số')
-      return <button key={p.code} type="button" className="pin" style={{ left: `${p.x / COLS * 100}%`, top: `${p.y / LINES * 100}%`, '--x': Math.round(p.x / COLS * 100) } as CSSProperties} data-level={level[p.lang]} data-none={none || undefined} data-wait={!none && !(p.lang in s.lands) || undefined} aria-pressed={on} aria-label={`${countryName(p.code)}: ${what}`} onClick={() => pick(p.code, p.lang)}><Flag c={p.code} />{picked?.country === p.code && <i className="flagpole" title={tr('Nước đã chốt')}><Icon n="co" /></i>}<span>{countryName(p.code)}: {what}</span>{best === p.code && s.topic && <Perch key={`${s.topic.title}|${p.code}`} id={`nuoc:${s.topic.lang}:${s.topic.title}|${p.code}`} />}</button> })}</div>
-    <figcaption><span>{tr('Mức quan tâm')}</span><span>{tr('ít')}</span>{[1, 2, 3, 4, 5].map(n => <i key={n} data-level={n} />)}<span>{tr('nhiều')}</span><small>{tr('So với tổng lượt đọc của từng thứ tiếng. Bản đồ chỉ để chỉ chỗ, không vẽ biên giới và đảo nhỏ.')}</small></figcaption></figure>
+    <svg viewBox={`0 0 ${COLS} ${LINES}`} aria-hidden="true">{LAND.map(([code, d]) => <path key={code} d={d} data-level={code ? shade(code) : undefined} data-on={!!code && lit(code) || undefined} />)}</svg>
+    {pins.map((p, i) => { const { x, y } = at[i]!; return <button key={p.code} type="button" className="pin" style={{ left: `${x / COLS * 100}%`, top: `${y / LINES * 100}%`, '--x': Math.round(x / COLS * 100) } as CSSProperties} data-level={p.level} data-none={p.none || undefined} data-wait={p.wait || undefined} aria-pressed={p.on} aria-label={`${countryName(p.code)}: ${p.what}`} onClick={p.run}><Flag c={p.code} />{p.settled && <i className="flagpole" title={tr('Nước đã chốt')}><Icon n="co" /></i>}<span>{countryName(p.code)}: {p.what}</span>{p.perch && <Perch key={p.perch} id={p.perch} />}</button> })}</div>
+    <figcaption>{children}</figcaption></figure>
+}
+/** Năm bậc màu kèm tên hai đầu. */
+export const Shades = ({ name, low, high }: { name: string; low: string; high: string }) => <><span>{name}</span><span>{low}</span>{[1, 2, 3, 4, 5].map(n => <i key={n} data-level={n} />)}<span>{high}</span></>
+
+/** Bản đồ của một chủ đề. Mỗi thứ tiếng một ghim, mở nhóm nào thì các nước trong nhóm đó hiện đủ. Màu theo mức quan tâm. */
+export function LandMap({ s, level, often, picked, best, pick }: { s: LandState; level: Record<string, number>; often: string[]; picked: Picked | undefined; /** Nước mèo chạy tới. */ best: string; pick(country: string, lang: string): void }) {
+  const pins = TONGUE_LANDS.flatMap(({ lang }) => { const l = groupOf(lang, often), land = s.lands[lang], none = missing(s, lang), what = none ? tr('chưa có bài') : land ? `${levelText(level[lang])}, ${moveText(land.sig)}` : tr('Đang đọc số'); return (lang === s.lang ? l : l.slice(0, 1)).map((code): Dot => ({ code, level: level[lang], what, on: code === s.country, none, wait: !none && !(lang in s.lands), settled: picked?.country === code, perch: best === code && s.topic ? `nuoc:${s.topic.lang}:${s.topic.title}|${code}` : undefined, run: () => pick(code, lang) })) })
+  return <Atlas pins={pins} shade={c => level[wikiLang(c)]} lit={c => wikiLang(c) === s.lang}><Shades name={tr('Mức quan tâm')} low={tr('ít')} high={tr('nhiều')} /><small>{tr('So với tổng lượt đọc của từng thứ tiếng. Bản đồ chỉ để chỉ chỗ, không vẽ biên giới và đảo nhỏ.')}</small></Atlas>
 }
 
 const FIRST = 6
