@@ -21,7 +21,7 @@ import { IdeaDialog, Ideas } from './Ideas.tsx'
 import { Jump, useKeyboard } from './Jump.tsx'
 import { BasketHome } from './Basket.tsx'
 import { Keywords } from './Keywords.tsx'
-import { type AppCtx, type Boot, call, Ctx, Dialog, fmt, Icon, type Item, type KeyKind, NAV, type Page, type SettingsPart, useApp } from './lib.tsx'
+import { type AppCtx, type Boot, call, Ctx, Dialog, fmt, Icon, type Item, type KeyKind, NAV, type Offer, type Page, type SettingsPart, useApp } from './lib.tsx'
 import { moving, useMotion, useSlide } from './motion.ts'
 import { Online } from './Online.tsx'
 import { Backdrop, useScene } from './Scene.tsx'
@@ -60,7 +60,7 @@ type Back = { id: number; done: string; after?(): unknown }
 function App() {
   const [boot, setBoot] = useState<Boot | null>(null), [page, setPage] = useState<Page>('danhcho'), [part, setPart] = useState<SettingsPart>('chung'), [need, setNeed] = useState<KeyKind | null>(null), [toast, setToast] = useState<{ m: string; bad: boolean; n: number; out?: boolean; back?: Back } | null>(null), [changed, setChanged] = useState(0)
   const [result, setResult] = useState<{ data: ScanResult; query: Query | null; seq: number } | null>(null), [target, setTarget] = useState<{ id: string; seq: number } | null>(null), [preset, setPreset] = useState<Preset | null>(null)
-  const [verdicts, setVerdicts] = useState<Notes>({}), [follows, setFollows] = useState<string[]>([]), [talk, setTalk] = useState<Pick<Video, 'id' | 'title'> | null>(null), [script, setScript] = useState<Video | null>(null)
+  const [chanNotes, setChanNotes] = useState<Notes>({}), [follows, setFollows] = useState<string[]>([]), [talk, setTalk] = useState<Pick<Video, 'id' | 'title'> | null>(null), [script, setScript] = useState<Video | null>(null)
   const [topic, setTopic] = useState<{ text: string; seq: number } | null>(null), [land, setLand] = useState<{ text: string; seq: number } | null>(null), [thumb, setThumb] = useState<{ text: string; rows?: Row[]; seq: number } | null>(null), [ideaId, setIdeaId] = useState<number | null>(null), [nicheId, setNicheId] = useState<number | null>(null), [jump, setJump] = useState(false)
   const [queue, setQueue] = useState<QueueStatus | null>(null), [idea, setIdea] = useState<IdeaReq | null>(null)
   const [unseen, setUnseen] = useState<Unseen>({ follow: 0, niches: {} }), [marks, setMarks] = useState<{ saved: AppCtx['saved']; seen: AppCtx['seen'] }>({ saved: {}, seen: new Set() })
@@ -70,7 +70,7 @@ function App() {
   /** Trang Viết kịch bản đang mở, luôn nằm trên cùng. pitch: hộp gợi ý 10 video. */
   const [writing, setWriting] = useState<{ id: number; seq: number; from: Element | null } | null>(null), [pitch, setPitch] = useState<(PitchReq & { seq: number }) | null>(null)
   const [showing, setShowing] = useState<Showing | null>(null), [saving, setSaving] = useState<SaveReq | null>(null), [slim, setSlim] = useState(localStorage.slim === '1'), timer = useRef(0), seq = useRef(0), begun = useRef(false)
-  const was = useRef<QueueItem[] | null>(null), [news, setNews] = useState<News | null>(null), mew = useCallback((m: string) => setNews({ m, n: ++seq.current }), [])
+  const was = useRef<QueueItem[] | null>(null), [news, setNews] = useState<News | null>(null), mew = useCallback((m: string, act?: Offer) => setNews(m ? { m, n: ++seq.current, ...(act && { act }) } : null), [])
   const scene = useScene(boot?.prefs.scene ?? SCENE, boot?.prefs.motion ?? false), banter = useBanter(!!boot?.prefs.banter && boot.prefs.cat && boot.agreed && boot.askedBackground, boot?.prefs.me.name ?? '', (m, stay) => setNews(m === null ? null : { m, n: ++seq.current, stay })), seenScene = useRef<Live | null | undefined>(undefined)
   useEffect(() => { if (!boot) return; const old = seenScene.current; seenScene.current = scene; if (scene && old !== undefined && old !== scene) banter(scene, true) }, [scene, !boot]) // vừa chọn cảnh mới thì mèo reo lên
   useEffect(() => { if (!toast?.bad || toast.out) return; const t = setTimeout(() => banter('loi'), 1200); return () => clearTimeout(t) }, [toast?.n])
@@ -92,7 +92,7 @@ function App() {
     window.api.onUpdate(s => { setUpdate(s); if (s.state !== 'ready') setAsking(false) }); void run(async () => { const r = await call<{ status: UpdateStatus; said: string | null }>('update'); setUpdate(r.status); if (r.said) say(r.said) }) }, [])
   const readQueue = useCallback(() => { void run(async () => { const now = await call<QueueStatus>('queue'), line = was.current && catLine(was.current, now.items); was.current = now.items; setQueue(now); if (line) mew(line) }) }, [run])
   useEffect(() => window.api.onQueue(readQueue), [])
-  useEffect(() => { was.current = null; if (boot) { readQueue(); void run(async () => setFollows(await call('follows'))); void run(async () => setVerdicts(await call('chanNotes'))) } }, [boot?.sample])
+  useEffect(() => { was.current = null; if (boot) { readQueue(); void run(async () => setFollows(await call('follows'))); void run(async () => setChanNotes(await call('chanNotes'))) } }, [boot?.sample])
   const readUnseen = useCallback(() => { void run(async () => setUnseen(await call('unseen'))) }, [run])
   useEffect(() => { if (boot) readUnseen() }, [boot?.sample, changed, follows])
   // Đọc lại khi đổi trang, vì ở Ngách đã lưu người dùng có thể vừa bỏ bớt hoặc đổi tên ngách.
@@ -109,7 +109,7 @@ function App() {
   const fresh = !boot.agreed || !boot.askedBackground // chưa qua màn hình chào
   const change = (b: Boot) => { if (b.sample !== boot.sample) { setResult(null); setTarget(null); setPreset(null); setChanged(c => c + 1) } setBoot(b) }
   const ctx: AppCtx = { boot, setBoot: change, reload, update, askUpdate: () => setAsking(true), report: () => setTelling(true), ask: (text, ref) => { setQuestion({ text, ref, seq: ++seq.current }); open('hoi') }, unseen, readUnseen, go: (p, x, k) => { if (x) setPart(x); open(p); setNeed(k ?? null) }, toast: say, undo: (m, id, done, after) => say(m, false, id ? { id, done, after } : undefined), run, mew, changed,
-    verdicts, setVerdicts, follows, setFollows, comments: setTalk, script: setScript, follow: (id, title) => { const on = !follows.includes(id); void run(async () => { setFollows(await call('follow', id, on)); say(on ? tr`Đã theo dõi ${title}.` : tr`Đã bỏ theo dõi ${title}.`) }) },
+    notes: chanNotes, setNotes: setChanNotes, follows, setFollows, comments: setTalk, script: setScript, follow: (id, title) => { const on = !follows.includes(id); void run(async () => { setFollows(await call('follow', id, on)); say(on ? tr`Đã theo dõi ${title}.` : tr`Đã bỏ theo dõi ${title}.`) }) },
     ...marks, see, web: href => { void call('openLink', href); const id = /^https:\/\/www\.youtube\.com\/watch\?v=([\w-]+)$/.exec(href)?.[1]; if (id) see(id) },
     save: (x, q = null, saved) => setSaving({ items: [x].flat(), q, saved }), openNiche: id => { setNicheId(id); open('luu') }, openChannel: id => { setTarget({ id, seq: ++seq.current }); open('kenh') }, openQuery: (q, old, small) => { setPreset({ q, old, small, seq: ++seq.current }); open('tim') }, spark: () => { setPreset({ spark: true, seq: ++seq.current }); open('tim') },
     similar: (video, country) => { const from = document.activeElement; setNear(l => [...l.slice(-9), { seq: ++seq.current, video, country, from }]) }, covered: near.length > 0 || !!writing, write: id => { hush(); setWriting({ id, seq: ++seq.current, from: document.activeElement }) }, pitch: o => setPitch({ ...o, seq: ++seq.current }), cover: (r, rows = [r], o = {}) => { const list = [...new Map(rows.filter(x => x.video.thumb).map(x => [x.video.id, x])).values()], at = list.findIndex(x => x.video.id === r.video.id); if (at < 0) return setShowing({ rows: [r], at: 0, ...o }); list[at] = r; setShowing({ rows: list, at, ...o }) }, idea: (v, saved) => setIdea({ videos: [v].flat(), saved }), openIdea: id => { setIdeaId(id); open('ytuong') }, topic: text => { setTopic({ text, seq: ++seq.current }); open('doben') }, tryThumb: (text, rows) => { setThumb({ text, rows, seq: ++seq.current }); open('thuanh') }, queue, enqueue: async list => { const n = await run(() => call<number>('queueAdd', list)); if (n === undefined) return false; say(n ? tr`Đã thêm ${n} mục vào danh sách chờ.` : tr('Các mục này đã có trong danh sách chờ.')); return true },

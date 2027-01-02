@@ -2,6 +2,20 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.50.0
+- Soi kênh: mở một kênh là đọc được ngay kênh đó làm thế nào, từ loạt video hay chạm mốc, độ dài, kiểu tiêu đề tới lịch đăng.
+- Bản đồ video: mỗi chấm là một video. Kéo đường kẻ để đổi mốc view, bấm một câu để các video đó sáng lên.
+- Cột AI bên phải nghe lời trong video rồi kể kênh mở đầu, dẫn chuyện, giữ người xem ra sao. Hỏi thêm gì cũng được, chữ hiện dần.
+- AI nhắc tới chỗ nào thì có nút mở video đúng phút đó.
+- Gõ tên kênh là có gợi ý ngay bên dưới. Con mèo biết hỏi lại khi bạn đang xem một nhóm video đáng để ý.
+- Bỏ phần Kết luận của bạn. Lý do theo dõi bạn đã ghi vẫn còn ở trang Kênh theo dõi.
+* Inspect channel: open a channel and read right away how it works, from its strongest series and video length to title style and schedule.
+* Video map: every dot is a video. Drag the line to change the view mark, press a sentence to light up its videos.
+* The AI column on the right listens to the videos and explains how the channel opens, tells stories and holds viewers. Ask anything else; text appears as it is written.
+* Every spot the AI mentions has a button that opens the video at that minute.
+* Typing a channel name shows suggestions right below. The cat asks back when you are looking at a group of videos worth a closer look.
+* Your verdict on a channel is gone. Reasons you wrote are still on the Followed channels page.
+
 ## 1.49.0
 - Trang Kênh theo dõi làm lại: mở ra là biết video nào đáng xem, đề tài nào nên làm theo, kênh nào nên bỏ.
 - Điểm tin ở đầu trang: video chạm mốc của từng kênh, đề tài nhiều kênh cùng làm, kênh đổi tiêu đề, kênh im 30 ngày.

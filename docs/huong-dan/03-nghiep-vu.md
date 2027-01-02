@@ -253,15 +253,21 @@ Lúc chưa gõ gì, mã ở [`src/core/landstart.ts`](../../src/core/landstart.t
 
 ## Soi kênh
 
-Mã: [`src/core/channel.ts`](../../src/core/channel.ts), việc nhờ AI ở [`src/core/chanai.ts`](../../src/core/chanai.ts).
+Mã: [`src/core/channel.ts`](../../src/core/channel.ts), các câu nói cách kênh làm ở [`src/core/chanhow.ts`](../../src/core/chanhow.ts), cột hỏi đáp ở [`src/core/chantalk.ts`](../../src/core/chantalk.ts), các việc nhờ AI khác ở [`src/core/chanai.ts`](../../src/core/chanai.ts).
 
 - **Mọi con số là đếm video thật** so với mốc view người dùng đặt. Không tính view mỗi ngày, không tính trung bình, không chấm điểm.
 - **Mốc điền sẵn** (`markFor`) lấy theo số sub, làm tròn theo nấc 1, 2, 5. Người dùng đổi thì nhớ riêng từng kênh.
-- **Lúc đầu mất bao lâu** chỉ trả lời khi app đọc hết kênh (`whole`). Kênh nhiều hơn 200 video thì nói thẳng là chưa rõ.
+- **Kênh này làm thế nào** (`facts`) là các câu rút từ phép đếm, không phải nhận xét của AI. Điều nào không đủ số thì bỏ hẳn câu đó, không ghi "chưa rõ".
+- **Lúc đầu mất bao lâu** chỉ trả lời khi app đọc hết kênh (`whole`). Kênh tới 1.000 video thì app đọc hết; nhiều hơn thì đọc 200 video gần nhất.
+- **Bản đồ video** xếp view theo nấc nhân 10, để video vài nghìn view và video vài triệu view cùng thấy được. Mốc luôn nằm trong khung.
 - **Loạt video** là các tên có chung phần đầu hoặc phần cuối, từ 3 video trở lên. **Cụm chữ** cũng đếm theo số video có cụm đó.
 - **Kênh đáng soi trong máy** (`finds`) dùng ngưỡng kênh mới trong Cài đặt, trên số đã có, không gọi YouTube.
-- **Kết luận và mốc** là dấu của người dùng, chỉ gắn với mã kênh, nên không theo hạn 30 ngày và có trong bản sao lưu.
-- **AI** chỉ nhận lời nói của video, phần Về bạn và tên các ý tưởng người dùng đã lưu. Không nhận tên video, tên kênh hay số liệu.
+- **Mốc view và lý do theo dõi** là dấu của người dùng, chỉ gắn với mã kênh, nên không theo hạn 30 ngày và có trong bản sao lưu.
+- **AI** chỉ nhận lời nói của video, phần Về bạn, câu hỏi và tên các ý tưởng người dùng đã lưu. Không nhận tên video, tên kênh hay số liệu.
+- **Câu hỏi về số liệu:** AI chỉ trả về mã của mục cần xem (`see`), app tự ghi số của mình dưới câu trả lời.
+- **Tự kể khi mở kênh** chỉ với AI miễn phí, mỗi kênh một lần trong một lần mở app. AI tính phí thì chờ người dùng bấm.
+- **Mèo hỏi lại** mỗi chuyện một lần cho mỗi kênh, hai lần hỏi cách nhau ít nhất 40 giây.
+- **Gợi ý khi gõ tên kênh** dùng kênh trong máy và lệnh đọc kênh theo @tên (1 đơn vị). Lệnh tìm (tốn lượt tìm) chỉ chạy khi người dùng bấm.
 
 ## Kênh theo dõi
 

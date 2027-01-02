@@ -137,3 +137,4 @@ Chưa cái nào được duyệt để dựng. Trước khi làm phải hỏi l�
 | 1.47.0 | So nước lúc mới vào có sẵn bản đồ sức mua, người dùng mạng, nước của bạn; chuyện đang lên ở từng nước; AI chọn chủ đề đáng so; các lần so gần đây |
 | 1.48.0 | Trang Soi kênh mới: đếm video theo mốc view, lịch đăng, loạt video, kiểu tiêu đề, tường ảnh bìa; AI rút khuôn, mổ xẻ, gợi ý 10 video, xem độ khó; kết luận về kênh; dán nhiều link; so 2 đến 4 kênh |
 | 1.49.0 | Trang Kênh theo dõi mới: điểm tin video chạm mốc, đề tài nhiều kênh cùng làm, kênh đổi tiêu đề, kênh im lâu; nhóm theo ngách, ghim, tạm ngưng, đã xử lý; AI tóm tắt, viết bản tin, so hai kênh; báo Windows khi video chạm mốc |
+| 1.50.0 | Trang Soi kênh nói thẳng kênh làm thế nào, có bản đồ video thay bốn ô số; cột AI kể và trả lời mọi câu hỏi về kênh, bấm là tới đúng phút; mèo hỏi lại; gợi ý ngay dưới ô tìm kênh. Bỏ phần kết luận về kênh |

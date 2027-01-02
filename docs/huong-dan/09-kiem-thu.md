@@ -133,7 +133,7 @@ Chỉ chạy một phần:
 | `--online` | Nút Online, bảng tình trạng, lúc mất mạng, dòng bản quyền ở ba cỡ cửa sổ | `e2e-online.mjs` |
 | `--tu-khoa` | Trang Từ khóa: cụm, ba ngách, thẻ xem kỹ, rổ, mèo, xếp bộ, nhắc từ bỏ quên, cửa sổ nhỏ, nền tối, tiếng Anh | `e2e-tukhoa.mjs` |
 | `--so-nuoc` | Trang So nước: trang đầu có số sẵn, chủ đề AI chọn, so gần đây, bản đồ, AI chọn nước và viết dần, thẻ nước, hai nước cạnh nhau, chốt và hoàn tác, mất mạng giữa chừng, cửa sổ nhỏ, nền tối, tiếng Anh | `e2e-sonuoc.mjs` |
-| `--soi-kenh` | Trang Soi kênh: bốn con số, kéo mốc, kết luận, bốn thẻ, thẻ AI với AI giả, nhiều link, tìm theo tên, so kênh, cửa sổ nhỏ, nền tối, tiếng Anh | `e2e-kenh.mjs` |
+| `--soi-kenh` | Trang Soi kênh: gợi ý khi gõ, các câu rút ra, bản đồ video, kéo mốc, AI giả kể và trả lời, mèo hỏi lại, bốn thẻ, nhiều link, tìm theo tên, so kênh, cửa sổ nhỏ, nền tối, tiếng Anh | `e2e-kenh.mjs` |
 | `--theo-doi` | Trang Kênh theo dõi: điểm tin, đã xử lý, ghim và tạm ngưng, đổi mốc, kiểm tra đề tài, đặt cạnh ảnh bìa, AI giả, điểm tin ở Dành cho bạn, cửa sổ nhỏ, nền tối, tiếng Anh | `e2e-theo-doi.mjs` |
 | `--dau-trang` | Trang Dành cho bạn: ba thẻ hôm nay, bốn việc nhờ AI, hàng kéo ngang, góc kiểu kênh, Xem tất cả, nền động, cửa sổ nhỏ, tiếng Anh | `e2e-dautrang.mjs` |
 | `--vui` | Đồng hồ nhảy giây và đổi múi giờ, từng cảnh nền ở nền sáng và tối, mức tốn máy, mèo hỏi lúc vắng và chào lúc quay lại | `e2e-vui.mjs` |
@@ -194,7 +194,7 @@ node tests/update.mjs
 | Trang kết quả, Đã lưu, Đã xem | `--ket-qua` |
 | Chọn nhiều, Hoàn tác | `--chon` |
 | Menu trái, ô Đi nhanh, phím tắt, thẻ video | `--menu` |
-| Trang Soi kênh, kết luận về kênh | `--soi-kenh`, `--menu` |
+| Trang Soi kênh | `--soi-kenh`, `--menu` |
 | `style.css`, ô chọn, nút | `--giao-dien`, rồi cả bài vì ảnh hưởng mọi trang |
 | `motion.ts`, hiệu ứng | `--hieu-ung` |
 | Mèo hỗ trợ, `--end`, thứ gì dính ở đáy trang | `--meo` |

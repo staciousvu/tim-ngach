@@ -10,7 +10,6 @@ import { Menu } from './Menu.tsx'
 import { type Fetch, FetchButton } from './More.tsx'
 import { Batch, Tick, TickAll, type Ticked, usePicks } from './Pick.tsx'
 import { followAction } from './Results.tsx'
-import { Said } from './Verdict.tsx'
 import { tr } from '../core/lang.ts'
 
 const COLS: [ChannelSort, string][] = [['subs', 'Sub'], ['totalViews', 'Tổng view'], ['videoCount', 'Số video'], ['createdAt', 'Tạo kênh']]
@@ -42,7 +41,7 @@ export function Channels({ list, view, setView, fetch, ticks }: { list: ChannelR
       {COLS.map(([k, t]) => <th key={k} className="r" aria-sort={sort[0] === k ? (sort[1] ? 'descending' : 'ascending') : 'none'}><button className="sort" onClick={() => setView({ f, sort: [k, sort[0] === k ? !sort[1] : true] })}>{tr(t)}<i>{sort[0] === k ? (sort[1] ? '▼' : '▲') : ''}</i></button></th>)}
       <th><span className="sr">{tr('Thao tác')}</span></th></tr></thead>
       <tbody>{shown.slice(0, max).map(({ channel: c, countries: cs }) => <tr key={c.id} className={picks.has(c.id) ? 'on' : undefined}>
-        <td><div className="vid"><Tick p={picks} id={c.id} name={c.title} />{c.thumb ? <img className="ava" src={c.thumb} alt="" loading="lazy" /> : <span className="noimg ava" />}<div><button className="title asbtn" onClick={() => app.openChannel(c.id)} title={tr('Soi kênh này')}>{c.title}</button><span className="handle">{c.handle}</span><Said id={c.id} /></div></div></td>
+        <td><div className="vid"><Tick p={picks} id={c.id} name={c.title} />{c.thumb ? <img className="ava" src={c.thumb} alt="" loading="lazy" /> : <span className="noimg ava" />}<div><button className="title asbtn" onClick={() => app.openChannel(c.id)} title={tr('Soi kênh này')}>{c.title}</button><span className="handle">{c.handle}</span></div></div></td>
         {countries.length > 0 && <td><Country list={cs} /></td>}
         <td className="r strong">{fmt(c.subs)}</td><td className="r">{fmt(c.totalViews)}</td><td className="r">{fmt(c.videoCount)}</td><td className="r">{date(c.createdAt)}</td>
         <td><div className="rowacts"><SaveButton kind="channel" id={c.id} title={c.title} />

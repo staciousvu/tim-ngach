@@ -328,7 +328,7 @@ export class Store {
       o.follows.forEach((c, i) => this.follow(c, now - o.follows.length + i)) // tính như vừa theo dõi, để video cũ không thành video mới
       for (const q of o.queue) { const { group, every, after, mean, ...query } = q as Query & Extra; this.addQueue(query, now, cleanExtra({ group, every, after, mean }, now)) }
       for (const { id, ...x } of o.ideas) this.run('insert or ignore into idea(id, json) values(?,?)', id, JSON.stringify(x))
-      if (o.notes) this.setSetting('kenhghi', JSON.stringify(o.notes)); if (o.watch) this.setSetting('theodoi', JSON.stringify(o.watch)); if (o.molds) this.setSetting('khuon', JSON.stringify(o.molds))
+      if (o.notes) this.setSetting('kenhghi', JSON.stringify(o.notes)); if (o.heard) this.setSetting('kenhnoi', JSON.stringify(o.heard)); if (o.watch) this.setSetting('theodoi', JSON.stringify(o.watch)); if (o.molds) this.setSetting('khuon', JSON.stringify(o.molds))
       if (o.tellings) { this.run('delete from telling'); for (const [video, t] of o.tellings) this.putTelling(video, t) }
       if (o.points) { this.run('delete from points'); for (const [video, l] of o.points) this.putPoints(video, l) }
       if (o.chats) { this.run('delete from chats'); for (const [video, l] of o.chats) this.putChats(video, l) }

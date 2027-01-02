@@ -45,15 +45,18 @@ const group = (title: string, ...pages: Page[]) => ({ title, items: pages.map((p
 export const NAV = [group('Khám phá', 'danhcho', 'tim', 'hangcho', 'tukhoa', 'doben', 'nuoc', 'kenh', 'theodoi', 'kho'), group('Quản lý', 'luu', 'ytuong', 'thuanh'), group('', 'hoi', 'caidat')]
 /** Các nhóm trong Cài đặt. */
 export const PARTS = ([['chung', 'caidat'], ['veban', 'toi'], ['tim', 'tim'], ['bao', 'bao'], ['key', 'chiakhoa'], ['dulieu', 'save'], ['chamdiem', 'khoa'], ['gioithieu', 'info']] as const).map(([k, icon]): [SettingsPart, string, IconName] => [k, PART_NAME[k], icon])
-/** film: mở thẳng video. similar: thay cách mở Video tương tự. */
-export interface ViewOptions { film?: boolean; similar?(v: Video): void }
+/** Việc con mèo mời làm, kèm theo câu nó nói. */
+export interface Offer { icon: IconName; text: string; run(): void }
+/** film: mở thẳng video. from: giây bắt đầu xem. similar: thay cách mở Video tương tự. */
+export interface ViewOptions { film?: boolean; from?: number; similar?(v: Video): void }
 export interface Item { kind: ItemKind; ref: string; title: string }
 export interface AppCtx {
   boot: Boot; setBoot(b: Boot): void; reload(data?: unknown): void; go(p: Page, part?: SettingsPart, key?: KeyKind): void; toast(m: string, bad?: boolean): void
   /** Báo một việc vừa làm, kèm nút Hoàn tác. id: mã mà lệnh đó trả về, 0 thì không có nút. done: câu báo khi đã hoàn tác, after: việc làm thêm lúc đó. */
   undo(m: string, id: number, done: string, after?: () => unknown): void
   /** Con mèo ở góc nói một câu ngắn về việc app vừa làm xong, vài giây thì thôi. Tắt mèo trong Cài đặt thì không có. */
-  mew(m: string): void
+  /** Câu rỗng: thôi nói câu đang hiện. */
+  mew(m: string, act?: Offer): void
   /** Chạy một việc, hiện lỗi cho người dùng nếu hỏng. */
   run<T>(f: () => Promise<T>): Promise<T | undefined>
   /** Mở hộp Lưu vào ngách cho một hay nhiều mục cùng loại. saved: việc làm thêm khi đã lưu xong. */
@@ -62,9 +65,8 @@ export interface AppCtx {
   saved: Record<string, string[]>; seen: ReadonlySet<string>; see(video: string, on?: boolean): void
   /** Mở một link ở trình duyệt. Link video thì tính luôn là đã xem. */
   web(href: string): void
-  /** Các kênh đang theo dõi. */
-  /** Kết luận và mốc view bạn đặt cho từng kênh, khóa là mã kênh. */
-  verdicts: Notes; setVerdicts(n: Notes): void
+  /** Mốc view và lý do theo dõi bạn ghi cho từng kênh, khóa là mã kênh. */
+  notes: Notes; setNotes(n: Notes): void
   follows: string[]; setFollows(l: string[]): void; follow(id: string, title: string): void
   comments(v: Pick<Video, 'id' | 'title'>): void
   /** Mở hộp Kịch bản của một video, chưa có mà đang chọn Gemini thì nhờ lấy ngay. */

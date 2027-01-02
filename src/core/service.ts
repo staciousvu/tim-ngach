@@ -15,6 +15,8 @@ export const HOUR = 3_600_000
 export const LONG = 181
 /** Kênh đăng nhiều Shorts thì 50 video gần nhất có rất ít video dài, nên app đọc thêm trang, tối đa 4 trang 50 video. */
 const ENOUGH = 50, PAGES = 4
+/** Lúc soi, kênh có tới chừng này video thì đọc hết, để biết kênh mất bao lâu mới nổi. */
+const WHOLE = 1000
 /** Khi YouTube đã chặn, mọi lượt gọi sau đều gặp đúng lỗi này nên không gọi nữa. Dùng chung cho nhiều lần quét liền nhau. */
 export type Gate = { stop: AppError | null }
 export const STOP: ErrorCode[] = ['key', 'quota', 'slow', 'network']
@@ -206,11 +208,12 @@ export class Service {
     return { row: { country: '', video, channel: (await this.loadChannels([video.channelId])).get(video.channelId) ?? null }, channel: null }
   }
   /** Các video gần nhất của kênh, đọc tới khi đủ video dài. Kênh chưa đăng gì thì YouTube báo không tìm thấy danh sách. */
+  /** all: đọc hết kênh, không dừng khi đủ video dài. */
   private async uploads(c: Channel, maxAge: number, all = false): Promise<{ ids: string[]; whole: boolean }> {
     const ids: string[] = []; let whole = true; if (!c.uploads) return { ids, whole }
     let cursor: string | null = null, long = 0
     try {
-      for (let page = 0; page < PAGES && (all || long < ENOUGH); page++) {
+      for (let page = 0; page < (all ? WHOLE / 50 : PAGES) && (all || long < ENOUGH); page++) {
         const r = await this.yt.uploads(c.uploads, cursor); ids.push(...r.ids)
         long += [...(await this.loadVideos(r.ids, maxAge)).values()].filter(v => v.durationSec >= LONG).length
         whole = !r.next; if (!r.next) break; cursor = r.next
@@ -218,9 +221,9 @@ export class Service {
     } catch (e) { if (!(e instanceof AppError && e.code === 'notfound')) throw e }
     return { ids: [...new Set(ids)], whole }
   }
-  /** Soi kênh luôn dùng số mới trong vòng một giờ. whole: đã đọc hết video của kênh, nên biết được video đầu tiên. Kênh đọc hết được trong bốn trang thì đọc hết. */
+  /** Soi kênh luôn dùng số mới trong vòng một giờ. whole: đã đọc hết video của kênh, nên biết được video đầu tiên. */
   async profile(link: string): Promise<Profile> {
-    const channel = await this.channel(link, HOUR), { ids, whole } = await this.uploads(channel, HOUR, (channel.videoCount ?? Infinity) <= PAGES * 50), map = await this.loadVideos(ids, HOUR)
+    const channel = await this.channel(link, HOUR), { ids, whole } = await this.uploads(channel, HOUR, (channel.videoCount ?? Infinity) <= WHOLE), map = await this.loadVideos(ids, HOUR)
     this.store.putSearch('soi:' + channel.id, ids, whole ? null : 'con', this.clock()); return { channel, videos: late(ids.map(i => map.get(i)).filter(v => !!v)), whole }
   }
   /** Lần soi gần nhất, hoặc lần đọc ở Kênh theo dõi, từ số còn trong máy. Không gọi YouTube. null: máy không còn số của kênh. */
@@ -232,6 +235,12 @@ export class Service {
   named(name: string, max = 8): Channel[] {
     const k = fold(name).trim(), at = (c: Channel) => { const i = fold(c.title).indexOf(k); return i >= 0 ? i : fold(c.handle).includes(k) ? 500 : -1 }; if (!k) return []
     return this.store.channelsHere().map(c => [at(c), c] as const).filter(x => x[0] >= 0).sort((a, b) => a[0] - b[0] || a[1].title.length - b[1].title.length).slice(0, max).map(x => x[1])
+  }
+  private guessed = new Map<string, Channel | null>()
+  /** Đoán @tên từ chữ đang gõ: bỏ dấu, bỏ dấu cách rồi tra đúng tên đó. Không dùng lượt tìm. Không có hoặc hỏi hỏng thì null, vì đây chỉ là gợi ý. */
+  async guess(name: string): Promise<Channel | null> {
+    const h = fold(name).replace(/\s+/g, ''), had = this.guessed.get(h); if (had !== undefined) return had; if (!/^[a-z0-9][\w.-]{2,29}$/.test(h)) return null
+    try { const c = await this.yt.findChannel({ handle: '@' + h }); if (c) this.store.putChannel(c); this.guessed.set(h, c); return c } catch { return null }
   }
   /** Nhờ YouTube tìm kênh theo tên. Tốn một lượt tìm. */
   async nameSearch(name: string): Promise<Channel[]> {

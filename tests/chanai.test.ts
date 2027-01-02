@@ -38,9 +38,9 @@ test('câu trả lời được nhớ: mới nhất trước, có giới hạn, 
   const id = moldId(['b', 'a']); assert.equal(id, moldId(['a', 'b'])); assert.ok(isMold(id) && /^[\w-]{1,40}$/.test(id)); assert.equal(isMold('dQw4w9WgXcQ'), false)
   assert.deepEqual(cleanMolds([{ id, name: ' Khuôn ', videos: ['a', 'b', 5], channel: 'Kênh', at: 3 }, { id: 'dQw4w9WgXcQ', name: 'x' }, { id: 'khuon-1', name: '' }, null]), [{ id, name: 'Khuôn', videos: ['a', 'b'], channel: 'Kênh', at: 3 }])
 })
-test('sao lưu đem theo kết luận về kênh và các khuôn, rồi trả lại đúng chỗ', () => {
-  const s = new Store(':memory:'), prefs = new Store(':memory:'), id = moldId(['a', 'b']), note = { [`UC${'1'.repeat(22)}`]: { say: 'hoc' as const, why: 'hay', at: 1 } }; s.setSetting('kenhghi', JSON.stringify(note)); s.setSetting('khuon', JSON.stringify([{ id, name: 'Khuôn', videos: ['a', 'b'], channel: 'Kênh', at: 3 }])); s.putTelling(id, T)
+test('sao lưu đem theo ghi chú về kênh, các khuôn và cuộc hỏi đáp về kênh, rồi trả lại đúng chỗ', () => {
+  const s = new Store(':memory:'), prefs = new Store(':memory:'), id = moldId(['a', 'b']), note = { [`UC${'1'.repeat(22)}`]: { why: 'hay', at: 1 } }; s.setSetting('kenhghi', JSON.stringify(note)); s.setSetting('khuon', JSON.stringify([{ id, name: 'Khuôn', videos: ['a', 'b'], channel: 'Kênh', at: 3 }])); s.putTelling(id, T); const heard = { [`UC${'1'.repeat(22)}`]: { at: 2, talks: [{ ask: 'Mở đầu?', say: 'Nêu cái kết [1, 0:05].', videos: ['a'], see: ['lich'], next: [] }] } }; s.setSetting('kenhnoi', JSON.stringify(heard))
   const o = own(s); assert.deepEqual(o.notes, note); assert.equal(o.molds?.length, 1); const b = unpack(JSON.stringify(pack(s, null, prefs, '1', 1))), t = new Store(':memory:'); t.replaceOwn(b.real!, 5)
-  assert.deepEqual(JSON.parse(t.setting('kenhghi')!), note); assert.equal(JSON.parse(t.setting('khuon')!)[0].id, id); assert.deepEqual(t.telling(id), T)
-  const old = JSON.parse(JSON.stringify(pack(s, null, prefs, '1', 1))); delete old.real.notes; delete old.real.molds; t.replaceOwn(unpack(JSON.stringify(old)).real!, 6); assert.deepEqual(JSON.parse(t.setting('kenhghi')!), note, 'bản sao lưu cũ không có phần này thì giữ nguyên')
+  assert.deepEqual(JSON.parse(t.setting('kenhghi')!), note); assert.deepEqual(JSON.parse(t.setting('kenhnoi')!), heard); assert.equal(JSON.parse(t.setting('khuon')!)[0].id, id); assert.deepEqual(t.telling(id), T)
+  const old = JSON.parse(JSON.stringify(pack(s, null, prefs, '1', 1))); delete old.real.notes; delete old.real.molds; delete old.real.heard; t.replaceOwn(unpack(JSON.stringify(old)).real!, 6); assert.deepEqual(JSON.parse(t.setting('kenhghi')!), note, 'bản sao lưu cũ không có phần này thì giữ nguyên'); assert.deepEqual(JSON.parse(t.setting('kenhnoi')!), heard)
 })

@@ -67,9 +67,9 @@ test('tin Windows khi chạm mốc: vài video thì báo từng cái, nhiều th
   const l = [row(A, 'Một', 25_000), row(B, 'Hai', 60_000)]; assert.deepEqual(notices(l, { [B.id]: { mark: 50_000, at: 1 } }), [{ title: 'Kênh 1 có video chạm mốc', body: 'Một: 25.000 view (mốc 20.000)' }, { title: 'Kênh 2 có video chạm mốc', body: 'Hai: 60.000 view (mốc 50.000)' }])
   const many = notices([...l, row(C, 'Ba', 30_000), row(A, 'Bốn', 30_000)], {}); assert.equal(many.length, 1); assert.equal(many[0]!.title, '4 video của kênh theo dõi vừa chạm mốc'); assert.equal(many[0]!.body, 'Một, Hai, Ba và 1 video nữa'); assert.deepEqual(notices([], {}), [])
 })
-test('kênh nên theo dõi: kênh đã kết luận Học theo, và kênh có mặt trong ngách đã lưu', () => {
-  const h = hints({ [UC(1)]: { say: 'hoc', at: 1 }, [UC(2)]: { say: 'bo', at: 1 }, [UC(5)]: { say: 'hoc', at: 1 } }, { [`channel:${UC(2)}`]: ['La Mã'], [`channel:${UC(3)}`]: ['La Mã', 'Biển'], 'video:x': ['Biển'], 'video:y': ['Biển'], 'video:z': ['La Mã'] }, new Map([['x', UC(4)], ['y', UC(4)], ['z', UC(1)]]), new Set([UC(5)]))
-  assert.deepEqual(h, { learn: [UC(1)], near: [{ id: UC(3), names: ['La Mã', 'Biển'] }, { id: UC(4), names: ['Biển'] }] })
+test('kênh nên theo dõi: kênh có mặt trong ngách đã lưu, nhiều ngách đứng trước, kênh đang theo dõi thì thôi', () => {
+  const h = hints({ [`channel:${UC(5)}`]: ['La Mã'], [`channel:${UC(3)}`]: ['La Mã', 'Biển'], 'video:x': ['Biển'], 'video:y': ['Biển'], 'video:z': ['La Mã'] }, new Map([['x', UC(4)], ['y', UC(4)], ['z', UC(1)]]), new Set([UC(5)]))
+  assert.deepEqual(h, [{ id: UC(3), names: ['La Mã', 'Biển'] }, { id: UC(4), names: ['Biển'] }, { id: UC(1), names: ['La Mã'] }])
 })
 test('chủ đề rút từ một video để đem đi kiểm tra: tên riêng và cụm dài trước, thẻ sau, không lặp mảnh', () => {
   const v = { ...row(A, 'The Fall of Constantinople Explained', 1).video, tags: ['byzantine empire', 'history', 'Constantinople', 'a very long tag that nobody would ever type into a search box'] }

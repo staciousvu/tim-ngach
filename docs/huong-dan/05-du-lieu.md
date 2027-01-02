@@ -76,7 +76,7 @@ Cả ba file `.db` dùng chung một lược đồ (`SCHEMA` trong [`src/core/db
 | `seen` | video, at | Video đã xem. Giữ 365 ngày |
 | `recent` | key, json, at | 8 lần tìm mới nhất. `json` là `Query` |
 
-**Ba khóa của Soi kênh trong bảng `setting` của `data.db` và `mau.db`:** `kenhghi` là kết luận, lý do và mốc view theo mã kênh; `khuon` là danh sách khuôn kịch bản (nội dung nằm ở bảng `telling`, mã `khuon-…`); `kenhai` là các câu AI đã trả lời ở thẻ AI, tối đa 60. Hai khóa đầu có trong bản sao lưu.
+**Bốn khóa của Soi kênh trong bảng `setting` của `data.db` và `mau.db`:** `kenhghi` là mốc view và lý do theo dõi theo mã kênh; `kenhnoi` là lời AI kể và các câu hỏi đáp theo mã kênh, tối đa 60 kênh, mỗi kênh 30 câu; `khuon` là danh sách khuôn kịch bản (nội dung nằm ở bảng `telling`, mã `khuon-…`); `kenhai` là các câu AI đã trả lời ở thẻ AI, tối đa 60. Ba khóa đầu có trong bản sao lưu.
 
 **Hai khóa của Kênh theo dõi trong bảng `setting`:** `theodoi` là ghim, tạm ngưng theo mã kênh và các video đã xử lý (tối đa 2000), có trong bản sao lưu; `theodoiai` là các câu AI đã trả lời, không có trong bản sao lưu.
 
@@ -203,7 +203,7 @@ JSON, kiểu `Gift` trong [`src/core/gift.ts`](../../src/core/gift.ts). Tên fil
 
 ```
 {
-  app: "creator-manager-ngach", format: 1, version: "1.49.0", at: <mili giây>, by: <tên người gửi hoặc rỗng>,
+  app: "creator-manager-ngach", format: 1, version: "1.50.0", at: <mili giây>, by: <tên người gửi hoặc rỗng>,
   niche: { name, tags, query, notes, ideas, ratings, preset, weights },
   items: [["video", <mã>], ["channel", <mã>]],
   ideas: [{ title, notes, refs: [mã video] }]

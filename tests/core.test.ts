@@ -433,11 +433,11 @@ test('YouTube hết hạn mức: kết quả đã quét vẫn mở được bằ
   const r = await svc.scan(x, 30 * DAY); assert.equal(r.rows.length, 2); assert.equal(r.stale, 'hết hạn mức'); assert.equal(r.fetchedAt, T0)
   store.purge(yt.now + 40 * DAY); await assert.rejects(svc.scan(q({ JP: 'mới tinh' })), /hết hạn mức/) // không còn số nào để hiện
 })
-test('kênh đăng nhiều Shorts: đọc thêm trang cho tới khi đủ video dài, tối đa 4 trang', async () => {
-  const { yt, svc } = setup(), page = (n: string) => Array.from({ length: 50 }, (_, i) => n + i); yt.findChannel = async () => ch('c1', { videoCount: 900 })
+test('soi kênh: kênh tới 1.000 video thì đọc hết để biết được lúc đầu, kênh lớn hơn chỉ đọc 4 trang gần nhất', async () => {
+  const { yt, svc } = setup(), page = (n: string) => Array.from({ length: 50 }, (_, i) => n + i); let count = 9_000; yt.findChannel = async () => ch('c1', { videoCount: count })
   yt.pages = [page('s'), page('t'), page('d'), page('e')]; [...yt.pages[0]!, ...yt.pages[1]!].forEach(i => yt.short.add(i))
   assert.equal((await svc.profile('@abc')).videos.length, 150)
-  yt.pages = Array.from({ length: 9 }, (_, n) => page('u' + n + '_')); yt.pages.flat().forEach(i => yt.short.add(i)); assert.equal((await svc.profile('@abc')).videos.length, 200)
+  yt.pages = Array.from({ length: 9 }, (_, n) => page('u' + n + '_')); yt.pages.flat().forEach(i => yt.short.add(i)); assert.equal((await svc.profile('@abc')).videos.length, 200); count = 450; const full = await svc.profile('@abc'); assert.equal(full.videos.length, 450); assert.ok(full.whole)
   yt.pages = [['a', 'b']]; yt.now += 2 * 3_600_000; yt.views = 777; assert.equal((await svc.profile('@abc')).videos[0]!.views, 777)
 })
 test('số để so cách khoảng một ngày, bấm cập nhật liên tiếp không làm mất', async () => {

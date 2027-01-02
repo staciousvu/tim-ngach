@@ -120,8 +120,10 @@ Tất cả nằm trong đối tượng `handlers` ở [`src/main/main.ts`](../..
 | | `wordsFromFile`, `kits`, `setKits` | Đọc từ khóa trong file CSV; mẫu quét |
 | Kênh | `profile` | Soi kênh, và ghi kênh đó vào danh sách vừa soi |
 | | `peeks`, `dropPeek` | Kênh vừa soi và kênh theo dõi bằng số có sẵn trong máy, không gọi YouTube; bỏ một kênh |
-| | `chanStart`, `chanCards`, `chanLine` | Trang lúc chưa mở kênh nào; thẻ kết luận của nhiều kênh từ số trong máy; đọc một kênh trong danh sách nhiều link |
-| | `chanNotes`, `chanNote` | Kết luận và mốc view của từng kênh, có hoàn tác |
+| | `chanStart`, `chanCards`, `chanLine` | Trang lúc chưa mở kênh nào; thẻ của nhiều kênh từ số trong máy; đọc một kênh trong danh sách nhiều link |
+| | `chanNotes`, `chanNote` | Mốc view và lý do theo dõi của từng kênh |
+| | `chanGuess` | Kênh có đúng @tên đang gõ; không có thì trả về rỗng, không báo lỗi |
+| | `chanHeard`, `chanTell`, `chanSay`, `chanHush` | Cột AI: lời đã lưu; nhờ AI kể (mã việc `kenhke:`), hỏi một câu (mã việc `kenhhoi:`), chữ về dần; xóa câu đã hỏi, có hoàn tác |
 | | `chanNamed`, `chanSearch`, `chanKin` | Tìm kênh theo tên trong máy, trên YouTube; tìm kênh cùng chủ đề |
 | | `chanWork`, `chanAsk`, `moldWrite` | Video nào đã có kịch bản và các câu AI đã trả lời; nhờ AI `khuon`, `ytuong`, `kho`; viết video mới từ một khuôn |
 | | `follows`, `follow`, `followLink`, `feed`, `unseen` | Kênh theo dõi, số video vừa chạm mốc và số video mới ở ngách chưa xem |

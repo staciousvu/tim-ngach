@@ -10,7 +10,7 @@ export interface Point { at: number | null; say: string }
 /** Một lần hỏi AI về kịch bản. */
 export interface Chat { ask: string; say: string }
 const arr = (v: unknown): any[] => Array.isArray(v) ? v : []
-const TIME = '(?:\\d+:)?\\d{1,2}:[0-5]\\d', secs = (t: string) => t.split(':').reduce((a, x) => a * 60 + Number(x), 0)
+export const TIME = '(?:\\d+:)?\\d{1,2}:[0-5]\\d', secs = (t: string) => t.split(':').reduce((a, x) => a * 60 + Number(x), 0)
 
 const POINTS = { vi: `Bạn tóm tắt một video YouTube dài cho người làm video, để họ nắm nội dung mà chưa cần đọc hết.
 Đọc kịch bản trong thẻ <kich_ban>, mỗi đoạn có mốc phút ở đầu. Trả lời bằng tiếng Việt:
@@ -50,7 +50,7 @@ export const cleanChats = (v: unknown): Chat[] => arr(v).flatMap((c): Chat[] => 
 /** Số câu hỏi giữ lại cho mỗi video. */
 const KEEP = 30
 /** Chữ thường nhiều dòng: bỏ thẻ và dấu trang trí AI hay thêm vào. */
-const plain = (v: unknown, max: number) => typeof v === 'string' ? v.replace(/[<>]/g, '').replace(/\*\*/g, '').replace(/^#+ +/gm, '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, max) : ''
+export const plain = (v: unknown, max: number) => typeof v === 'string' ? v.replace(/[<>]/g, '').replace(/\*\*/g, '').replace(/^#+ +/gm, '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, max) : ''
 function need(by: Asker | null, lines: Line[]): Asker {
   if (!lines.length) throw new AppError('input', tr('Video này chưa có kịch bản.'))
   if (!by) throw new AppError('key', tr('Chưa có key để hỏi AI. Thêm key của AI bạn đã chọn trong Cài đặt.'))

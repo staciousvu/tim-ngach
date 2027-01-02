@@ -6,7 +6,7 @@ import type { Change } from '../core/update.ts'
 import { Cat } from './Cat.tsx'
 import { useGift } from './Gift.tsx'
 import { useHat } from './landstore.ts'
-import { call, Icon, type IconName, useApp } from './lib.tsx'
+import { call, Icon, type IconName, type Offer, useApp } from './lib.tsx'
 import { moving } from './motion.ts'
 import { rowActions } from './Results.tsx'
 import { Say } from './Rich.tsx'
@@ -23,13 +23,15 @@ const LINKED: IconName[] = ['kichban', 'anh', 'kenh', 'ytuong']
 const Line = ({ icon, text, note, tag, next, run }: { icon: IconName; text: string; note?: string; tag?: string; next?: boolean; run(): void }) =>
   <li><button type="button" onClick={run}><Icon n={icon} /><span><b>{text}</b>{note && <small>{note}</small>}</span>{tag && <em>{tag}</em>}{next && <Icon n="right" />}</button></li>
 
-/** stay: giữ câu đó tới khi có câu khác, dùng lúc người dùng đi vắng. */
-export interface News { m: string; n: number; stay?: boolean }
+/** stay: giữ câu đó tới khi có câu khác, dùng lúc người dùng đi vắng. act: mèo mời làm một việc, bấm nút là làm. */
+export interface News { m: string; n: number; stay?: boolean; act?: Offer }
 /** Câu mèo nói khi app vừa làm xong một việc. Vài giây sau tự ẩn, bấm vào cũng ẩn. */
 function Mew({ news }: { news: News }) {
   const [state, setState] = useState<'' | 'out' | 'gone'>('')
-  useEffect(() => { if (news.stay) return; const a = setTimeout(() => setState('out'), 6000), b = setTimeout(() => setState('gone'), moving() ? 6200 : 6000); return () => { clearTimeout(a); clearTimeout(b) } }, [])
-  return state === 'gone' ? null : <p className={`mew ${state}`} role="status" onClick={() => setState('gone')}>{news.m}</p>
+  useEffect(() => { if (news.stay) return; const long = news.act ? 16_000 : 6000, a = setTimeout(() => setState('out'), long), b = setTimeout(() => setState('gone'), moving() ? long + 200 : long); return () => { clearTimeout(a); clearTimeout(b) } }, [])
+  const { act } = news; if (state === 'gone') return null
+  return act ? <div className={`mew asks ${state}`} role="status"><p>{news.m}</p><div><button type="button" className="primary" onClick={() => { setState('gone'); act.run() }}><Icon n={act.icon} />{act.text}</button><button type="button" className="ghost" onClick={() => setState('gone')}><Icon n="clear" />{tr('Để sau')}</button></div></div>
+    : <p className={`mew ${state}`} role="status" onClick={() => setState('gone')}>{news.m}</p>
 }
 /** Con mèo ở góc màn hình và khung hỗ trợ của nó. news: câu vừa muốn nói. topic: tên mục hướng dẫn của trang đang mở, name: tên trang đó. */
 export function Helper({ topic, name, news, wear }: { topic: string; name: string; news: News | null; wear: Live | null }) {

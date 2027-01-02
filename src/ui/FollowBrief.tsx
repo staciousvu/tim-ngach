@@ -9,7 +9,6 @@ import { date, Dialog, fmt, Icon, type IconName, useApp } from './lib.tsx'
 import { type Action, Menu } from './Menu.tsx'
 import { Perch } from './Perch.tsx'
 import { rowActions, VideoCard } from './Results.tsx'
-import { Said } from './Verdict.tsx'
 import { tr } from '../core/lang.ts'
 
 type Part = 'moc' | 'detai' | 'ten' | 'im'
@@ -35,7 +34,7 @@ export function BriefBoard({ b, act, children }: { b: Brief; act: Acts; children
       <div className="rowacts"><button type="button" onClick={() => act.ask({ job: 'so', rows: s.rows, picked: pair(s.rows) })}><Icon n="doi" />{tr('So hai kênh')}</button><button type="button" onClick={() => app.topic(s.text)}><Icon n="doben" />{tr('Độ bền chủ đề')}</button><button type="button" onClick={() => app.lands(s.text)}><Icon n="nuoc" />{tr('So nước')}</button><button type="button" onClick={() => app.idea(s.rows.map(r => r.video))}><Icon n="ytuong" />{tr('Lưu thành ý tưởng')}</button><button type="button" className="only" aria-label={tr`Đánh dấu đã xử lý: ${s.text}`} title={tr('Đánh dấu đã xử lý')} onClick={() => act.done(s.rows.map(r => r.video.id))}><Icon n="check" /></button></div></li>)}</ul>}
     {now === 'ten' && <ul className="flist frenamed">{b.titles.slice(0, 20).map(t => <li key={t.row.video.id}><Peek r={t.row} rows={b.titles.map(x => x.row)} /><dl><div><dt>{tr('Cũ')}</dt><dd>{t.old}</dd></div><div><dt>{tr('Mới')}</dt><dd><b>{t.now}</b></dd></div></dl><small>{tr`${t.row.video.channelTitle}, app thấy ngày ${date(new Date(t.at).toISOString())}`}{t.times > 1 && tr`, đã đổi ${t.times} lần`}</small>
       <div className="rowacts"><button type="button" onClick={() => app.idea(t.row.video)}><Icon n="ytuong" />{tr('Lưu thành ý tưởng')}</button><button type="button" className="only" aria-label={tr`Đánh dấu đã xử lý: ${t.now}`} title={tr('Đánh dấu đã xử lý')} onClick={() => act.done([t.row.video.id])}><Icon n="check" /></button><Menu label={tr`Thao tác khác với ${t.now}`} items={[...next(t.row).slice(1), ...rowActions(app, t.row, false, b.titles.map(x => x.row))]} /></div></li>)}</ul>}
-    {now === 'im' && <ul className="flist fquiet">{b.quiet.map(({ channel: c, last, days }) => <li key={c.id}>{c.thumb ? <img className="ava" src={c.thumb} alt="" loading="lazy" /> : <span className="noimg ava" />}<div><button type="button" className="title asbtn" title={tr('Soi kênh này')} onClick={() => app.openChannel(c.id)}>{c.title}</button><small>{tr`Im ${days} ngày, video gần nhất ${agoText(last)}`}</small></div><Said id={c.id} />
+    {now === 'im' && <ul className="flist fquiet">{b.quiet.map(({ channel: c, last, days }) => <li key={c.id}>{c.thumb ? <img className="ava" src={c.thumb} alt="" loading="lazy" /> : <span className="noimg ava" />}<div><button type="button" className="title asbtn" title={tr('Soi kênh này')} onClick={() => app.openChannel(c.id)}>{c.title}</button><small>{tr`Im ${days} ngày, video gần nhất ${agoText(last)}`}</small></div>
       <div className="rowacts"><button type="button" onClick={() => act.pause(c)}><Icon n="pause" />{tr('Tạm ngưng')}</button><button type="button" onClick={() => act.drop(c)}><Icon n="del" />{tr('Bỏ theo dõi')}</button></div></li>)}</ul>}
     {!now && <p className="empty">{tr('Chưa có gì đáng báo. Hạ mốc view ở thẻ kênh để thấy nhiều video hơn, hoặc bấm Cập nhật.')}</p>}</section>
 }

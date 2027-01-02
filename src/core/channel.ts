@@ -85,21 +85,18 @@ export function finds(rows: Row[], f: NewChannel, now: number, skip: ReadonlySet
   return [...at.values()].map(x => ({ channel: x.channel, hits: high([...x.hits.values()]) })).sort((a, b) => b.hits.length - a.hits.length || (b.hits[0]!.views ?? 0) - (a.hits[0]!.views ?? 0)).slice(0, max)
 }
 
-/** Người dùng kết luận về một kênh. */
-export type Say = 'hoc' | 'xem' | 'bo'
-export const SAYS: Record<Say, string> = { hoc: 'Học theo', xem: 'Xem thêm', bo: 'Bỏ' }
-/** mark: mốc view riêng của kênh này. */
-export interface Note { mark?: number; say?: Say; why?: string; at: number }
+/** Ghi chú của người dùng về một kênh. mark: mốc view riêng của kênh này. why: lý do theo dõi. */
+export interface Note { mark?: number; why?: string; at: number }
 export type Notes = Record<string, Note>
 const isId = (id: string) => /^UC[\w-]{22}$/.test(id)
 export function cleanNotes(x: any): Notes {
   return Object.fromEntries(Object.entries(x && typeof x === 'object' && !Array.isArray(x) ? x as Record<string, any> : {}).flatMap(([id, v]): [string, Note][] => {
-    const mark = Number.isInteger(v?.mark) && v.mark > 0 ? v.mark as number : 0, say = Object.hasOwn(SAYS, v?.say) ? v.say as Say : undefined, why = typeof v?.why === 'string' ? v.why.trim().slice(0, 300) : ''
-    return isId(id) && (mark || say) ? [[id, { ...(mark && { mark }), ...(say && { say, ...(why && { why }) }), at: typeof v.at === 'number' ? v.at : 0 }]] : []
+    const mark = Number.isInteger(v?.mark) && v.mark > 0 ? v.mark as number : 0, why = typeof v?.why === 'string' ? v.why.trim().slice(0, 300) : ''
+    return isId(id) && (mark || why) ? [[id, { ...(mark && { mark }), ...(why && { why }), at: typeof v.at === 'number' ? v.at : 0 }]] : []
   }).sort((a, b) => b[1].at - a[1].at).slice(0, 1000))
 }
 /** Sửa một phần ghi chú. null: bỏ phần đó. */
-export const putNote = (m: Notes, id: string, p: { mark?: number | null; say?: Say | null; why?: string }, now: number): Notes => cleanNotes({ ...m, [id]: { ...m[id], ...p, at: now } })
+export const putNote = (m: Notes, id: string, p: { mark?: number | null; why?: string }, now: number): Notes => cleanNotes({ ...m, [id]: { ...m[id], ...p, at: now } })
 
 /** Một kênh gói gọn trên một thẻ hoặc một cột so sánh. */
 export interface Card { channel: Channel; mark: number; of: number; hit: number; last: string; tops: Video[]; early: Early; recent: Recent; best: Band | null; month: number; whole: boolean; note?: Note }

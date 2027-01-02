@@ -102,9 +102,9 @@ export function notices(rows: Row[], notes: Notes): { title: string; body: strin
   const num = (n: number) => n.toLocaleString(locale()), few = rows.slice(0, 3).map(r => r.video.title).join(', '); if (!rows.length) return []
   return rows.length > 3 ? [{ title: tr`${rows.length} video của kênh theo dõi vừa chạm mốc`, body: tr`${few} và ${rows.length - 3} video nữa` }] : rows.map(r => ({ title: tr`${r.channel?.title ?? r.video.channelTitle} có video chạm mốc`, body: tr`${r.video.title}: ${num(r.video.views ?? 0)} view (mốc ${num(r.channel ? markOf(r.channel, notes) : 0)})` }))
 }
-/** Kênh nên theo dõi: learn là kênh bạn đã kết luận Học theo, near là kênh có mặt trong ngách đã lưu kèm tên các ngách. Kênh đang theo dõi hoặc đã kết luận Bỏ thì không nhắc. */
-export function hints(notes: Notes, saved: Record<string, string[]>, owners: ReadonlyMap<string, string>, have: ReadonlySet<string>): { learn: string[]; near: { id: string; names: string[] }[] } {
-  const learn = Object.entries(notes).filter(([id, n]) => n.say === 'hoc' && !have.has(id)).map(([id]) => id), at = new Map<string, Set<string>>()
-  for (const [k, names] of Object.entries(saved)) { const id = k.startsWith('video:') ? owners.get(k.slice(6)) : k.slice(8); if (!id || have.has(id) || learn.includes(id) || notes[id]?.say === 'bo') continue; const s = at.get(id) ?? new Set(); names.forEach(n => s.add(n)); at.set(id, s) }
-  return { learn, near: [...at].map(([id, s]) => ({ id, names: [...s] })).sort((a, b) => b.names.length - a.names.length) }
+/** Kênh nên theo dõi: kênh có mặt trong ngách đã lưu, hoặc có video nằm trong đó, kèm tên các ngách. Kênh đang theo dõi thì không nhắc. */
+export function hints(saved: Record<string, string[]>, owners: ReadonlyMap<string, string>, have: ReadonlySet<string>): { id: string; names: string[] }[] {
+  const at = new Map<string, Set<string>>()
+  for (const [k, names] of Object.entries(saved)) { const id = k.startsWith('video:') ? owners.get(k.slice(6)) : k.slice(8); if (!id || have.has(id)) continue; const s = at.get(id) ?? new Set(); names.forEach(n => s.add(n)); at.set(id, s) }
+  return [...at].map(([id, s]) => ({ id, names: [...s] })).sort((a, b) => b.names.length - a.names.length)
 }
