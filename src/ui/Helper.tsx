@@ -33,14 +33,14 @@ function Mew({ news }: { news: News }) {
 }
 /** Con mèo ở góc màn hình và khung hỗ trợ của nó. news: câu vừa muốn nói. topic: tên mục hướng dẫn của trang đang mở, name: tên trang đó. */
 export function Helper({ topic, name, news, wear }: { topic: string; name: string; news: News | null; wear: Live | null }) {
-  const [open, setOpen] = useState(false), [kept, setKept] = useState(false), box = useRef<HTMLDivElement>(null), cat = useRef<HTMLButtonElement>(null), sticky = useRef(false), turn = useRef(0), app = useApp()
+  const [open, setOpen] = useState(false), [kept, setKept] = useState(false), box = useRef<HTMLDivElement>(null), cat = useRef<HTMLButtonElement>(null), sticky = useRef(false), turn = useRef(0), app = useApp(), hat = useHat()
   const gift = useGift(id => { app.reload(true); app.openNiche(id) })
   useEffect(() => { if (open || !kept) return; const t = setTimeout(() => setKept(false), moving() ? 160 : 0); return () => clearTimeout(t) }, [open, kept]) // giữ khung thêm một chút để nó kịp thu lại
   // Bấm ra ngoài thì khung đóng. Riêng lúc đang đọc hướng dẫn thì để yên, cho người dùng vừa đọc vừa làm theo.
   useEffect(() => { if (!open) return; const out = (e: PointerEvent) => { if (!sticky.current && !box.current?.contains(e.target as Node)) setOpen(false) }; document.addEventListener('pointerdown', out, true); return () => document.removeEventListener('pointerdown', out, true) }, [open])
   const close = () => { setOpen(false); cat.current?.focus({ preventScroll: true }) }, leave = (f: () => void) => { close(); f() }
   return <><div className="pal" ref={box} data-open={open || undefined} onKeyDown={e => { if (e.key === 'Escape' && open) { e.stopPropagation(); close() } }}>
-    <button ref={cat} type="button" aria-label={tr('Cần giúp gì?')} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? 'aid' : undefined} onClick={() => { if (open) return close(); turn.current++; setOpen(true); setKept(true) }}><Cat open={open} wear={wear} hat={useHat()} /></button>
+    <button ref={cat} type="button" aria-label={tr('Cần giúp gì?')} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? 'aid' : undefined} onClick={() => { if (open) return close(); turn.current++; setOpen(true); setKept(true) }}><Cat open={open} wear={wear} hat={hat} /></button>
     <span className="hi" aria-hidden="true">{tr('Cần giúp gì?')}</span>{news && !open && <Mew key={news.n} news={news} />}
     {kept && <Panel key={turn.current} out={!open} topic={topic} name={name} leave={leave} close={close} receive={() => leave(gift.receive)} hold={on => { sticky.current = on }} />}</div>{gift.box}</>
 }

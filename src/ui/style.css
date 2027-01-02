@@ -473,3 +473,6 @@ main:has(>:not([hidden])>.room){display:flex;flex-direction:column;padding:0;ove
 .settling{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.switches{display:grid;gap:4px}
 @media(max-width:1100px){.world{grid-template-columns:minmax(0,1fr) 320px;gap:12px}.landrank li button,.landrank li button:hover:not(:disabled){grid-template-columns:20px minmax(72px,1fr) 56px auto;gap:8px}.landrank li button .move:last-child{display:none}}
 @media(max-width:960px){.world{grid-template-columns:minmax(0,1fr)}.landcard{position:static;max-height:none}}
+/* App hỏng hẳn: lời nhắn nằm giữa cửa sổ, vẫn kéo được cửa sổ ở trên */
+.broken{position:fixed;inset:48px 24px 24px;display:grid;place-content:center;justify-items:center;gap:16px}
+.empty[role=alert] .acts{justify-content:center}

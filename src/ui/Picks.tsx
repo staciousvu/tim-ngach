@@ -50,4 +50,7 @@ export function Picks({ country, on, h, home }: { country: string; on: boolean; 
     {making && <NicheDialog name={making.name} words={making.words.map(w => w.text)} country={country} onClose={() => setMaking(null)} />}</section>
 }
 /** Ba ngách đặt ở trang Dành cho bạn. */
-export const HomePicks = ({ country, on }: { country: string; on: boolean }) => <Picks country={country} on={on} h={useHot(country, on)} home />
+export function HomePicks({ country, on }: { country: string; on: boolean }) {
+  const h = useHot(country, on)
+  return <Picks country={country} on={on} h={h} home />
+}

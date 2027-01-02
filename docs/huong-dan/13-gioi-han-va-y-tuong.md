@@ -133,3 +133,4 @@ Chưa cái nào được duyệt để dựng. Trước khi làm phải hỏi l�
 | 1.45.0 | Trang Từ khóa làm lại: cụm đang nóng, ba ngách mỗi ngày, thẻ xem kỹ, mở rộng chủ đề, rổ của mèo, từ đã lưu xếp theo bộ |
 | 1.45.1 | Phông mặc định là SF Pro Display; máy Windows chưa có thì dùng Segoe UI và được đề xuất tải phông. Cụm từ khóa không còn tên vô nghĩa như "born" |
 | 1.46.0 | Trang So nước làm lại: gõ chủ đề, bản đồ mức quan tâm, sáu điều cần biết của từng nước, AI cân nhắc, hai nước cạnh nhau, chốt nước |
+| 1.46.1 | Sửa lỗi trắng màn hình khi mèo chạy về chỗ cũ; trang hỏng không kéo cả app theo |

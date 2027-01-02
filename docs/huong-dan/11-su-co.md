@@ -26,6 +26,9 @@
 
 ## Dữ liệu và key
 
+**App trắng màn hình, bấm gì cũng không được.**
+Giao diện gặp lỗi khi đang vẽ. Tắt app rồi mở lại, dữ liệu **vẫn nguyên**. Bản 1.46.0 bị lỗi này ở So nước và Từ khóa lúc mèo chạy về chỗ cũ, cập nhật lên 1.46.1 là hết. Từ 1.46.1, trang nào hỏng thì chỉ trang đó báo lỗi và có nút **Mở lại trang**.
+
 **Mở app thấy dữ liệu trống hoặc "Dữ liệu mẫu", dù trước đó đã có ngách.**
 Dữ liệu thật và dữ liệu mẫu nằm ở hai file. App dùng `data.db` khi đọc được key YouTube, ngược lại dùng `mau.db`. Key mất hoặc không giải mã được thì app chuyển sang bản mẫu, còn dữ liệu thật **vẫn nguyên** trong `data.db`. Thêm lại key YouTube là thấy.
 

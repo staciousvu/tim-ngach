@@ -2,6 +2,12 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.46.1
+- Sửa lỗi app trắng màn hình ở So nước và Từ khóa, xảy ra lúc mèo chạy về chỗ cũ.
+- Từ nay một trang hỏng thì chỉ trang đó báo lỗi, có nút mở lại. Các trang khác vẫn dùng bình thường.
+* Fixed a blank white window on Compare countries and Keywords when the cat ran back to its corner.
+* If a page breaks, only that page shows an error with a button to reopen it. The rest of the app keeps working.
+
 ## 1.46.0
 - Trang So nước làm lại: gõ một chủ đề, app cho biết nên làm ở nước nào và vì sao.
 - Bản đồ tô màu theo mức quan tâm của từng nước, các nước chung tiếng đi thành nhóm.

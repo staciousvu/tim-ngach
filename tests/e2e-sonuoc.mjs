@@ -26,19 +26,25 @@ async function fakeWorld(app) {
     }
   }, AT)
 }
-export async function comparing({ app, p, shot, nav, cfg, out }) {
+export async function comparing({ app, p, shot, nav, cfg, out, errs }) {
   const main = p.locator('main:not([inert])'), btn = (n, at = main) => at.getByRole('button', { name: n, exact: true }), dlg = p.locator('dialog[open]'), api = (...a) => p.evaluate(a => window.api.call(...a).then(r => r.data), a), toast = t => p.locator('.toast').getByText(t).waitFor(), card = main.locator('.landcard'), pin = n => main.locator('.pin[aria-label^="' + n + '"]'), box = main.getByRole('combobox', { name: 'Chủ đề', exact: true })
   const size = async (w, h) => { await app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0].setSize(w, h), [w, h]); await p.waitForTimeout(500) }, see = async (at, block = 'start') => { await at.evaluate((e, block) => e.scrollIntoView({ block }), block); await p.waitForTimeout(300) }, top = async () => { await main.evaluate(e => e.scrollTo(0, 0)); await p.waitForTimeout(200) }
   const bad = [], step = async (name, f) => { try { await f() } catch (e) { bad.push(`${name}: ${e.message.split('\n').slice(0, 4).join(' | ')} @${/e2e-sonuoc\.mjs:(\d+:\d+)/.exec(e.stack)?.[1]}`); await p.screenshot({ path: join(out, `loi-${bad.length}.png`) }); await hold(app, null); await p.keyboard.press('Escape'); await p.waitForTimeout(200) } }
-  await fakeWorld(app); await size(1320, 880); await api('trends', 'US', true)
+  await fakeWorld(app); await size(1320, 880); await p.waitForTimeout(3000); await api('trends', 'US', true)
   await step('Trang trống: gợi ý chủ đề', async () => { await nav('So nước'); await main.getByRole('heading', { name: 'Chủ đề đáng so hôm nay' }).waitFor(); await main.locator('.landideas li, .part .muted').first().waitFor(); await p.waitForTimeout(600); await shot('n1-trong') })
   await step('Lần quét hai nước hiện sẵn, Độ bền mở sang đây', async () => {
     await p.evaluate(() => window.api.call('scan', { terms: { US: 'history documentary', JP: '歴史' }, days: 30, durations: ['medium', 'long'], order: 'viewCount' })); await p.reload(); await nav('So nước'); await main.locator('.duel .cards li').first().waitFor(); await p.waitForTimeout(500); await shot('n1b-lan-quet'); await see(main.locator('.duel')); await shot('n1c-lan-quet-duoi')
-    await nav('Độ bền chủ đề'); await main.getByRole('combobox').first().fill('roman empire'); await p.keyboard.press('Enter'); await btn('So các nước').click({ timeout: 15_000 }); await main.locator('.atlas').waitFor({ timeout: 15_000 }); await main.locator('.landbest').waitFor({ timeout: 30_000 }); await p.reload(); await nav('So nước')
+    await nav('Độ bền chủ đề'); await main.getByLabel('Chủ đề cần xem').fill('roman empire'); await p.keyboard.press('Enter'); await btn('So các nước').click({ timeout: 15_000 }); await main.locator('.atlas').waitFor({ timeout: 15_000 }); await main.locator('.landbest').waitFor({ timeout: 30_000 }); await p.reload(); await nav('So nước')
   })
   await step('Chưa có key: bản đồ và bảng vẫn đủ', async () => {
-    await box.fill('roman empire'); await btn('So các nước').click(); await main.locator('.atlas').waitFor(); await p.waitForTimeout(500); await shot('n2-dang-doc'); await main.locator('.landbest').waitFor({ timeout: 30_000 }); await main.locator('.perch').waitFor({ timeout: 10_000 }); await p.waitForTimeout(1300); await shot('n3-chua-co-key')
+    await p.reload(); await nav('So nước'); await box.fill('roman empire'); await btn('So các nước').click(); await main.locator('.atlas').waitFor(); await p.waitForTimeout(500); await shot('n2-dang-doc'); await main.locator('.landbest').waitFor({ timeout: 30_000 }); await main.locator('.perch').waitFor({ timeout: 10_000 }); await p.waitForTimeout(1300); await shot('n3-chua-co-key')
     assert.equal(await main.locator('.landrank li').count(), 6); await btn('Nhờ AI chọn nước').count(); await main.getByText(/(Mèo chọn|Đáng xem nhất là) /).waitFor(); assert.equal(await main.locator('.pin[data-none]').count() > 3, true)
+  })
+  await step('Mèo về chỗ cũ, app vẫn sống', async () => { await main.locator('.perch').waitFor({ state: 'detached', timeout: 16_000 }); await p.waitForTimeout(500); await main.locator('.atlas').waitFor(); await p.locator('.pal:not([data-away])').waitFor(); await shot('n3b-meo-ve') })
+  await step('Trang hỏng thì chỉ trang đó báo lỗi', async () => {
+    const n = errs.length; await app.evaluate(({ ipcMain }) => { const l = ipcMain._invokeHandlers, f = l.get('api'); globalThis.that = f; l.set('api', (e, name, ...a) => name === 'landIdeas' ? { ok: true, data: [{ topic: null }] } : f(e, name, ...a)) })
+    await btn('Chủ đề khác').click(); await main.getByText(/^Trang này vừa gặp lỗi/).waitFor(); await shot('n3c-trang-hong'); await nav('Tìm ngách'); await main.getByRole('button', { name: 'Quét', exact: true }).waitFor(); await app.evaluate(({ ipcMain }) => ipcMain._invokeHandlers.set('api', globalThis.that)); await nav('So nước'); await main.getByRole('heading', { name: 'Chủ đề đáng so hôm nay' }).waitFor(); errs.length = n
+    await box.fill('roman empire'); await btn('So các nước').click(); await main.locator('.landbest').waitFor({ timeout: 30_000 })
   })
   await step('Có Gemini: tự chọn nước và viết dần', async () => {
     await cfg('API key'); await putKey(p, 'Gemini', 'AQ.khoa-gemini-gia-de-kiem-tra-0000'); await p.getByText('Đã lưu key.').waitFor(); await hold(app, .5); await nav('So nước'); await main.locator('.landbest li').first().waitFor({ timeout: 12_000 }); await p.waitForTimeout(400); await shot('n4-dang-viet'); await hold(app, null)

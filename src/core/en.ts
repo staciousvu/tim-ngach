@@ -3650,4 +3650,9 @@ export const EN: Record<string, string> = {
   'Bản đồ và bảng xếp nước': 'Map and country ranking',
   'Sáu điều cần biết của một nước': 'Six facts about a country',
   'Chốt nước': 'Choosing a country',
+  // Guard.tsx
+  'App vừa gặp lỗi nên không hiện được. Dữ liệu của bạn vẫn còn nguyên.': 'The app hit an error and could not be shown. Your data is safe.',
+  'Trang này vừa gặp lỗi. Dữ liệu của bạn vẫn còn nguyên, các trang khác vẫn dùng được.': 'This page hit an error. Your data is safe and the other pages still work.',
+  'Tải lại app': 'Reload the app',
+  'Mở lại trang': 'Reopen this page',
 }

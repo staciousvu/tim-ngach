@@ -88,6 +88,7 @@ node --test --test-name-pattern="danh sách chờ" "tests/*.test.ts"
 | `help.test.ts` | Mèo hỗ trợ: trang nào ra bài hướng dẫn nào, tìm khi gõ dở, ba bản gần nhất, đọc link, mắt nhìn theo chuột |
 | `today.test.ts` | Nhật ký, chuỗi ngày, tuần, ba việc hôm nay, nhãn Mới, bốn việc nhờ AI ở Dành cho bạn và chúng gửi gì |
 | `hunt.test.ts` | Gom cụm, lọc từ rác, tín hiệu lên xuống, từ đã đi tới đâu, từ bị bỏ quên, rổ, ba việc nhờ AI ở Từ khóa và chúng gửi gì |
+| `hooks.test.ts` | Hàm `use…` của React không nằm trong nhánh, trong thuộc tính của thẻ hay sau `return`. Sai là giao diện sập |
 | `lands.test.ts` | Nhóm nước, mức quan tâm, sáu điều cần biết, chọn nước đáng xem, nước đã chốt, bản đồ, số của Ngân hàng Thế giới, hai việc nhờ AI và chúng gửi gì |
 | `vui.test.ts` | Đồng hồ và giờ mùa hè, lịch đổi cảnh theo mùa, mức trần số hạt, mèo nói thưa và không lặp câu |
 | `fakes.ts` | Không phải bài thử: câu trả lời giả của ba AI |
