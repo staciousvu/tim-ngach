@@ -15,18 +15,19 @@ async function open(f: File, id: number): Promise<Pic> {
   return { id, src: c.toDataURL('image/jpeg', 0.92), w: b.width, h: b.height, size: f.size, name: f.name }
 }
 
-export function ThumbTest({ on, result, target }: { on: boolean; result: { data: ScanResult; query: Query | null } | null; target: { text: string; seq: number } | null }) {
+export function ThumbTest({ on, result, target }: { on: boolean; result: { data: ScanResult; query: Query | null } | null; target: { text: string; rows?: Row[]; seq: number } | null }) {
   const app = useApp(), [title, setTitle] = useState(''), [pics, setPics] = useState<Pic[]>([]), [cur, setCur] = useState(0), [kind, setKind] = useState<Kind>('lon'), [spot, setSpot] = useState(1), [skip, setSkip] = useState(0), [text, setText] = useState('')
   const [from, setFrom] = useState(''), [stock, setStock] = useState<Row[]>([]), [niches, setNiches] = useState<Niche[]>([]), [mine, setMine] = useState<Video[]>([]), [over, setOver] = useState(false), [cut, setCut] = useState<boolean | null>(null)
   const file = useRef<HTMLInputElement>(null), phones = useRef<HTMLDivElement>(null), seq = useRef(0)
-  useEffect(() => { if (target) setTitle(target.text.slice(0, 100)) }, [target])
+  const [beside, setBeside] = useState<Row[]>([])
+  useEffect(() => { if (!target) return; if (target.text) setTitle(target.text.slice(0, 100)); if (target.rows) { setBeside(target.rows); setFrom('canh'); setText('') } }, [target])
   useEffect(() => { if (on) void app.run(async () => { setStock(await call('stock')); setNiches(await call('niches')) }) }, [on, app.changed])
   const source = from || (result?.data.rows.length ? 'quet' : 'kho')
   useEffect(() => { setMine([]); if (source.startsWith('ngach:')) void app.run(async () => setMine((await call<{ items: NicheItem[] }>('niche', +source.slice(6))).items.flatMap(i => i.video ?? []))) }, [source, app.changed])
   const all = useMemo(() => {
-    const rows: Row[] = source === 'quet' ? result?.data.rows ?? [] : source === 'kho' ? stock : mine.map(video => ({ country: '', video, channel: null })), m = matcher(text)
+    const rows: Row[] = source === 'canh' ? beside : source === 'quet' ? result?.data.rows ?? [] : source === 'kho' ? stock : mine.map(video => ({ country: '', video, channel: null })), m = matcher(text)
     return [...new Map(sortRows(rows, 'views').filter(r => m(r.video.title)).map(r => [r.video.id, r])).values()].slice(0, 100)
-  }, [source, result, stock, mine, text])
+  }, [source, result, stock, mine, beside, text])
   useEffect(() => setSkip(0), [source, text])
   const near = Array.from({ length: Math.min(SHOWN, all.length) }, (_, i) => all[(skip + i) % all.length]!), place = Math.min(spot, near.length), pic = pics.find(p => p.id === cur) ?? null
   // Đo đúng ô tiêu đề đang hiện để biết có bị cắt hay không.
@@ -48,7 +49,7 @@ export function ThumbTest({ on, result, target }: { on: boolean; result: { data:
         {pic && pic.w < 640 && <p className="note flat">{tr('Ảnh rộng dưới 640 điểm, nhỏ hơn mức tối thiểu của YouTube.')}</p>}</div>
       <label className="block">{tr('Tiêu đề')}<textarea rows={3} maxLength={100} value={title} onChange={e => setTitle(e.target.value.replace(/\n/g, ' '))} placeholder={tr('Tiêu đề bạn định đặt')} /></label>
       <p className="muted" aria-live="polite">{tr`${title.length}/100 ký tự.${cut === true ? tr(' Bị cắt ở khổ này, nên đưa chữ quan trọng lên đầu.') : cut === false ? tr(' Hiện đủ ở khổ này.') : ''}`}</p>
-      <label className="block">{tr('Đặt cạnh video từ')}<select value={source} onChange={e => setFrom(e.target.value)}>{!!result?.data.rows.length && <option value="quet">{tr('Lần quét gần nhất')}</option>}<option value="kho">{tr('Kho video 30 ngày qua')}</option>{niches.map(n => <option key={n.id} value={`ngach:${n.id}`}>{tr`Ngách: ${n.name}`}</option>)}</select></label>
+      <label className="block">{tr('Đặt cạnh video từ')}<select value={source} onChange={e => setFrom(e.target.value)}>{beside.length > 0 && <option value="canh">{tr('Video bạn vừa chọn')}</option>}{!!result?.data.rows.length && <option value="quet">{tr('Lần quét gần nhất')}</option>}<option value="kho">{tr('Kho video 30 ngày qua')}</option>{niches.map(n => <option key={n.id} value={`ngach:${n.id}`}>{tr`Ngách: ${n.name}`}</option>)}</select></label>
       <label className="block">{tr('Chỉ video có chữ')}<input data-find value={text} onChange={e => setText(e.target.value)} placeholder={tr('Không bắt buộc')} /></label>
       <div className="acts"><button className="soft" disabled={place === 0} onClick={() => setSpot(place - 1)}><Icon n="up" />{tr('Lên')}</button><button className="soft" disabled={place >= near.length} onClick={() => setSpot(place + 1)}><Icon n="down" />{tr('Xuống')}</button><button className="soft" disabled={all.length <= SHOWN} onClick={() => setSkip((skip + SHOWN) % all.length)}><Icon n="refresh" />{tr('Đổi video khác')}</button></div>
       {!all.length && <p className="note flat">{source.startsWith('ngach:') ? tr('Ngách này chưa có video mẫu.') : text.trim() ? tr('Không có video nào có chữ này.') : tr('Chưa có video nào để đặt cạnh. Quét một lần ở Tìm ngách trước.')}</p>}

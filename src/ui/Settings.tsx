@@ -112,7 +112,7 @@ function Telling() {
   return <>
     <section><h3>{tr('Báo trên Windows khi')}</h3>
       <Toggle icon="co" title={tr('Video hoặc kênh chạm mốc bạn đặt')} on={t.goal} set={goal => set({ goal })} />
-      <Toggle icon="theodoi" title={tr('Kênh theo dõi có video mới')} on={t.follow} set={follow => set({ follow })} />
+      <Toggle icon="theodoi" title={tr('Kênh theo dõi có video chạm mốc')} on={t.follow} set={follow => set({ follow })} />
       <Toggle icon="hangcho" title={tr('Danh sách chờ quét xong')} note={tr('Chỉ báo khi bạn đang làm việc ở cửa sổ khác.')} on={t.queue} set={queue => set({ queue })} />
       <Toggle icon="refresh" title={tr('Ngách tự quét có video mới xuất hiện')} on={t.niche} set={niche => set({ niche })} />
       <Toggle icon="doben" title={tr('Chủ đề theo dõi đổi chiều')} note={tr('Ví dụ đang đều thì tăng hẳn, hoặc đang tăng thì giảm. App xem lại khi Wikipedia có số tháng mới.')} on={t.topic} set={topic => set({ topic })} />

@@ -1,3 +1,6 @@
+import { cleanMolds, type Mold } from './chanai.ts'
+import { cleanNotes, type Notes } from './channel.ts'
+import { cleanWatch, type Watch } from './follow.ts'
 import { cleanTalks, type Talk } from './assistant.ts'
 import { SOURCES } from './csv.ts'
 import type { Store } from './db.ts'
@@ -19,7 +22,7 @@ import { AppError, type Alert, type Idea, type Niche } from './types.ts'
 import { tr } from './lang.ts'
 
 /** Chỉ gồm nội dung người dùng tự làm ra. Không có API key, không có số liệu YouTube. */
-export interface Own { niches: Niche[]; items: [number, string, string][]; alerts: Omit<Alert, 'id'>[]; keywords: { text: string; country: string; at: number; set?: string }[]; follows: string[]; queue: unknown[]; ideas: Idea[]; scripts?: Saved[]; tellings?: [video: string, Telling][]; points?: [video: string, Point[]][]; chats?: [video: string, Chat[]][] }
+export interface Own { niches: Niche[]; items: [number, string, string][]; alerts: Omit<Alert, 'id'>[]; keywords: { text: string; country: string; at: number; set?: string }[]; follows: string[]; queue: unknown[]; ideas: Idea[]; scripts?: Saved[]; tellings?: [video: string, Telling][]; points?: [video: string, Point[]][]; chats?: [video: string, Chat[]][]; notes?: Notes; watch?: Watch; molds?: Mold[] }
 /** Kịch bản của một video. */
 export interface Saved extends Script { video: string }
 export interface Shared { settings: Record<string, string>; files: { name: string; source: string; at: number; json: string }[]; talks?: Talk[] }
@@ -28,9 +31,10 @@ export interface Backup { app: 'timngach'; format: 1; version: string; at: numbe
 /** Các lựa chọn được đem theo. Chạy nền và thư mục sao lưu là chuyện riêng của từng máy nên không đem theo. */
 const CARRY = ['filters', 'danhcho', 'dich', 'theme', 'canhan', 'chudetheo', 'chotnuoc', 'nuocxem', 'mauquet', 'nhatky']
 
+const read = (raw: string | null): unknown => { try { return JSON.parse(raw ?? 'null') } catch { return null } }
 export const own = (s: Store): Own => ({
   niches: s.niches(), items: s.links(), alerts: s.allAlerts().map(({ id: _, ...a }) => a), keywords: s.keywords().map(({ id: _, ...k }) => k).reverse(),
-  follows: s.follows().reverse(), queue: s.queue().filter(i => i.state !== 'xong' || i.every).map(i => ({ ...i.query, ...cleanExtra(i) })), ideas: s.ideas(), scripts: s.scripts(), tellings: s.tellings(), points: s.allPoints(), chats: s.allChats(),
+  follows: s.follows().reverse(), queue: s.queue().filter(i => i.state !== 'xong' || i.every).map(i => ({ ...i.query, ...cleanExtra(i) })), ideas: s.ideas(), scripts: s.scripts(), tellings: s.tellings(), points: s.allPoints(), chats: s.allChats(), notes: cleanNotes(read(s.setting('kenhghi'))), watch: s.watch(), molds: cleanMolds(read(s.setting('khuon'))),
 })
 export const empty = (o: Own | null) => !o || !(o.niches.length || o.keywords.length || o.follows.length || o.ideas.length || o.queue.length || o.scripts?.length)
 export function pack(real: Store | null, sample: Store | null, prefs: Store, version: string, at: number): Backup {
@@ -63,6 +67,7 @@ function cleanOwn(o: any): Own | null {
     follows: list(o.follows).filter(c => typeof c === 'string' && /^UC[\w-]{22}$/.test(c)), queue: list(o.queue).flatMap(q => { try { return [{ ...cleanQuery(q), ...cleanExtra(q) }] } catch { return [] } }),
     ideas: list(o.ideas).flatMap((x): Idea[] => { const c = cleanIdea(x ?? {}); return c.title && Number.isInteger(x.id) ? [{ stage: 'ytuong', notes: '', refs: [], ...c, title: c.title, niche: known.has(c.niche!) ? c.niche! : null, id: x.id, createdAt: when(x.createdAt), updatedAt: when(x.updatedAt) }] : [] }),
     ...(Array.isArray(o.tellings) && { tellings: list(o.tellings).flatMap((x): [string, Telling][] => { const t = cleanTelling(x?.[1]); return id(x?.[0]) && t ? [[x[0], t]] : [] }) }),
+    ...(o.notes && { notes: cleanNotes(o.notes) }), ...(o.watch && { watch: cleanWatch(o.watch) }), ...(Array.isArray(o.molds) && { molds: cleanMolds(o.molds) }),
     ...(Array.isArray(o.points) && { points: list(o.points).flatMap((x): [string, Point[]][] => { const l = cleanPoints(x?.[1]); return id(x?.[0]) && l.length ? [[x[0], l]] : [] }) }),
     ...(Array.isArray(o.chats) && { chats: list(o.chats).flatMap((x): [string, Chat[]][] => { const l = cleanChats(x?.[1]); return id(x?.[0]) && l.length ? [[x[0], l]] : [] }) }),
     ...(Array.isArray(o.scripts) && { scripts: list(o.scripts).flatMap((x): Saved[] => { const lines = cleanLines(x?.lines); return id(x?.video) && lines.length ? [{ video: x.video, at: when(x.at), lines, ...(Number.isInteger(x.until) && x.until > 0 && { until: x.until as number }), ...(typeof x.by === 'string' && /^[\w.-]{1,60}$/.test(x.by) && { by: x.by as string }) }] : [] }) }) }

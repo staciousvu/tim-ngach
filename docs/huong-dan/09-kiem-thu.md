@@ -133,6 +133,8 @@ Chỉ chạy một phần:
 | `--online` | Nút Online, bảng tình trạng, lúc mất mạng, dòng bản quyền ở ba cỡ cửa sổ | `e2e-online.mjs` |
 | `--tu-khoa` | Trang Từ khóa: cụm, ba ngách, thẻ xem kỹ, rổ, mèo, xếp bộ, nhắc từ bỏ quên, cửa sổ nhỏ, nền tối, tiếng Anh | `e2e-tukhoa.mjs` |
 | `--so-nuoc` | Trang So nước: trang đầu có số sẵn, chủ đề AI chọn, so gần đây, bản đồ, AI chọn nước và viết dần, thẻ nước, hai nước cạnh nhau, chốt và hoàn tác, mất mạng giữa chừng, cửa sổ nhỏ, nền tối, tiếng Anh | `e2e-sonuoc.mjs` |
+| `--soi-kenh` | Trang Soi kênh: bốn con số, kéo mốc, kết luận, bốn thẻ, thẻ AI với AI giả, nhiều link, tìm theo tên, so kênh, cửa sổ nhỏ, nền tối, tiếng Anh | `e2e-kenh.mjs` |
+| `--theo-doi` | Trang Kênh theo dõi: điểm tin, đã xử lý, ghim và tạm ngưng, đổi mốc, kiểm tra đề tài, đặt cạnh ảnh bìa, AI giả, điểm tin ở Dành cho bạn, cửa sổ nhỏ, nền tối, tiếng Anh | `e2e-theo-doi.mjs` |
 | `--dau-trang` | Trang Dành cho bạn: ba thẻ hôm nay, bốn việc nhờ AI, hàng kéo ngang, góc kiểu kênh, Xem tất cả, nền động, cửa sổ nhỏ, tiếng Anh | `e2e-dautrang.mjs` |
 | `--vui` | Đồng hồ nhảy giây và đổi múi giờ, từng cảnh nền ở nền sáng và tối, mức tốn máy, mèo hỏi lúc vắng và chào lúc quay lại | `e2e-vui.mjs` |
 | `--menu` | Menu trái ở ba cỡ cửa sổ, từ khóa đang lên hai cột, thẻ video cao bằng nhau, trang Soi kênh lúc chưa soi, Ctrl+K, Ctrl+F | `e2e-menu.mjs` |
@@ -162,7 +164,7 @@ node tests/e2e.mjs release/win-unpacked/TimNgach.exe --cai-dat
 node tests/notice.mjs
 ```
 
-Dùng key giả và YouTube giả lập, không có gì ra mạng. Kiểm tra thông báo khi kênh theo dõi hoặc ngách tự quét có video mới, và giờ yên tĩnh.
+Dùng key giả và YouTube giả lập, không có gì ra mạng. Kiểm tra thông báo khi kênh theo dõi có video chạm mốc, ngách tự quét có video mới, và giờ yên tĩnh.
 
 ## Bài cập nhật thật
 
@@ -191,7 +193,8 @@ node tests/update.mjs
 | Gợi ý khi gõ từ khóa | `--go-tu`, và `--ket-qua` vì chung trang |
 | Trang kết quả, Đã lưu, Đã xem | `--ket-qua` |
 | Chọn nhiều, Hoàn tác | `--chon` |
-| Menu trái, ô Đi nhanh, phím tắt, Soi kênh, thẻ video | `--menu` |
+| Menu trái, ô Đi nhanh, phím tắt, thẻ video | `--menu` |
+| Trang Soi kênh, kết luận về kênh | `--soi-kenh`, `--menu` |
 | `style.css`, ô chọn, nút | `--giao-dien`, rồi cả bài vì ảnh hưởng mọi trang |
 | `motion.ts`, hiệu ứng | `--hieu-ung` |
 | Mèo hỗ trợ, `--end`, thứ gì dính ở đáy trang | `--meo` |

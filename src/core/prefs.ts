@@ -87,9 +87,9 @@ export function monthsAgo(n: number, now = Date.now()): string {
 
 export const isQuiet = (t: Tell, hour: number) => t.quiet && (t.from < t.to ? hour >= t.from && hour < t.to : hour >= t.from || hour < t.to)
 const total = (u: Unseen) => Object.values(u.niches).reduce((a, b) => a + b, 0)
-/** Số video mới chưa xem ở những chỗ người dùng muốn được báo. null khi không có gì. */
+/** Số video đáng xem ở những chỗ người dùng muốn được báo. null khi không có gì. */
 export function newsText(u: Unseen, t: Pick<Tell, 'follow' | 'niche'> = { follow: true, niche: true }): string | null {
-  const n = total(u), l = [t.follow && u.follow > 0 && tr`${vn(u.follow)} ở Kênh theo dõi`, t.niche && n > 0 && tr`${vn(n)} ở Ngách đã lưu`].filter(Boolean); return l.length ? l.join(', ') : null
+  const n = total(u), l = [t.follow && u.follow > 0 && tr`${vn(u.follow)} video chạm mốc ở Kênh theo dõi`, t.niche && n > 0 && tr`${vn(n)} video mới ở Ngách đã lưu`].filter(Boolean); return l.length ? l.join(', ') : null
 }
 /** Lần quét vừa rồi có thêm video mới không, để không báo lại mỗi ngày những video đã báo. */
 export const hasNews = (old: Unseen, now: Unseen, t: Tell) => (t.follow && now.follow > old.follow) || (t.niche && total(now) > total(old))

@@ -166,6 +166,8 @@ Tên, mã và giá nằm **một chỗ duy nhất**: `MODELS` trong [`src/core/m
 | Phân tích cách kể | Kịch bản của video, kèm mốc phút (tối đa 200.000 ký tự) | Tên video, tên kênh, số liệu |
 | Ý chính | Kịch bản của video, kèm mốc phút (tối đa 200.000 ký tự) | như trên |
 | Hỏi AI về kịch bản | Kịch bản như trên, câu hỏi (tối đa 1.000 ký tự) và bốn câu hỏi đáp gần nhất của video đó | như trên |
+| Soi kênh: rút khuôn, 10 ý tưởng, độ khó | Lời nói của 1 đến 3 video, phần Về bạn. Việc 10 ý tưởng gửi thêm tên các ý tưởng đã lưu | Tên video, tên kênh, số liệu |
+| Kênh theo dõi: tóm tắt, bản tin, so hai kênh | Lời nói của 1 đến 5 video, phần Về bạn, tên các ý tưởng đã lưu | Tên video, tên kênh, số liệu |
 | Chat với AI | Câu hỏi, các câu trước, phần Về bạn, mục hướng dẫn hợp với câu hỏi, số bản app, tên model, số ngách và ý tưởng đã lưu, đã có key YouTube hay chưa. Nếu được phép đọc và câu hỏi chạm tới việc làm kênh: tên ngách, ý tưởng; ghi chú, điểm tự chấm, bài viết của thứ được nhắc tới. Không được phép đọc thì chỉ gửi mục người dùng nhắc bằng `@`. Ảnh và tệp người dùng đính kèm | Từ khóa và lần quét của ngách, video mẫu, kênh, số liệu, tài liệu dán vào để viết bài |
 | Tạo ảnh | Lời tả và ảnh gốc, nếu có | Các câu trước, phần Về bạn, ngách, ý tưởng, số liệu |
 | Dịch từ khóa | Từ khóa hoặc tên thể loại, tên ngôn ngữ và nước | như trên |

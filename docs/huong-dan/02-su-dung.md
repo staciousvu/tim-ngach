@@ -19,7 +19,7 @@ Cài app, lấy key và trang Cài đặt nằm ở [file 1](01-cai-dat-va-key.m
 - **Ô Đi nhanh tới…** ở giữa thanh tiêu đề (hoặc phím Ctrl+K): xem [Đi nhanh](#đi-nhanh).
 - **Nút Online** ở bên phải thanh tiêu đề: chấm xanh lan tỏa là máy đang có mạng, chấm xám là mất mạng. Bấm vào để xem tình trạng app: mạng, key YouTube, AI đang dùng, danh sách chờ, phiên bản. Bấm một dòng để tới đúng chỗ xem hoặc sửa.
 - **Đồng hồ** cạnh nút Online chạy từng giây. Bấm vào để xem giờ nhiều nơi và đổi múi giờ, xem [Đồng hồ và nền động](#đồng-hồ-và-nền-động).
-- **Con số cạnh tên trang:** ở Danh sách chờ là số mục còn đợi; ở Kênh theo dõi và Ngách đã lưu là số video mới chưa xem.
+- **Con số cạnh tên trang:** ở Danh sách chờ là số mục còn đợi; ở Kênh theo dõi là số video vừa chạm mốc chưa xem; ở Ngách đã lưu là số video mới chưa xem.
 - **Dòng dưới cùng** nhắc trang đang mở dùng để làm gì, ở giữa là dòng bản quyền và số bản. Cuối dòng có nút [Báo lỗi](#báo-lỗi-hoặc-góp-ý), trang nào cũng có.
 - **Con mèo ở góc dưới bên phải:** bấm vào để xem hướng dẫn của trang đang mở và làm nhanh vài việc, xem [Mèo hỗ trợ](#mèo-hỗ-trợ). Ở trang Chat với AI, mèo ngồi trên ô nhắn tin.
 - **Cạnh con mèo** hiện lời báo ngắn: lời thường tự tắt sau khoảng 4 giây, lời báo lỗi khoảng 9 giây.
@@ -48,6 +48,7 @@ Nút ở góc trên bên phải ghi sẵn bạn đang xem gì, ví dụ "Mỹ, 7
 | Hàng | Lấy từ đâu |
 |---|---|
 | Làm tiếp | Kịch bản đang viết dở, lần quét gần nhất, ý tưởng chưa viết. Bấm là mở đúng chỗ đó |
+| Điểm tin kênh theo dõi | Video chạm mốc, đề tài nhiều kênh cùng làm, kênh đổi tiêu đề hoặc im lâu. Đọc từ số trong máy, không gọi YouTube |
 | Mới ở ngách của bạn | Video bạn chưa xem ở Kênh theo dõi và ở ngách đã lưu có bật tự quét. Không có gì mới thì hàng này không hiện |
 | Góc theo kiểu kênh | 12 bộ làm sẵn: Lịch sử, Bí ẩn, Vụ án, Vũ trụ, Tiền bạc... Bấm một kiểu thì hàng video và kênh đổi theo, kèm từ khóa để tìm và nút **Chia nhỏ**. Bấm lần nữa để bỏ |
 | Video đang nhiều view | YouTube, video trên 4 phút đăng trong 7 hoặc 30 ngày qua |
@@ -341,18 +342,97 @@ Lỡ tay thì bấm **Hoàn tác**, mọi thứ vừa tạo được gỡ cùng 
 
 ## Soi kênh
 
-Chưa soi kênh nào thì trang hiện hai danh sách để bấm luôn: **Kênh vừa soi** (8 kênh gần nhất, dấu × để bỏ khỏi danh sách) và **Kênh theo dõi** (12 kênh đầu). Số trên thẻ là số của lần gần nhất app đọc kênh đó; bấm tên kênh để lấy số mới. Đang xem một kênh mà muốn quay lại hai danh sách này thì bấm **Kênh vừa soi** ở góc trên.
+Trang này giúp bạn quyết định có nên học theo một kênh không, rồi biến những gì học được thành video của bạn. Ô ở trên nhận ba thứ:
 
-Dán link kênh hoặc link video. App đọc các video gần nhất cho tới khi đủ 50 video dài (tối đa 200 video) để bạn nhìn lịch đăng, kiểu tiêu đề, video nổi. Có nút ẩn video từ 3 phút trở xuống, **Lưu kênh**, **Theo dõi kênh**. Số ở trang này không cũ hơn một giờ.
+- **Một link** kênh hoặc link video: app đọc kênh đó luôn.
+- **Nhiều link** (tối đa 10): app đọc lần lượt từng kênh vào một bảng. Kênh nào lỗi thì có nút **Thử lại** ngay ở dòng đó.
+- **Tên kênh**: kênh đã có trong máy hiện trước, chưa có thì app tìm trên YouTube. Tìm trên YouTube dùng một lượt tìm.
+
+Đang xem một kênh mà muốn quay lại danh sách thì bấm **Kênh vừa soi** ở góc trên.
+
+### Khi chưa mở kênh nào
+
+- **Kênh vừa soi:** 12 kênh gần nhất, dấu × để bỏ khỏi danh sách.
+- **Kênh đáng soi trong máy:** kênh mới, ít sub mà đã có video nhiều view, gặp trong các lần quét của bạn. Ngưỡng lấy từ Cài đặt, bấm **Đổi mốc** để sửa.
+- **Kênh bạn muốn học theo:** các kênh bạn đã kết luận **Học theo**.
+- **Kênh theo dõi:** 12 kênh đầu.
+
+Mỗi thẻ có ba ảnh bìa nhiều view nhất, số video chạm mốc, lần đăng gần nhất và kết luận của bạn. Đây là số của lần gần nhất app đọc kênh đó; bấm tên kênh để lấy số mới.
+
+### Bốn con số đầu trang
+
+App đếm video dài so với một **mốc view**. Mốc điền sẵn theo số sub của kênh. Kéo thanh hoặc gõ số để đổi, app nhớ mốc riêng cho từng kênh.
+
+- **Video chạm mốc:** bao nhiêu video đạt mốc. Mỗi vạch nhỏ là một video, vạch cao là video chạm mốc, cũ ở bên trái, mới ở bên phải.
+- **Lúc đầu mất bao lâu:** video đầu tiên chạm mốc ra lúc kênh được mấy tháng, là video thứ mấy. Chỉ chắc chắn khi kênh có dưới 200 video, vì app chỉ đọc được 200 video gần nhất.
+- **10 video mới nhất:** bao nhiêu video chạm mốc, so với 10 video trước đó. Video mới có ít thời gian gom view hơn, nên kém một chút là thường.
+- **Độ dài hay chạm mốc:** 3 đến 8 phút, 8 đến 20 phút, trên 20 phút.
+
+Bấm vào một con số là mở thẻ **Video** với đúng các video đó.
+
+### Kết luận về một kênh
+
+Chọn **Học theo**, **Xem thêm** hoặc **Bỏ**, rồi ghi một câu lý do. Kết luận hiện lại ở mọi chỗ có kênh này: bảng kết quả, danh sách kênh, thẻ kênh. Đổi hay xóa đều có **Hoàn tác**.
+
+### Bốn thẻ của một kênh
+
+- **Tổng quan:** lịch đăng 12 tuần, hay đăng vào thứ mấy, khung giờ nào. Bên cạnh là phần đi tiếp với chủ đề của kênh: **Biến kênh thành ngách** (kênh được lưu làm mẫu), **Tìm kênh giống vậy**, **So các nước**, **Xem độ bền**, **Bỏ vào rổ**.
+- **Cách họ làm:** các loạt video cùng kiểu tên, kiểu tiêu đề và cụm chữ dùng đi dùng lại, tường ảnh bìa xếp theo view.
+- **Video:** mọi video app đọc được, lọc và xếp như ở Tìm ngách.
+- **AI:** chọn tối đa 3 video rồi nhờ AI một trong bốn việc. **Mổ xẻ một video** chỉ ra cách mở đầu, chỗ giữ người xem, chỗ dài dòng. **Rút khuôn kịch bản** tìm khuôn kể chung của 2 đến 3 video, dùng được ở [Viết kịch bản](#viết-kịch-bản). **10 ý tưởng khác góc** chọn theo phần Về bạn và lưu được vào Ý tưởng video. **Khó làm theo tới đâu** cho biết cần gì, có phải lộ mặt không, phần nào AI làm thay được.
+
+AI chỉ đọc lời nói của các video bạn chọn, không nhận tên và số liệu YouTube, cũng không thấy hình. Video chưa có kịch bản thì Gemini tự lấy; dùng Claude hay ChatGPT thì bạn mở hộp Kịch bản và dán vào.
+
+### So nhiều kênh
+
+Đánh dấu 2 đến 4 kênh ở trang đầu hoặc trong bảng nhiều link rồi bấm **So cạnh nhau**. Đang mở một kênh thì bấm **So với kênh khác**. Mọi kênh dùng chung một mốc view, kéo mốc là các số đếm lại ngay.
+
+Số ở trang này không cũ hơn một giờ lúc bạn mở kênh.
 
 ## Kênh theo dõi
 
-Video dài mới của các kênh bạn chọn. Không dùng lượt tìm.
+Trang này đọc video dài mới của các kênh bạn chọn rồi chỉ ra cái đáng xem, đề tài nên làm theo và kênh nên giữ hay bỏ. Không dùng lượt tìm.
 
-- Thêm kênh bằng link, hoặc dấu ba chấm cạnh video rồi **Theo dõi kênh này**.
-- Thẻ **Video** và thẻ **Kênh đang theo dõi**. Lọc 7, 30, 90 ngày hoặc mọi lúc. **Chỉ xem … video mới** để chỉ xem phần chưa xem.
-- **Cập nhật** lấy lại phần cũ hơn một giờ. App đọc tối đa 200 video gần nhất của mỗi kênh.
-- Kênh bị xóa khỏi YouTube thì app báo và cho bỏ theo dõi một lần.
+Thêm kênh bằng cách dán link kênh hoặc link một video của kênh vào ô ở trên, hoặc bấm dấu ba chấm cạnh một video hay kênh rồi chọn **Theo dõi kênh này**. Nút **Gợi ý kênh** nhắc các kênh bạn đã kết luận **Học theo** ở Soi kênh và các kênh có mặt trong ngách đã lưu.
+
+**Cập nhật** lấy lại phần cũ hơn một giờ. App đọc tối đa 200 video gần nhất của mỗi kênh. Kênh bị xóa khỏi YouTube thì app báo và cho bỏ theo dõi một lần.
+
+### Bốn ô tin ở đầu trang
+
+Bốn ô ở đầu trang, tính trong 30 ngày qua. Bấm ô nào thì phần đó mở ra bên dưới:
+
+- **Video chạm mốc:** video đạt mốc view của chính kênh đó. Kênh nhỏ có mốc nhỏ, kênh lớn có mốc lớn. Video vừa chạm từ lần xem trước có nhãn **Mới**.
+- **Nhiều kênh cùng làm:** đề tài có ở ít nhất hai kênh, nhìn theo chữ trong tiêu đề. Từ đây so được hai kênh, xem độ bền, so nước hoặc lưu thành ý tưởng.
+- **Đổi tiêu đề:** tiêu đề cũ và mới đặt cạnh nhau. App chỉ thấy lần đổi xảy ra sau khi bạn bắt đầu theo dõi kênh, và quên sau 30 ngày.
+- **Im từ 30 ngày:** kênh lâu không đăng video dài. Tạm ngưng hoặc bỏ theo dõi ngay tại đó.
+
+Dòng phía trên bốn ô kể điều đáng biết nhất. Bật mèo thì mèo kể.
+
+### Video của các kênh theo dõi
+
+- Bốn nút lọc: **Chưa xử lý**, **Chạm mốc**, **Mới**, **Đã xử lý**. Lọc thêm theo ngách và theo 7, 30, 90 ngày hoặc mọi lúc.
+- **Đánh dấu đã xử lý** để video rời khỏi điểm tin và danh sách chờ xem. Chọn nhiều video để đánh dấu một lần. Bấm nhầm thì có **Hoàn tác**.
+- Dấu ba chấm ở mỗi video: tóm tắt bằng AI, đặt cạnh ảnh bìa của bạn trong Thử ảnh bìa, kiểm tra đề tài, lưu thành ý tưởng.
+- **Kiểm tra đề tài** rút sẵn vài cụm chữ từ tiêu đề và thẻ của video. Chọn hoặc gõ lại, rồi đi tới Độ bền chủ đề, So nước hoặc Tìm ngách.
+
+### Kênh đang theo dõi
+
+Kênh xếp theo ngách đã lưu; kênh hoặc một video của kênh nằm trong ngách nào thì thuộc nhóm đó. Trên mỗi thẻ:
+
+- **Ghim** để kênh và video của kênh đứng trước.
+- **Tạm ngưng** để app thôi đọc video mới và thôi báo tin. Bấm lần nữa để theo dõi lại.
+- **Đổi mốc view** ở dấu ba chấm. Đây cũng là mốc ở trang Soi kênh.
+- **Lý do theo dõi** chính là kết luận và lý do bạn ghi ở Soi kênh.
+
+Nút bảng ở góc phải đổi sang dạng bảng để lọc và xuất Excel.
+
+### AI đọc video của kênh theo dõi
+
+AI chỉ nhận lời nói trong video bạn chọn và phần Về bạn. Chưa có kịch bản thì Gemini lấy giúp, AI khác thì bạn dán vào. Chữ hiện dần.
+
+- **Có nên làm?** tóm tắt một video, nói Nên làm, Cân nhắc hoặc Không nên, kèm một video bạn có thể làm.
+- **Viết bản tin** đọc 2 đến 5 video rồi viết một trang tin ngắn và vài ý nên làm.
+- **So hai kênh** đọc hai video cùng đề tài của hai kênh, chỉ ra mỗi bên kể khác nhau chỗ nào và cả hai bỏ trống điều gì.
 
 ## Tìm trong kho
 
@@ -386,7 +466,7 @@ Bảng bốn cột: Ý tưởng, Kịch bản, Dựng, Đã đăng. Kéo thẻ s
 
 Bấm **Viết kịch bản** ở một thẻ ý tưởng. Các bước nằm bên trái, bấm bước nào cũng quay lại sửa được. Nút xanh ở đáy luôn là việc nên làm tiếp.
 
-1. **Góc nhìn.** Tên video, góc kể, điều bạn muốn người xem nhớ, giọng kể, độ dài (chọn sẵn 8 đến 10 phút). Phải có góc kể hoặc điều muốn nói thì AI mới viết. Có video mẫu thì AI học **cách kể** của video đó, không chép lời. Có bài báo, ghi chú riêng thì dán vào **Tài liệu của bạn**, AI bám theo phần này trước.
+1. **Góc nhìn.** Tên video, góc kể, điều bạn muốn người xem nhớ, giọng kể, độ dài (chọn sẵn 8 đến 10 phút). Phải có góc kể hoặc điều muốn nói thì AI mới viết. Khuôn kịch bản rút ở [Soi kênh](#soi-kênh) cũng chọn được ở đây. Có video mẫu thì AI học **cách kể** của video đó, không chép lời. Có bài báo, ghi chú riêng thì dán vào **Tài liệu của bạn**, AI bám theo phần này trước.
 2. **Mở đầu.** AI viết 3 cách mở đầu khác nhau. Chọn một, rồi sửa.
 3. **Dàn ý.** Các đoạn của video. Sửa, thêm, bỏ, đổi chỗ. Bỏ nhầm đoạn đã viết thì bấm **Hoàn tác**.
 4. **Viết từng đoạn.** Mỗi lần bấm AI viết một đoạn, nối tiếp đoạn trước. Đọc, sửa thẳng trong ô, hoặc bấm **Viết lại**, **Ngắn hơn**, **Đổi về bản trước**.
@@ -402,7 +482,7 @@ Mọi thứ tự lưu. Rời trang lúc AI đang viết thì nó viết tiếp p
 
 - Kéo thả hoặc chọn tối đa 4 ảnh JPG, PNG. Ảnh **không rời khỏi máy**.
 - Gõ tiêu đề: app đếm trên 100 ký tự và báo nếu bị cắt ở khổ đang xem.
-- **Đặt cạnh video từ:** lần quét gần nhất, kho 30 ngày, hoặc video mẫu của một ngách.
+- **Đặt cạnh video từ:** lần quét gần nhất, kho 30 ngày, hoặc video mẫu của một ngách, và các video bạn vừa đưa sang từ Kênh theo dõi.
 - App nhắc khi ảnh không phải tỉ lệ 16:9 hoặc hẹp hơn 640 điểm ảnh.
 
 ## Xem ảnh bìa và video
@@ -441,7 +521,7 @@ Có kịch bản rồi thì trên đầu có bốn thẻ:
 |---|---|
 | **Toàn bài** | Cả kịch bản. **Đoạn văn** để đọc liền mạch, **Theo phút** để dò mốc, **Song ngữ** để xem bản gốc bên trái, bản dịch bên phải (cạnh video thì bấm **Mở rộng** trước) |
 | **Ý chính** | AI rút ra 5 đến 7 ý, kèm mốc phút |
-| **Cách kể** | Video mở đầu thế nào, gồm những phần gì, giữ người xem ở phút nào và bạn học được gì. Dùng được làm video mẫu ở [Viết kịch bản](#viết-kịch-bản) |
+| **Cách kể** | Video mở đầu thế nào, gồm những phần gì, giữ người xem ở phút nào, chỗ nào dài dòng và bạn học được gì. Dùng được làm video mẫu ở [Viết kịch bản](#viết-kịch-bản) |
 | **Hỏi AI** | Hỏi gì về video cũng được, có sẵn vài câu gợi ý. App nhớ 30 câu gần nhất của mỗi video |
 
 - Bấm mốc phút ở ba thẻ sau thì app về **Toàn bài**, cuộn tới đúng đoạn đó và nháy sáng. Có video bên cạnh thì video cũng nhảy tới.

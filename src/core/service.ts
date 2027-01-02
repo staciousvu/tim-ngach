@@ -1,5 +1,8 @@
-import { channelScope, DAY, FOLLOWS, nicheScope, type Store } from './db.ts'
+import { channelScope, DAY, FOLLOWS, hitScope, nicheScope, type Store } from './db.ts'
 import { category, catTerm } from './categories.ts'
+import { cleanNotes, type Find, type Notes } from './channel.ts'
+import { type Brief, brief, markOf } from './follow.ts'
+import { fold } from './filters.ts'
 import { ANY, COUNTRIES } from './places.ts'
 import { clean } from './words.ts'
 import { MAX_WORDS } from './similar.ts'
@@ -16,6 +19,8 @@ const ENOUGH = 50, PAGES = 4
 export type Gate = { stop: AppError | null }
 export const STOP: ErrorCode[] = ['key', 'quota', 'slow', 'network']
 type Job = { country: string; q: string; duration: Duration; key: string }
+/** whole: đã đọc hết video của kênh. */
+export interface Profile { channel: Channel; videos: Video[]; whole: boolean }
 export interface Merged { rows: Row[]; gone: string[]; fetchedAt: number | null }
 
 /** wrong: lời báo khi link không đọc được, mặc định nói về link kênh. */
@@ -40,6 +45,7 @@ export function parseChannelLink(input: string, wrong = tr('Không đọc đư�
   throw bad()
 }
 
+const late = (l: Video[]) => l.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
 const asError = (e: unknown) => e instanceof AppError ? e : new AppError('other', tr('Có lỗi khi quét. Thử lại.'))
 
 export class Service {
@@ -200,27 +206,46 @@ export class Service {
     return { row: { country: '', video, channel: (await this.loadChannels([video.channelId])).get(video.channelId) ?? null }, channel: null }
   }
   /** Các video gần nhất của kênh, đọc tới khi đủ video dài. Kênh chưa đăng gì thì YouTube báo không tìm thấy danh sách. */
-  private async uploads(c: Channel, maxAge: number): Promise<string[]> {
-    const ids: string[] = []; if (!c.uploads) return ids
+  private async uploads(c: Channel, maxAge: number, all = false): Promise<{ ids: string[]; whole: boolean }> {
+    const ids: string[] = []; let whole = true; if (!c.uploads) return { ids, whole }
     let cursor: string | null = null, long = 0
     try {
-      for (let page = 0; page < PAGES && long < ENOUGH; page++) {
+      for (let page = 0; page < PAGES && (all || long < ENOUGH); page++) {
         const r = await this.yt.uploads(c.uploads, cursor); ids.push(...r.ids)
         long += [...(await this.loadVideos(r.ids, maxAge)).values()].filter(v => v.durationSec >= LONG).length
-        if (!r.next) break; cursor = r.next
+        whole = !r.next; if (!r.next) break; cursor = r.next
       }
     } catch (e) { if (!(e instanceof AppError && e.code === 'notfound')) throw e }
-    return [...new Set(ids)]
+    return { ids: [...new Set(ids)], whole }
   }
-  /** Soi kênh luôn dùng số mới trong vòng một giờ. */
-  async profile(link: string): Promise<{ channel: Channel; videos: Video[] }> {
-    const channel = await this.channel(link, HOUR), ids = await this.uploads(channel, HOUR), map = await this.loadVideos(ids, HOUR)
-    return { channel, videos: ids.map(i => map.get(i)).filter(v => !!v).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)) }
+  /** Soi kênh luôn dùng số mới trong vòng một giờ. whole: đã đọc hết video của kênh, nên biết được video đầu tiên. Kênh đọc hết được trong bốn trang thì đọc hết. */
+  async profile(link: string): Promise<Profile> {
+    const channel = await this.channel(link, HOUR), { ids, whole } = await this.uploads(channel, HOUR, (channel.videoCount ?? Infinity) <= PAGES * 50), map = await this.loadVideos(ids, HOUR)
+    this.store.putSearch('soi:' + channel.id, ids, whole ? null : 'con', this.clock()); return { channel, videos: late(ids.map(i => map.get(i)).filter(v => !!v)), whole }
+  }
+  /** Lần soi gần nhất, hoặc lần đọc ở Kênh theo dõi, từ số còn trong máy. Không gọi YouTube. null: máy không còn số của kênh. */
+  held(id: string): Profile | null {
+    const channel = this.store.channel(id), soi = this.store.search('soi:' + id, 0), hit = soi ?? this.store.search('uploads:' + id, 0); if (!channel || !hit) return null
+    return { channel, videos: late(hit.ids.map(i => this.store.video(i)).filter(v => v !== null)), whole: !!soi && !soi.next }
+  }
+  /** Kênh trong máy có tên hoặc @tên chứa chữ vừa gõ, tên mở đầu bằng chữ đó đứng trước. */
+  named(name: string, max = 8): Channel[] {
+    const k = fold(name).trim(), at = (c: Channel) => { const i = fold(c.title).indexOf(k); return i >= 0 ? i : fold(c.handle).includes(k) ? 500 : -1 }; if (!k) return []
+    return this.store.channelsHere().map(c => [at(c), c] as const).filter(x => x[0] >= 0).sort((a, b) => a[0] - b[0] || a[1].title.length - b[1].title.length).slice(0, max).map(x => x[1])
+  }
+  /** Nhờ YouTube tìm kênh theo tên. Tốn một lượt tìm. */
+  async nameSearch(name: string): Promise<Channel[]> {
+    const q = clean(name).slice(0, 100); if (!q) throw new AppError('input', tr('Gõ tên kênh cần tìm.')); const ids = await this.yt.findChannels(q), map = await this.loadChannels(ids); return ids.map(i => map.get(i)).filter(c => !!c)
+  }
+  /** Kênh khác có video dài khớp các cụm chữ này, kênh nhiều video khớp đứng trước. */
+  async kin(words: string[], self: string, country: string, max = 12): Promise<Find[]> {
+    const at = new Map<string, Find>(); for (const { channel: c, video } of (await this.similar('', words, country, 365)).rows) { if (!c || c.id === self) continue; const x = at.get(c.id) ?? { channel: c, hits: [] }; if (!x.hits.some(v => v.id === video.id)) x.hits.push(video); at.set(c.id, x) }
+    return [...at.values()].sort((a, b) => b.hits.length - a.hits.length).slice(0, max)
   }
 
   /** Video mới của các kênh đang theo dõi. Không dùng lượt tìm. Gọi hỏng thì dùng số đã có trong máy. */
   async feed(maxAge = DAY, look = false): Promise<Feed> {
-    const follows = this.store.follows(), gate: Gate = { stop: null }; let error: string | null = null
+    const { care } = this.store.watch(), follows = this.store.follows().filter(i => !care[i]?.off), gate: Gate = { stop: null }; let error: string | null = null
     const bad = (e: unknown) => { const err = asError(e); error ??= err.message; if (STOP.includes(err.code)) gate.stop = err }
     const kept = <T,>(ids: string[], get: (id: string) => T | null) => new Map(ids.flatMap(i => { const x = get(i); return x ? [[i, x] as const] : [] }))
     let channels: Map<string, Channel>, whole = true
@@ -232,7 +257,7 @@ export class Service {
         const key = 'uploads:' + c.id; let hit = this.store.search(key, 0)
         if (!hit || hit.at <= this.clock() - maxAge) try {
           if (gate.stop) throw gate.stop
-          hit = { ids: await this.uploads(c, maxAge), next: null, at: this.clock() }; this.store.putSearch(key, hit.ids, null, hit.at)
+          hit = { ids: (await this.uploads(c, maxAge)).ids, next: null, at: this.clock() }; this.store.putSearch(key, hit.ids, null, hit.at)
         } catch (e) { bad(e) }
         if (hit) { lists.set(c.id, hit.ids); oldest = Math.min(oldest ?? hit.at, hit.at) }
       }
@@ -241,10 +266,27 @@ export class Service {
     const ids = [...new Set([...lists.values()].flat())]; let videos: Map<string, Video>
     try { if (gate.stop) throw gate.stop; videos = await this.loadVideos(ids, maxAge) } catch (e) { bad(e); videos = kept(ids, i => this.store.video(i)) }
     const rows = [...lists].flatMap(([id, l]) => l.flatMap((i): Row[] => { const video = videos.get(i); return video && video.durationSec >= LONG ? [{ country: '', video, channel: channels.get(id)! }] : [] }))
-    this.spotUploads(rows, before)
+    this.spotUploads(rows, before); const struck = this.spotHits(rows), hit = this.hitTimes(follows)
     const since = look ? this.store.look(FOLLOWS, this.clock()) : this.store.cut(FOLLOWS), first = new Map(follows.flatMap(i => this.store.spots(channelScope(i), since).map(s => [s.id, s.first] as const)))
-    for (const r of rows) { const at = first.get(r.video.id); if (at) { r.fresh = true; r.spottedAt = at } }
-    return { rows, channels: follows.flatMap(i => channels.get(i) ?? []), gone: whole ? follows.filter(i => !channels.has(i)) : [], fetchedAt: oldest, error, since }
+    for (const r of rows) { const at = first.get(r.video.id), hitAt = hit.get(r.video.id); if (at) { r.fresh = true; r.spottedAt = at } if (hitAt) r.hitAt = hitAt }
+    return { rows, channels: follows.flatMap(i => channels.get(i) ?? []), gone: whole ? follows.filter(i => !channels.has(i)) : [], fetchedAt: oldest, error, since, titles: this.store.retitles(), struck }
+  }
+  private notes(): Notes { try { return cleanNotes(JSON.parse(this.store.setting('kenhghi') ?? '{}')) } catch { return {} } }
+  private hitTimes(ids: string[]) { return new Map(ids.flatMap(i => this.store.spots(hitScope(i), 0).map(s => [s.id, s.first] as const))) }
+  /** Ghi nhớ video vượt mốc của từng kênh, trả về những video vừa vượt ở lần đọc này. Lần đầu với một mốc thì các video đã vượt sẵn không tính là vừa vượt. */
+  private spotHits(rows: Row[]): string[] {
+    const now = this.clock(), notes = this.notes(), by = new Map<Channel, Row[]>(), out: { scope: string; id: string; first: number }[] = [], struck: string[] = []
+    for (const r of rows) { const l = by.get(r.channel!); if (l) l.push(r); else by.set(r.channel!, [r]) }
+    for (const [c, l] of by) {
+      const scope = hitScope(c.id), known = this.store.known(scope), mark = markOf(c, notes), flag = `=${mark}`, ready = known.has(flag); out.push({ scope, id: flag, first: 0 })
+      for (const { video: v } of l) if (v.views !== null && v.views >= mark) { const first = ready && !known.has(v.id) ? now : 0; if (first) struck.push(v.id); out.push({ scope, id: v.id, first }) }
+    }
+    this.store.spot(out, now); return struck
+  }
+  /** Điểm tin đọc từ số đang có trong máy, không gọi YouTube. */
+  brief(): Brief {
+    this.store.purge(this.clock()); const ids = this.store.follows(), hit = this.hitTimes(ids), here = ids.flatMap(i => this.held(i) ?? []), rows = here.flatMap(p => p.videos.filter(v => v.durationSec >= LONG).map((video): Row => ({ country: '', video, channel: p.channel, ...(hit.has(video.id) && { hitAt: hit.get(video.id)! }) })))
+    return brief({ rows, channels: here.map(p => p.channel), notes: this.notes(), watch: this.store.watch(), titles: this.store.retitles(), since: this.store.lookedAt(FOLLOWS), now: this.clock() })
   }
   /** Ghi nhớ video của từng kênh. Video chưa từng thấy là mới, trừ video cũ lọt vào danh sách vì một video khác bị gỡ. */
   private spotUploads(rows: Row[], before: Map<string, number | null>) {

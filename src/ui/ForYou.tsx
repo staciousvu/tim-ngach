@@ -19,6 +19,7 @@ import { QuickCard, Reel } from './Reel.tsx'
 import { Results } from './Results.tsx'
 import { SplitDialog } from './Split.tsx'
 import { times } from './Topic.tsx'
+import { FollowDigest } from './FollowBrief.tsx'
 import { AskBar, type Board, JobsCard, newsLine, Resume, TopicCard, WeekCard } from './Today.tsx'
 import { AskDialog, BulletinDialog, MeaningDialog, useSends } from './TodayAi.tsx'
 import { TranslateTopics } from './Translate.tsx'
@@ -102,7 +103,7 @@ export function ForYou({ on }: { on: boolean }) {
       <button type="button" onClick={() => { picks.current?.hidePopover(); setChoosing(true) }}><Icon n="filter" /><span>{tr`Thể loại: ${every ? tr('Chưa chọn') : names.length > 2 ? tr`${names.slice(0, 2).join('; ')} và ${names.length - 2} thể loại nữa` : names.join('; ')}`}</span></button></div>
     {view === 'tong' && <><AskBar onAsk={text => setOpenAi({ kind: 'hoi', text })} />
       <TranslateTopics ids={prefs.topics} countries={[prefs.country]} onDone={() => void load(prefs)} />
-      {board ? <><div className="newsgrid"><TopicCard key={prefs.country} board={board} country={prefs.country} on={on} saved={renewBoard} /><JobsCard key={board.week.find(d => d.today)?.day} board={board} /><WeekCard board={board} /></div><Resume board={board} />{prefs.country !== ANY && <HomePicks key={prefs.country} country={prefs.country} on={on && !app.covered} />}</> : <div className="newsgrid" aria-busy="true"><div className="tile" /><div className="tile" /><div className="tile" /></div>}
+      {board ? <><div className="newsgrid"><TopicCard key={prefs.country} board={board} country={prefs.country} on={on} saved={renewBoard} /><JobsCard key={board.week.find(d => d.today)?.day} board={board} /><WeekCard board={board} /></div><Resume board={board} /><FollowDigest b={board.told} />{prefs.country !== ANY && <HomePicks key={prefs.country} country={prefs.country} on={on && !app.covered} />}</> : <div className="newsgrid" aria-busy="true"><div className="tile" /><div className="tile" /><div className="tile" /></div>}
       {fresher.length > 0 && <section className="part" aria-label={tr('Mới ở ngách của bạn')}><div className="part-head"><h2>{tr('Mới ở ngách của bạn')}</h2><p className="source-note">{tr('Video bạn chưa xem, từ kênh theo dõi và ngách đã lưu.')}</p></div>
         <div className="chips">{board!.news.map(f => <button key={f.niche} type="button" title={tr('Mở trang này để xem hết')} onClick={() => f.niche ? app.openNiche(f.niche) : app.go('theodoi')}><Icon n={f.niche ? 'luu' : 'theodoi'} />{f.name || tr('Kênh theo dõi')} <b>{fmt(f.count)}</b></button>)}</div><Reel label={tr('Mới ở ngách của bạn')}>{fresher.map(r => <QuickCard key={r.video.id} r={r} rows={fresher} />)}</Reel></section>}
       <section className="part" aria-label={tr('Góc theo kiểu kênh')}><div className="part-head"><h2>{tr('Góc theo kiểu kênh')}</h2><p className="source-note">{tr('Bấm một kiểu là hàng video và kênh bên dưới đổi theo.')}</p></div><div className="chips kinds">{KINDS.map(k => <button key={k.id} type="button" aria-pressed={kind?.id === k.id} onClick={() => change({ ...prefs, topics: kind?.id === k.id ? [] : k.cats })}><Icon n={KIND_ICON[k.id]!} />{tr(k.name)}</button>)}</div>

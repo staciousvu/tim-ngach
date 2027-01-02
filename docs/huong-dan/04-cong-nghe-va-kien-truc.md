@@ -120,7 +120,13 @@ Tất cả nằm trong đối tượng `handlers` ở [`src/main/main.ts`](../..
 | | `wordsFromFile`, `kits`, `setKits` | Đọc từ khóa trong file CSV; mẫu quét |
 | Kênh | `profile` | Soi kênh, và ghi kênh đó vào danh sách vừa soi |
 | | `peeks`, `dropPeek` | Kênh vừa soi và kênh theo dõi bằng số có sẵn trong máy, không gọi YouTube; bỏ một kênh |
-| | `follows`, `follow`, `followLink`, `feed`, `unseen` | Kênh theo dõi và số video mới chưa xem |
+| | `chanStart`, `chanCards`, `chanLine` | Trang lúc chưa mở kênh nào; thẻ kết luận của nhiều kênh từ số trong máy; đọc một kênh trong danh sách nhiều link |
+| | `chanNotes`, `chanNote` | Kết luận và mốc view của từng kênh, có hoàn tác |
+| | `chanNamed`, `chanSearch`, `chanKin` | Tìm kênh theo tên trong máy, trên YouTube; tìm kênh cùng chủ đề |
+| | `chanWork`, `chanAsk`, `moldWrite` | Video nào đã có kịch bản và các câu AI đã trả lời; nhờ AI `khuon`, `ytuong`, `kho`; viết video mới từ một khuôn |
+| | `follows`, `follow`, `followLink`, `feed`, `unseen` | Kênh theo dõi, số video vừa chạm mốc và số video mới ở ngách chưa xem |
+| | `watch`, `watchCare`, `watchDone` | Ghim, tạm ngưng, đã xử lý; hai lệnh sau trả về cả bảng và mã hoàn tác |
+| | `followCards`, `followHints`, `followWork`, `followAsk` | Thẻ các kênh đang theo dõi; kênh nên theo dõi; video nào đã có kịch bản và câu AI đã trả lời; nhờ AI `tom`, `tin`, `so` |
 | Kho | `stock` | Mọi video trong 30 ngày |
 | Ảnh bìa | `cover`, `coverSave`, `coverShow`, `coverCopy` | |
 | Kịch bản | `script`, `saveScript`, `dropScript`, `pullScript`, `translateScript` | |

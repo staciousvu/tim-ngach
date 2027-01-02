@@ -38,6 +38,7 @@ class Fake implements YouTube {
   async videos(ids: string[]) { return ids.filter(i => !this.gone.has(i)).map(i => vid(i, { views: this.views, fetchedAt: this.now, ...(this.short.has(i) && { durationSec: 40 }) })) }
   async channels(ids: string[]) { return ids.filter(i => !this.gone.has(i)).map(i => ch(i, { subs: this.subs, fetchedAt: this.now })) }
   async findChannel() { return ch('c1') }
+  async findChannels() { return ['c1'] }
   pages: string[][] = [['a', 'b']]; short = new Set<string>()
   async uploads(_: string, cursor: string | null = null) { const p = Number(cursor ?? 0); return { ids: this.pages[p] ?? [], next: p + 1 < this.pages.length ? String(p + 1) : null } }
   async popular() { return [vid('p')] }
@@ -433,7 +434,7 @@ test('YouTube hết hạn mức: kết quả đã quét vẫn mở được bằ
   store.purge(yt.now + 40 * DAY); await assert.rejects(svc.scan(q({ JP: 'mới tinh' })), /hết hạn mức/) // không còn số nào để hiện
 })
 test('kênh đăng nhiều Shorts: đọc thêm trang cho tới khi đủ video dài, tối đa 4 trang', async () => {
-  const { yt, svc } = setup(), page = (n: string) => Array.from({ length: 50 }, (_, i) => n + i)
+  const { yt, svc } = setup(), page = (n: string) => Array.from({ length: 50 }, (_, i) => n + i); yt.findChannel = async () => ch('c1', { videoCount: 900 })
   yt.pages = [page('s'), page('t'), page('d'), page('e')]; [...yt.pages[0]!, ...yt.pages[1]!].forEach(i => yt.short.add(i))
   assert.equal((await svc.profile('@abc')).videos.length, 150)
   yt.pages = Array.from({ length: 9 }, (_, n) => page('u' + n + '_')); yt.pages.flat().forEach(i => yt.short.add(i)); assert.equal((await svc.profile('@abc')).videos.length, 200)
@@ -520,12 +521,25 @@ test('kênh theo dõi: chỉ video chưa từng thấy mới là mới, xem rồ
   yt.videos = async ids => (await real(ids)).map(v => ({ ...v, publishedAt: at[v.id] ?? day(-20), channelId: 'c1', ...(v.id === 'live' && yt.now < T0 + 2 * DAY && { durationSec: 0 }) }))
   store.follow('c1', T0); const fresh = async (look = true, age = H) => { const f = await svc.feed(age, look); return f.rows.filter(r => r.fresh).map(r => r.video.id).sort() }
   assert.deepEqual(await fresh(), []); assert.deepEqual(store.unseen(), { follow: 0, niches: {} }) // kênh vừa theo dõi: video cũ không phải video mới
-  yt.pages = [['live', 'm', 'a', 'b']]; at.m = day(0.5); at.live = day(0.6); yt.now = T0 + DAY; assert.deepEqual(await fresh(false), ['m']); assert.equal(store.unseen().follow, 1) // cập nhật ngầm, chưa xem
+  yt.pages = [['live', 'm', 'a', 'b']]; at.m = day(0.5); at.live = day(0.6); yt.now = T0 + DAY; assert.deepEqual(await fresh(false), ['m']); assert.equal(store.unseen().follow, 0) // cập nhật ngầm: video mới mà chưa chạm mốc thì không tính vào con số ở menu
   yt.now += H; assert.deepEqual(await fresh(), ['m']); assert.equal(store.unseen().follow, 0); yt.now += H / 2; assert.deepEqual(await fresh(), ['m']) // quay lại trong một giờ vẫn còn nhãn
   yt.now = T0 + 2 * DAY; assert.deepEqual(await fresh(), ['live']) // buổi phát trực tiếp đăng trước, nay mới xem được
   yt.pages = [['live', 'm', 'a', 'cu']]; at.cu = day(-30); yt.now = T0 + 3 * DAY; assert.deepEqual(await fresh(), []) // một video bị gỡ nên video cũ hơn lọt vào danh sách
   assert.equal((await svc.feed()).since, T0 + 2 * DAY); yt.gone.add('m'); store.dropData('video', 'm')
   store.unfollow('c1'); assert.equal(store.known('kenh:c1').size, 0); store.follow('c1', yt.now); assert.deepEqual(await fresh(), [])
+})
+test('kênh theo dõi: con số ở menu chỉ đếm video vừa chạm mốc riêng của kênh, chưa xem', async () => {
+  const { store, yt, svc } = setup(), H = 3_600_000, views: Record<string, number> = { a: 90_000, b: 100 }, real = yt.videos.bind(yt), UC1 = 'UC' + '1'.repeat(22); yt.videos = async ids => (await real(ids)).map(v => ({ ...v, channelId: UC1, publishedAt: v.id === 'm' ? day(0.5) : day(-9), views: views[v.id] ?? 0 }))
+  store.follow(UC1, T0); store.setSetting('kenhghi', JSON.stringify({ [UC1]: { mark: 50_000, at: 1 } })); const at = async (d: number, look = false) => { yt.now = T0 + d * DAY; const f = await svc.feed(H, look); return [f.struck, store.unseen().follow] }
+  assert.deepEqual(await at(0, true), [[], 0]) // mới theo dõi: video đã chạm mốc từ trước không phải tin mới
+  yt.pages = [['m', 'a', 'b']]; views.b = 60_000; assert.deepEqual(await at(1), [['b'], 1]); views.m = 51_000; assert.deepEqual(await at(2), [['m'], 2]); assert.deepEqual(await at(3), [[], 2]); const f = await svc.feed(H, true); assert.deepEqual([f.rows.find(r => r.video.id === 'b')!.hitAt, f.rows.find(r => r.video.id === 'a')!.hitAt, store.unseen().follow], [T0 + DAY, undefined, 0])
+  store.setSetting('kenhghi', JSON.stringify({ [UC1]: { mark: 50, at: 1 } })); views.c = 70; yt.pages = [['m', 'a', 'b', 'c']]; assert.deepEqual(await at(5), [[], 0], 'vừa hạ mốc thì các video đã có sẵn không phải tin mới')
+  store.setSetting('theodoi', JSON.stringify({ care: { [UC1]: { off: true } }, done: {} })); let reads = 0; yt.uploads = async () => { reads++; return { ids: [], next: null } }; yt.now += 9 * DAY; assert.deepEqual([(await svc.feed(H)).rows.length, reads], [0, 0], 'kênh tạm ngưng thì không hỏi YouTube')
+  store.setSetting('theodoi', JSON.stringify({ care: { [UC1]: { off: true } }, done: { v1: 5 } })); store.unfollow(UC1); assert.equal(store.known('moc:' + UC1).size, 0); assert.deepEqual(store.watch(), { care: {}, done: { v1: 5 } }, 'theo dõi lại thì không còn bị tạm ngưng')
+})
+test('điểm tin đọc từ số trong máy, không gọi YouTube', async () => {
+  const { store, yt, svc } = setup(), UC1 = 'UC' + '1'.repeat(22), real = yt.videos.bind(yt); yt.videos = async ids => (await real(ids)).map(v => ({ ...v, channelId: UC1, publishedAt: day(-1), views: 90_000 })); store.follow(UC1, T0); await svc.feed()
+  yt.uploads = async () => assert.fail('không được gọi'); yt.videos = async () => assert.fail('không được gọi'); yt.now += 5 * DAY; const b = svc.brief(); assert.equal(b.hits.length, 2); assert.equal(b.hits[0]!.row.channel!.id, UC1)
 })
 test('kênh theo dõi: kênh chưa có video dài nào, và app tắt hơn 30 ngày', async () => {
   const { store, yt, svc } = setup(), real = yt.videos.bind(yt), at: Record<string, string> = {}; yt.videos = async ids => (await real(ids)).map(v => ({ ...v, publishedAt: at[v.id] ?? day(-20) }))
@@ -565,7 +579,7 @@ test('cá nhân hóa: thiếu hoặc sai thì dùng mặc định, trang mở đ
 test('cá nhân hóa: giờ yên tĩnh vắt qua nửa đêm, chỉ báo khi có thêm video mới', () => {
   assert.equal(isQuiet(DEFAULTS.tell, 23), false); const t = { ...DEFAULTS.tell, quiet: true }; assert.deepEqual([21, 22, 0, 6, 7, 12].map(h => isQuiet(t, h)), [false, true, true, true, false, false]); assert.deepEqual([12, 13, 14].map(h => isQuiet({ ...t, from: 12, to: 14 }, h)), [true, true, false]); assert.equal(isQuiet({ ...t, quiet: false }, 23), false)
   const a = { follow: 1, niches: { 1: 2 } }, b = { follow: 1, niches: { 1: 2, 2: 1 } }; assert.equal(hasNews(a, a, t), false); assert.equal(hasNews(a, b, t), true); assert.equal(hasNews(a, b, { ...t, niche: false }), false); assert.equal(hasNews(a, { ...a, follow: 2 }, t), true)
-  assert.equal(newsText(b), '1 ở Kênh theo dõi, 3 ở Ngách đã lưu'); assert.equal(newsText(b, { follow: false, niche: true }), '3 ở Ngách đã lưu'); assert.equal(newsText({ follow: 0, niches: {} }), null)
+  assert.equal(newsText(b), '1 video chạm mốc ở Kênh theo dõi, 3 video mới ở Ngách đã lưu'); assert.equal(newsText(b, { follow: false, niche: true }), '3 video mới ở Ngách đã lưu'); assert.equal(newsText({ follow: 0, niches: {} }), null)
 })
 test('cá nhân hóa: cửa sổ mở lại đúng chỗ, màn hình đã tháo thì quay về màn hình chính', () => {
   const main = { x: 0, y: 0, width: 1920, height: 1040 }, side = { x: 1920, y: 0, width: 1280, height: 984 }, b = { x: 2000, y: 50, width: 1100, height: 800 }
@@ -941,11 +955,11 @@ test('chọn cả dãy: lấy mọi mục nằm giữa hai lần bấm, theo th�
 test('trang Chấm điểm tự động đã dời vào Cài đặt: lựa chọn cũ trỏ tới nó thì về mặc định', () => {
   const p = cleanPrefs({ start: 'khoa', hidden: ['khoa', 'nuoc'] }); assert.equal(p.start, 'danhcho'); assert.deepEqual(p.hidden, ['nuoc'])
 })
-test('kênh vừa soi: mới nhất đứng trước, không trùng, chỉ giữ 8 kênh, bỏ được từng kênh, hết số liệu thì không hiện', () => {
+test('kênh vừa soi: mới nhất đứng trước, không trùng, chỉ giữ 12 kênh, bỏ được từng kênh, hết số liệu thì không hiện', () => {
   const { store } = setup(), put = (id: string, at = T0) => store.putChannel({ ...ch(id), fetchedAt: at }), ids = () => store.peeks().map(c => c.id)
   assert.deepEqual(ids(), []); for (const i of ['a', 'b', 'c']) { put(i); store.peek(i) } assert.deepEqual(ids(), ['c', 'b', 'a']); store.peek('a'); assert.deepEqual(ids(), ['a', 'c', 'b'])
-  store.dropPeek('c'); assert.deepEqual(ids(), ['a', 'b']); for (let i = 0; i < 10; i++) { put('x' + i); store.peek('x' + i) } assert.equal(ids().length, 8); assert.equal(ids()[0], 'x9')
-  put('x9', T0 + 20 * DAY); store.purge(T0 + 31 * DAY); assert.deepEqual(ids(), ['x9'], 'số liệu quá 30 ngày đã xóa thì kênh đó không hiện')
+  store.dropPeek('c'); assert.deepEqual(ids(), ['a', 'b']); for (let i = 0; i < 16; i++) { put('x' + i); store.peek('x' + i) } assert.equal(ids().length, 12); assert.equal(ids()[0], 'x15')
+  put('x15', T0 + 20 * DAY); store.purge(T0 + 31 * DAY); assert.deepEqual(ids(), ['x15'], 'số liệu quá 30 ngày đã xóa thì kênh đó không hiện')
 })
 test('ô Đi nhanh: đủ mọi chữ, không cần dấu, tên bắt đầu bằng chữ đã gõ đứng trước', () => {
   const l = ['Tìm ngách', 'Từ khóa', 'Ngách đã lưu', 'Dành cho bạn', 'Lịch sử La Mã'].map(text => ({ text })), find = (s: string) => byName(l, s).map(x => x.text)
@@ -973,7 +987,7 @@ test('thử key YouTube lúc nhập: key sai thì chỉ cách sửa ngay tại �
   await new YouTubeApi('x', (async () => new Response('{"items":[]}')) as unknown as typeof fetch).check()
 })
 /** Tên lớp cố ý dùng chung ở nhiều file giao diện. Thêm tên vào đây tức là đã xem kiểu dáng của nó ở mọi nơi đang dùng. */
-const SHARED = '? acts aibox aibox-body alone asbtn ask askbar ava back bad bar blank block cards cat chan chcards check chips chosen clock danger done dots empty facts field filters flat found gap ghost go grow head hit hot inline join jumpto kept keys lines live mapbar menu models more move muted name new noimg note num on only opt-body opt-text outside over own part part-head parts phrase pic pick picked picker primary prose q-help q-mark q-under q-words quiet r rowacts scan scroll seekin seen side signs slips soft soft-text sort source-note spin split split-head sr steps strong swap t tabs text tile title tool typing vid warn where who why wide wordrow wrong'.split(' ')
+const SHARED = '? aideas switch kcards kpane acts aibox aibox-body alone asbtn ask askbar ava back bad bar blank block cards cat chan chcards check chips chosen clock danger done dots empty facts field filters flat found gap ghost go grow head hit hot inline join jumpto kept keys lines live mapbar menu models more move muted name new noimg note num on only opt-body opt-text outside over own part part-head parts phrase pic pick picked picker primary prose q-help q-mark q-under q-words quiet r rowacts scan scroll seekin seen side signs slips soft soft-text sort source-note spin split split-head sr steps strong swap t tabs text tile title tool typing vid warn where who why wide wordrow wrong'.split(' ')
 test('phông và cỡ chữ: có mặc định, giá trị lạ thì về mặc định, tên phông không chèn được gì vào kiểu dáng', () => {
   const d = cleanPrefs({}); assert.deepEqual([d.font, d.fontSize], ['', 14]); assert.ok(FONT_SIZES.includes(14)); assert.ok(FONT_SIZES.every((n, i) => !i || n > FONT_SIZES[i - 1]!))
   for (const bad of [99, '16', null, 14.5]) assert.equal(cleanPrefs({ fontSize: bad }).fontSize, 14); for (const n of FONT_SIZES) assert.equal(cleanPrefs({ fontSize: n }).fontSize, n)

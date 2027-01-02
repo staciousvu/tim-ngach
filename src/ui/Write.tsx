@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { ANGLES, change, type Change, checks, type Draft, googleFor, LENGTHS, minutesOf, nextId, type Part, ready, resume, secondsOf, sections, stale, type Step, TONES, type Tone, whole, type Written } from '../core/draft.ts'
 import { COUNTRIES } from '../core/places.ts'
 import { AI_NAME } from '../core/prefs.ts'
+import { isMold, type Mold } from '../core/chanai.ts'
 import type { Telling } from '../core/telling.ts'
 import type { Idea, Rest, Video } from '../core/types.ts'
 import { tongue } from '../core/tongue.ts'
@@ -12,7 +13,7 @@ import { call, callLive, Dialog, failed, fmt, Icon, type IconName, useAi, useApp
 import { Blank } from './Split.tsx'
 import { lang, tr } from '../core/lang.ts'
 
-interface Loaded { idea: Idea & { videos: (Video | null)[] }; draft: Draft; tellings: Record<string, Telling>; going: string[] }
+interface Loaded { idea: Idea & { videos: (Video | null)[] }; draft: Draft; tellings: Record<string, Telling>; molds: Pick<Mold, 'id' | 'name' | 'channel'>[]; going: string[] }
 type Done = { change?: Change; changes?: Change[]; undo?: number; error?: string; rest?: Rest }
 /** Nút xanh ở đáy trang: việc nên làm tiếp. */
 interface Next { text: string; icon?: IconName; off?: boolean; why?: string; run(): void }
@@ -33,7 +34,7 @@ function Editor({ p, source, lang: l, name, edit }: { p: Part; source: string; l
 }
 /** Trang Viết kịch bản, đè lên trang đang xem. AI viết từng phần, xong phần nào lưu phần đó kể cả khi bạn đã rời trang. */
 export function WritePage({ id, onBack }: { id: number; onBack(): void }) {
-  const app = useApp(), { who, name: ai, fee, want } = useAi(), [x, setX] = useState<Loaded['idea'] | null>(null), [d, setD] = useState<Draft | null>(null), [hows, setHows] = useState<Record<string, Telling>>({}), [step, setStep] = useState<Step>('goc')
+  const app = useApp(), { who, name: ai, fee, want } = useAi(), [x, setX] = useState<Loaded['idea'] | null>(null), [d, setD] = useState<Draft | null>(null), [hows, setHows] = useState<Record<string, Telling>>({}), [molds, setMolds] = useState<Loaded['molds']>([]), [step, setStep] = useState<Step>('goc')
   const [jobs, setJobs] = useState<Record<string, unknown>>({}), [errors, setErrors] = useState<Record<string, string>>({}), [self, setSelf] = useState<Step | null>(null), [ask, setAsk] = useState(false), [seen, setSeen] = useState('')
   const queue = useRef<Change[]>([]), named = useRef<string | null>(null), timer = useRef(0), live = useRef(true), begun = useRef(false), top = useRef<HTMLDivElement>(null)
 
@@ -49,7 +50,7 @@ export function WritePage({ id, onBack }: { id: number; onBack(): void }) {
     if (last && 'ask' in last && 'ask' in c) q[q.length - 1] = { ask: { ...last.ask, ...c.ask } }; else if (last && (('outline' in last && 'outline' in c) || ('text' in last && 'text' in c && last.at === c.at))) q[q.length - 1] = c; else q.push(c)
     later()
   }
-  const load = async () => { await flush(); const r = await call<Loaded>('draft', id); if (!live.current) return null; setX(r.idea); setD(r.draft); setHows(r.tellings); return r }
+  const load = async () => { await flush(); const r = await call<Loaded>('draft', id); if (!live.current) return null; setX(r.idea); setD(r.draft); setHows(r.tellings); setMolds(r.molds); return r }
   async function work(job: string, ...a: unknown[]) {
     setErrors(({ [job]: _, ...e }) => e); setJobs(j => ({ ...j, [job]: null }))
     try {
@@ -60,7 +61,7 @@ export function WritePage({ id, onBack }: { id: number; onBack(): void }) {
   }
   useEffect(() => {
     live.current = true; void call<Loaded>('draft', id).then(r => {
-      if (!live.current) return; begun.current = true; setX(r.idea); setD(r.draft); setHows(r.tellings); setStep(resume(r.draft))
+      if (!live.current) return; begun.current = true; setX(r.idea); setD(r.draft); setHows(r.tellings); setMolds(r.molds); setStep(resume(r.draft))
       for (const g of r.going) { const [k, v] = g.split(':'); void work(g, ...(k === 'doan' ? [Number(v), 'moi'] : v ? [v] : [])) } // AI còn đang viết từ lần mở trước thì đợi tiếp
     }, e => { app.toast((e as Error).message, true); onBack() })
     const f = () => { void flush() }; window.addEventListener('blur', f); window.addEventListener('beforeunload', f); return () => { live.current = false; window.removeEventListener('blur', f); window.removeEventListener('beforeunload', f); void flush() }
@@ -98,7 +99,7 @@ export function WritePage({ id, onBack }: { id: number; onBack(): void }) {
         {d.parts.length > 0 ? <ol aria-label={tr('Các đoạn')}>{d.parts.map((p, i) => <li key={p.id}>{line(p.id, i + 1, p.title || tr`Đoạn ${i + 1}`, !!p.text.trim())}</li>)}</ol> : line(-1, 4, tr('Viết từng đoạn'), false, true, tr('Lập dàn ý trước.'))}
         {line('doc', d.parts.length > 0 ? <Icon n="kichban" /> : 5, tr('Đọc lại và dịch'), false, !any, tr('Chưa có chữ nào để đọc.'))}</div>
       <div className="work" key={step}>{error && <p className="warn" role="alert">{error}<Swap error={error} again={name => { setErrors({}); app.toast(tr`Đã đổi sang ${name}. Bấm lại việc vừa rồi.`) }} /></p>}
-        {step === 'goc' && <Angle x={x} d={d} hows={hows} edit={edit} rename={title => { setX({ ...x, title }); named.current = title; later() }} learned={(v, t) => setHows(h => ({ ...h, [v]: t }))} />}
+        {step === 'goc' && <Angle x={x} d={d} hows={hows} molds={molds} edit={edit} rename={title => { setX({ ...x, title }); named.current = title; later() }} learned={(v, t) => setHows(h => ({ ...h, [v]: t }))} />}
         {step === 'mo' && <><div className="lead"><h2>{tr('Mở đầu video thế nào?')}</h2><p className="muted">{tr('Khoảng 25 giây đầu tiên. Chọn một cách, rồi sửa lại theo ý bạn.')}</p></div>
           {busy('mo') && !(jobs.mo as Written[] | null)?.length ? <div className="paper" role="status"><p className="muted">{tr`${ai} đang viết 3 cách mở đầu…`}</p><Blank n={6} /></div> : <Openings list={busy('mo') ? jobs.mo as Written[] : d.openings} busy={busy('mo')} now={d.opening.text} pick={i => edit({ choose: i })} />}
           {!busy('mo') && (d.opening.text || self === 'mo' ? <><h3>{tr('Mở đầu của bạn')}</h3>{sheet(d.opening, tr('Mở đầu của bạn'))}</> : !d.openings.length && <Start text={who ? tr`${ai} viết 3 cách khác nhau theo góc nhìn của bạn để bạn chọn.` : tr('Cần một key AI để viết giúp. Không có key thì bạn vẫn tự viết được.')} write={() => setSelf('mo')} />)}
@@ -122,18 +123,18 @@ function Openings({ list, busy, now, pick }: { list: Written[]; busy: boolean; n
   return <ul className="openings">{list.map((o, i) => <li key={i}><button disabled={busy} aria-pressed={!busy && !!now && i === on} onClick={() => { setOn(i); pick(i) }}><b>{list.length <= OPENS.length ? tr(OPENS[i]![1]) : tr`Cách ${i + 1}`}</b><span className={busy && i === list.length - 1 ? 'typing' : undefined}>{o.text}</span></button></li>)}</ul>
 }
 /** Bước 1: phần của riêng người làm. AI viết theo những gì điền ở đây. */
-function Angle({ x, d, hows, edit, rename, learned }: { x: Loaded['idea']; d: Draft; hows: Record<string, Telling>; edit(c: Change): void; rename(t: string): void; learned(video: string, t: Telling): void }) {
+function Angle({ x, d, hows, molds, edit, rename, learned }: { x: Loaded['idea']; d: Draft; hows: Record<string, Telling>; molds: Loaded['molds']; edit(c: Change): void; rename(t: string): void; learned(video: string, t: Telling): void }) {
   const app = useApp(), { who, name: ai, want } = useAi(), clip = x.videos[x.refs.indexOf(d.sample)], put = (ask: Extract<Change, { ask: unknown }>['ask']) => edit({ ask }), how = useHow(d.sample, hows[d.sample], t => learned(d.sample, t)), first = useRef(d.sample), notes = x.notes.trim()
   // Vừa chọn video mẫu thì phân tích luôn, không bắt bấm thêm nút.
-  useEffect(() => { if (d.sample === first.current) return; first.current = d.sample; if (d.sample && !hows[d.sample] && who) void how.run() }, [d.sample])
+  useEffect(() => { if (d.sample === first.current) return; first.current = d.sample; if (d.sample && !isMold(d.sample) && !hows[d.sample] && who) void how.run() }, [d.sample])
   return <><div className="lead"><h2>{tr('Bạn muốn kể video này thế nào?')}</h2><p className="muted">{tr('Đây là phần của riêng bạn, AI viết theo phần này. Thiếu góc nhìn riêng thì video dễ giống hàng loạt và khó được bật kiếm tiền.')}</p></div>
     <label className="ask"><h3>{tr('Tên video')}</h3><input value={x.title} maxLength={200} onChange={e => rename(e.target.value)} /></label>
     <One title={tr('Góc kể')} all={ANGLES.map(a => [tr(a), tr(a)])} now={d.angle} set={angle => put({ angle: angle === d.angle ? '' : angle })}><input aria-label={tr('Góc kể của bạn')} value={d.angle} maxLength={400} placeholder={tr('Chọn ở trên, hoặc tự viết góc kể của bạn')} onChange={e => put({ angle: e.target.value })} /></One>
     <label className="ask"><h3>{tr('Điều bạn muốn người xem nhớ')}</h3><textarea rows={2} value={d.point} maxLength={4000} placeholder={tr('Ví dụ: La Mã sụp vì hết tiền trước khi giặc tới')} onChange={e => put({ point: e.target.value })} /></label>
     <One title={tr('Giọng kể')} all={(Object.entries(TONES) as [Tone, string][]).map(([k, t]) => [k, tr(t)])} now={d.tone} set={tone => put({ tone })} />
     <One title={tr('Độ dài')} all={LENGTHS.map(([m, t]) => [m, tr(t)])} now={d.minutes} set={minutes => put({ minutes })} />
-    <div className="ask"><h3>{tr('Học cách kể từ video mẫu')}</h3>{x.refs.length ? <><select aria-label={tr('Học cách kể từ video mẫu')} value={d.sample} onChange={e => put({ sample: e.target.value })}><option value="">{tr('Không dùng')}</option>{x.refs.map((r, i) => <option key={r} value={r}>{x.videos[i]?.title ?? tr`Video mẫu ${i + 1}`}</option>)}</select>
-        {d.sample && (how.error ? <p className="warn" role="alert">{how.error} {clip && want !== 'gemini' && how.stage === 'lay' && <><button className="text" onClick={() => app.script(clip)}>{tr('Mở hộp Kịch bản')}</button> </>}<button className="text" onClick={() => void how.run()}>{tr('Thử lại')}</button><Swap error={how.error} link={how.stage === 'lay'} again={() => void how.run()} /></p> : how.busy && !how.shown ? <p className="muted" role="status"><span className="typing">{how.busy === 'lay' ? tr('Gemini đang lấy lời của video mẫu…') : tr`${ai} đang phân tích cách kể…`}</span></p> : how.shown ? <details open={!!how.busy || undefined}><summary>{tr('Cách video này kể chuyện')}</summary><How t={how.shown} busy={!!how.busy} /></details> : who ? <button className="own" onClick={() => void how.run()}><Icon n="phantich" />{tr('Phân tích cách kể')}</button> : <p className="muted">{tr('Cần một key AI để phân tích.')}</p>)}
+    <div className="ask"><h3>{tr('Học cách kể từ video mẫu')}</h3>{x.refs.length || molds.length || d.sample ? <><select aria-label={tr('Học cách kể từ video mẫu')} value={d.sample} onChange={e => put({ sample: e.target.value })}><option value="">{tr('Không dùng')}</option>{x.refs.map((r, i) => <option key={r} value={r}>{x.videos[i]?.title ?? tr`Video mẫu ${i + 1}`}</option>)}{molds.map(m => <option key={m.id} value={m.id}>{m.channel ? tr`Khuôn: ${m.name} (${m.channel})` : tr`Khuôn: ${m.name}`}</option>)}</select>
+        {d.sample && (how.error ? <p className="warn" role="alert">{how.error} {clip && want !== 'gemini' && how.stage === 'lay' && <><button className="text" onClick={() => app.script(clip)}>{tr('Mở hộp Kịch bản')}</button> </>}<button className="text" onClick={() => void how.run()}>{tr('Thử lại')}</button><Swap error={how.error} link={how.stage === 'lay'} again={() => void how.run()} /></p> : how.busy && !how.shown ? <p className="muted" role="status"><span className="typing">{how.busy === 'lay' ? tr('Gemini đang lấy lời của video mẫu…') : tr`${ai} đang phân tích cách kể…`}</span></p> : how.shown ? <details open={!!how.busy || undefined}><summary>{isMold(d.sample) ? tr('Khuôn kịch bản này') : tr('Cách video này kể chuyện')}</summary><How t={how.shown} busy={!!how.busy} /></details> : isMold(d.sample) ? <p className="muted">{tr('Khuôn này không còn. Chọn mẫu khác.')}</p> : who ? <button className="own" onClick={() => void how.run()}><Icon n="phantich" />{tr('Phân tích cách kể')}</button> : <p className="muted">{tr('Cần một key AI để phân tích.')}</p>)}
         <p className="muted">{tr('App chỉ học cách sắp xếp và cách giữ người xem. Lời kể là viết mới, không chép.')}</p></>
       : <p className="muted">{tr('Chưa có video mẫu. Bấm dấu ba chấm cạnh một video rồi chọn Lưu thành ý tưởng để thêm vào đây.')}</p>}</div>
     <details className="ask" open={!!d.source || undefined}><summary>{tr('Tài liệu của bạn, có thì dán vào')}</summary><textarea aria-label={tr('Tài liệu của bạn')} rows={6} value={d.source} maxLength={100_000} placeholder={tr('Bài báo, trang sách, ghi chú… AI bám theo phần này trước, và những số có trong đây thì không bắt bạn kiểm tra lại.')} onChange={e => put({ source: e.target.value })} />

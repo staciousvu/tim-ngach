@@ -3,7 +3,8 @@ import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import './style.css'
 import { catLine } from '../core/lineup.ts'
-import type { Niche, Query, QueueItem, QueueStatus, ScanResult, Unseen, Video } from '../core/types.ts'
+import type { Notes } from '../core/channel.ts'
+import type { Niche, Query, QueueItem, QueueStatus, Row, ScanResult, Unseen, Video } from '../core/types.ts'
 import { helpTitle } from '../core/guide.ts'
 import { rights } from '../core/health.ts'
 import { GIVER_NAME, PAGE_NAME } from '../core/prefs.ts'
@@ -27,7 +28,7 @@ import { Backdrop, useScene } from './Scene.tsx'
 import { Clock } from './Clock.tsx'
 import { useBanter } from './banter.ts'
 import { type Live, SCENE } from '../core/scene.ts'
-import { ChannelPage } from './Other.tsx'
+import { ChannelPage } from './Channel.tsx'
 import { Lands } from './Lands.tsx'
 import { pickedText } from './Pick.tsx'
 import { PitchDialog, type PitchReq } from './Pitch.tsx'
@@ -59,8 +60,8 @@ type Back = { id: number; done: string; after?(): unknown }
 function App() {
   const [boot, setBoot] = useState<Boot | null>(null), [page, setPage] = useState<Page>('danhcho'), [part, setPart] = useState<SettingsPart>('chung'), [need, setNeed] = useState<KeyKind | null>(null), [toast, setToast] = useState<{ m: string; bad: boolean; n: number; out?: boolean; back?: Back } | null>(null), [changed, setChanged] = useState(0)
   const [result, setResult] = useState<{ data: ScanResult; query: Query | null; seq: number } | null>(null), [target, setTarget] = useState<{ id: string; seq: number } | null>(null), [preset, setPreset] = useState<Preset | null>(null)
-  const [follows, setFollows] = useState<string[]>([]), [talk, setTalk] = useState<Pick<Video, 'id' | 'title'> | null>(null), [script, setScript] = useState<Video | null>(null)
-  const [topic, setTopic] = useState<{ text: string; seq: number } | null>(null), [land, setLand] = useState<{ text: string; seq: number } | null>(null), [thumb, setThumb] = useState<{ text: string; seq: number } | null>(null), [ideaId, setIdeaId] = useState<number | null>(null), [nicheId, setNicheId] = useState<number | null>(null), [jump, setJump] = useState(false)
+  const [verdicts, setVerdicts] = useState<Notes>({}), [follows, setFollows] = useState<string[]>([]), [talk, setTalk] = useState<Pick<Video, 'id' | 'title'> | null>(null), [script, setScript] = useState<Video | null>(null)
+  const [topic, setTopic] = useState<{ text: string; seq: number } | null>(null), [land, setLand] = useState<{ text: string; seq: number } | null>(null), [thumb, setThumb] = useState<{ text: string; rows?: Row[]; seq: number } | null>(null), [ideaId, setIdeaId] = useState<number | null>(null), [nicheId, setNicheId] = useState<number | null>(null), [jump, setJump] = useState(false)
   const [queue, setQueue] = useState<QueueStatus | null>(null), [idea, setIdea] = useState<IdeaReq | null>(null)
   const [unseen, setUnseen] = useState<Unseen>({ follow: 0, niches: {} }), [marks, setMarks] = useState<{ saved: AppCtx['saved']; seen: AppCtx['seen'] }>({ saved: {}, seen: new Set() })
   const [update, setUpdate] = useState<UpdateStatus | null>(null), [asking, setAsking] = useState(false), [telling, setTelling] = useState(false), [question, setQuestion] = useState<{ text: string; ref?: Ref; seq: number } | null>(null)
@@ -91,7 +92,7 @@ function App() {
     window.api.onUpdate(s => { setUpdate(s); if (s.state !== 'ready') setAsking(false) }); void run(async () => { const r = await call<{ status: UpdateStatus; said: string | null }>('update'); setUpdate(r.status); if (r.said) say(r.said) }) }, [])
   const readQueue = useCallback(() => { void run(async () => { const now = await call<QueueStatus>('queue'), line = was.current && catLine(was.current, now.items); was.current = now.items; setQueue(now); if (line) mew(line) }) }, [run])
   useEffect(() => window.api.onQueue(readQueue), [])
-  useEffect(() => { was.current = null; if (boot) { readQueue(); void run(async () => setFollows(await call('follows'))) } }, [boot?.sample])
+  useEffect(() => { was.current = null; if (boot) { readQueue(); void run(async () => setFollows(await call('follows'))); void run(async () => setVerdicts(await call('chanNotes'))) } }, [boot?.sample])
   const readUnseen = useCallback(() => { void run(async () => setUnseen(await call('unseen'))) }, [run])
   useEffect(() => { if (boot) readUnseen() }, [boot?.sample, changed, follows])
   // Đọc lại khi đổi trang, vì ở Ngách đã lưu người dùng có thể vừa bỏ bớt hoặc đổi tên ngách.
@@ -108,14 +109,14 @@ function App() {
   const fresh = !boot.agreed || !boot.askedBackground // chưa qua màn hình chào
   const change = (b: Boot) => { if (b.sample !== boot.sample) { setResult(null); setTarget(null); setPreset(null); setChanged(c => c + 1) } setBoot(b) }
   const ctx: AppCtx = { boot, setBoot: change, reload, update, askUpdate: () => setAsking(true), report: () => setTelling(true), ask: (text, ref) => { setQuestion({ text, ref, seq: ++seq.current }); open('hoi') }, unseen, readUnseen, go: (p, x, k) => { if (x) setPart(x); open(p); setNeed(k ?? null) }, toast: say, undo: (m, id, done, after) => say(m, false, id ? { id, done, after } : undefined), run, mew, changed,
-    follows, setFollows, comments: setTalk, script: setScript, follow: (id, title) => { const on = !follows.includes(id); void run(async () => { setFollows(await call('follow', id, on)); say(on ? tr`Đã theo dõi ${title}.` : tr`Đã bỏ theo dõi ${title}.`) }) },
+    verdicts, setVerdicts, follows, setFollows, comments: setTalk, script: setScript, follow: (id, title) => { const on = !follows.includes(id); void run(async () => { setFollows(await call('follow', id, on)); say(on ? tr`Đã theo dõi ${title}.` : tr`Đã bỏ theo dõi ${title}.`) }) },
     ...marks, see, web: href => { void call('openLink', href); const id = /^https:\/\/www\.youtube\.com\/watch\?v=([\w-]+)$/.exec(href)?.[1]; if (id) see(id) },
     save: (x, q = null, saved) => setSaving({ items: [x].flat(), q, saved }), openNiche: id => { setNicheId(id); open('luu') }, openChannel: id => { setTarget({ id, seq: ++seq.current }); open('kenh') }, openQuery: (q, old, small) => { setPreset({ q, old, small, seq: ++seq.current }); open('tim') }, spark: () => { setPreset({ spark: true, seq: ++seq.current }); open('tim') },
-    similar: (video, country) => { const from = document.activeElement; setNear(l => [...l.slice(-9), { seq: ++seq.current, video, country, from }]) }, covered: near.length > 0 || !!writing, write: id => { hush(); setWriting({ id, seq: ++seq.current, from: document.activeElement }) }, pitch: o => setPitch({ ...o, seq: ++seq.current }), cover: (r, rows = [r], o = {}) => { const list = [...new Map(rows.filter(x => x.video.thumb).map(x => [x.video.id, x])).values()], at = list.findIndex(x => x.video.id === r.video.id); if (at < 0) return setShowing({ rows: [r], at: 0, ...o }); list[at] = r; setShowing({ rows: list, at, ...o }) }, idea: (v, saved) => setIdea({ videos: [v].flat(), saved }), openIdea: id => { setIdeaId(id); open('ytuong') }, topic: text => { setTopic({ text, seq: ++seq.current }); open('doben') }, tryThumb: text => { setThumb({ text, seq: ++seq.current }); open('thuanh') }, queue, enqueue: async list => { const n = await run(() => call<number>('queueAdd', list)); if (n === undefined) return false; say(n ? tr`Đã thêm ${n} mục vào danh sách chờ.` : tr('Các mục này đã có trong danh sách chờ.')); return true },
+    similar: (video, country) => { const from = document.activeElement; setNear(l => [...l.slice(-9), { seq: ++seq.current, video, country, from }]) }, covered: near.length > 0 || !!writing, write: id => { hush(); setWriting({ id, seq: ++seq.current, from: document.activeElement }) }, pitch: o => setPitch({ ...o, seq: ++seq.current }), cover: (r, rows = [r], o = {}) => { const list = [...new Map(rows.filter(x => x.video.thumb).map(x => [x.video.id, x])).values()], at = list.findIndex(x => x.video.id === r.video.id); if (at < 0) return setShowing({ rows: [r], at: 0, ...o }); list[at] = r; setShowing({ rows: list, at, ...o }) }, idea: (v, saved) => setIdea({ videos: [v].flat(), saved }), openIdea: id => { setIdeaId(id); open('ytuong') }, topic: text => { setTopic({ text, seq: ++seq.current }); open('doben') }, tryThumb: (text, rows) => { setThumb({ text, rows, seq: ++seq.current }); open('thuanh') }, queue, enqueue: async list => { const n = await run(() => call<number>('queueAdd', list)); if (n === undefined) return false; say(n ? tr`Đã thêm ${n} mục vào danh sách chờ.` : tr('Các mục này đã có trong danh sách chờ.')); return true },
     lands: text => { setLand({ text, seq: ++seq.current }); open('nuoc') }, fillSearch: (term, country) => { setPreset({ term, country, seq: ++seq.current }); open('tim') } }
   const over = writing ? tr('Viết kịch bản') : near.length ? tr('Video tương tự') : '' // trang đang đè lên trang chọn ở menu
   const waiting = queue?.items.filter(i => i.state === 'cho').length ?? 0
-  const count: Partial<Record<Page, [number, string]>> = { hangcho: [waiting, tr('mục đang chờ')], theodoi: [unseen.follow, tr('video mới chưa xem')], luu: [Object.values(unseen.niches).reduce((a, b) => a + b, 0), tr('video mới chưa xem')] }
+  const count: Partial<Record<Page, [number, string]>> = { hangcho: [waiting, tr('mục đang chờ')], theodoi: [unseen.follow, tr('video chạm mốc chưa xem')], luu: [Object.values(unseen.niches).reduce((a, b) => a + b, 0), tr('video mới chưa xem')] }
   const item = ([p, vn]: [Page, string]) => { const t = trs(vn), n = count[p]?.[0]; return <li key={p}><button aria-label={t} title={n ? `${t}: ${n} ${count[p]![1]}` : slim ? t : undefined} aria-current={page === p ? 'page' : undefined} onClick={() => open(p)}><Icon n={p} /><span className="t">{t}</span>{!!n && <span className="badge t" aria-hidden="true">{n > 99 ? '99+' : n}</span>}</button></li> }
   const notes = <div className={`toast ${toast?.bad ? 'bad' : ''}`} role={toast?.bad ? 'alert' : 'status'}>{toast && <p key={toast.n} className={toast.out ? 'out' : undefined} onMouseEnter={() => { if (!toast.out) clearTimeout(timer.current) }} onMouseLeave={() => { if (!toast.out) fade(4000) }}><span>{toast.m}</span>{toast.bad && <Swap error={toast.m} again={name => say(tr`Đã đổi sang ${name}. Bấm lại việc vừa rồi.`)} />}{toast.bad && !fresh && toast.m === tr('Có lỗi trong app. Thử lại; nếu vẫn lỗi, mở lại app.') && <button className="undo" onClick={() => { hush(); setTelling(true) }}><Icon n="loi" />{tr('Báo lỗi')}</button>}{toast.back && <button className="undo" onClick={() => undo(toast.back!)}><Icon n="hoantac" />{tr('Hoàn tác')}</button>}<button aria-label={tr('Đóng thông báo')} onClick={hush}>×</button></p>}</div>
   if (fresh) return <Ctx.Provider value={ctx}><div className="titlebar"><span /></div><Welcome onDone={next => { setJump(false); next?.() }} />{notes}</Ctx.Provider>

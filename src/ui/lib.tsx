@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useId, useRef, useState, type Rea
 import { ANY, countryName } from '../core/places.ts'
 import { modelOf } from '../core/models.ts'
 import { type Ai, AI_NAME, type Giver, PAGE_NAME, PAID, type Page, PART_NAME, type Prefs, type SettingsPart, writer } from '../core/prefs.ts'
+import type { Notes } from '../core/channel.ts'
 import type { Line } from '../core/script.ts'
 import type { Ref } from '../core/typing.ts'
 import type { ItemKind, Query, QueueStatus, Rest, Row, Unseen, Video } from '../core/types.ts'
@@ -62,6 +63,8 @@ export interface AppCtx {
   /** Mở một link ở trình duyệt. Link video thì tính luôn là đã xem. */
   web(href: string): void
   /** Các kênh đang theo dõi. */
+  /** Kết luận và mốc view bạn đặt cho từng kênh, khóa là mã kênh. */
+  verdicts: Notes; setVerdicts(n: Notes): void
   follows: string[]; setFollows(l: string[]): void; follow(id: string, title: string): void
   comments(v: Pick<Video, 'id' | 'title'>): void
   /** Mở hộp Kịch bản của một video, chưa có mà đang chọn Gemini thì nhờ lấy ngay. */
@@ -82,7 +85,7 @@ export interface AppCtx {
   /** Xem ảnh bìa cỡ lớn hoặc xem video ngay trong app. rows: danh sách đang hiện, để chuyển sang mục trước và sau. */
   cover(r: Row, rows?: Row[], o?: ViewOptions): void
   /** Mở Độ bền chủ đề với một chủ đề, mở Thử ảnh bìa với một tiêu đề. */
-  topic(text: string): void; tryThumb(title: string): void
+  topic(text: string): void; /** title rỗng: giữ tiêu đề đang có. beside: các video muốn đặt cạnh. */ tryThumb(title: string, beside?: Row[]): void
   /** Mở So nước và so các nước cho một chủ đề. */
   lands(text: string): void
   /** Danh sách chờ quét. enqueue trả về true nếu thêm được. */

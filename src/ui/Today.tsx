@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { type Aim, AIM_MAX, AIMS, type Job, type WeekDay } from '../core/today.ts'
+import type { Brief } from '../core/follow.ts'
 import type { Subject } from '../core/todayai.ts'
 import { PAID } from '../core/prefs.ts'
 import type { Fresh, Recent } from '../core/types.ts'
@@ -12,7 +13,7 @@ import { locale, tr } from '../core/lang.ts'
 
 type Half = { id: number; title: string; done: number; of: number }
 /** Phần của riêng người dùng ở trang Dành cho bạn, do lệnh today trả về. */
-export interface Board { news: Fresh[]; draft: Half | null; idea: { id: number; title: string } | null; recent: Recent | null; jobs: (Job & { done: boolean })[]; got: number; week: WeekDay[]; chain: { days: number; today: boolean; rest: number }; topic: Subject | null; /** Chủ đề hôm nay đã nằm trong Ý tưởng video. */ kept: boolean }
+export interface Board { news: Fresh[]; /** Điểm tin của các kênh theo dõi, tối đa 12 video chạm mốc trong tổng số all. */ told: Brief & { all: number }; draft: Half | null; idea: { id: number; title: string } | null; recent: Recent | null; jobs: (Job & { done: boolean })[]; got: number; week: WeekDay[]; chain: { days: number; today: boolean; rest: number }; topic: Subject | null; /** Chủ đề hôm nay đã nằm trong Ý tưởng video. */ kept: boolean }
 
 /** Ô hỏi ở đầu trang. Câu trả lời mở ra hộp riêng cho thoáng. */
 export function AskBar({ onAsk }: { onAsk(text: string): void }) {

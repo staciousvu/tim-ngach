@@ -16,7 +16,7 @@ const guide = readGuide(GUIDES.map(f => readFileSync(new URL(`../docs/huong-dan/
 test('mèo hỗ trợ: trang nào, nhóm cài đặt nào cũng có mục hướng dẫn của nó', () => {
   const titles = new Set(guide.map(g => g.title)), need = [...PAGES.filter(p => p !== 'caidat').map(p => helpTitle(p)), ...(Object.keys(PART_NAME) as SettingsPart[]).map(k => helpTitle('caidat', k))]
   assert.deepEqual(need.filter(t => !titles.has(t)), [], 'đổi tên mục trong tài liệu thì nút Cách dùng trang này không tìm ra')
-  assert.deepEqual(under(guide, 'Tìm ngách').map(g => g.title), ['Tìm ngách: Gợi ý khi gõ']); assert.deepEqual(under(guide, 'Soi kênh'), [])
+  assert.deepEqual(under(guide, 'Tìm ngách').map(g => g.title), ['Tìm ngách: Gợi ý khi gõ']); assert.deepEqual(under(guide, 'Tìm trong kho'), [])
   assert.deepEqual([...new Set(guide.map(g => g.book))], [0, 1, 2], 'biết mục nằm trong file nào để chia nhóm')
 })
 test('mèo hỗ trợ: gõ dở, gõ không dấu hay gõ tiếng Anh đều ra mục hướng dẫn', () => {

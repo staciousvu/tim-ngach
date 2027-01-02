@@ -47,11 +47,11 @@ export function parts(title: string): Map<string, [number, number]> {
   return out
 }
 export const find = (title: string, phrase: string): [number, number] | null => parts(title).get(phrase) ?? null
-/** Cụm chữ có ở ít nhất ba tiêu đề của ít nhất hai kênh, để người dùng bấm lọc. Chỉ trả về chữ, không trả về số. */
-export function phrases(rows: Row[], max = 20): string[] {
+/** Cụm chữ có ở ít nhất ba tiêu đề của ít nhất hai kênh (least), để người dùng bấm lọc. Chỉ trả về chữ, không trả về số. */
+export function phrases(rows: Row[], max = 20, least = 2): string[] {
   const seen = new Map<string, { ids: Set<string>; channels: Set<string> }>()
   for (const r of rows) for (const t of parts(r.video.title).keys()) { const x = seen.get(t) ?? { ids: new Set(), channels: new Set() }; x.ids.add(r.video.id); x.channels.add(r.video.channelId); seen.set(t, x) }
-  const good = [...seen].filter(([, x]) => x.ids.size >= 3 && x.channels.size >= 2).sort((a, b) => b[1].ids.size - a[1].ids.size || b[0].length - a[0].length), out: string[] = []
+  const good = [...seen].filter(([, x]) => x.ids.size >= 3 && x.channels.size >= least).sort((a, b) => b[1].ids.size - a[1].ids.size || b[0].length - a[0].length), out: string[] = []
   // Bỏ cụm mà gần hết video của nó đã nằm trong một cụm chồng chữ được chọn trước đó, hoặc trong một cụm dài hơn có đúng những video ấy.
   const kept: [string, Set<string>][] = [], words = (t: string) => new Set([...seg.segment(t)].filter(x => x.isWordLike).map(x => x.segment))
   const twin = new Map<string, string>(); for (const [t, x] of good) { const k = [...x.ids].sort().join(); if ((twin.get(k)?.length ?? 0) < t.length) twin.set(k, t) }

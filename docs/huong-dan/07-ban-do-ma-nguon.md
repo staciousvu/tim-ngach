@@ -50,10 +50,10 @@ E:\Tim-ngach
 | Rổ từ khóa | `Basket.tsx` | `hunt.ts` (`cleanHeld`, `pickable`), `main.ts` (`basketDo`) | tests/hunt.test.ts |
 | Độ bền chủ đề | `Durable.tsx` (trang đầu), `Topic.tsx` (một chủ đề), `TopicTabs.tsx` (sáu thẻ), `Advice.tsx` (nhờ AI), `Chart.tsx` | `wiki.ts`, `lasting.ts`, `rising.ts`, `topics.ts`, `advice.ts`, `topicsheet.ts` | tests/lasting.test.ts, tests/topics.test.ts |
 | So nước | `Lands.tsx` (trang), `LandStart.tsx` (lúc chưa gõ gì), `LandMap.tsx` (bản đồ, bảng xếp), `LandCard.tsx` (thẻ nước), `Duel.tsx` (hai nước cạnh nhau), `LandPick.tsx` (hộp chốt), `landstore.ts` | `lands.ts`, `landai.ts`, `market.ts`, `worldmap.ts` | tests/lands.test.ts |
-| Soi kênh | `Other.tsx`, `Channels.tsx` (`ChannelCard`) | `service.ts`, `db.ts` (`peeks`) | soi kênh, kênh vừa soi |
+| Soi kênh | `Channel.tsx` (trang), `ChanCards.tsx` (trang đầu, nhiều link, so kênh), `ChanNumbers.tsx` (bốn con số), `ChanHow.tsx` (Tổng quan, Cách họ làm), `ChanAi.tsx` (thẻ AI), `Verdict.tsx` (kết luận) | `channel.ts`, `chanai.ts`, `service.ts` | tests/channel.test.ts, tests/chanai.test.ts |
 | Ô Đi nhanh, Ctrl+K, Ctrl+F | `Jump.tsx` | `filters.ts` (`byName`) | ô Đi nhanh |
 | Chấm điểm tự động (đang khóa) | `Settings.tsx` (`Locked`) | | trang Chấm điểm tự động |
-| Kênh theo dõi | `Follow.tsx` | `service.ts`, `db.ts` | kênh theo dõi |
+| Kênh theo dõi | `Follow.tsx` (trang), `FollowBrief.tsx` (điểm tin, kiểm tra đề tài), `FollowList.tsx` (thẻ kênh, gợi ý), `FollowAi.tsx` (ba việc nhờ AI) | `follow.ts`, `followai.ts`, `service.ts`, `db.ts` | kênh theo dõi |
 | Tìm trong kho | `Stock.tsx` | `db.ts` | tìm trong kho |
 | Ngách đã lưu | `Saved.tsx` | `db.ts`, `review.ts`, `monitor.ts` | ngách tự quét, mốc |
 | Ý tưởng video | `Ideas.tsx` | `ideas.ts`, `db.ts` | ý tưởng |
@@ -101,6 +101,10 @@ E:\Tim-ngach
 | `types.ts` | Mọi kiểu dữ liệu dùng chung và `AppError` | `Video`, `Channel`, `Row`, `Query`, `ScanResult`, `Niche`, `Idea` |
 | `db.ts` | Cơ sở dữ liệu. Nơi duy nhất viết SQL | `Store`, `KEEP_DAYS`, `FOLLOWS` |
 | `youtube.ts` | Gọi YouTube Data API, đổi lỗi của họ thành lời dễ hiểu | `YouTube` (khuôn chung), `YouTubeApi`, `toVideo`, `toChannel` |
+| `channel.ts` | Các phép đếm của trang Soi kênh và kết luận của người dùng | `tally`, `early`, `recent`, `bands`, `calendar`, `series`, `titles`, `cardOf`, `cleanNotes` |
+| `follow.ts` | Điểm tin của Kênh theo dõi, nhóm kênh, ghim và đã xử lý | `brief`, `sharedTopics`, `tale`, `groupsOf`, `hints`, `notices`, `cleanWatch` |
+| `followai.ts` | Ba việc nhờ AI ở Kênh theo dõi | `askFollow`, `followKey` |
+| `chanai.ts` | Ba việc nhờ AI ở Soi kênh và khuôn kịch bản đã rút | `askChannel`, `workKey`, `moldId` |
 | `sample.ts` | YouTube giả để chạy không cần key | `SampleYouTube` |
 | `service.ts` | Nghiệp vụ quét, bộ nhớ 24 giờ, Dành cho bạn, soi kênh, kênh theo dõi, video mới | `Service`, `Gate`, `parseChannelLink`, `LONG` |
 | `queue.ts` | Danh sách chờ: chạy, lưu, hoàn tác | `Queue`, `nextReset`, `cleanQuery` |
@@ -231,7 +235,10 @@ E:\Tim-ngach
 | `Reel.tsx` | Hàng thẻ kéo ngang (`Reel`) và thẻ xem nhanh khi rê chuột (`QuickCard`) |
 | `Asking.tsx` | Một câu hỏi AI chữ về dần, dùng chung cho Danh sách chờ và Dành cho bạn (`useAsking`, `AskState`, `AskButton`) |
 | `QueueAdd.tsx`, `QueueRow.tsx`, `QueueEdit.tsx`, `QueueMerged.tsx`, `QueueAi.tsx` | Các phần của trang Danh sách chờ: khung thêm từ khóa, một mục, hộp sửa, bảng gộp, phần nhờ AI dùng chung |
-| `Other.tsx` | Trang Soi kênh |
+| `Channel.tsx`, `ChanCards.tsx`, `ChanNumbers.tsx`, `ChanHow.tsx`, `ChanAi.tsx` | Các phần của trang Soi kênh |
+| `FollowBrief.tsx`, `FollowList.tsx`, `FollowAi.tsx` | Các phần của trang Kênh theo dõi |
+| `Pull.tsx` | Lấy đủ kịch bản của vài video trước khi hỏi AI, dùng chung cho Soi kênh và Kênh theo dõi |
+| `Verdict.tsx` | Kết luận về một kênh: nhãn nhỏ `Said` hiện ở mọi danh sách, khung chọn `Verdict`, bản gọn `VerdictMenu` |
 | `Lands.tsx`, `LandStart.tsx`, `LandMap.tsx`, `LandCard.tsx`, `LandPick.tsx`, `Duel.tsx` | Các phần của trang So nước |
 | `landstore.ts` | Chủ đề đang so, nằm ngoài trang nên sang trang khác vẫn đọc tiếp. Có cả mũ của mèo (`wearHat`) |
 | `Perch.tsx` | Mèo chạy từ góc tới một chỗ trên trang, dùng ở Từ khóa và So nước |

@@ -2,6 +2,36 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.49.0
+- Trang Kênh theo dõi làm lại: mở ra là biết video nào đáng xem, đề tài nào nên làm theo, kênh nào nên bỏ.
+- Điểm tin ở đầu trang: video chạm mốc của từng kênh, đề tài nhiều kênh cùng làm, kênh đổi tiêu đề, kênh im 30 ngày.
+- AI đọc lời nói của video: có nên làm không, bản tin 2 đến 5 video, so hai kênh cùng đề tài. Chữ hiện dần.
+- Kênh xếp theo ngách đã lưu. Ghim, tạm ngưng, ghi lý do và đổi mốc view ngay trên thẻ kênh.
+- Đánh dấu video đã xử lý, kiểm tra đề tài, đặt video cạnh ảnh bìa của bạn.
+- App gợi ý kênh nên theo dõi, báo trên Windows khi có video chạm mốc, và đưa điểm tin vào Dành cho bạn.
+* The Followed channels page is rebuilt: see at once which videos to watch, which topics to make and which channels to drop.
+* News on top: videos past each channel’s own mark, topics several channels cover, renamed videos, channels quiet for 30 days.
+* AI reads what the videos say: is it worth making, a briefing on 2 to 5 videos, two channels compared on one topic. Text appears as it is written.
+* Channels are grouped by saved niche. Pin, pause, note why and change the view mark right on the card.
+* Mark videos as handled, check a topic, place a video beside your own thumbnail.
+* The app suggests channels to follow, notifies you in Windows when a video reaches its mark, and adds the news to For you.
+
+## 1.48.0
+- Trang Soi kênh làm lại: mở một kênh là biết có đáng học theo không.
+- Bốn con số ở trên: bao nhiêu video chạm mốc view bạn đặt, lúc đầu họ mất bao lâu, 10 video mới nhất có còn khỏe không, độ dài nào hay chạm mốc.
+- Cách họ làm: lịch đăng 12 tuần, các loạt video, kiểu tiêu đề và cụm chữ hay dùng, tường ảnh bìa.
+- AI đọc lời nói của video bạn chọn: mổ xẻ một video, rút khuôn kịch bản, 10 ý tưởng khác góc, khó làm theo tới đâu. Chữ hiện dần.
+- Ghi kết luận Học theo, Xem thêm hoặc Bỏ kèm lý do. App nhắc lại ở mọi chỗ có kênh đó.
+- Gõ tên kênh để tìm, dán tối đa 10 link một lúc, so 2 đến 4 kênh cạnh nhau.
+- Biến kênh thành ngách, tìm kênh giống vậy, xem chủ đề đó ở nước khác.
+* The Inspect channel page is rebuilt: open a channel and see whether it is worth learning from.
+* Four numbers on top: how many videos reached the view mark you set, how long it took at first, whether the latest 10 still do well, which lengths reach the mark.
+* How they do it: 12 weeks of uploads, video series, title styles and repeated phrases, a wall of thumbnails.
+* AI reads what is said in the videos you choose: take one apart, extract the script template, 10 ideas from other angles, how hard it is to follow. Text appears as it is written.
+* Mark a channel Learn from it, Look closer or Dropped, with a reason. The app shows it wherever that channel appears.
+* Type a channel name to find it, paste up to 10 links at once, compare 2 to 4 channels side by side.
+* Turn a channel into a niche, find similar channels, check the topic in other countries.
+
 ## 1.47.0
 - So nước vào là có số để xem: bản đồ tô sẵn theo sức mua, người dùng mạng hoặc các nước của bạn.
 - Bấm một nước để biết thu nhập, số người dùng mạng và chuyện gì đang được đọc nhiều lên ở đó.

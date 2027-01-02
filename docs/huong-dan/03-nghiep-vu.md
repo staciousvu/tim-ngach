@@ -96,6 +96,8 @@ Google tính hai loại hạn mức cho mỗi dự án: **lượt tìm** (mặc 
 | Dành cho bạn, không chọn thể loại | 2 | như trên |
 | Video tương tự, mỗi cụm chữ | 2 (tối đa 2 cụm là 4) | như trên |
 | Soi kênh, Kênh theo dõi | 0 | 1 cho mỗi trang 50 video, tối đa 4 trang mỗi kênh, cộng số liệu |
+| Tìm kênh theo tên trên YouTube | 1 | 1 |
+| Tìm kênh giống vậy | như một lần quét không chọn nước | như trên |
 | Cập nhật mẫu hằng ngày | 0 | 1 cho mỗi 50 mục |
 | Tự quét ngách hằng ngày | như một lần quét | như trên |
 | Đọc 100 bình luận | 0 | 1 |
@@ -121,7 +123,7 @@ Mã: [`src/core/service.ts`](../../src/core/service.ts).
 - **Tìm gần đây** giữ 8 lần tìm **thành công** mới nhất (`RECENTS`). Tìm lại đúng như cũ thì đưa lên đầu, không thêm dòng. Mục do Danh sách chờ tự quét không vào đây, trừ khi bạn bấm **Mở kết quả**.
 - **Đã lưu** tính ngay từ mẫu đang có trong các ngách, không lưu riêng. Xóa ngách hay bỏ mẫu là hết dấu.
 - **Đã xem** được ghi khi mở video ở trình duyệt hoặc phát trong app. Chỉ giữ mã video và lúc xem, 365 ngày (`SEEN_DAYS`). Đây là dấu của người dùng, không phải số liệu YouTube, nên không theo hạn 30 ngày.
-- **Kênh vừa soi** giữ 8 kênh gần nhất (`PEEKS`), chỉ nhớ mã kênh. Tên, ảnh, số đọc từ dữ liệu đang có trong máy, nên quá 30 ngày không gặp lại thì kênh tự biến khỏi danh sách. Mở trang này không gọi YouTube.
+- **Kênh vừa soi** giữ 12 kênh gần nhất (`PEEKS`), chỉ nhớ mã kênh. Tên, ảnh, số đọc từ dữ liệu đang có trong máy, nên quá 30 ngày không gặp lại thì kênh tự biến khỏi danh sách. Mở trang này không gọi YouTube.
 - Cả bốn chỉ nằm trên máy, không gửi đi đâu, không dùng để chấm điểm hay đổi thứ tự xếp.
 
 ### Gợi ý khi gõ từ khóa
@@ -197,9 +199,10 @@ Thứ tự: xóa dữ liệu quá hạn, cập nhật mẫu, ghi "hôm nay đã 
 
 ## Thông báo
 
-- Năm loại, tắt mở riêng: chạm mốc, kênh theo dõi có video mới, ngách tự quét có video mới, chủ đề theo dõi đổi chiều, danh sách chờ quét xong.
+- Năm loại, tắt mở riêng: chạm mốc, kênh theo dõi có video chạm mốc, ngách tự quét có video mới, chủ đề theo dõi đổi chiều, danh sách chờ quét xong.
 - Đang nhìn vào app thì tin có video mới và tin danh sách chờ quét xong chỉ hiện trong app, không bật thông báo Windows.
-- Chỉ báo khi có **thêm** video mới so với lần trước, không nhắc lại mỗi ngày.
+- Kênh theo dõi: mỗi video vừa chạm mốc một tin; quá ba video thì gộp thành một tin.
+- Ngách tự quét: chỉ báo khi có **thêm** video mới so với lần trước, không nhắc lại mỗi ngày.
 - Giờ yên tĩnh: giữ lại, kể cả khi tắt app, hết giờ mới hiện. Tin chạm mốc giữ quá 7 ngày thì bỏ.
 - Bấm thông báo thì mở đúng trang.
 
@@ -247,6 +250,29 @@ Lúc chưa gõ gì, mã ở [`src/core/landstart.ts`](../../src/core/landstart.t
 - **Bộ lọc** đọc lời giải thích tiếng Anh của Wikidata, vì bài ở thứ tiếng nào cũng có. Muốn chặn thêm loại nào thì thêm chữ vào `PASSING` hoặc `FAMOUS` trong `lands.ts`.
 - **Chủ đề AI chọn** chỉ hiện khi tìm ra bài Wikipedia thật. Nước nên xem trước mà chưa có bài thì bỏ khỏi thẻ.
 - **Nước mở sẵn** là nước có mặt trong nhiều lần quét nhất, rồi tới nước hay quét, rồi tới nước đã chốt.
+
+## Soi kênh
+
+Mã: [`src/core/channel.ts`](../../src/core/channel.ts), việc nhờ AI ở [`src/core/chanai.ts`](../../src/core/chanai.ts).
+
+- **Mọi con số là đếm video thật** so với mốc view người dùng đặt. Không tính view mỗi ngày, không tính trung bình, không chấm điểm.
+- **Mốc điền sẵn** (`markFor`) lấy theo số sub, làm tròn theo nấc 1, 2, 5. Người dùng đổi thì nhớ riêng từng kênh.
+- **Lúc đầu mất bao lâu** chỉ trả lời khi app đọc hết kênh (`whole`). Kênh nhiều hơn 200 video thì nói thẳng là chưa rõ.
+- **Loạt video** là các tên có chung phần đầu hoặc phần cuối, từ 3 video trở lên. **Cụm chữ** cũng đếm theo số video có cụm đó.
+- **Kênh đáng soi trong máy** (`finds`) dùng ngưỡng kênh mới trong Cài đặt, trên số đã có, không gọi YouTube.
+- **Kết luận và mốc** là dấu của người dùng, chỉ gắn với mã kênh, nên không theo hạn 30 ngày và có trong bản sao lưu.
+- **AI** chỉ nhận lời nói của video, phần Về bạn và tên các ý tưởng người dùng đã lưu. Không nhận tên video, tên kênh hay số liệu.
+
+## Kênh theo dõi
+
+- **Chạm mốc:** view gốc của video so với mốc của kênh. Mốc là số người dùng đặt ở Soi kênh hoặc ở thẻ kênh; chưa đặt thì lấy nấc tròn theo số sub. Không tính tỉ lệ, trung bình hay tốc độ tăng.
+- **Vừa chạm:** app ghi lúc thấy video qua mốc. Lần đầu đọc với một mốc thì các video đã qua sẵn không tính là vừa chạm, nên đổi mốc không làm hiện ra một loạt tin.
+- Con số ở menu chỉ đếm video vừa chạm mốc sau lần xem trước. Ở điểm tin, video vừa chạm đứng trước, rồi tới video của kênh ghim, rồi tới video mới hơn.
+- **Cùng đề tài:** cụm chữ trong tiêu đề có ở ít nhất hai kênh, đăng trong 30 ngày. Cụm mà một kênh dùng đi dùng lại thì bỏ, vì đó là tên loạt hay câu cửa miệng. Các cụm chỉ cùng một nhóm video thì giữ cụm dài nhất.
+- **Im lâu:** video dài gần nhất đã qua 30 ngày. Kênh app chưa thấy video nào thì không kể.
+- **Đổi tiêu đề:** chỉ ghi cho kênh đang theo dõi, khác nhau về chữ chứ không chỉ khác viết hoa. Giữ 30 ngày. Đổi rồi trả lại tên cũ thì không kể.
+- Kênh tạm ngưng không được đọc, không lên điểm tin, không báo. Bỏ theo dõi thì quên cả ghim và tạm ngưng.
+- AI chỉ nhận lời nói trong video, phần Về bạn và tên ý tưởng đã lưu.
 
 ## Video tương tự
 

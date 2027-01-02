@@ -156,7 +156,7 @@ Gõ xong là được lưu. **Xóa phần Về bạn** đưa mọi ô về trố
 
 ### Thông báo
 
-- Năm công tắc: video hoặc kênh chạm mốc bạn đặt; kênh theo dõi có video mới; ngách tự quét có video mới; chủ đề theo dõi đổi chiều; danh sách chờ quét xong. Tắt báo thì nhãn **Mới** và con số trong menu vẫn còn.
+- Năm công tắc: video hoặc kênh chạm mốc bạn đặt; kênh theo dõi có video chạm mốc; ngách tự quét có video mới; chủ đề theo dõi đổi chiều; danh sách chờ quét xong. Tắt báo thì nhãn **Mới** và con số trong menu vẫn còn.
 - **Gửi thử một thông báo:** nếu không thấy, mở Cài đặt của Windows, vào Hệ thống, Thông báo, bật cho Creator Manager.
 - **Giờ yên tĩnh:** thông báo tới trong khung giờ này được giữ lại, hết giờ mới hiện. Khung giờ vắt qua nửa đêm được (ví dụ 22 giờ đến 7 giờ).
 

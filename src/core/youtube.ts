@@ -8,6 +8,8 @@ export interface YouTube {
   videos(ids: string[]): Promise<Video[]>
   channels(ids: string[]): Promise<Channel[]>
   findChannel(by: { handle: string } | { username: string }): Promise<Channel | null>
+  /** Mã các kênh có tên khớp với chữ vừa gõ, sát nhất đứng đầu. */
+  findChannels(name: string): Promise<string[]>
   uploads(playlist: string, cursor?: string | null): Promise<SearchPage>
   popular(region: string, category: string): Promise<Video[]>
   categories(region: string): Promise<{ id: string; title: string }[]>
@@ -95,6 +97,10 @@ export class YouTubeApi implements YouTube {
   async findChannel(by: { handle: string } | { username: string }) {
     const r = await this.call('channels', { part: 'snippet,statistics,contentDetails', ...('handle' in by ? { forHandle: by.handle } : { forUsername: by.username }) })
     return r.items?.[0] ? toChannel(r.items[0], this.clock()) : null
+  }
+  async findChannels(name: string) {
+    const r = await this.call('search', { part: 'snippet', type: 'channel', maxResults: '12', q: name })
+    return (r.items ?? []).map((i: any) => i.id?.channelId).filter(Boolean) as string[]
   }
   async uploads(playlist: string, cursor: string | null = null) {
     const r = await this.call('playlistItems', { part: 'contentDetails', playlistId: playlist, maxResults: '50', ...(cursor ? { pageToken: cursor } : {}) })

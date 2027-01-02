@@ -42,8 +42,8 @@ export async function around({ app, p, shot, nav, cfg, out }) {
   })
 
   await step('soi kênh lúc chưa soi', async () => {
-    await nav('Soi kênh'); await main.getByText('Dán link kênh ở trên').waitFor(); await snap('n9-soi-kenh-trong')
-    const back = main.locator('.head').getByRole('button', { name: 'Kênh vừa soi' }), look = part('Kênh vừa soi').locator('.chcards>li'), mine = part('Kênh theo dõi').locator('.chcards>li'), open = async l => { await main.getByRole('textbox', { name: 'Link kênh', exact: true }).fill(l); await main.locator('form').getByRole('button', { name: 'Soi kênh' }).click(); await main.locator('.profile').waitFor(); return main.locator('.profile h2').innerText() }
+    await nav('Soi kênh'); await main.getByText('Dán link kênh ở trên').or(main.locator('.kcards')).first().waitFor(); await snap('n9-soi-kenh-trong')
+    const back = main.locator('.head').getByRole('button', { name: 'Kênh vừa soi' }), look = part('Kênh vừa soi').locator('.kcards>li'), mine = part('Kênh theo dõi').locator('.kcards>li'), open = async l => { await main.getByRole('textbox', { name: 'Link kênh', exact: true }).fill(l); await main.locator('form').getByRole('button', { name: 'Soi kênh' }).click(); await main.locator('.profile').waitFor(); return main.locator('.profile h2').innerText() }
     const one = await open('youtube.com/@mau001'); await main.getByRole('button', { name: 'Theo dõi kênh' }).click(); await toast.getByText('Đã theo dõi').waitFor(); await back.click(); const two = await open('youtube.com/@mau002'); await back.click(); await look.nth(1).waitFor()
     assert.deepEqual(await look.locator('.title').allInnerTexts(), [two, one], 'kênh vừa soi sau cùng đứng đầu'); assert.deepEqual(await mine.locator('.title').allInnerTexts(), [one]); await snap('n10-soi-kenh'); await size(900, 600); await snap('n11-soi-kenh-nho'); await size(1440, 900)
     await look.first().getByRole('button', { name: `Bỏ khỏi danh sách: ${two}` }).click(); await look.nth(1).waitFor({ state: 'detached' }); assert.deepEqual(await look.locator('.title').allInnerTexts(), [one])

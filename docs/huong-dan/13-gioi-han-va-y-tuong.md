@@ -71,7 +71,7 @@ Chưa cái nào được duyệt để dựng. Trước khi làm phải hỏi l�
 - **Cây ý tưởng:** từ một video hay, đẻ ra nhiều ý tưởng con.
 - **Kho tư liệu miễn phí:** tìm ảnh, phim tư liệu dùng được cho video không lộ mặt.
 - **Người xem đang hỏi gì:** gom câu hỏi trong bình luận của nhiều video. Cần xét lại luật YouTube trước.
-- **Báo khi kênh theo dõi đổi tiêu đề hay ảnh bìa.**
+- **Báo khi kênh theo dõi đổi ảnh bìa.** Đổi tiêu đề đã có.
 - **Danh sách kiểm tra trước khi đăng.**
 - **Trọng số tự chấm mặc định**, **màu nhấn** trong Cài đặt.
 
@@ -135,3 +135,5 @@ Chưa cái nào được duyệt để dựng. Trước khi làm phải hỏi l�
 | 1.46.0 | Trang So nước làm lại: gõ chủ đề, bản đồ mức quan tâm, sáu điều cần biết của từng nước, AI cân nhắc, hai nước cạnh nhau, chốt nước |
 | 1.46.1 | Sửa lỗi trắng màn hình khi mèo chạy về chỗ cũ; trang hỏng không kéo cả app theo |
 | 1.47.0 | So nước lúc mới vào có sẵn bản đồ sức mua, người dùng mạng, nước của bạn; chuyện đang lên ở từng nước; AI chọn chủ đề đáng so; các lần so gần đây |
+| 1.48.0 | Trang Soi kênh mới: đếm video theo mốc view, lịch đăng, loạt video, kiểu tiêu đề, tường ảnh bìa; AI rút khuôn, mổ xẻ, gợi ý 10 video, xem độ khó; kết luận về kênh; dán nhiều link; so 2 đến 4 kênh |
+| 1.49.0 | Trang Kênh theo dõi mới: điểm tin video chạm mốc, đề tài nhiều kênh cùng làm, kênh đổi tiêu đề, kênh im lâu; nhóm theo ngách, ghim, tạm ngưng, đã xử lý; AI tóm tắt, viết bản tin, so hai kênh; báo Windows khi video chạm mốc |

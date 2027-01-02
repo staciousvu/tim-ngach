@@ -1,11 +1,11 @@
 import type { Store } from './db.ts'
 import { HOUR, type Gate, type Service } from './service.ts'
-import type { Alert, ItemKind } from './types.ts'
+import type { Alert, ItemKind, Row } from './types.ts'
 import type { YouTube } from './youtube.ts'
 import { tr } from './lang.ts'
 
 export interface Fired { alert: Alert; title: string; value: number }
-export interface MonitorResult { ran: boolean; refreshed: number; fired: Fired[]; scanned: string[]; scanErrors: string[] }
+export interface MonitorResult { ran: boolean; refreshed: number; fired: Fired[]; scanned: string[]; scanErrors: string[]; /** Video của kênh theo dõi vừa chạm mốc. */ struck: Row[] }
 const localDay = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}` }
 
 /** Số để so phải cách đây khoảng một ngày. Bấm cập nhật liên tiếp thì giữ số cũ hơn, không thay bằng số của vài phút trước. */
@@ -41,13 +41,13 @@ export async function refresh(store: Store, yt: YouTube, now: number): Promise<{
 }
 
 export async function runDaily(store: Store, yt: YouTube, service: Service, now: number): Promise<MonitorResult> {
-  const out: MonitorResult = { ran: false, refreshed: 0, fired: [], scanned: [], scanErrors: [] }
+  const out: MonitorResult = { ran: false, refreshed: 0, fired: [], scanned: [], scanErrors: [], struck: [] }
   store.purge(now)
   if (store.setting('lastDaily') === localDay(now)) return out
   Object.assign(out, await refresh(store, yt, now), { ran: true })
   store.setSetting('lastDaily', localDay(now)) // chỉ ghi khi đã làm mới xong, lỗi mạng thì lần sau thử lại
   const gate: Gate = { stop: null }
-  if (store.follows().length) try { const f = await service.feed(HOUR); if (f.error) out.scanErrors.push(tr`Kênh theo dõi: ${f.error}`) } catch (e) { out.scanErrors.push(tr`Kênh theo dõi: ${(e as Error).message}`) }
+  if (store.follows().length) try { const f = await service.feed(HOUR), now = new Set(f.struck); out.struck = f.rows.filter(r => now.has(r.video.id)); if (f.error) out.scanErrors.push(tr`Kênh theo dõi: ${f.error}`) } catch (e) { out.scanErrors.push(tr`Kênh theo dõi: ${(e as Error).message}`) }
   const auto = store.niches().filter(n => n.autoScan && n.query && n.status !== 'bo')
   for (const n of auto) {
     try {

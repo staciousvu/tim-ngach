@@ -33,7 +33,7 @@ export async function controls({ app, p, shot, nav }) {
 
   // Cài đặt: mục bật tắt là công tắc, thẳng hàng bên phải, bấm vào chữ cũng gạt được; danh sách mục trong menu vẫn là ô đánh dấu
   await cfg('Thông báo'); const sw = main.getByRole('switch'); assert.ok(await sw.count() >= 4); const right = await sw.evaluateAll(l => [...new Set(l.map(e => Math.round(e.getBoundingClientRect().right)))]); assert.equal(right.length, 1, 'công tắc phải thẳng hàng'); assert.equal(await main.getByRole('checkbox').count(), 0)
-  const follow = main.getByRole('switch', { name: 'Kênh theo dõi có video mới' }), on = await follow.isChecked(); await main.getByText('Kênh theo dõi có video mới').click(); assert.equal(await follow.isChecked(), !on); await shot('n4-cong-tac'); await follow.press(' '); assert.equal(await follow.isChecked(), on)
+  const follow = main.getByRole('switch', { name: 'Kênh theo dõi có video chạm mốc' }), on = await follow.isChecked(); await main.getByText('Kênh theo dõi có video chạm mốc').click(); assert.equal(await follow.isChecked(), !on); await shot('n4-cong-tac'); await follow.press(' '); assert.equal(await follow.isChecked(), on)
   await cfg('Chung'); assert.ok(await main.locator('.picker').getByRole('checkbox').count() > 5); await tidy('Cài đặt')
 
   // Đi hết các trang ở nền sáng, nền tối và cửa sổ nhỏ nhất

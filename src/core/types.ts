@@ -16,20 +16,24 @@ export interface Row { country: string; video: Video; channel: Channel | null
   countries?: string[]
   /** Video mới từ lần xem trước, và lúc app thấy nó lần đầu. */
   fresh?: boolean; spottedAt?: number
+  /** Lúc app thấy video này vượt mốc view của kênh, khi đã có mặt ở Kênh theo dõi từ trước. */
+  hitAt?: number
   /** Các từ khóa đã ra video này, khi gộp nhiều mục trong danh sách chờ. */
   from?: string[] }
 /** Video mới xuất hiện ở lần quét tự động của một ngách. fetchedAt: giờ của số cũ nhất. */
 export interface News { rows: Row[]; fetchedAt: number | null }
 /** Video mới chưa xem ở một ngách, hoặc ở kênh theo dõi khi niche bằng 0. */
 export interface Fresh { niche: number; name: string; count: number; rows: Row[] }
-/** Số video mới chưa xem: ở Kênh theo dõi và ở từng ngách. */
+/** Số video đáng xem mà chưa xem: vừa chạm mốc của kênh ở Kênh theo dõi, và video mới ở từng ngách. */
 export interface Unseen { follow: number; niches: Record<number, number> }
 export interface Comment { id: string; author: string; text: string; likes: number; replies: number; at: string }
 export interface CommentPage { list: Comment[]; next: string | null }
 /** Video mới của các kênh đang theo dõi. gone: kênh YouTube không còn trả về. */
 export interface Feed { rows: Row[]; channels: Channel[]; gone: string[]; fetchedAt: number | null; error: string | null
   /** Lần xem trước. 0 nếu chưa xem lần nào. */
-  since: number }
+  since: number
+  /** Các lần đổi tiêu đề app thấy trong 30 ngày qua. struck: video vừa chạm mốc ở lần đọc này. */
+  titles: { id: string; old: string; now: string; at: number }[]; struck: string[] }
 export type Duration = 'medium' | 'long'
 export type Order = 'viewCount' | 'relevance' | 'date'
 export interface Query {

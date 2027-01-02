@@ -9,6 +9,7 @@ import { PRESETS } from './review.ts'
 import type { Talk } from './assistant.ts'
 import type { Att } from './attach.ts'
 import type { Chat, Point } from './digest.ts'
+import { cleanWatch, NONE, putCare, renamed, type Retitle, type Watch } from './follow.ts'
 import type { Script } from './script.ts'
 import type { Telling } from './telling.ts'
 import { type Cast, cleanCast } from './voice.ts'
@@ -18,11 +19,11 @@ export const DAY = 86_400_000
 export const KEEP_DAYS = 30
 const SITTING = 3_600_000
 /** Số lần tìm gần đây được giữ, và số ngày nhớ dấu Đã xem. */
-const RECENTS = 8, PEEKS = 8, SEEN_DAYS = 365
+const RECENTS = 8, PEEKS = 12, SEEN_DAYS = 365
 /** Hai lần tìm chỉ khác chữ hoa, khoảng trắng hay thứ tự nước là một. */
 export const queryKey = (q: Query) => JSON.stringify([Object.entries(q.terms).map(([c, t]) => [c, t.trim().replace(/\s+/g, ' ').toLowerCase()]).filter(([, t]) => t).sort(), q.days, [...q.durations].sort(), q.order])
 /** Tên các chỗ app nhớ video đã thấy và lần xem. */
-export const FOLLOWS = 'theodoi', channelScope = (id: string) => 'kenh:' + id, nicheScope = (id: number) => 'ngach:' + id, queueScope = (id: number) => 'hang:' + id
+export const FOLLOWS = 'theodoi', channelScope = (id: string) => 'kenh:' + id, nicheScope = (id: number) => 'ngach:' + id, hitScope = (id: string) => 'moc:' + id, queueScope = (id: number) => 'hang:' + id
 
 const SCHEMA = `
 create table if not exists video(id text primary key, json text not null, at integer not null);
@@ -35,6 +36,7 @@ create table if not exists alert(id integer primary key autoincrement, kind text
 create table if not exists keyword(id integer primary key autoincrement, text text not null, country text not null, at integer not null);
 create table if not exists imported(id integer primary key autoincrement, name text not null, source text not null, at integer not null, json text not null);
 create table if not exists follow(channel text primary key, at integer not null);
+create table if not exists retitled(video text not null, old text not null, now text not null, at integer not null);
 create table if not exists queue(id integer primary key autoincrement, json text not null);
 create table if not exists idea(id integer primary key autoincrement, json text not null);
 create table if not exists setting(k text primary key, v text not null);
@@ -71,14 +73,24 @@ export class Store {
   purge(now: number) {
     const min = now - KEEP_DAYS * DAY
     for (const t of ['video', 'channel', 'search', 'prev']) this.run(`delete from ${t} where at <= ?`, min)
-    this.run('delete from spotted where last <= ?', min)
+    this.run('delete from spotted where last <= ?', min); this.run('delete from retitled where at <= ?', min)
     this.run('delete from seen where at <= ?', now - SEEN_DAYS * DAY)
   }
 
-  putVideo(v: Video) { this.run('insert or replace into video values(?,?,?)', v.id, JSON.stringify(v), v.fetchedAt) }
+  putVideo(v: Video) {
+    const old = this.get("select json_extract(json, '$.title') t from video where id=?", v.id)?.t as string | undefined
+    if (old && renamed(old, v.title) && this.followedAt(v.channelId)) this.run('insert into retitled values(?,?,?,?)', v.id, old, v.title, v.fetchedAt)
+    this.run('insert or replace into video values(?,?,?)', v.id, JSON.stringify(v), v.fetchedAt)
+  }
+  /** Các lần video của kênh theo dõi đổi tên. */
+  retitles(): Retitle[] { return this.all('select video, old, now, at from retitled order by at desc').map(r => ({ id: r.video, old: r.old, now: r.now, at: r.at })) }
+  /** Ghim, tạm ngưng và video đã xử lý ở trang Kênh theo dõi. */
+  watch(): Watch { try { return cleanWatch(JSON.parse(this.setting('theodoi') ?? '{}')) } catch { return NONE } }
   putChannel(c: Channel) { this.run('insert or replace into channel values(?,?,?)', c.id, JSON.stringify(c), c.fetchedAt) }
   video(id: string): Video | null { const r = this.get('select json from video where id=?', id); return r ? JSON.parse(r.json) : null }
   channel(id: string): Channel | null { const r = this.get('select json from channel where id=?', id); return r ? JSON.parse(r.json) : null }
+  /** Mọi kênh đang có số trong máy. */
+  channelsHere(): Channel[] { return this.all('select json from channel').map(r => JSON.parse(r.json)) }
   /** Mã của mọi video hoặc kênh đang có số trong máy. */
   refs(kind: ItemKind): string[] { return this.all(`select id from ${kind === 'video' ? 'video' : 'channel'}`).map(r => r.id) }
   dropData(kind: ItemKind, ref: string) {
@@ -149,8 +161,8 @@ export class Store {
   }
   unseen(): Unseen {
     const out: Unseen = { follow: 0, niches: {} }
-    for (const r of this.all(`select s.scope, count(*) n from spotted s join video v on v.id=s.video left join looked l on l.scope = case when s.scope like 'kenh:%' then '${FOLLOWS}' else s.scope end where s.scope not like 'hang:%' and s.first > coalesce(l.at, 0) group by s.scope`))
-      if (r.scope.startsWith('kenh:')) out.follow += r.n; else out.niches[+r.scope.slice(6)] = r.n
+    for (const r of this.all(`select s.scope, count(*) n from spotted s join video v on v.id=s.video left join looked l on l.scope = case when s.scope like 'moc:%' then '${FOLLOWS}' else s.scope end where (s.scope like 'moc:%' or s.scope like 'ngach:%') and s.first > coalesce(l.at, 0) group by s.scope`))
+      if (r.scope.startsWith('moc:')) out.follow += r.n; else out.niches[+r.scope.slice(6)] = r.n
     return out
   }
 
@@ -229,7 +241,7 @@ export class Store {
   follows(): string[] { return this.all('select channel from follow order by at desc, rowid desc').map(r => r.channel as string) }
   follow(channel: string, at: number) { this.run('insert or ignore into follow values(?,?)', channel, at) }
   followedAt(channel: string): number { return (this.get('select at from follow where channel=?', channel)?.at as number) ?? 0 }
-  unfollow(channel: string) { this.run('delete from follow where channel=?', channel); this.forget(channelScope(channel)) }
+  unfollow(channel: string) { this.run('delete from follow where channel=?', channel); this.forget(channelScope(channel)); this.forget(hitScope(channel)); const w = this.watch(); if (w.care[channel]) this.setSetting('theodoi', JSON.stringify(putCare(w, channel, { pin: false, off: false }))) } // theo dõi lại thì bắt đầu như kênh mới
 
   private rows<T extends { id: number }>(table: 'queue' | 'idea' | 'talk'): T[] { return this.all(`select id, json from ${table} order by id`).map(r => ({ ...JSON.parse(r.json), id: r.id }) as T) }
   private write<T extends { id: number }>(table: 'queue' | 'idea' | 'talk', x: T) { const { id, ...rest } = x; this.run(`update ${table} set json=? where id=?`, JSON.stringify(rest), id) }
@@ -316,6 +328,7 @@ export class Store {
       o.follows.forEach((c, i) => this.follow(c, now - o.follows.length + i)) // tính như vừa theo dõi, để video cũ không thành video mới
       for (const q of o.queue) { const { group, every, after, mean, ...query } = q as Query & Extra; this.addQueue(query, now, cleanExtra({ group, every, after, mean }, now)) }
       for (const { id, ...x } of o.ideas) this.run('insert or ignore into idea(id, json) values(?,?)', id, JSON.stringify(x))
+      if (o.notes) this.setSetting('kenhghi', JSON.stringify(o.notes)); if (o.watch) this.setSetting('theodoi', JSON.stringify(o.watch)); if (o.molds) this.setSetting('khuon', JSON.stringify(o.molds))
       if (o.tellings) { this.run('delete from telling'); for (const [video, t] of o.tellings) this.putTelling(video, t) }
       if (o.points) { this.run('delete from points'); for (const [video, l] of o.points) this.putPoints(video, l) }
       if (o.chats) { this.run('delete from chats'); for (const [video, l] of o.chats) this.putChats(video, l) }

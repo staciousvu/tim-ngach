@@ -5,7 +5,7 @@ import { hits } from '../core/similar.ts'
 import type { Query, Row } from '../core/types.ts'
 import { Channels, type ChannelView } from './Channels.tsx'
 import { Peek, Shot } from './Cover.tsx'
-import { type AppCtx, call, Country, date, Dialog, dur, fmt, Icon, Link, New, Num, places, useApp, Nation } from './lib.tsx'
+import { type AppCtx, call, Country, date, Dialog, dur, fmt, Icon, type IconName, Link, New, Num, places, useApp, Nation } from './lib.tsx'
 import { freshText, monthsAgo } from '../core/prefs.ts'
 import { Hold, Sheet } from './Hold.tsx'
 import { SaveButton, Watched } from './Marks.tsx'
@@ -13,6 +13,7 @@ import { type Action, Menu } from './Menu.tsx'
 import { type Fetch, FetchButton, FetchEnd } from './More.tsx'
 import { Batch, Tick, TickAll, type Ticked, usePicks } from './Pick.tsx'
 import { Titles } from './Titles.tsx'
+import { Said } from './Verdict.tsx'
 import { tr, trs } from '../core/lang.ts'
 
 const COLS: [SortKey, string][] = [['views', 'View'], ['subs', 'Sub'], ['videoCount', 'Số video'], ['published', 'Ngày đăng'], ['created', 'Tạo kênh'], ['duration', 'Độ dài']]
@@ -37,23 +38,23 @@ function Title({ text, near }: { text: string; near?: string[] }) {
   let at = 0; return <>{hits(text, near).map(([a, b]) => { const before = text.slice(at, a); at = b; return <Fragment key={a}>{before}<b className="hit">{text.slice(a, b)}</b></Fragment> })}{text.slice(at)}</>
 }
 /** tick: ô chọn, ở danh sách cho chọn nhiều video. on: đang được chọn. */
-export function VideoCard({ r, rows, hideCountry, noCountry, spotted, near, buttons, tick, on }: { r: Row; rows?: Row[]; hideCountry?: boolean; /** Cả danh sách cùng một nước thì thẻ không nhắc lại. */ noCountry?: boolean; spotted?: boolean; near?: string[]; buttons: ReactNode; tick?: ReactNode; on?: boolean }) {
+export function VideoCard({ r, rows, hideCountry, noCountry, spotted, near, buttons, tick, on, note }: { r: Row; rows?: Row[]; /** Một dòng nói vì sao video này có mặt ở đây. */ note?: ReactNode; hideCountry?: boolean; /** Cả danh sách cùng một nước thì thẻ không nhắc lại. */ noCountry?: boolean; spotted?: boolean; near?: string[]; buttons: ReactNode; tick?: ReactNode; on?: boolean }) {
   const app = useApp()
   return <li className={look(app, r, on)}>
         <Shot r={r} rows={rows} />{tick}
-        <Link href={watch(r.video.id)} className="title">{r.fresh && <New />}<Title text={r.video.title} near={near} /></Link>
-        {!hideCountry && <div className="who">{r.channel?.thumb ? <img src={r.channel.thumb} alt="" loading="lazy" /> : <span className="noimg" />}<div><button className="chan" onClick={() => app.openChannel(r.video.channelId)} title={tr`Soi kênh ${r.video.channelTitle}`}>{r.video.channelTitle}</button>{r.channel && <p>{r.channel.subs == null ? tr('Ẩn số sub') : tr`${fmt(r.channel.subs)} sub`}</p>}</div></div>}
+        <Link href={watch(r.video.id)} className="title">{r.fresh && <New />}<Title text={r.video.title} near={near} /></Link>{note}
+        {!hideCountry && <div className="who">{r.channel?.thumb ? <img src={r.channel.thumb} alt="" loading="lazy" /> : <span className="noimg" />}<div><button className="chan" onClick={() => app.openChannel(r.video.channelId)} title={tr`Soi kênh ${r.video.channelTitle}`}>{r.video.channelTitle}</button>{r.channel && <p>{r.channel.subs == null ? tr('Ẩn số sub') : tr`${fmt(r.channel.subs)} sub`}</p>}</div><Said id={r.video.channelId} /></div>}
         <div className="facts"><span className="strong"><Icon n="mat" />{tr`${fmt(r.video.views)} view`}</span><span title={tr('Độ dài')}><Icon n="gio" /><span className="sr">{tr('Độ dài')} </span>{dur(r.video.durationSec)}</span><span title={tr('Ngày đăng')}><Icon n="lich" /><span className="sr">{tr('Đăng ngày')} </span>{date(r.video.publishedAt)}</span>{r.from && <span title={tr('Từ khóa')}><Icon n="tukhoa" /><span className="sr">{tr('Từ khóa')} </span>{r.from.join(', ')}</span>}{spotted && r.spottedAt && <span>{tr`Thấy ngày ${date(r.spottedAt)}`}</span>}</div>
         <footer>{!hideCountry && !noCountry && <Country list={places(r).filter(Boolean)} max={1} />}{buttons}</footer></li>
 }
 /** hideCountry: danh sách của một kênh. noCountry: nhiều kênh nhưng không gắn với nước nào. near: các cụm chữ đang tìm, rows xếp sẵn theo thứ tự sát chủ đề. */
-export function Results({ rows, query, hideCountry, noCountry = hideCountry || rows.every(r => !places(r).some(Boolean)), videoOnly = hideCountry, gridFirst, sortBy = 'views', small, near, fetch }: { /** Lọc sẵn kênh mới, nhỏ, view cao. */ small?: boolean; rows: Row[]; query?: Query | null; hideCountry?: boolean; noCountry?: boolean; videoOnly?: boolean; gridFirst?: boolean; sortBy?: SortKey; near?: string[]; fetch?: Fetch }) {
+export function Results({ rows, query, hideCountry, noCountry = hideCountry || rows.every(r => !places(r).some(Boolean)), videoOnly = hideCountry, gridFirst, sortBy = 'views', small, near, fetch, folded, more, bulk }: { /** Mở trang thì hàng lọc theo số luôn gập lại. */ folded?: boolean; /** Việc riêng của trang này, đứng đầu menu ba chấm. */ more?(r: Row): Action[]; /** Nút riêng khi đã chọn nhiều video. */ bulk?: { icon: IconName; text: string; run(ids: string[]): void }; /** Lọc sẵn kênh mới, nhỏ, view cao. */ small?: boolean; rows: Row[]; query?: Query | null; hideCountry?: boolean; noCountry?: boolean; videoOnly?: boolean; gridFirst?: boolean; sortBy?: SortKey; near?: string[]; fetch?: Fetch }) {
   const app = useApp()
   const mixed = rows.some(r => r.from) // bảng gộp nhiều từ khóa
   const cols = hideCountry ? COLS.filter(([k]) => !['subs', 'videoCount', 'created'].includes(k)) : COLS
   const mark = app.boot.prefs.fresh, young = () => ({ maxSubs: mark.subs, minViews: mark.views, channelAfter: monthsAgo(mark.months) }), [f, setF] = useState<Filter>(small ? young : {}), [sort, setSort] = useState<[SortKey | 'gan', boolean]>([near ? 'gan' : sortBy, true]), [max, setMax] = useState(100)
   const [tab, setTab] = useState<'video' | 'kenh'>('video'), [cv, setCv] = useState<ChannelView>({ f: {}, sort: ['subs', true] })
-  const [grid, setGrid] = useState(localStorage.grid ? localStorage.grid === '1' : !!gridFirst), [wide, setWide] = useState(localStorage.loc === '1'), [side, setSide] = useState(false)
+  const [grid, setGrid] = useState(localStorage.grid ? localStorage.grid === '1' : !!gridFirst), [wide, setWide] = useState(!folded && localStorage.loc === '1'), [side, setSide] = useState(false)
   const [saved, setSaved] = useState<Saved[]>([]), [picked, setPicked] = useState(''), [naming, setNaming] = useState(false), had = useRef(rows.length)
   const shown = useMemo(() => { const l = applyFilter(rows, f, hideCountry); return sort[0] === 'gan' ? l : sortRows(l, sort[0], sort[1]) }, [rows, f, sort]), channels = useMemo(() => channelsOf(rows), [rows])
   const ticks: Ticked = useState<ReadonlySet<string>>(new Set()), channelTicks: Ticked = useState<ReadonlySet<string>>(new Set()), idsOf = (l: Row[]) => l.map(r => r.video.id)
@@ -69,11 +70,12 @@ export function Results({ rows, query, hideCountry, noCountry = hideCountry || r
   const set = (p: Filter) => put({ ...f, ...p })
   const active = Object.entries(f).some(([k, v]) => k !== 'exact' && v != null && v !== '')
   /** Số điều kiện đang bật, không tính ô chữ và nước vì hai ô đó luôn hiện. */
-  const extra = Object.entries(f).filter(([k, v]) => !['exact', 'text', 'country'].includes(k) && v != null && v !== '').length, fold = () => { localStorage.loc = wide ? '0' : '1'; setWide(!wide) }
+  const extra = Object.entries(f).filter(([k, v]) => !['exact', 'text', 'country'].includes(k) && v != null && v !== '').length, fold = () => { if (!folded) localStorage.loc = wide ? '0' : '1'; setWide(!wide) }
   const newbie = () => set(young())
   const show = (g: boolean) => { localStorage.grid = g ? '1' : '0'; setGrid(g); setSide(false) }
   const excel = (l: Row[]) => app.run(async () => { const p = await call<string | null>('exportRows', l); if (p) app.toast(tr('Đã lưu file Excel.')) })
-  const buttons = (r: Row) => <div className="rowacts"><SaveButton kind="video" id={r.video.id} title={r.video.title} q={query} /><Menu label={tr`Thao tác khác với ${r.video.title}`} items={rowActions(app, r, hideCountry, shown)} /></div>
+  const actions = (r: Row) => [...(more?.(r) ?? []), ...rowActions(app, r, hideCountry, shown)]
+  const buttons = (r: Row) => <div className="rowacts"><SaveButton kind="video" id={r.video.id} title={r.video.title} q={query} /><Menu label={tr`Thao tác khác với ${r.video.title}`} items={actions(r)} /></div>
   return <section className="results">
     {!videoOnly && <div className="tabs" role="group" aria-label={tr('Loại kết quả')}><button aria-pressed={tab === 'video'} onClick={() => setTab('video')}>{trs('Video')}</button><button aria-pressed={tab === 'kenh'} onClick={() => setTab('kenh')}>{trs('Kênh')}</button></div>}
     {tab === 'kenh' ? <Channels list={channels} view={cv} setView={setCv} fetch={fetch} ticks={channelTicks} /> : <>
@@ -108,7 +110,7 @@ export function Results({ rows, query, hideCountry, noCountry = hideCountry || r
       <button disabled={!shown.length} onClick={() => excel(shown)}><Icon n="out" />{tr('Xuất Excel')}</button>
     </div></Hold>
     {!shown.length ? <p className="empty">{rows.length ? tr('Không có video nào khớp bộ lọc. Nới bớt điều kiện hoặc bấm Bỏ lọc.') : tr('YouTube không trả về video nào. Thử từ khóa rộng hơn hoặc khoảng ngày dài hơn.')}</p>
-      : side ? <Titles rows={shown} buttons={r => <Menu label={tr`Thao tác khác với ${r.video.title}`} items={rowActions(app, r, hideCountry, shown)} />} />
+      : side ? <Titles rows={shown} buttons={r => <Menu label={tr`Thao tác khác với ${r.video.title}`} items={actions(r)} />} />
       : grid ? <ul className="cards">{shown.slice(0, max).map(r => <VideoCard key={r.country + r.video.id} r={r} rows={shown} hideCountry={hideCountry} noCountry={noCountry} near={near} buttons={buttons(r)} tick={tick(r)} on={picks.has(r.video.id)} />)}</ul>
       : <Sheet><table><thead><tr><th><div className="vid"><TickAll p={picks} />Video</div></th>{!noCountry && <th>{tr('Nước')}</th>}{mixed && <th>{tr('Từ khóa')}</th>}
       {cols.map(([k, t]) => <th key={k} className="r" aria-sort={sort[0] === k ? (sort[1] ? 'descending' : 'ascending') : 'none'}><button className="sort" onClick={() => setSort([k, sort[0] === k ? !sort[1] : true])}>{tr(t)}<i>{sort[0] === k ? (sort[1] ? '▼' : '▲') : ''}</i></button></th>)}
@@ -116,14 +118,14 @@ export function Results({ rows, query, hideCountry, noCountry = hideCountry || r
       <tbody>{shown.slice(0, max).map(r => <tr key={r.country + r.video.id} className={look(app, r, picks.has(r.video.id))}>
         <td><div className="vid">{tick(r)}<Peek r={r} rows={shown} />
           <div><Link href={watch(r.video.id)} className="title">{r.fresh && <New />}<Title text={r.video.title} near={near} /></Link>
-            <button className="chan" onClick={() => app.openChannel(r.video.channelId)} title={tr('Soi kênh này')}>{r.video.channelTitle}</button><Watched id={r.video.id} /></div></div></td>
+            <button className="chan" onClick={() => app.openChannel(r.video.channelId)} title={tr('Soi kênh này')}>{r.video.channelTitle}</button>{!hideCountry && <Said id={r.video.channelId} />}<Watched id={r.video.id} /></div></div></td>
         {!noCountry && <td><Country list={places(r).filter(Boolean)} /></td>}{mixed && <td className="from-key" title={r.from?.join(', ')}>{r.from && (r.from.length > 2 ? <>{r.from[0]}{tr` và ${r.from.length - 1} từ nữa`}</> : r.from.join(', '))}</td>}
         <td className="r strong">{fmt(r.video.views)}</td>{!hideCountry && <><td className="r">{r.channel ? fmt(r.channel.subs) : ''}</td><td className="r">{r.channel ? fmt(r.channel.videoCount) : ''}</td></>}
         <td className="r">{date(r.video.publishedAt)}</td>{!hideCountry && <td className="r">{date(r.channel?.createdAt)}</td>}<td className="r">{dur(r.video.durationSec)}</td>
         <td>{buttons(r)}</td></tr>)}</tbody></table></Sheet>}
     {!side && shown.length > max && <button className="more" onClick={() => setMax(max + 200)}><Icon n="down" />{tr`Hiện thêm ${fmt(Math.min(200, shown.length - max))} video`}</button>}</>}
     {fetch && (rows.length > 0 || fetch.more) && <FetchEnd f={fetch} />}
-    {tab === 'video' && !side && <Batch p={picks}><button onClick={() => app.save(heads.map(v => ({ kind: 'video', ref: v.id, title: v.title })), query, picks.done)}><Icon n="save" />{tr('Lưu vào ngách')}</button>
+    {tab === 'video' && !side && <Batch p={picks}>{bulk && <button onClick={() => { bulk.run(heads.map(v => v.id)); picks.done() }}><Icon n={bulk.icon} />{bulk.text}</button>}<button onClick={() => app.save(heads.map(v => ({ kind: 'video', ref: v.id, title: v.title })), query, picks.done)}><Icon n="save" />{tr('Lưu vào ngách')}</button>
       <button onClick={() => app.idea(heads, picks.done)}><Icon n="ytuong" />{tr('Lưu thành ý tưởng')}</button><button onClick={() => excel(mine)}><Icon n="out" />{tr('Xuất Excel')}</button></Batch>}
     {naming && <NameFilter taken={saved.map(s => s.name)} onClose={() => setNaming(false)} onSave={name => app.run(async () => { const l = await call<Saved[]>('saveFilter', name, f); setSaved(l); told(); setPicked(name.trim().replace(/\s+/g, ' ')); setNaming(false); app.toast(tr('Đã lưu bộ lọc.')) })} />}
   </section>

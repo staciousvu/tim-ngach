@@ -46,13 +46,14 @@ export class SampleYouTube implements YouTube {
       const m = /^UCmau(\d\d)(\d)-+$/.exec(id); if (!m) return []
       const n = +m[2]!, now = this.clock()
       return [{ id, title: tr`${tr(NAMES[n]!)} ${country(+m[1]!).code} (mẫu)`, handle: `@mau${m[1]}${n}`, createdAt: new Date(now - pick(id + 'a', 30, 3000) * 86_400_000).toISOString(),
-        subs: n === 6 ? null : pick(id, 300, 900_000), totalViews: pick(id + 't', 50_000, 90_000_000), videoCount: pick(id + 'n', 6, 700), uploads: `UUmau${m[1]}${n}`, thumb: '', fetchedAt: now }]
+        subs: n === 6 ? null : pick(id, 300, 900_000), totalViews: pick(id + 't', 50_000, 90_000_000), videoCount: 24, uploads: `UUmau${m[1]}${n}`, thumb: '', fetchedAt: now }]
     })
   }
   async findChannel(by: { handle: string } | { username: string }) {
     const m = 'handle' in by ? /^@mau(\d\d)(\d)$/.exec(by.handle) : null
     return (await this.channels([`UCmau${m ? m[1] + m[2]! : '000'}${'-'.repeat(16)}`]))[0] ?? null
   }
+  async findChannels(name: string) { const k = hash(name) % 10; return [0, 1, 2, 3, 4].map(i => `UCmau0${(k + i) % 10}${(k + i * 3) % 8}${'-'.repeat(16)}`) }
   async uploads(p: string) {
     const m = /^UUmau(\d\d)(\d)$/.exec(p); if (!m) return { ids: [], next: null }
     return { ids: ['m', 'l'].flatMap(d => Array.from({ length: 12 }, (_, k) => +m[2]! + 8 * k).map(i => `mau${m[1]}${d}${String(i).padStart(2, '0')}--`)), next: null }

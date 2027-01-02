@@ -32,6 +32,10 @@ import { type Ask, cleanAsk, type Spark, sparked, sparkId, sparkNext, type Way }
 import { type Pitch, pitched, pitchId, pitchNext } from '../core/pitch.ts'
 import { type Branch, splitId, splitNext } from '../core/split.ts'
 import { tellingOf } from '../core/telling.ts'
+import { askChannel, type ChanAnswer, type ChanJob, cleanMolds, type Mold, type MoldAnswer, moldId, needs, putSaid, type Said, SPAN, workKey } from '../core/chanai.ts'
+import { askFollow, type FollowAnswer, type FollowJob, followKey, SPANS } from '../core/followai.ts'
+import { type Care, hints, notices, putCare, putDone, type Watch } from '../core/follow.ts'
+import { type Card, cardOf, cleanNotes, finds, type Note as ChanNote, type Notes, putNote } from '../core/channel.ts'
 import { castOf, cleanCast, giverOf, type Spoken, VOICE_MODELS } from '../core/voice.ts'
 import { type How, translateDraft, writeOpenings, writeOutline, writePart } from '../core/write.ts'
 import { APP_REFERER, isVideoId, PLAYER } from '../core/player.ts'
@@ -42,7 +46,7 @@ import { cleanQuery, nextMonth, Queue } from '../core/queue.ts'
 import { askQueue, type QueueJob, queueKey, type Wish } from '../core/queueai.ts'
 import { answerOf, type Chat, pointsOf } from '../core/digest.ts'
 import { PASTED, readScript, type Script } from '../core/script.ts'
-import { HOUR, Service } from '../core/service.ts'
+import { HOUR, LONG, Service } from '../core/service.ts'
 import { refsOf } from '../core/typing.ts'
 import { AppError, type ForYouPrefs, type Idea, type ItemKind, type Metric, type Niche, type Query, type QueueItem, type Row } from '../core/types.ts'
 import { category, categoryId, catTerm, DEFAULT_CATS, isGap, langOf, type Translated } from '../core/categories.ts'
@@ -169,6 +173,16 @@ const compose = (id: number, job: string, f: (x: Idea, d: Draft, show: (part: un
   const store = ctx.store, x = idea(id), make = await f(x, draftOf(x), live(`viet:${id}:${job}`)); if (store !== ctx.store) throw new AppError('other', tr('Kho dữ liệu đã đổi trong lúc chờ. Thử lại.'))
   const done = make(draftOf(idea(id))); return { change: done, ...saveDraft(id, [done]) }
 })
+/** Kết luận của bạn về từng kênh, khuôn kịch bản đã rút, và các câu AI đã trả lời ở trang Soi kênh. */
+const notesNow = (): Notes => cleanNotes(parsed(ctx.store.setting('kenhghi'), {})), moldsNow = (): Mold[] => cleanMolds(parsed(ctx.store.setting('khuon'), [])), chanSaid = (s = ctx.store): Said => parsed<Said>(s.setting('kenhai'), {})
+const channelId = (id: unknown): string => { if (!/^UC[\w-]{22}$/.test(String(id))) throw new AppError('input', tr('Kênh không hợp lệ.')); return String(id) }
+/** Kênh gói gọn từ số còn trong máy, chỉ tính video dài. mark: một mốc chung cho mọi kênh, để so cạnh nhau. */
+const cardFor = (id: string, notes: Notes, mark?: number): Card | null => { const p = ctx.service.held(id), c = p?.channel ?? ctx.store.channel(id); return c && cardOf(c, p?.videos.filter(v => v.durationSec >= LONG) ?? [], p?.whole ?? false, notes[id], mark) }
+const followSaid = (): Record<string, { channel: string; at: number; got: FollowAnswer }> => parsed(ctx.store.setting('theodoiai'), {})
+/** Sửa phần ghim, tạm ngưng, đã xử lý của trang Kênh theo dõi. Hoàn tác thì về đúng như trước lần sửa này. */
+const keepWatch = (f: (w: Watch) => Watch) => { const store = ctx.store, was = store.watch(), put = (w: Watch) => store.setSetting('theodoi', JSON.stringify(w)); put(f(was)); return { watch: store.watch(), undo: undoable(() => put(was)) } }
+const cardsFor = (ids: string[], mark?: number) => { const notes = notesNow(); return [...new Set(ids)].flatMap(i => cardFor(i, notes, mark) ?? []) }
+const markOk = (m: unknown) => Number.isInteger(m) && (m as number) > 0 ? m as number : undefined
 const howOf = (d: Draft) => d.sample ? ctx.store.telling(d.sample) : null
 const background = () => prefs.setting('background') === '1'
 // Khởi động cùng Windows là một mục chung của cả máy, nên app chạy thử với thư mục dữ liệu riêng không được đụng vào.
@@ -507,7 +521,8 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
     const jobs = old?.day === day && old.jobs.every(real) ? old.jobs : plan({ fresh: news.reduce((n, f) => n + f.count, 0), where: news[0]?.niche ?? 0, draft: few(half), idea: few(idle), follows: ctx.store.follows().length, niches: ctx.store.niches().length, hunt: !!asker('gợi ý') })
     if (jobs !== old?.jobs) ctx.store.setSetting('viechomnay', JSON.stringify({ day, jobs }))
     const topic = dayful().got[todayKey('chude', { country: String(country) })] as Subject | undefined
-    return { news, draft: half ? { ...few(half)!, ...progress(half.draft) } : null, idea: few(idle), recent: ctx.store.recents()[0] ?? null, jobs: jobs.map(t => ({ ...t, done: doneJob(t, j, now) })), got: reached(j, personal().aim.what, now), week: weekOf(j, now), chain: chain(j, now), topic: topic ?? null, kept: !!topic && ideas.some(i => i.title.toLowerCase() === topic.title.toLowerCase()) }
+    const told = ctx.service.brief()
+    return { news, told: { ...told, hits: told.hits.slice(0, 12), all: told.hits.length }, draft: half ? { ...few(half)!, ...progress(half.draft) } : null, idea: few(idle), recent: ctx.store.recents()[0] ?? null, jobs: jobs.map(t => ({ ...t, done: doneJob(t, j, now) })), got: reached(j, personal().aim.what, now), week: weekOf(j, now), chain: chain(j, now), topic: topic ?? null, kept: !!topic && ideas.some(i => i.title.toLowerCase() === topic.title.toLowerCase()) }
   },
   /** Những mã chưa có ở lần xem trước của một danh sách, và lần xem trước là lúc nào. */
   newHere: (what: string, ids: string[], more: boolean) => {
@@ -587,7 +602,7 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
     return { ids, undo: ids.length ? undoable(() => { for (const id of ids) ctx.store.deleteIdea(id) }) : 0 }
   },
   /** Mọi thứ trang Viết kịch bản cần. going: các việc AI đang làm dở cho bài này. */
-  draft: (id: number) => { ctx.store.purge(Date.now()); const x = idea(id); return { idea: { ...x, videos: x.refs.map(r => ctx.store.video(r)) }, draft: draftOf(x), tellings: Object.fromEntries(x.refs.flatMap(r => { const t = ctx.store.telling(r); return t ? [[r, t]] : [] })), going: [...going.keys()].filter(k => k.startsWith(`viet:${id}:`)).map(k => k.split(':').slice(2).join(':')) } },
+  draft: (id: number) => { ctx.store.purge(Date.now()); const x = idea(id); return { idea: { ...x, videos: x.refs.map(r => ctx.store.video(r)) }, draft: draftOf(x), tellings: Object.fromEntries([...x.refs, ...moldsNow().map(m => m.id)].flatMap(r => { const t = ctx.store.telling(r); return t ? [[r, t]] : [] })), molds: moldsNow().filter(m => ctx.store.telling(m.id)).map(({ id, name, channel }) => ({ id, name, channel })), going: [...going.keys()].filter(k => k.startsWith(`viet:${id}:`)).map(k => k.split(':').slice(2).join(':')) } },
   editDraft: (id: number, list: Change[]) => { const tone = list.findLast(c => 'ask' in c && c.ask.tone) as Extract<Change, { ask: unknown }> | undefined; if (tone) prefs.setSetting('canhan', JSON.stringify(cleanPrefs({ ...personal(), tone: tone.ask.tone }))); return saveDraft(id, list) },
   writeOpenings: (id: number) => compose(id, 'mo', async (x, d, show) => { const openings = await writeOpenings(asker('viết'), x.title, d, howOf(d), show); return () => ({ openings }) }),
   writeOutline: (id: number) => compose(id, 'dany', async (x, d, show) => { const l = await writeOutline(asker('viết'), x.title, d, howOf(d), show); return now => ({ outline: l.map((o, i) => ({ ...o, id: nextId(now) + i })) }) }),
@@ -636,6 +651,41 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   retell: (video: string, title: string) => { const v = videoId(video), x = newIdea({ title: String(title), refs: [v] }); saveDraft(x.id, [{ ask: { sample: v } }]); return x.id },
   deleteIdea: (id: number) => undoable(ctx.store.deleteIdea(id)),
   profile: async (link: string) => { const store = ctx.store, r = await ctx.service.profile(link); if (store === ctx.store) store.peek(r.channel.id); return r },
+  /** Trang Soi kênh lúc chưa mở kênh nào: kênh vừa soi, kênh theo dõi, kênh đã kết luận Học theo, và kênh đáng soi gặp trong các lần quét. Không gọi YouTube. */
+  chanStart: () => {
+    ctx.store.purge(Date.now()); const notes = notesNow(), peeks = ctx.store.peeks().map(c => c.id), follows = ctx.store.follows(), had = new Set([...peeks, ...follows]), learn = Object.entries(notes).filter(([i, n]) => n.say === 'hoc' && !had.has(i)).map(([i]) => i)
+    return { peeks: cardsFor(peeks), follows: cardsFor(follows).slice(0, 24), learn: cardsFor(learn).slice(0, 12), finds: finds(ctx.service.stock(), personal().fresh, Date.now(), new Set([...had, ...Object.entries(notes).filter(([, n]) => n.say).map(([i]) => i)])) }
+  },
+  chanCards: (ids: string[], mark: unknown) => cardsFor((Array.isArray(ids) ? ids : []).slice(0, 20).map(channelId), markOk(mark)),
+  /** Đọc một kênh rồi gói gọn, cho bảng nhiều kênh. */
+  chanLine: async (link: string): Promise<Card> => { const store = ctx.store, r = await ctx.service.profile(link); if (store !== ctx.store) throw new AppError('other', tr('Kho dữ liệu đã đổi trong lúc chờ. Thử lại.')); store.peek(r.channel.id); return cardFor(r.channel.id, notesNow())! },
+  chanNotes: notesNow,
+  /** Đổi mốc view hoặc kết luận của một kênh. */
+  chanNote: (id: string, p: { mark?: number | null; say?: ChanNote['say'] | null; why?: string }) => {
+    const store = ctx.store, k = channelId(id), was = notesNow()[k], put = (m: Notes) => store.setSetting('kenhghi', JSON.stringify(m)); put(putNote(notesNow(), k, { ...('mark' in p && { mark: p.mark }), ...('say' in p && { say: p.say }), ...('why' in p && { why: String(p.why ?? '') }) }, Date.now()))
+    return { notes: notesNow(), undo: undoable(() => { const m = notesNow(); delete m[k]; put(was ? { ...m, [k]: was } : m) }) }
+  },
+  chanNamed: (name: string) => ctx.service.named(String(name).slice(0, 100)),
+  chanSearch: (name: string) => ctx.service.nameSearch(String(name)),
+  /** Kênh khác có video cùng chủ đề. Dùng lượt tìm của YouTube. */
+  chanKin: (words: string[], self: string, country: string) => ctx.service.kin((Array.isArray(words) ? words : []).map(w => String(w).slice(0, 100)), channelId(self), nation(country, ANY)),
+  /** scripts: video nào đã có kịch bản. said: các câu AI đã trả lời về kênh này, mới nhất đứng đầu. molds: khuôn đã rút từ các video này. */
+  chanWork: (id: string, videos: string[]) => {
+    const k = channelId(id), list = (Array.isArray(videos) ? videos : []).slice(0, 300).map(videoId), got = Object.entries(chanSaid()).filter(([, s]) => s.channel === k).map(([key, s]) => ({ key, at: s.at, got: s.got }))
+    return { scripts: list.filter(v => ctx.store.script(v)?.lines.length), told: list.filter(v => ctx.store.telling(v)), said: got }
+  },
+  /** Nhờ AI đọc kịch bản của các video đã chọn. Khuôn rút xong thì lưu luôn để dùng ở Viết kịch bản. */
+  chanAsk: (job: ChanJob, id: string, videos: string[], again: unknown): Promise<ChanAnswer> | ChanAnswer => {
+    if (!Object.hasOwn(SPAN, String(job))) throw new AppError('input', tr('Có lỗi trong app. Thử lại; nếu vẫn lỗi, mở lại app.')); const k = channelId(id), list = [...new Set((Array.isArray(videos) ? videos : []).map(videoId))].sort(), key = workKey(job, list), had = needs(job, list.length) ? chanSaid()[key]?.got : undefined
+    return had && again !== true ? had : share(key, async () => {
+      const store = ctx.store, me = personal().me, got = await askChannel(asker(job === 'ytuong' ? 'gợi ý' : 'phân tích'), job, { scripts: list.map(v => store.script(v)?.lines ?? []), about: me.about, had: me.read ? store.ideas().map(i => i.title) : [] }, live(key)); if (store !== ctx.store) return got
+      store.setSetting('kenhai', JSON.stringify(putSaid(chanSaid(store), key, k, got, Date.now())))
+      if (job === 'khuon') { const { name, ...t } = got as MoldAnswer, m = moldId(list); store.putTelling(m, t); store.setSetting('khuon', JSON.stringify(cleanMolds([{ id: m, name, videos: list, channel: store.channel(k)?.title ?? '', at: Date.now() }, ...moldsNow().filter(o => o.id !== m)]))) }
+      return got
+    })
+  },
+  /** Viết một ý tưởng mới theo khuôn đã rút. Trả về mã ý tưởng. */
+  moldWrite: (videos: string[], title: string) => { const m = moldId([...new Set((Array.isArray(videos) ? videos : []).map(videoId))].sort()); if (!ctx.store.telling(m)) throw new AppError('notfound', tr('Khuôn này không còn. Rút lại khuôn rồi thử lại.')); const x = newIdea({ title: String(title) }); saveDraft(x.id, [{ ask: { sample: m } }]); return x.id },
   /** Kênh vừa soi và kênh theo dõi, bằng số đang có trong máy. Không gọi YouTube. */
   peeks: () => { ctx.store.purge(Date.now()); return { peeks: ctx.store.peeks(), follows: ctx.store.follows().map(i => ctx.store.channel(i)).filter(c => c !== null) } },
   dropPeek: (id: string) => ctx.store.dropPeek(String(id)),
@@ -645,6 +695,26 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
     const store = ctx.store, c = await ctx.service.channel(link)
     if (store !== ctx.store) throw new AppError('other', tr('Kho dữ liệu đã đổi trong lúc chờ. Thử lại.'))
     const had = store.follows().includes(c.id); store.follow(c.id, Date.now()); return { title: c.title, had, follows: store.follows() }
+  },
+  /** Ghim, tạm ngưng một kênh; đánh dấu video đã xử lý. Trả về cả bảng để trang vẽ lại, kèm mã hoàn tác. */
+  watch: () => ctx.store.watch(),
+  watchCare: (id: string, p: Care) => keepWatch(w => putCare(w, channelId(id), { ...('pin' in p && { pin: p.pin === true }), ...('off' in p && { off: p.off === true }) })),
+  watchDone: (ids: string[], on: unknown) => { const l = (Array.isArray(ids) ? ids : []).slice(0, 200).map(videoId); return keepWatch(w => putDone(w, l, on !== false, Date.now())) },
+  /** Kênh nên theo dõi, từ kết luận Học theo và từ các ngách đã lưu. Không gọi YouTube. */
+  followHints: () => {
+    const store = ctx.store, saved = store.saved(), owners = new Map(Object.keys(saved).filter(k => k.startsWith('video:')).flatMap(k => { const v = store.video(k.slice(6)); return v ? [[v.id, v.channelId] as const] : [] })), h = hints(notesNow(), saved, owners, new Set(store.follows()))
+    return { learn: cardsFor(h.learn).slice(0, 12), near: h.near.slice(0, 24).flatMap(x => cardsFor([x.id]).map(card => ({ card, names: x.names }))).slice(0, 12) }
+  },
+  /** Thẻ của mọi kênh đang theo dõi, bằng số trong máy. */
+  followCards: () => cardsFor(ctx.store.follows()),
+  /** Video nào đã có kịch bản, và các câu AI đã trả lời ở trang này. */
+  followWork: (videos: string[]) => ({ scripts: (Array.isArray(videos) ? videos : []).slice(0, 300).map(videoId).filter(v => ctx.store.script(v)?.lines.length), said: followSaid() }),
+  followAsk: (job: FollowJob, videos: string[], again: unknown): Promise<FollowAnswer> | FollowAnswer => {
+    if (!Object.hasOwn(SPANS, String(job))) throw new AppError('input', tr('Có lỗi trong app. Thử lại; nếu vẫn lỗi, mở lại app.')); const list = [...new Set((Array.isArray(videos) ? videos : []).map(videoId))].sort(), key = followKey(job, list), had = followSaid()[key]?.got
+    return had && again !== true ? had : share(key, async () => {
+      const store = ctx.store, me = personal().me, got = await askFollow(asker('phân tích'), job, { scripts: list.map(v => store.script(v)?.lines ?? []), about: me.about, had: me.read ? store.ideas().map(i => i.title) : [] }, live(key))
+      if (store === ctx.store) store.setSetting('theodoiai', JSON.stringify(putSaid(followSaid(), key, '', got, Date.now()))); return got
+    })
   },
   /** look: người dùng đang nhìn trang này, nên lần sau chỉ tính là mới những video thấy sau lúc này. */
   feed: (fresh: boolean, look: boolean) => ctx.service.feed(fresh ? HOUR : undefined, look === true),
@@ -860,10 +930,11 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
     return { said: hunted().said, undo: undoable(() => { store.deleteKeywords(mine); const n = hunted(), { [name]: _, ...said } = n.said; setHunted({ ...n, said }) }) }
   },
   /** Biến một cụm thành ngách đã lưu: từ đầu tiên là lần quét của ngách, cả cụm nằm trong ghi chú và trong Từ khóa. scan: đưa cả cụm vào Danh sách chờ. */
-  nicheFrom: (x: { name: string; words: string[]; country: string; scan?: boolean; basket?: boolean }) => {
+  nicheFrom: (x: { name: string; words: string[]; country: string; scan?: boolean; basket?: boolean; channel?: string }) => {
     const name = clean(String(x?.name ?? '')).slice(0, 100), words = cleanHeld((Array.isArray(x?.words) ? x.words : []).map(text => ({ text }))).map(h => h.text).slice(0, 30), where = nation(x?.country, ''); if (!name) throw new AppError('input', tr('Đặt tên cho ngách.')); if (!words.length) throw new AppError('input', tr('Chọn ít nhất một từ khóa.'))
     const store = ctx.store, q = ctx.queue, now = Date.now(), made = store.createNiche(name, now), ask = (t: string): Query => ({ terms: { [where || ANY]: t }, days: 30, durations: ['medium', 'long'], order: 'viewCount' }), had = new Set(store.keywords().map(k => k.id))
     store.saveNiche({ ...made, query: ask(words[0]!), notes: `${tr('Từ khóa:')}\n${words.map(w => `- ${w}`).join('\n')}` }); for (const w of words) store.addKeyword(w, where, now, name)
+    if (x.channel) store.addItem(made.id, 'channel', channelId(x.channel)) // ngách làm từ một kênh thì kênh đó là mẫu đầu tiên
     const mine = store.keywords().filter(k => !had.has(k.id)).map(k => k.id), ids = x.scan === true ? q.put(words.map(ask), { group: name.slice(0, 60) }) : []; if (ids.length) void runQueue()
     const bag = heldWords(), put = (l: Held[]) => store.setSetting('ro', JSON.stringify(l)); if (x.basket === true) put([]) // ngách làm từ cả rổ thì rổ trống lại
     return { id: made.id, queued: ids.length, undo: undoable(() => { if (x.basket === true) put(bag); if (ids.length) q.remove(ids); store.deleteKeywords(mine); store.deleteNiche(made.id) }) }
@@ -989,7 +1060,7 @@ ipcMain.handle('api', async (e, name: string, args: unknown[]) => {
 
 // Thông báo tới trong giờ yên tĩnh được giữ lại, kể cả khi tắt app, hết giờ mới hiện.
 /** about: loại tin, để tắt báo loại nào thì tin đang chờ loại đó cũng thôi. Tin cũ không ghi là tin chạm mốc. */
-interface Note { title: string; body: string; page: Page; at: number; about?: 'goal' | 'topic' | 'queue' }
+interface Note { title: string; body: string; page: Page; at: number; about?: 'goal' | 'topic' | 'queue' | 'follow' }
 const held = (): { notes: Note[]; news: boolean } => { try { return { notes: [], news: false, ...JSON.parse(prefs.setting('chobao') ?? '{}') } } catch { return { notes: [], news: false } } }
 const shown: Notification[] = [] // giữ lại để bấm trong Trung tâm thông báo vẫn mở được app
 function pop(n: Note) {
@@ -1000,8 +1071,8 @@ function deliver() {
   const h = held(), t = personal().tell; if ((!h.notes.length && !h.news) || isQuiet(t, new Date().getHours())) return
   prefs.setSetting('chobao', '{}')
   h.notes.filter(n => t[n.about ?? 'goal'] && Date.now() - n.at < 7 * DAY).forEach(pop)
-  const u = h.news && !ctx.sample ? ctx.store.unseen() : null, body = u && newsText(u, t)
-  if (body) pop({ title: tr('Có video mới'), body, page: t.follow && u.follow ? 'theodoi' : 'luu', at: Date.now() })
+  const u = h.news && !ctx.sample ? ctx.store.unseen() : null, body = u && newsText(u, { ...t, follow: false }) // video chạm mốc của kênh theo dõi có tin riêng
+  if (body) pop({ title: tr('Có video mới'), body, page: 'luu', at: Date.now() })
 }
 function tell(notes: Note[], news = false) { if (!notes.length && !news) return; const h = held(); prefs.setSetting('chobao', JSON.stringify({ notes: [...h.notes, ...notes], news: h.news || news })); deliver() }
 function goals(fired: { title: string; value: number; alert: { metric: string; target: number } }[]) {
@@ -1015,8 +1086,8 @@ async function daily() {
     const r = await runDaily(store, ctx.yt, ctx.service, Date.now())
     if (r.ran && store === ctx.store) {
       const now = store.unseen(), text = newsText(now); goals(r.fired)
-      if (!win?.isFocused() && hasNews(before, now, personal().tell)) tell([], true) // đang nhìn app thì chỉ cần dòng báo trong app
-      win?.webContents.send('changed', r.scanErrors[0] ?? (text && tr`Có video mới: ${text}.`) ?? (r.refreshed ? tr`Đã cập nhật ${r.refreshed} mục đang theo dõi.` : null))
+      if (!win?.isFocused()) { const t = personal().tell, at = Date.now(); tell(t.follow ? notices(r.struck, cleanNotes(parsed(store.setting('kenhghi'), {}))).map(n => ({ ...n, page: 'theodoi' as const, at, about: 'follow' as const })) : [], hasNews(before, now, { ...t, follow: false })) } // đang nhìn app thì chỉ cần dòng báo trong app
+      win?.webContents.send('changed', r.scanErrors[0] ?? (text && tr`Tin mới: ${text}.`) ?? (r.refreshed ? tr`Đã cập nhật ${r.refreshed} mục đang theo dõi.` : null))
     }
   } catch (e) { win?.webContents.send('changed', e instanceof AppError ? tr`Chưa cập nhật được hằng ngày. ${e.message}` : null) }
   finally { busy = false }
