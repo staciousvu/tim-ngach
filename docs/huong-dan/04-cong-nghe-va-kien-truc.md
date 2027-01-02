@@ -101,6 +101,11 @@ Tất cả nằm trong đối tượng `handlers` ở [`src/main/main.ts`](../..
 | | `todayAsk` | Nhờ AI một việc: `chude`, `hoi`, `diemtin`, `nghia`. Chữ về dần, nhớ tới hết ngày |
 | Từ khóa | `hunt`, `huntAsk` | Chủ đề đang nóng của một nước; nhờ AI một việc: `ngach`, `tu`, `moc`. Chữ về dần |
 | | `gauge`, `spread`, `trails` | Đo một từ bằng Wikipedia; bài đó ở các thứ tiếng khác; từng từ đã đi tới đâu trong app |
+| So nước | `landFind`, `landList`, `land` | Tìm chủ đề; các thứ tiếng có bài; số nhiều năm của một thứ tiếng |
+| | `landMore`, `landRows` | Sức mua và Google Trends của một nước; video đã quét có sẵn trong máy của từng nước |
+| | `landIdeas`, `landLast` | Chủ đề đáng so trong ngày; lần quét gần nhất có từ hai nước |
+| | `landAsk` | Nhờ AI chọn nước hoặc xét kỹ một nước, trả lời dần |
+| | `landPicked`, `landPick`, `landDrop` | Nước đã chốt: đọc, chốt (kèm ngách, ý tưởng, theo dõi, danh sách chờ), bỏ chốt |
 | | `basket`, `setBasket`, `basketDo` | Rổ từ khóa, và việc làm với cả rổ: `quet`, `cat` |
 | | `judge`, `nicheFrom`, `hideWords` | Giữ hoặc bỏ một ngách AI gợi ý; biến một nhóm từ thành ngách; ẩn từ |
 | | `keywords`, `addKeyword`, `addKeywords`, `deleteKeywords`, `putSets`, `nudge` | Từ đã lưu, xếp bộ, và từ bị bỏ quên cần nhắc |

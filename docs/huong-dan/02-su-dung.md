@@ -279,7 +279,55 @@ Phần nét đứt trên biểu đồ chỉ là ước đoán: lặp lại mùa 
 
 ## So nước
 
-Đặt kết quả của lần quét gần nhất cạnh nhau, mỗi nước một cột, 25 dòng đầu. Cần quét từ hai nước trở lên. App chỉ bày số ra, bạn tự nhận xét.
+Bạn có một chủ đề và muốn biết nên làm ở nước nào. Gõ chủ đề, tiếng Việt cũng được, rồi bấm **So các nước**. App tự tìm bài về chủ đề đó ở từng thứ tiếng trên Wikipedia và đọc số nhiều năm.
+
+- **Lấy từ có sẵn:** chọn ngay một từ trong rổ, một ngách hoặc một ý tưởng đã lưu.
+- **Chủ đề đáng so hôm nay:** vài chủ đề đang được đọc nhiều lên và có bài ở nhiều thứ tiếng, mỗi ngày một loạt.
+- **Ý tôi là chủ đề khác:** một chữ có nhiều nghĩa thì chọn lại nghĩa đúng ở đây.
+- **Lần quét gần nhất:** nếu bạn đã quét từ hai nước trở lên ở Tìm ngách, video của chúng hiện sẵn cạnh nhau, tắt mở lại app vẫn còn.
+
+Ở Từ khóa và Độ bền chủ đề cũng có nút **So các nước**, bấm là sang đây với đúng chủ đề đó.
+
+### Bản đồ và bảng xếp nước
+
+- Màu càng đậm là càng nhiều người quan tâm **so với tổng lượt đọc của thứ tiếng đó**. Nhờ vậy nước ít người không bị thiệt.
+- Các nước nói chung một thứ tiếng đi thành nhóm. Bấm vào Mỹ thì Anh, Canada, Úc và Philippines hiện ra.
+- Lá cờ nhạt là thứ tiếng chưa có bài về chủ đề này. Đưa chuột vào lá cờ để đọc mức quan tâm.
+- Bảng bên dưới xếp cùng số đó, theo **Quan tâm nhiều nhất** hoặc **Vừa lên vừa bền**.
+- Bản đồ chỉ để chỉ chỗ, không vẽ biên giới và đảo nhỏ.
+
+Đọc xong, mèo chạy tới nước đáng xem nhất. Có AI thì AI chọn tối đa ba nhóm nước kèm lý do, chữ hiện dần ngay lúc viết, và viết luôn cách người bản xứ gọi chủ đề.
+
+### Sáu điều cần biết của một nước
+
+Bấm vào lá cờ nào thì thẻ bên phải trả lời sáu câu hỏi cho nước đó:
+
+| Câu hỏi | Lấy từ đâu |
+|---|---|
+| Kênh mới còn cửa không? | Video bạn đã quét: bao nhiêu video của kênh dưới 10.000 sub, bao nhiêu của kênh tạo chưa tới một năm |
+| Có đủ người quan tâm không? | Wikipedia, so với cùng kỳ năm trước và nhìn nhiều năm. Đã trừ phần cả Wikipedia cùng giảm người đọc |
+| Nên đăng lúc nào? | Mùa trong Wikipedia |
+| Sức mua ra sao? | Số người dùng internet và thu nhập bình quân của Ngân hàng Thế giới. Chỉ để đoán, app không biết giá quảng cáo thật |
+| Mình làm nổi không? | Giọng AI của thứ tiếng đó tốt tới đâu |
+| Hôm nay có ai tìm không? | Google Trends của nước đó |
+
+Câu nào chưa có số thì app ghi **Chưa biết**, không đoán thay. Đài Loan không có trong số liệu của Ngân hàng Thế giới.
+
+Bên dưới là phần AI viết: nghiêng về nên làm hay nên cân nhắc, lý do hai phía kèm con số làm căn cứ, góc kể hợp nước đó, lưu ý văn hóa và ba video làm thử. Gemini tự viết; AI tính tiền thì đợi bạn bấm. AI chỉ nhận số liệu mở, không nhận số liệu YouTube. Mỗi nước hỏi một lần trong tháng rồi nhớ lại, muốn hỏi lại thì bấm **Nhờ AI xem lại**.
+
+**Video ở hai nước** nằm cuối trang: chọn hai nước, bấm quét, rồi lọc **Dưới 10.000 sub** hoặc **Kênh tạo chưa tới một năm**. Nước là nơi tìm thấy video, không phải nơi ở của người xem.
+
+### Chốt nước
+
+Bấm **Chốt** ở thẻ nước. Hộp thoại đã điền sẵn lý do của AI, bạn sửa lại theo ý mình rồi chọn:
+
+- **Lưu vào** ngách mới hoặc ngách có sẵn. Lý do và các con số lúc này nằm trong ghi chú của ngách.
+- **Nước dự phòng**, để nước này không hợp thì biết chuyển sang đâu.
+- **Báo khi tình hình đổi:** mỗi tháng app đọc số mới, chủ đề đổi chiều thì báo.
+- **Lưu ba video làm thử** vào Ý tưởng video.
+- **Quét luôn từ khóa này** qua Danh sách chờ.
+
+Lỡ tay thì bấm **Hoàn tác**, mọi thứ vừa tạo được gỡ cùng lúc. Nước đã chốt có lá cờ xanh trên bản đồ và nằm ở đầu trang So nước khi chưa gõ gì.
 
 ## Soi kênh
 
@@ -602,6 +650,7 @@ Dòng cuối có **Phím tắt**, **Có gì mới** (ba bản gần nhất) và 
 - ↑ ↓ để đi giữa các dòng, Esc hoặc bấm ra ngoài để đóng. Đang đọc một bài thì bấm ra ngoài không đóng, bấm × hoặc Esc.
 - Ở Danh sách chờ, mèo nói ngắn gọn app vừa làm xong gì, vài giây thì tự ẩn. Bấm vào câu nói để ẩn ngay.
 - Mèo nhìn theo chuột khi chuột lại gần, để yên một lúc hoặc sang app khác thì mèo ngủ. Tắt **Hiệu ứng chuyển động** thì mèo ngồi yên; tắt **Mèo hỗ trợ ở góc màn hình** thì mèo biến mất. Cả hai ở Cài đặt, Chung.
+- Ở So nước, mèo đội mũ có cờ của nước đang xem và dạy bạn câu chào của nước đó, mỗi thứ tiếng một lần mỗi lần mở app.
 
 - Lâu lâu mèo nói một câu vui theo việc bạn vừa làm: quét xong, lưu ngách, thêm ý tưởng, tải file. Để app yên 5 phút thì mèo hỏi bạn đi đâu, quay lại thì mèo chào. Ngồi liền 50 phút thì mèo nhắc nghỉ mắt. Đang xem video hay đang mở hộp thoại thì mèo im. Tắt ở Cài đặt, Chung, **Mèo lâu lâu nói vui**.
 

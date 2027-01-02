@@ -88,6 +88,7 @@ node --test --test-name-pattern="danh sách chờ" "tests/*.test.ts"
 | `help.test.ts` | Mèo hỗ trợ: trang nào ra bài hướng dẫn nào, tìm khi gõ dở, ba bản gần nhất, đọc link, mắt nhìn theo chuột |
 | `today.test.ts` | Nhật ký, chuỗi ngày, tuần, ba việc hôm nay, nhãn Mới, bốn việc nhờ AI ở Dành cho bạn và chúng gửi gì |
 | `hunt.test.ts` | Gom cụm, lọc từ rác, tín hiệu lên xuống, từ đã đi tới đâu, từ bị bỏ quên, rổ, ba việc nhờ AI ở Từ khóa và chúng gửi gì |
+| `lands.test.ts` | Nhóm nước, mức quan tâm, sáu điều cần biết, chọn nước đáng xem, nước đã chốt, bản đồ, số của Ngân hàng Thế giới, hai việc nhờ AI và chúng gửi gì |
 | `vui.test.ts` | Đồng hồ và giờ mùa hè, lịch đổi cảnh theo mùa, mức trần số hạt, mèo nói thưa và không lặp câu |
 | `fakes.ts` | Không phải bài thử: câu trả lời giả của ba AI |
 
@@ -129,6 +130,7 @@ Chỉ chạy một phần:
 | `--hang-cho` | Danh sách chờ với AI giả: gợi ý hiện dần, dịch, chia nhóm, mẫu quét, đổi thứ tự, tiến độ, xem nhanh, gộp, gỡ mục ra ít video, chọn nhiều, xuất Excel, cửa sổ nhỏ, nền tối, tiếng Anh. Phần nào hỏng vẫn chạy tiếp phần sau rồi báo gộp | `e2e-hang-cho.mjs` |
 | `--online` | Nút Online, bảng tình trạng, lúc mất mạng, dòng bản quyền ở ba cỡ cửa sổ | `e2e-online.mjs` |
 | `--tu-khoa` | Trang Từ khóa: cụm, ba ngách, thẻ xem kỹ, rổ, mèo, xếp bộ, nhắc từ bỏ quên, cửa sổ nhỏ, nền tối, tiếng Anh | `e2e-tukhoa.mjs` |
+| `--so-nuoc` | Trang So nước: bản đồ, AI chọn nước và viết dần, thẻ nước, hai nước cạnh nhau, chốt và hoàn tác, mất mạng giữa chừng, cửa sổ nhỏ, nền tối, tiếng Anh | `e2e-sonuoc.mjs` |
 | `--dau-trang` | Trang Dành cho bạn: ba thẻ hôm nay, bốn việc nhờ AI, hàng kéo ngang, góc kiểu kênh, Xem tất cả, nền động, cửa sổ nhỏ, tiếng Anh | `e2e-dautrang.mjs` |
 | `--vui` | Đồng hồ nhảy giây và đổi múi giờ, từng cảnh nền ở nền sáng và tối, mức tốn máy, mèo hỏi lúc vắng và chào lúc quay lại | `e2e-vui.mjs` |
 | `--menu` | Menu trái ở ba cỡ cửa sổ, từ khóa đang lên hai cột, thẻ video cao bằng nhau, trang Soi kênh lúc chưa soi, Ctrl+K, Ctrl+F | `e2e-menu.mjs` |

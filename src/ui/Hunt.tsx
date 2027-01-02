@@ -1,5 +1,5 @@
 import { type FormEvent, type ReactNode, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { bunch, type Cluster, fold, hotClusters, junk, lasting, rank, type Signal, type Term } from '../core/hunt.ts'
+import { bunch, type Cluster, fold, hotClusters, junk, lasting, moveText, rank, type Signal, type Term } from '../core/hunt.ts'
 import { type Found, type Grown, type Way, WAYS } from '../core/huntai.ts'
 import { ANY, COUNTRIES, countryName } from '../core/places.ts'
 import type { Query, ScanResult } from '../core/types.ts'
@@ -7,12 +7,12 @@ import { type Topic, wikiLang } from '../core/wiki.ts'
 import { suggestions } from '../core/words.ts'
 import { AskState } from './Asking.tsx'
 import { nudgeCat, useBasket, Word } from './Basket.tsx'
-import { Cat } from './Cat.tsx'
 import { Spark } from './Chart.tsx'
 import { gaugeFor, useGauges, useMeasuring } from './gauges.ts'
 import { call, Dialog, fmt, Icon, Nation, useAi, useApp } from './lib.tsx'
 import { moving } from './motion.ts'
-import { moveText, Picks, useFound, useHot, useHunt } from './Picks.tsx'
+import { Perch } from './Perch.tsx'
+import { Picks, useFound, useHot, useHunt } from './Picks.tsx'
 import { DIR, type Look, Probe } from './Probe.tsx'
 import { Blank } from './Split.tsx'
 import { tr } from '../core/lang.ts'
@@ -21,8 +21,6 @@ type Show = 'tat' | 'len' | 'ben' | 'quet'
 const FIRST = 12
 // Chỗ đang xem, nhớ tới khi tắt app để sang trang khác rồi quay lại vẫn đúng chỗ cũ.
 const spot: { show: Show; table: boolean; look: Look | null; text: string; max: number } = { show: 'tat', table: false, look: null, text: '', max: FIRST }
-/** Mỗi lần mở app mèo chỉ chạy tới cụm đáng xem một lần cho mỗi nước. */
-const ran = new Set<string>()
 const lead = (c: Cluster) => c.terms.find(t => t.topic) ?? c.terms[0]!
 
 /** Tab Khám phá: mở rộng một chủ đề, ba ngách trong ngày, bản đồ cụm và thẻ chi tiết. */
@@ -104,16 +102,3 @@ function bat(at?: Element | null) {
 }
 /** Vì sao từ này làm được lâu, nói tiếp sau chữ đang lên. */
 const firm = (s: Signal) => s.kind === 'tang' ? tr('mấy năm nay tăng dần') : s.kind === 'mua' ? tr('năm nào cũng có mùa') : tr('nhiều năm nay vẫn bền')
-/** Mèo chạy từ góc tới cụm đáng xem nhất, ngồi một lúc rồi về chỗ cũ. Thẻ ở ngoài màn hình thì đợi người dùng cuộn tới. */
-function Perch({ id }: { id: string }) {
-  const app = useApp(), ref = useRef<HTMLSpanElement>(null), [on, setOn] = useState(() => app.boot.prefs.cat && moving() && !ran.has(id))
-  useLayoutEffect(() => {
-    const e = ref.current, pal = document.querySelector<HTMLElement>('.pal'); if (!on || !e || !pal) return; let timer = 0, run: Animation | null = null, live = true
-    const far = () => { const p = pal.getBoundingClientRect(), r = e.getBoundingClientRect(); return `translate(${p.left - r.left}px,${p.top - r.top}px) scale(${p.width / (r.width || 1)})` }, end = () => { pal.removeAttribute('data-away'); if (live) setOn(false) }
-    const see = new IntersectionObserver(l => { if (!l[0]?.isIntersecting) return; see.disconnect(); ran.add(id); const from = far(); pal.dataset.away = ''; e.style.visibility = 'visible'
-      run = e.animate([{ transform: from }, { transform: 'translate(-8px,-18px)', offset: .82 }, { transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.3,.1,.3,1)' })
-      timer = window.setTimeout(() => { run = e.animate([{ transform: 'none' }, { transform: far() }], { duration: 700, easing: 'cubic-bezier(.5,0,.6,1)', fill: 'forwards' }); run.finished.then(end, () => {}) }, 9000) }, { threshold: .9 })
-    see.observe(e); return () => { live = false; see.disconnect(); clearTimeout(timer); run?.cancel(); pal.removeAttribute('data-away') }
-  }, [on])
-  return on ? <span className="perch" ref={ref} aria-hidden="true"><Cat open={false} /></span> : null
-}

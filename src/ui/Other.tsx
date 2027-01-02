@@ -10,20 +10,6 @@ import { usual, Waiting } from './Waiting.tsx'
 import { call, date, dateTime, Flag, fmt, Icon, Link, useApp } from './lib.tsx'
 import { tr } from '../core/lang.ts'
 
-export function Compare({ result }: { result: { data: ScanResult; query: Query | null } | null }) {
-  const app = useApp(), [sort, setSort] = useState<SortKey>('views')
-  const list = [...new Set(result?.data.rows.map(r => r.country) ?? [])]
-  return <><header className="head"><h1>{tr('So nước')}</h1><p>{tr('Đặt kết quả của lần quét gần nhất cạnh nhau. Bạn tự nhận xét nước nào còn chỗ chen chân.')}</p></header>
-    {list.length < 2 ? <div className="empty"><p>{tr('Cần kết quả từ ít nhất hai nước. Vào Tìm ngách, chọn thêm nước rồi quét.')}</p><button className="primary" onClick={() => app.go('tim')}><Icon n="tim" />{tr('Mở Tìm ngách')}</button></div> : <>
-      <div className="bar"><label className="inline">{tr('Xếp theo')}<select value={sort} onChange={e => setSort(e.target.value as SortKey)}><option value="views">{tr('View')}</option><option value="subs">{tr('Sub')}</option><option value="published">{tr('Ngày đăng')}</option><option value="created">{tr('Ngày tạo kênh')}</option></select></label><p className="source-note">{tr('Nước là nơi tìm thấy video, không phải nơi ở của người xem.')}</p></div>
-      <div className="columns">{list.map(c => <section key={c}><h2 className="where"><Flag c={c} />{countryName(c)}</h2>{result!.query && <p className="muted">{tr`Từ khóa: ${result!.query.terms[c]}`}</p>}
-        <ol>{sortRows(result!.data.rows.filter(r => r.country === c), sort).slice(0, 25).map(r => <li key={r.video.id} className={app.seen.has(r.video.id) ? 'seen' : undefined}>
-          <Link href={`https://www.youtube.com/watch?v=${r.video.id}`} className="title">{r.video.title}</Link>
-          <button className="chan" onClick={() => app.openChannel(r.video.channelId)}>{r.video.channelTitle}</button>
-          <dl><div><dt>{tr('View')}</dt><dd>{fmt(r.video.views)}</dd></div><div><dt>{tr('Sub')}</dt><dd>{r.channel ? fmt(r.channel.subs) : ''}</dd></div><div><dt>{tr('Đăng')}</dt><dd>{date(r.video.publishedAt)}</dd></div><div><dt>{tr('Tạo kênh')}</dt><dd>{date(r.channel?.createdAt)}</dd></div></dl>
-          <div className="rowacts"><Watched id={r.video.id} /><SaveButton kind="video" id={r.video.id} title={r.video.title} q={result!.query} className="soft" /></div></li>)}</ol></section>)}</div></>}</>
-}
-
 /** Chưa soi kênh nào thì hiện kênh vừa soi và kênh theo dõi, để bấm một cái là mở. */
 export function ChannelPage({ target, on }: { target: { id: string; seq: number } | null; on: boolean }) {
   const app = useApp(), [link, setLink] = useState(''), [busy, setBusy] = useState(false), [hide, setHide] = useState(true)

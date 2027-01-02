@@ -5,6 +5,7 @@ import type { Channel, Idea, Row } from '../core/types.ts'
 import type { Change } from '../core/update.ts'
 import { Cat } from './Cat.tsx'
 import { useGift } from './Gift.tsx'
+import { useHat } from './landstore.ts'
 import { call, Icon, type IconName, useApp } from './lib.tsx'
 import { moving } from './motion.ts'
 import { rowActions } from './Results.tsx'
@@ -39,7 +40,7 @@ export function Helper({ topic, name, news, wear }: { topic: string; name: strin
   useEffect(() => { if (!open) return; const out = (e: PointerEvent) => { if (!sticky.current && !box.current?.contains(e.target as Node)) setOpen(false) }; document.addEventListener('pointerdown', out, true); return () => document.removeEventListener('pointerdown', out, true) }, [open])
   const close = () => { setOpen(false); cat.current?.focus({ preventScroll: true }) }, leave = (f: () => void) => { close(); f() }
   return <><div className="pal" ref={box} data-open={open || undefined} onKeyDown={e => { if (e.key === 'Escape' && open) { e.stopPropagation(); close() } }}>
-    <button ref={cat} type="button" aria-label={tr('Cần giúp gì?')} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? 'aid' : undefined} onClick={() => { if (open) return close(); turn.current++; setOpen(true); setKept(true) }}><Cat open={open} wear={wear} /></button>
+    <button ref={cat} type="button" aria-label={tr('Cần giúp gì?')} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? 'aid' : undefined} onClick={() => { if (open) return close(); turn.current++; setOpen(true); setKept(true) }}><Cat open={open} wear={wear} hat={useHat()} /></button>
     <span className="hi" aria-hidden="true">{tr('Cần giúp gì?')}</span>{news && !open && <Mew key={news.n} news={news} />}
     {kept && <Panel key={turn.current} out={!open} topic={topic} name={name} leave={leave} close={close} receive={() => leave(gift.receive)} hold={on => { sticky.current = on }} />}</div>{gift.box}</>
 }

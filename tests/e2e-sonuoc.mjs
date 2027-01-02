@@ -1,0 +1,66 @@
+// Trang So nước trên dữ liệu mẫu. Gemini, Wikipedia, Google Trends và Ngân hàng Thế giới là giả. Chạy riêng: node tests/e2e.mjs --so-nuoc
+import assert from 'node:assert/strict'
+import { join } from 'node:path'
+import { hold, putKey, talk } from './e2e-ai.mjs'
+import { fakeWiki } from './e2e-do-ben.mjs'
+
+/** Bài ở từng tiếng: tên, số lượt đọc mỗi tháng, dáng của đường nhiều năm. */
+const AT = { en: ['Roman Empire', 185000, 'tang'], ja: ['ローマ帝国', 60000, 'tang'], vi: ['Đế quốc La Mã', 9000, 'ben'], fr: ['Empire romain', 48000, 'giam'], de: ['Römisches Reich', 95000, 'tang'], es: ['Imperio romano', 140000, 'ben'], pt: ['Império Romano', 52000, 'mua'], ko: ['로마 제국', 21000, 'tang'], it: ['Impero romano', 88000, 'ben'], tr: ['Roma İmparatorluğu', 30000, 'giam'] }
+async function fakeWorld(app) {
+  await fakeWiki(app); await talk(app)
+  await app.evaluate(({ net }, AT) => {
+    const real = net.fetch, json = x => new Response(JSON.stringify(x), { headers: { 'content-type': 'application/json' } }), nap = n => new Promise(r => setTimeout(r, n)), at = s => +s.slice(0, 4) * 12 + +s.slice(4, 6) - 1, by = Object.fromEntries(Object.values(AT).map(([t, n, s]) => [t.replaceAll(' ', '_'), [n, s]])); globalThis.hoi = []
+    net.fetch = async (u, o) => {
+      const url = decodeURIComponent(String(u?.url ?? u)).replaceAll('+', ' ')
+      if (url.startsWith('https://trends.google.com/')) return new Response(`<rss><channel>${[['roman empire', '20000+'], ['powerball', '100000+']].map(([t, n]) => `<item><title>${t}</title><ht:approx_traffic>${n}</ht:approx_traffic><pubDate>${new Date().toUTCString()}</pubDate></item>`).join('')}</channel></rss>`)
+      if (url.startsWith('https://api.worldbank.org/')) { const k = /indicator\/([^?]+)/.exec(url)[1], codes = /country\/([^/]+)/.exec(url)[1].split(';').filter(c => c !== 'TW'); await nap(200); return json([{ page: 1 }, codes.map((c, i) => ({ country: { id: c }, date: '2024', value: k.startsWith('SP') ? 9e6 * (i + 1) : k.startsWith('IT') ? 60 + i : 3000 + i * 2400 }))]) }
+      if (url.includes('langlinks') && url.includes('Fall of')) return json({ query: { pages: [{ title: 'x', langlinks: [{ lang: 'de', title: 'Römisches Reich (Untergang)' }, { lang: 'ja', title: 'ローマ帝国' }] }] } })
+      if (url.includes('langlinks') && !url.includes('khongco')) return json({ query: { pages: [{ title: 'x', langlinks: Object.entries(AT).map(([lang, [title]]) => ({ lang, title })) }] } })
+      if (url.includes('vi.wikipedia.org') && url.includes('gsrsearch')) return json({ batchcomplete: true })
+      if (globalThis.dut && url.includes('/user/Römisches')) throw new Error('mất mạng')
+      if (url.includes('/metrics/') && url.includes('/user/') && !url.includes('/aggregate/')) { const s = by[url.split('/user/')[1].split('/')[0]]; if (s) { await nap(160); const [n, kind] = s, items = [], end = at(url.slice(-10)); for (let t = 2015 * 12 + 6, i = 0; t <= end; t++, i++) { const m = t % 12 + 1, w = n * (1 + Math.sin(i / 1.7) * .07), far = (t - 2015 * 12) / 140; items.push({ timestamp: `${Math.floor(t / 12)}${String(m).padStart(2, '0')}0100`, views: Math.round(kind === 'tang' ? w * (.4 + far ** 4 * 1.4) : kind === 'giam' ? w * (1.9 - far * 1.35) : kind === 'mua' ? w * (m === 3 || m === 4 ? 4 : 1) : w) }) } return json({ items }) } }
+      if (!url.startsWith('https://generativelanguage.googleapis.com/')) return real(u, o); if (url.includes('/models?')) return new Response('{"models":[]}')
+      const ask = JSON.parse(o.body).input[0].text; globalThis.hoi.push(ask); await nap(400); const one = /^Nước: (.+?)\. Tiếng/m.exec(ask)?.[1]
+      return globalThis.say('gemini', JSON.stringify(one ? { lean: 'nen', line: `Nên thử ${one}, vì chủ đề đang lên và người xem ở đó ở lại lâu.`, pros: [{ text: 'Người quan tâm tăng đều nhiều năm, video cũ vẫn có người tìm tới.', from: 'can' }, { text: 'Người xem có tiền để quảng cáo muốn nhắm tới.', from: 'suc' }], cons: [{ text: 'Giọng đọc máy dễ bị nhận ra, nên nghe thử trước khi làm cả loạt.', from: 'lam' }, { text: 'Kênh lịch sử lớn ở đó làm rất kỹ.', from: '' }], angle: 'Kể qua những di tích La Mã còn lại ngay trên đất nước họ.', care: 'Tránh gắn La Mã với hình ảnh chiến tranh thế kỷ 20.', tries: [{ title: 'Warum das Römische Reich wirklich unterging', vi: 'Vì sao Đế chế La Mã thật sự sụp đổ' }, { title: 'Die Nacht, in der Rom die Grenze verlor', vi: 'Đêm La Mã mất biên giới' }, { title: 'Ein Tag im Leben eines Legionärs', vi: 'Một ngày của người lính La Mã' }] }
+        : { picks: [{ lang: 'de', why: 'Tăng đều nhiều năm và người xem có sức mua, đổi lại kênh lớn ở đó làm rất kỹ.' }, { lang: 'es', why: 'Nhiều người quan tâm nhất và giữ vững, nhưng không còn tăng.' }, { lang: 'ja', why: 'Đang lên rõ, cần nghe kỹ giọng đọc tiếng Nhật.' }], words: [{ lang: 'en', text: 'roman empire', vi: 'Đế chế La Mã' }, { lang: 'de', text: 'römisches reich', vi: 'Đế chế La Mã' }, { lang: 'es', text: 'imperio romano', vi: 'Đế chế La Mã' }, { lang: 'ja', text: 'ローマ帝国', vi: 'Đế chế La Mã' }] }))
+    }
+  }, AT)
+}
+export async function comparing({ app, p, shot, nav, cfg, out }) {
+  const main = p.locator('main:not([inert])'), btn = (n, at = main) => at.getByRole('button', { name: n, exact: true }), dlg = p.locator('dialog[open]'), api = (...a) => p.evaluate(a => window.api.call(...a).then(r => r.data), a), toast = t => p.locator('.toast').getByText(t).waitFor(), card = main.locator('.landcard'), pin = n => main.locator('.pin[aria-label^="' + n + '"]'), box = main.getByRole('combobox', { name: 'Chủ đề', exact: true })
+  const size = async (w, h) => { await app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0].setSize(w, h), [w, h]); await p.waitForTimeout(500) }, see = async (at, block = 'start') => { await at.evaluate((e, block) => e.scrollIntoView({ block }), block); await p.waitForTimeout(300) }, top = async () => { await main.evaluate(e => e.scrollTo(0, 0)); await p.waitForTimeout(200) }
+  const bad = [], step = async (name, f) => { try { await f() } catch (e) { bad.push(`${name}: ${e.message.split('\n').slice(0, 4).join(' | ')} @${/e2e-sonuoc\.mjs:(\d+:\d+)/.exec(e.stack)?.[1]}`); await p.screenshot({ path: join(out, `loi-${bad.length}.png`) }); await hold(app, null); await p.keyboard.press('Escape'); await p.waitForTimeout(200) } }
+  await fakeWorld(app); await size(1320, 880); await api('trends', 'US', true)
+  await step('Trang trống: gợi ý chủ đề', async () => { await nav('So nước'); await main.getByRole('heading', { name: 'Chủ đề đáng so hôm nay' }).waitFor(); await main.locator('.landideas li, .part .muted').first().waitFor(); await p.waitForTimeout(600); await shot('n1-trong') })
+  await step('Lần quét hai nước hiện sẵn, Độ bền mở sang đây', async () => {
+    await p.evaluate(() => window.api.call('scan', { terms: { US: 'history documentary', JP: '歴史' }, days: 30, durations: ['medium', 'long'], order: 'viewCount' })); await p.reload(); await nav('So nước'); await main.locator('.duel .cards li').first().waitFor(); await p.waitForTimeout(500); await shot('n1b-lan-quet'); await see(main.locator('.duel')); await shot('n1c-lan-quet-duoi')
+    await nav('Độ bền chủ đề'); await main.getByRole('combobox').first().fill('roman empire'); await p.keyboard.press('Enter'); await btn('So các nước').click({ timeout: 15_000 }); await main.locator('.atlas').waitFor({ timeout: 15_000 }); await main.locator('.landbest').waitFor({ timeout: 30_000 }); await p.reload(); await nav('So nước')
+  })
+  await step('Chưa có key: bản đồ và bảng vẫn đủ', async () => {
+    await box.fill('roman empire'); await btn('So các nước').click(); await main.locator('.atlas').waitFor(); await p.waitForTimeout(500); await shot('n2-dang-doc'); await main.locator('.landbest').waitFor({ timeout: 30_000 }); await main.locator('.perch').waitFor({ timeout: 10_000 }); await p.waitForTimeout(1300); await shot('n3-chua-co-key')
+    assert.equal(await main.locator('.landrank li').count(), 6); await btn('Nhờ AI chọn nước').count(); await main.getByText(/(Mèo chọn|Đáng xem nhất là) /).waitFor(); assert.equal(await main.locator('.pin[data-none]').count() > 3, true)
+  })
+  await step('Có Gemini: tự chọn nước và viết dần', async () => {
+    await cfg('API key'); await putKey(p, 'Gemini', 'AQ.khoa-gemini-gia-de-kiem-tra-0000'); await p.getByText('Đã lưu key.').waitFor(); await hold(app, .5); await nav('So nước'); await main.locator('.landbest li').first().waitFor({ timeout: 12_000 }); await p.waitForTimeout(400); await shot('n4-dang-viet'); await hold(app, null)
+    await main.locator('.landbest li').nth(2).waitFor(); await card.getByRole('heading', { name: 'Đức' }).waitFor(); await card.getByText('Nên làm vì').waitFor(); await card.getByText('Ba video làm thử').waitFor(); await btn('Nhờ AI xem lại', card).waitFor(); await top(); await p.waitForTimeout(700); await shot('n5-the-duc'); await card.evaluate(e => e.scrollTo(0, 420)); await p.waitForTimeout(200); await shot('n6-the-duc-duoi')
+    assert.equal(await card.locator('.callit input').inputValue(), 'römisches reich'); assert.equal(await card.locator('.qa>div').count(), 6)
+  })
+  await step('Nhóm tiếng Anh xòe ra', async () => { await pin('Mỹ').click(); await card.getByRole('group', { name: 'Chọn nước' }).getByRole('button').nth(4).waitFor(); await p.waitForTimeout(500); await shot('n7-tieng-anh'); await card.getByRole('button', { name: 'Úc' }).click(); await card.getByRole('heading', { name: 'Úc' }).waitFor(); await main.locator('.landbest li button').first().click() })
+  await step('Quét hai nước, lọc kênh nhỏ', async () => {
+    const duel = main.locator('.duel'); await see(duel); await btn('Quét hai nước này', duel).click(); await duel.locator('.vcard, .cards li').first().waitFor({ timeout: 20_000 }); await p.waitForTimeout(700); await shot('n8-hai-nuoc'); await btn('Dưới 10.000 sub', duel).click(); await p.waitForTimeout(300); await shot('n9-kenh-nho'); await top(); await card.getByText(/video là của kênh dưới/).waitFor()
+    assert.equal((await app.evaluate(() => globalThis.hoi)).some(t => /kênh dưới|view/.test(t)), false, 'không gửi số của YouTube cho AI')
+  })
+  await step('Chốt nước, cắm cờ, hoàn tác', async () => {
+    await btn('Chốt Đức', card).click(); await dlg.getByLabel('Tên ngách').waitFor(); await p.waitForTimeout(400); await shot('n10-chot'); await dlg.getByRole('button', { name: 'Chốt Đức' }).click(); await toast(/Đã chốt Đức/); await main.locator('.flagpole').waitFor(); await p.waitForTimeout(600); await shot('n11-cam-co')
+    const l = await api('landPicked'); assert.equal(l.length, 1); assert.equal(l[0].country, 'DE'); const n = (await api('niches')).find(x => x.id === l[0].niche); assert.ok(n); assert.equal((await api('ideas')).filter(x => /Römische|Rom |Legionär/.test(x.title)).length, 3)
+    await p.locator('.toast').getByRole('button', { name: 'Hoàn tác' }).click(); await main.locator('.flagpole').waitFor({ state: 'detached' }); assert.equal((await api('landPicked')).length, 0); assert.equal((await api('niches')).some(x => x.id === n.id), false)
+    await btn('Chốt Đức', card).click(); await dlg.getByRole('button', { name: 'Chốt Đức' }).click(); await main.locator('.flagpole').waitFor()
+  })
+  await step('Đổi chủ đề: thấy nước đã chốt', async () => { await btn('Chủ đề khác').click(); await main.getByRole('heading', { name: 'Nước bạn đã chốt' }).waitFor(); await p.waitForTimeout(500); await shot('n12-da-chot'); await btn('Xem lại').click(); await main.locator('.flagpole').waitFor({ timeout: 20_000 }); await card.getByRole('heading', { name: 'Đức' }).waitFor(); await box.fill('roman empire'); await btn('So các nước').click(); await main.locator('.flagpole').waitFor({ timeout: 20_000 }) })
+  await step('Mất mạng giữa chừng rồi đọc tiếp', async () => { await app.evaluate(() => { globalThis.dut = true }); await main.getByRole('button', { name: 'Ý tôi là chủ đề khác' }).click(); await p.getByRole('menuitem', { name: /Fall of the Western/ }).click(); await main.locator('.warn[role=alert]').first().waitFor({ timeout: 20_000 }); await p.waitForTimeout(300); await shot('n13-mat-mang'); await app.evaluate(() => { globalThis.dut = false }); await main.getByRole('button', { name: /^(Đọc tiếp|Thử lại)$/ }).first().click(); await main.locator('.landbest').waitFor({ timeout: 30_000 }) })
+  await step('Nền tối, cửa sổ nhỏ, tiếng Anh', async () => {
+    await app.evaluate(({ nativeTheme }) => { nativeTheme.themeSource = 'dark' }); console.log('thẻ đang cuộn', await card.evaluate(e => e.scrollTop)); await top(); await p.waitForTimeout(900); await shot('n14-toi'); await size(900, 600); await top(); await shot('n15-nho'); await see(main.locator('.world')); await shot('n16-nho-ban-do'); await see(card); await shot('n17-nho-the'); assert.equal(await main.evaluate(e => e.scrollWidth <= e.clientWidth), true, 'không tràn ngang')
+    await size(1320, 880); await p.evaluate(() => window.api.call('setPrefs', { lang: 'en' })); await p.reload(); await p.locator('nav').getByRole('button', { name: 'Compare countries', exact: true }).click().catch(async () => { await shot('n18-loi-ten'); throw new Error('không thấy tên trang tiếng Anh') }); await main.getByRole('heading', { name: 'Countries you chose' }).waitFor(); await p.waitForTimeout(500); await shot('n18-tieng-anh')
+  })
+  assert.deepEqual(bad, [])
+}

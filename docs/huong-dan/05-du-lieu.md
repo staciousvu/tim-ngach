@@ -120,6 +120,8 @@ Bảng `wiki` xóa hết dòng của tháng cũ mỗi khi ghi dòng của tháng
 | `tubo` | data, mau | Từ người dùng đã ẩn. Không có trong file sao lưu |
 | `nghiatu` | data, mau | Lời giải nghĩa từ khóa của AI, để mở lại không phải hỏi lần nữa |
 | `nhactu` | data, mau | Từ đang được nhắc trong ngày và lần bấm Giữ gần nhất của từng từ |
+| `chotnuoc` | data, mau | Nước đã chốt cho từng chủ đề: từ khóa, ngách giữ lý do, nước dự phòng, các con số lúc chốt. Có trong file sao lưu |
+| `nuocai` | data, mau | Câu trả lời của AI về các nước trong tháng này, sang tháng thì bỏ |
 | `thay` | data, mau | Mã đã hiện ở lần xem trước của từng danh sách, để gắn nhãn Mới. Giữ 30 ngày |
 | `hangcho.dung` | data, mau | `1` là đang tạm dừng danh sách chờ |
 | `hangcho.doi` | data, mau | `{until, message}`: đang đợi tới lúc nào và vì sao |
@@ -194,7 +196,7 @@ JSON, kiểu `Gift` trong [`src/core/gift.ts`](../../src/core/gift.ts). Tên fil
 
 ```
 {
-  app: "creator-manager-ngach", format: 1, version: "1.45.1", at: <mili giây>, by: <tên người gửi hoặc rỗng>,
+  app: "creator-manager-ngach", format: 1, version: "1.46.0", at: <mili giây>, by: <tên người gửi hoặc rỗng>,
   niche: { name, tags, query, notes, ideas, ratings, preset, weights },
   items: [["video", <mã>], ["channel", <mã>]],
   ideas: [{ title, notes, refs: [mã video] }]

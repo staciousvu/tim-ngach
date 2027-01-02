@@ -223,12 +223,22 @@ Phần của riêng người dùng: mã ở [`src/core/today.ts`](../../src/core
 Mã: [`src/core/hunt.ts`](../../src/core/hunt.ts), việc nhờ AI ở [`src/core/huntai.ts`](../../src/core/huntai.ts).
 
 - **Nguồn** là Google Trends và bảng bài được đọc nhiều của Wikipedia. Đây là dữ liệu mở nên được tính, được xếp thứ tự và được gửi cho AI.
-- **Đang lên hay xuống:** trung bình 3 tháng gần nhất so với 3 tháng cùng kỳ năm trước. Hơn 15% là lên, kém 15% là xuống.
+- **Đang lên hay xuống:** trung bình 3 tháng gần nhất so với 3 tháng cùng kỳ năm trước, **đã trừ phần cả Wikipedia của thứ tiếng đó cùng tăng hay giảm**. Cuối 2026 Wikipedia tiếng Việt giảm 36% người đọc trong một năm, tiếng Anh giảm 16%, không trừ ra thì chủ đề nào cũng bị coi là đi xuống. Hơn 15% là lên, kém 15% là xuống.
 - **Bền hay bùng** dùng chung cách đọc với trang Độ bền chủ đề (`read` trong `lasting.ts`).
 - **Thứ tự cụm:** vừa đang lên vừa bền đứng đầu. Thứ hạng chỉ để xếp, không hiện thành điểm.
 - **Chưa có AI xếp giúp** thì chủ đề nóng gom theo chữ chung trong lời giải thích của Wikipedia, ít nhất 3 chủ đề mới thành cụm. Bỏ phần trong ngoặc (năm sinh, năm mất), quốc tịch và chữ quá chung như "born", "series". Tiếng Việt gom theo cặp tiếng, ví dụ "ca sĩ".
 - **Từ của lần quét YouTube** chỉ gom theo chữ chung, làm ngay trong máy. Không gửi cho AI.
 - **Nhắc từ bỏ quên:** lưu từ 7 ngày trở lên, chưa quét, chưa chờ, chưa vào ngách hay ý tưởng nào. Mỗi ngày một từ.
+
+## So nước
+
+Mã: [`src/core/lands.ts`](../../src/core/lands.ts), việc nhờ AI ở [`src/core/landai.ts`](../../src/core/landai.ts).
+
+- **Mức quan tâm** là lượt đọc chủ đề trong 1 triệu lượt đọc của thứ tiếng đó, chia thành 5 mức: kém nước đứng đầu một nửa thì tụt một mức.
+- **Nước đáng xem nhất** phải giữ được người quan tâm nhiều năm và không đang đi xuống, rồi mới xét mức quan tâm. Không nước nào đủ thì app nói thẳng là chưa có.
+- **Kênh mới còn cửa không** chỉ đếm số gốc của YouTube: kênh dưới 10.000 sub, kênh tạo chưa tới một năm. Không tính điểm, không tính trung bình, không gửi cho AI.
+- **Sức mua** lấy từ Ngân hàng Thế giới (CC BY 4.0), lấy lại mỗi tháng. App không nêu số tiền kiếm được.
+- **Chốt nước** ghi lý do và các con số vào ghi chú của ngách, bỏ chốt thì ngách vẫn còn.
 
 ## Video tương tự
 

@@ -3,6 +3,7 @@ import type { Trend } from './trends.ts'
 import type { Idea, Niche, Query, QueueItem } from './types.ts'
 import { type Kind, type Month, avg, read } from './wiki.ts'
 import { clean, type Keyword, LINK, seg } from './words.ts'
+import { locale, tr } from './lang.ts'
 
 // Phần tính của trang Từ khóa: gom cụm, ẩn từ rác, đọc tín hiệu, dấu hành trình và rổ. Số ở đây là của Wikipedia và Google Trends, không có số của YouTube.
 
@@ -60,16 +61,20 @@ export function hotClusters(terms: Term[], groups: { name: string; vi: string; i
   return [...out, ...terms.filter((_, i) => !used.has(i + 1)).map(alone)]
 }
 
+/** Cả Wikipedia của thứ tiếng đó tăng hay giảm bao nhiêu lần trong cùng những tháng ấy. Người đọc Wikipedia đang ít đi, mỗi tiếng giảm một kiểu, nên phải trừ ra thì mới so được giữa các nước. Thiếu tháng nào thì trả về 1. */
+function tide(list: Month[], total: Month[]): number { const by = new Map(total), sum = (l: Month[]) => l.reduce((n, m) => n + (by.get(m[0]) || NaN), 0), x = sum(list.slice(-3)) / sum(list.slice(-15, -12)); return x > 0 && Number.isFinite(x) ? x : 1 }
 /** Lượt đọc gần đây so với cùng kỳ năm trước, và cả quãng dài thì bền hay chỉ nổi một lần. spark: 48 tháng để vẽ. */
 export interface Signal { dir: 'len' | 'xuong' | 'ngang' | 'chua'; change: number; kind: Kind; label: string; why: string; recent: number; spark: number[]; month: string; title: string; lang: string }
 export function signal(title: string, lang: string, list: Month[], total: Month[] = []): Signal {
-  const v = list.map(m => m[1]), now = avg(v.slice(-3)), was = v.length >= 15 ? avg(v.slice(-15, -12)) : 0, r = read(list, total), change = was ? now / was - 1 : 0
+  const v = list.map(m => m[1]), now = avg(v.slice(-3)), was = v.length >= 15 ? avg(v.slice(-15, -12)) : 0, r = read(list, total), change = was ? now / was / tide(list, total) - 1 : 0
   return { dir: !was ? 'chua' : change > .15 ? 'len' : change < -.15 ? 'xuong' : 'ngang', change, kind: r.kind, label: r.label, why: r.why, recent: Math.round(r.recent), spark: v.slice(-48), month: list.at(-1)?.[0] ?? '', title, lang }
 }
 const LASTING: Record<Kind, number> = { ben: 3, tang: 3, mua: 2, dangbung: 1, giam: 0, moi: 0, bung: -1, it: -2 }
 /** Vừa đang lên vừa bền thì cao nhất. Chỉ để xếp thứ tự, không hiện ra. */
 export const rank = (s?: Signal | null) => !s ? 0 : LASTING[s.kind] + (s.dir === 'len' ? 2 : s.dir === 'xuong' ? -1 : 0)
 export const lasting = (s: Signal) => LASTING[s.kind] >= 2
+/** So với cùng kỳ năm trước, viết thành chữ. */
+export const moveText = (s: Signal) => s.dir === 'chua' ? tr('Chưa đủ số để so') : s.dir === 'ngang' ? tr('Ngang năm trước') : s.change >= 1 ? tr`Gấp ${(1 + s.change).toLocaleString(locale(), { maximumFractionDigits: 1 })} lần năm trước` : s.dir === 'len' ? tr`Tăng ${Math.round(s.change * 100)}%` : tr`Giảm ${Math.round(-s.change * 100)}%`
 
 /** Một từ khóa đã đi tới đâu trong app. */
 export interface Trail { saved?: true; scanned?: Query; waiting?: true; niche?: { id: number; name: string }; idea?: { id: number; title: string; written: boolean } }

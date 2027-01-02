@@ -19,11 +19,13 @@ const WEAR: Partial<Record<Live, ReactNode>> = {
   mua: <g className="wear"><path d="M250 -10V128" stroke="#8a5a2b" strokeWidth={16} strokeLinecap="round" /><path d="M0 0Q20 -190 250 -200Q480 -190 500 0Q458 -38 417 0Q375 -38 333 0Q292 -38 250 0Q208 -38 167 0Q125 -38 83 0Q42 -38 0 0Z" fill="#2f86d6" /><path d="M167 0Q175 -150 250 -200Q325 -150 333 0Q292 -38 250 0Q208 -38 167 0Z" fill="#6bb8ff" /></g>,
   tet: <g className="wear" transform="translate(226 112)">{[0, 72, 144, 216, 288].map(a => <circle key={a} cx={0} cy={-34} r={30} fill="#f9c22e" transform={`rotate(${a})`} />)}<circle r={18} fill="#c4572e" /></g>,
 }
+/** Mũ lưỡi trai có cờ của nước đang xem ở trang So nước. */
+const Cap = ({ code }: { code: string }) => <g className="wear"><path d="M118 112C116 8 178 -30 238 -30C300 -30 350 14 346 116Z" fill="#fff" stroke="#c9ced4" strokeWidth={6} /><path d="M120 92C70 92 26 108 8 134Q4 146 20 146C92 132 220 128 346 130V98C270 86 180 84 120 92Z" fill="#24507f" /><image href={`flags/${code.toLowerCase()}.svg`} x={186} y={2} width={104} height={70} preserveAspectRatio="xMidYMid meet" /></g>
 /** Mèo của logo, biết thở, chớp mắt, vẫy tai, quẫy đuôi và nhìn theo chuột. open: khung hỗ trợ đang mở nên mèo ngước lên nhìn. Chuyển động đang tắt thì nó ngồi yên. */
-export function Cat({ open, wear }: { open: boolean; wear?: Live | null }) {
+export function Cat({ open, wear, hat }: { open: boolean; wear?: Live | null; /** Mã nước trên mũ, đội mũ thì cất đồ của nền động. */ hat?: string }) {
   const ref = useRef<SVGSVGElement>(null), app = useApp(), seen = useVisible()
   useEffect(() => { if (seen && moving()) return live(ref.current!, open) }, [open, seen, app.boot.prefs.motion])
-  return <svg ref={ref} className="kitty" viewBox="0 0 560 486" aria-hidden="true"><g className="breath"><g className="rim"><Shape /></g><g className="fur"><Shape /></g><Eye x={130} at={148} /><Eye x={271} at={288} />{wear && WEAR[wear]}</g><path className="zed" d="M462 130H498L462 176H498" /></svg>
+  return <svg ref={ref} className="kitty" viewBox="0 0 560 486" aria-hidden="true"><g className="breath"><g className="rim"><Shape /></g><g className="fur"><Shape /></g><Eye x={130} at={148} /><Eye x={271} at={288} />{hat ? <Cap code={hat} /> : wear && WEAR[wear]}</g><path className="zed" d="M462 130H498L462 176H498" /></svg>
 }
 /** Cho mèo sống tới khi gọi hàm trả về. Chỉ đổi tên lớp, phần cử động nằm trong style.css. */
 function live(e: SVGSVGElement, open: boolean): () => void {

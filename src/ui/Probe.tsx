@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { type Cluster, lasting, type Signal, type Term, type Trail } from '../core/hunt.ts'
+import { type Cluster, lasting, moveText, type Signal, type Term, type Trail } from '../core/hunt.ts'
 import type { Gloss } from '../core/huntai.ts'
 import { ANY, COUNTRIES, countryName } from '../core/places.ts'
 import { PAID } from '../core/prefs.ts'
@@ -11,7 +11,7 @@ import { gaugeFor, measure, useGauges } from './gauges.ts'
 import { call, Flag, fmt, Icon, type IconName, useAi, useApp } from './lib.tsx'
 import { Menu } from './Menu.tsx'
 import { NicheDialog } from './NicheDialog.tsx'
-import { moveText, useHunt } from './Picks.tsx'
+import { useHunt } from './Picks.tsx'
 import { tr } from '../core/lang.ts'
 
 /** Cụm đang xem kỹ. from: lấy từ đâu, từ của lần quét YouTube thì không gửi cho AI. */
@@ -58,7 +58,7 @@ export function Probe({ x, saved, hide, close }: { x: Look; /** Mở tab Của b
     {what && <p className={same && a.busy ? 'typing' : undefined}>{what}</p>}
     {x.from === 'quet' ? <p className="source-note">{tr('Từ này lấy từ YouTube nên app không gửi cho AI. Muốn hỏi thì gõ nó vào ô Mở rộng.')}</p> : same && (a.busy || a.error) ? <AskState a={a} sent={tr('Đã gửi từ khóa và tên nước')} now={tr('Đang giải nghĩa…')} /> : !g && known?.id === id && (!who || PAID[who]) && <AskButton text={tr('Giải nghĩa và dịch')} run={() => void a.ask({ x: ask })} />}
     <div className="probeacts"><button type="button" className="primary" disabled={held} onClick={e => b.add(words.map(text => ({ text, country: x.country, ...(words.length > 1 && { set: x.name }) })), e.currentTarget)}><Icon n={held ? 'check' : 'ro'} />{held ? tr('Đã ở trong rổ') : words.length > 1 ? tr`Bỏ ${words.length} từ vào rổ` : tr('Bỏ vào rổ')}</button><button type="button" onClick={() => setMaking(true)}><Icon n="luu" />{tr('Thành ngách')}</button>
-      <Menu label={tr`Việc khác với ${x.name}`} items={[{ icon: 'tim', text: tr('Tìm video'), run: () => scan(t.text, x.country) }, { icon: 'doben', text: tr('Xem độ bền chủ đề'), run: () => app.topic(sig?.title ?? t.text) }, ...(x.from === 'quet' ? [] : [{ icon: 'hoi' as const, text: tr('Hỏi trong Chat với AI'), run: () => app.ask(words.length > 1 ? tr`Ngách "${x.name}" gồm các từ: ${words.slice(0, 12).join(', ')}. Có nên làm kênh về ngách này không, và nên bắt đầu từ video nào?` : tr`Chủ đề "${t.text}" có nên làm video dài không, và nên kể theo góc nào?`) }]), { icon: 'khuat', text: words.length > 1 ? tr('Ẩn cụm này') : tr('Ẩn từ này'), run: () => hide(words) }]} /></div>
+      <Menu label={tr`Việc khác với ${x.name}`} items={[{ icon: 'tim', text: tr('Tìm video'), run: () => scan(t.text, x.country) }, { icon: 'doben', text: tr('Xem độ bền chủ đề'), run: () => app.topic(sig?.title ?? t.text) }, { icon: 'nuoc', text: tr('So các nước'), run: () => app.lands(sig?.title ?? t.text) }, ...(x.from === 'quet' ? [] : [{ icon: 'hoi' as const, text: tr('Hỏi trong Chat với AI'), run: () => app.ask(words.length > 1 ? tr`Ngách "${x.name}" gồm các từ: ${words.slice(0, 12).join(', ')}. Có nên làm kênh về ngách này không, và nên bắt đầu từ video nào?` : tr`Chủ đề "${t.text}" có nên làm video dài không, và nên kể theo góc nào?`) }]), { icon: 'khuat', text: words.length > 1 ? tr('Ẩn cụm này') : tr('Ẩn từ này'), run: () => hide(words) }]} /></div>
     <section aria-label={tr('Đang lên hay đang xuống')}>{sig ? <><div className="reading"><span className="move" data-dir={sig.dir}><Icon n={DIR[sig.dir]} />{moveText(sig)}</span><span className="move" data-dir={lasting(sig) ? 'len' : undefined}><Icon n={lasting(sig) ? 'doben' : 'hieuung'} />{sig.label}</span>{t.hot && <span className="move"><Icon n="hieuung" />{t.hot === '+' ? tr('Đang lên trên Google') : tr`${t.hot} lượt tìm trên Google`}</span>}</div>
         <figure><Spark values={sig.spark} /><figcaption>{sig.why}</figcaption></figure><p className="source-note">{tr`Lượt đọc bài "${sig.title}" trên Wikipedia ${langIn(sig.lang)}, 4 năm gần nhất, tới ${monthText(sig.month)}.`}</p></>
       : sig === null ? <p className="soft-text">{tr('Wikipedia không có bài nào khớp nên chưa biết từ này bền hay không.')}{t.hot && t.hot !== '+' && ` ${tr`Google Trends báo ${t.hot} lượt tìm.`}`}</p> : slow ? <p className="warn" role="alert">{slow}</p> : <p className="soft-text" role="status"><i className="spin" aria-hidden="true" /> {tr('Đang đọc số nhiều năm trên Wikipedia…')}</p>}</section>

@@ -2,6 +2,24 @@
 
 Mỗi bản một mục, bản mới nhất đứng đầu. App đọc file này để hiện phần "Có gì mới" trước khi cập nhật.
 
+## 1.46.0
+- Trang So nước làm lại: gõ một chủ đề, app cho biết nên làm ở nước nào và vì sao.
+- Bản đồ tô màu theo mức quan tâm của từng nước, các nước chung tiếng đi thành nhóm.
+- Mỗi nước có sáu điều cần biết: kênh mới còn cửa không, đủ người quan tâm không, nên đăng lúc nào, sức mua, giọng AI và hôm nay có ai tìm không.
+- AI chọn tối đa ba nhóm nước, cân nhắc hai phía kèm con số làm căn cứ và gợi ý ba video làm thử. Chữ hiện dần ngay lúc viết.
+- Xem video của hai nước cạnh nhau, lọc riêng kênh nhỏ và kênh mới.
+- Chốt nước: lưu lý do vào ngách, giữ nước dự phòng, báo khi tình hình đổi, hoàn tác được.
+- Chữ "Tăng" và "Giảm" ở So nước và Từ khóa chính xác hơn: đã trừ phần cả Wikipedia cùng giảm người đọc.
+- Mèo chạy tới nước đáng xem, đội mũ có cờ nước đó và dạy bạn câu chào.
+* The Compare countries page is rebuilt: type a topic and see which country to do it in, and why.
+* A map shades each country by interest. Countries that share a language are grouped.
+* Six facts per country: room for new channels, enough interest, when to publish, spending, AI voice, and whether anyone is searching today.
+* AI picks up to three country groups, weighs both sides with the numbers it relied on, and suggests three trial videos, all written live.
+* See videos from two countries side by side and filter small or new channels.
+* Choose a country: reasons go into a niche, with a backup country, alerts when things change, and undo.
+* "Up" and "Down" on Compare countries and Keywords are more accurate: the drop across all of Wikipedia is now taken out.
+* The cat runs to the country worth a look, wears a cap with its flag and teaches you how to say hello.
+
 ## 1.45.1
 - Chữ của app mặc định là SF Pro Display. Muốn đổi thì vào Cài đặt, Chung.
 - Máy chưa có phông này thì app vẫn chạy bằng Segoe UI và đề xuất cài một lần, có nút tải thẳng từ Apple.

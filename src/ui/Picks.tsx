@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Signal, Term } from '../core/hunt.ts'
+import type { Term } from '../core/hunt.ts'
 import { type Find, type Found, type HuntAnswer, type HuntAsk, type HuntJob, huntKey } from '../core/huntai.ts'
 import { PAID } from '../core/prefs.ts'
 import { AskButton, AskState, useAsking } from './Asking.tsx'
@@ -7,7 +7,6 @@ import { Word } from './Basket.tsx'
 import { call, Icon, useAi, useApp } from './lib.tsx'
 import { NicheDialog } from './NicheDialog.tsx'
 import { Blank } from './Split.tsx'
-import { times } from './Topic.tsx'
 import { lang, tr } from '../core/lang.ts'
 
 /** Những gì trang Từ khóa cần để vẽ: chủ đề đang nóng ở một nước, câu trả lời của AI trong ngày và các từ đã bỏ. */
@@ -18,8 +17,6 @@ export const useHunt = <T extends HuntAnswer>(job: HuntJob, slot: string = job) 
 export const useFound = (country: string) => useHunt<Found>('ngach', `ngach:${country}:${new Date().toDateString()}:${lang()}`)
 /** Nói rõ sẽ gửi gì cho AI ở trang này. */
 export function useHuntSends() { const { name } = useAi(), own = useApp().boot.prefs.me.read; return own ? tr`Gửi cho ${name ?? 'AI'} chủ đề đang nóng, từ đã lưu, tên ngách và phần Về bạn. Không gửi số liệu YouTube.` : tr`Gửi cho ${name ?? 'AI'} chủ đề đang nóng, từ đã lưu và phần Về bạn. Không gửi số liệu YouTube.` }
-/** So với cùng kỳ năm trước, viết thành chữ. */
-export const moveText = (s: Signal) => s.dir === 'chua' ? tr('Chưa đủ số để so') : s.dir === 'ngang' ? tr('Ngang năm trước') : s.change >= 1 ? tr`Gấp ${times(1 + s.change)} lần năm trước` : s.dir === 'len' ? tr`Tăng ${Math.round(s.change * 100)}%` : tr`Giảm ${Math.round(-s.change * 100)}%`
 
 /** Chủ đề nóng của một nước, đọc lại khi có gì đó vừa đổi trong app. */
 export function useHot(country: string, on: boolean) {

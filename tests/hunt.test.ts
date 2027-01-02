@@ -65,3 +65,9 @@ test('AI từ khóa: giải nghĩa kèm cách gọi, mở rộng không lặp t�
   await assert.rejects(askHunt(null, 'tu', { country: 'US', text: 'x' }, from), /Chưa có key/); await assert.rejects(askHunt(async () => '{}', 'moc', { country: 'US', text: 'x' }, from), /chưa đưa ra được gì/); await assert.rejects(askHunt(null, 'ngach', { country: 'US' }, { ...from, terms: [] }), /Chưa có chủ đề/)
   assert.deepEqual(placesFor('US', ['GB', 'VN']), ['VN', 'JP', 'DE', 'ES', 'FR']); assert.notEqual(huntKey('tu', { country: 'US', text: 'a' }), huntKey('moc', { country: 'US', text: 'a' }))
 })
+test('lên hay xuống phải trừ phần cả Wikipedia cùng giảm, không thì nước nào cũng bị coi là đi xuống', () => {
+  const run = (late: number) => Array.from({ length: 48 }, (_, i): [string, number] => [`${2022 + Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, '0')}`, i < 36 ? 10_000 : 10_000 * late]), all = run(.7).map(([m, n]): [string, number] => [m, n * 1e5])
+  const same = signal('a', 'vi', run(.7), all); assert.equal(same.dir, 'ngang'); assert.ok(Math.abs(same.change) < .001)
+  const up = signal('a', 'vi', run(1), all); assert.equal(up.dir, 'len'); assert.equal(Math.round(up.change * 100), 43)
+  assert.equal(signal('a', 'vi', run(.7)).dir, 'xuong', 'chưa có tổng thì so số gốc'); assert.equal(signal('a', 'vi', run(.7), all.slice(-5)).dir, 'xuong', 'tổng thiếu tháng cũ thì so số gốc')
+})
